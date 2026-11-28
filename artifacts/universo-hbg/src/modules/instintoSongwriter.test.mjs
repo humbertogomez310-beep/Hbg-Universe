@@ -41,7 +41,7 @@ test("offline songwriter scaffold starts with a verse and never creates a separa
     genre: "balada",
   });
   assert.equal(sections[0].type, "verso");
-  assert.equal(sections.some((section) => (section.type as string) === "intro"), false);
+  assert.equal(sections.some((section) => section.type === "intro"), false);
   assert.ok(sections.some((section) => section.type === "coro"));
   assert.ok(sections.some((section) => section.type === "puente"));
   assert.ok(sections.some((section) => section.content.includes("H... B... G...")));
