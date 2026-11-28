@@ -114,13 +114,15 @@ export function learnFromText(
   }
   const words = new Map(profile.words.map((word) => [word.term, word]));
   const phraseCounts = new Map<string, number>();
-  const normalizedTokens = tokens.map(normalizePersonalTerm);
-  for (let size = 2; size <= 3; size += 1) {
-    for (let index = 0; index <= normalizedTokens.length - size; index += 1) {
-      const parts = normalizedTokens.slice(index, index + size);
-      if (parts.some((part) => !part) || parts.every((part) => STOP_WORDS.has(part))) continue;
-      const phrase = parts.join(" ");
-      phraseCounts.set(phrase, (phraseCounts.get(phrase) ?? 0) + 1);
+  for (const segment of bounded.split(/[.!?;\\n]+/u)) {
+    const normalizedTokens = (segment.match(/[\\p{L}][\\p{L}\\p{M}'’-]{1,62}/gu) ?? []).map(normalizePersonalTerm);
+    for (let size = 2; size <= 3; size += 1) {
+      for (let index = 0; index <= normalizedTokens.length - size; index += 1) {
+        const parts = normalizedTokens.slice(index, index + size);
+        if (parts.some((part) => !part) || parts.every((part) => STOP_WORDS.has(part))) continue;
+        const phrase = parts.join(" ");
+        phraseCounts.set(phrase, (phraseCounts.get(phrase) ?? 0) + 1);
+      }
     }
   }
   const phrases = new Map(profile.phrases.map((phrase) => [phrase.phrase, phrase]));
