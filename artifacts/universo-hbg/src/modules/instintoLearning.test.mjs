@@ -1,3 +1,4 @@
+import { createInstintoBackup, parseInstintoBackup } from "./instintoBackup.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -46,4 +47,12 @@ test("disabled learning does not learn from new text", () => {
 test("user can remove personal dictionary entries", () => {
   const profile = definePersonalWord(createInstintoLearningProfile(), "Chispear", "Significado");
   assert.equal(removePersonalWord(profile, "chispear").words.length, 0);
+});
+
+test("full INSTINTO backups preserve the personal learning profile and old backups remain compatible", () => {
+  const profile = definePersonalWord(createInstintoLearningProfile(), "chispear", "Comenzar una idea musical");
+  const backup = createInstintoBackup([], [], [], { title: "", content: "", category: "notas", tags: [] }, undefined, profile);
+  assert.equal(parseInstintoBackup(backup).learningProfile?.words[0].meaning, "Comenzar una idea musical");
+  const legacy = createInstintoBackup([], [], [], { title: "", content: "", category: "notas", tags: [] });
+  assert.equal(parseInstintoBackup(legacy).learningProfile, undefined);
 });
