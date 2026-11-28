@@ -1,3 +1,4 @@
+import { parseInstintoLearningProfile, type InstintoLearningProfile } from "./instintoLearning.ts";
 export type InstintoCategory = "notas" | "letras" | "ideas" | "reflexiones";
 
 export interface InstintoNote {
@@ -51,6 +52,7 @@ export interface InstintoBackup {
   lyrics: InstintoLyric[];
   projects: InstintoProject[];
   draft: InstintoDraft;
+  learningProfile?: InstintoLearningProfile;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -120,6 +122,7 @@ export function createInstintoBackup(
   projects: InstintoProject[],
   draft: InstintoDraft,
   exportedAt = new Date().toISOString(),
+  learningProfile?: InstintoLearningProfile,
 ): InstintoBackup {
   return {
     format: "hbg-instinto-backup-v1",
@@ -128,6 +131,7 @@ export function createInstintoBackup(
     lyrics,
     projects,
     draft,
+    ...(learningProfile ? { learningProfile: parseInstintoLearningProfile(learningProfile) } : {}),
   };
 }
 
@@ -154,5 +158,6 @@ export function parseInstintoBackup(value: unknown): InstintoBackup {
     lyrics: value.lyrics,
     projects: value.projects,
     draft: value.draft,
+    ...(value.learningProfile !== undefined ? { learningProfile: parseInstintoLearningProfile(value.learningProfile) } : {}),
   };
 }
