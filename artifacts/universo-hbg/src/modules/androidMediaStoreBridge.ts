@@ -97,9 +97,9 @@ export async function importAndroidAudioLibrary(
       const parsed = parseFilename(item.displayName);
       const meta: TrackMeta = {
         id,
-        title: typeof item.title === "string" && item.title.trim() ? item.title.trim() : parsed.title,
-        artist: typeof item.artist === "string" ? item.artist.trim() : parsed.artist,
-        album: typeof item.album === "string" ? item.album.trim() : "",
+        title: typeof item.title === "string" && item.title.trim() && item.title.trim() !== "<unknown>" ? item.title.trim() : parsed.title,
+        artist: typeof item.artist === "string" && item.artist.trim() && item.artist.trim() !== "<unknown>" ? item.artist.trim() : parsed.artist,
+        album: typeof item.album === "string" && item.album.trim() !== "<unknown>" ? item.album.trim() : "",
         duration: Math.max(0, Number(item.durationMs || 0) / 1000),
         size: blob.size,
         type: typeof item.mimeType === "string" && item.mimeType ? item.mimeType : blob.type || "application/octet-stream",
