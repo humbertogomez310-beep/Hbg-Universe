@@ -197,6 +197,7 @@ export function InstintoModule() {
     if (!text.trim()) return;
     try {
       const current = await loadInstintoLearningProfile();
+      if (!current.enabled) return;
       const next = learnFromText(current, text, source);
       await persistLearning(next);
     } catch {
