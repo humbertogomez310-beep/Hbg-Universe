@@ -171,7 +171,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     const onNativeStatus = (event: Event) => {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "microphone-permission-denied" || status === "permission-denied") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
@@ -180,8 +180,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status === "offline-recognition-unavailable") {
         setPersistentError("Este dispositivo no tiene reconocimiento de voz sin conexión disponible. VIBRA no enviará tu audio a servicios externos.");
       }
-      if (status === "microphone-permission-denied" || status === "permission-denied") {
-        setPersistentError("Permiso de micrófono denegado. Manos Libres permanece apagado.");
+      if (status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+        setPersistentError("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
       }
     };
     window.addEventListener("hbg:voice-command", onNativeCommand);
