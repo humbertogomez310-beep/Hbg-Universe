@@ -501,7 +501,7 @@ export function InstintoModule() {
       content: newContent,
       category: newCategory,
       tags: activeTags,
-    });
+    }, undefined, learningProfile);
     exportJson(backup, "instinto_backup_v1.json");
     setBackupStatus("Respaldo completo exportado, incluidos la papelera y el borrador actual.");
   };
@@ -514,6 +514,7 @@ export function InstintoModule() {
       }
       const parsed: unknown = JSON.parse(await file.text());
       const backup = parseInstintoBackup(parsed);
+      const restoredLearningProfile = backup.learningProfile ?? learningProfile;
       if (!window.confirm(
         `Se reemplazarán los datos locales de INSTINTO. Notas: ${backup.notes.length}; letras: ${backup.lyrics.length}; proyectos: ${backup.projects.length}. ¿Continuar?`,
       )) return;
@@ -543,6 +544,8 @@ export function InstintoModule() {
       setActiveTags(backup.draft.tags);
       setDraft(backup.draft);
       setActiveLyric(backup.lyrics[0] ?? null);
+      setLearningProfile(restoredLearningProfile);
+      await saveInstintoLearningProfile(restoredLearningProfile).catch(() => setLearningStatus("El contenido se restauró, pero no se pudo guardar el diccionario personal."));
       setStorageWarning(restoredToFallback ? "IndexedDB no disponible; el respaldo quedó guardado temporalmente en el almacenamiento alternativo y se sincronizará al recuperarse." : "");
       setBackupStatus(`Respaldo restaurado: ${backup.notes.length} notas, ${backup.lyrics.length} letras y ${backup.projects.length} proyectos.`);
     } catch (error) {
