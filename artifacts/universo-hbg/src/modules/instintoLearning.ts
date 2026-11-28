@@ -24,7 +24,7 @@ export interface InstintoLearningProfile {
 export const MAX_PERSONAL_WORDS = 500;
 export const MAX_SPEECH_CORRECTIONS = 100;
 const MAX_INPUT_LENGTH = 12_000;
-const STOP_WORDS = new Set(("a al algo algunas algunos ante antes como con contra cual cuando de del desde donde durante e el ella ellas ellos en entre era erais eran eras eres es esa esas ese eso esos esta estaba estaban estado estamos están estar estas este esto estos fue fueron ha había han hasta hay la las le les lo los mas más me mi mis mucha muchas mucho muchos muy nada ni no nos o os otra otras otro otros para pero poco por porque que quien se sea según ser si sin sobre son su sus te tiene tienen toda todas todo todos tu tus un una unas uno unos y ya también").split(/\s+/));
+const STOP_WORDS = new Set(("a al algo algunas algunos ante antes como con contra cual cuando de del desde donde durante e el ella ellas ellos en entre era erais eran eras eres es esa esas ese eso esos esta estaba estaban estado estamos están estar estas este esto estos fue fueron ha había han hasta hay la las le les lo los mas más me mi mis mucha muchas mucho muchos muy nada ni no nos o os otra otras otro otros para pero poco por porque que quien se sea según ser si sin sobre son su sus te tiene tienen toda todas todo todos tu tus un una unas uno unos y ya también oye hbg instinto vibra").split(/\s+/));
 
 export function createInstintoLearningProfile(now = new Date().toISOString()): InstintoLearningProfile {
   return { version: 1, enabled: true, voiceLearningEnabled: true, words: [], speechCorrections: [], updatedAt: now };
