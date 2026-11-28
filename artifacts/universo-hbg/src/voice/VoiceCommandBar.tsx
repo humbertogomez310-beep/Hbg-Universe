@@ -3,6 +3,8 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceAudioSession } from "../core/audioManager";
+import { hbgCore } from "../core/hbgCore";
+import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import {
   clampVoiceWidgetPosition,
@@ -54,15 +56,41 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   });
   const [commandsOpen, setCommandsOpen] = useState(false);
+  const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
+  const [wakePending, setWakePending] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
 
   const speak = useCallback(
     (text: string): Promise<void> => {
-      if (!speechEnabled) return Promise.resolve();
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return Promise.resolve();
+      if (!speechEnabled || typeof window === "undefined") return Promise.resolve();
+      const bridge = getAndroidBridge();
+      if (bridge) {
+        try {
+          if (bridge.speak(text)) {
+            return new Promise((resolve) => {
+              let settled = false;
+              let watchdog: number | null = null;
+              const finish = () => {
+                if (settled) return;
+                settled = true;
+                if (watchdog !== null) window.clearTimeout(watchdog);
+                window.removeEventListener("hbg:tts-complete", finish);
+                resolve();
+              };
+              watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
+              window.addEventListener("hbg:tts-complete", finish, { once: true });
+            });
+          }
+        } catch {
+          // Fall through to the browser speech engine when native TTS is unavailable.
+        }
+      }
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        return Promise.resolve();
+      }
       return new Promise((resolve) => {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "es-ES";
+        utterance.lang = "es-MX";
         let settled = false;
         let watchdog: number | null = null;
         const finish = () => {
@@ -98,7 +126,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       setProcessing(true);
       try {
         const interpretation = interpretUtterance(text);
-        const response = await executeVoiceAction(interpretation.action);
+        if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
+        if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
+        const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
+          ? interpretation.wakeTarget === "vibra"
+            ? "VIBRA está lista. ¿Qué música quieres escuchar?"
+            : interpretation.wakeTarget === "instinto"
+              ? "INSTINTO está listo. ¿Qué quieres crear?"
+              : "HBG está listo. ¿En qué te ayudo?"
+          : await executeVoiceAction(interpretation.action);
         if (isPersistentVoiceError(response)) {
           setPersistentError(response);
         } else {
@@ -116,7 +152,51 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speak]
   );
 
-  const { supported, listening, error, start, cancel } = useVoiceCapture(handleResult);
+  const androidBridge = getAndroidBridge();
+  const nativeVoiceSupported = androidBridge?.isVoiceWakeAvailable() ?? false;
+  const browserVoice = useVoiceCapture(handleResult);
+  const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
+  const supported = useNativeVoice || browserVoice.supported;
+  const listening = useNativeVoice ? handsFreeEnabled || wakePending : browserVoice.listening;
+  const error = useNativeVoice ? null : browserVoice.error;
+
+  useEffect(() => {
+    const onNativeCommand = (event: Event) => {
+      const text = (event as CustomEvent<{ text?: string }>).detail?.text;
+      if (text) {
+        setWakePending(false);
+        void handleResult(text);
+      }
+    };
+    const onNativeStatus = (event: Event) => {
+      const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
+      if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status === "recognition-failed" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+        setHandsFreeEnabled(false);
+        setWakePending(false);
+      }
+      if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
+      if (status === "wake-timeout" || status === "command-received") setWakePending(false);
+      if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
+        setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
+      }
+      if (status === "recognition-failed") {
+        setPersistentError("El reconocimiento local se detuvo después de varios errores. Revisa el servicio de voz del dispositivo.");
+      }
+      if (status === "wake-lock-unavailable") {
+        setPersistentError("El dispositivo no permitió mantener la CPU activa; la escucha puede interrumpirse con la pantalla apagada.");
+      }
+      if (status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+        setPersistentError("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
+      }
+    };
+    window.addEventListener("hbg:voice-command", onNativeCommand);
+    window.addEventListener("hbg:voice-status", onNativeStatus);
+    return () => {
+      window.removeEventListener("hbg:voice-command", onNativeCommand);
+      window.removeEventListener("hbg:voice-status", onNativeStatus);
+    };
+  }, [handleResult]);
 
   // Acquire audio ducking synchronously in the microphone click handler, before
   // SpeechRecognition starts and the browser can take microphone/audio focus.
@@ -132,7 +212,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, []);
 
   // Keep the same session alive across capture, command execution and spoken response.
-  const voiceSessionActive = listening || processing;
+  const voiceSessionActive = wakePending || processing || (!useNativeVoice && browserVoice.listening);
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
@@ -183,10 +263,22 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     if (!supported || processingRef.current) return;
     setPersistentError(null);
     setDismissedError(false);
-    if (listening) cancel();
+    if (useNativeVoice && androidBridge) {
+      if (handsFreeEnabled) {
+        androidBridge.stopVoiceWake();
+        setHandsFreeEnabled(false);
+        setWakePending(false);
+      } else {
+        const started = androidBridge.startVoiceWake();
+        if (!started) setLastResponseText("Solicité el permiso de micrófono. Cuando lo concedas, Manos Libres se activará.");
+        else setHandsFreeEnabled(true);
+      }
+      return;
+    }
+    if (browserVoice.listening) browserVoice.cancel();
     else {
       ensureVoiceAudioSession();
-      start();
+      browserVoice.start();
     }
   };
 
@@ -308,7 +400,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             </button>
           </div>
           <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
-            Di cualquiera de estas frases después de activar el micrófono.
+            En Android activa Manos Libres para usar reconocimiento offline si el equipo lo soporta. En navegador, activa el micrófono; el motor de voz depende del navegador y no garantiza procesamiento local.
           </div>
           {VOICE_COMMAND_CATALOG.map((group) => (
             <section key={group.id} style={{ marginBottom: 14 }}>
@@ -339,7 +431,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       )}
       {!supported && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: 150, textAlign: "right" }}>
-          Voz no disponible en este navegador.
+          Activa el micrófono para usar comandos de voz.
         </div>
       )}
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -407,9 +499,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             opacity: supported ? 1 : 0.4,
             fontSize: 20,
           }}
-          aria-label={listening ? "Detener escucha" : "Activar comando de voz"}
+          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
         >
-          🎙
+          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
     </div>
