@@ -159,7 +159,13 @@ class VoiceWakeService : Service() {
             listening = true
         } catch (_: Exception) {
             listening = false
-            scheduleRestart()
+            consecutiveErrors += 1
+            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                sendStatus("recognition-failed")
+                stopSelf()
+            } else {
+                scheduleRestart()
+            }
         }
     }
 
