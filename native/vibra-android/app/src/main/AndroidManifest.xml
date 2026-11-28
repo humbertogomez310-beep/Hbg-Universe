@@ -26,6 +26,7 @@
         <service
             android:name=".VoiceWakeService"
             android:exported="false"
+            android:stopWithTask="true"
             android:foregroundServiceType="microphone" />
     </application>
 </manifest>
