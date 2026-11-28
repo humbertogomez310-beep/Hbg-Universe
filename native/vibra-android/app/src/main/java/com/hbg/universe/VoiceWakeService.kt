@@ -29,6 +29,8 @@ class VoiceWakeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    private var stopping = false
+    private var consecutiveErrors = 0
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -48,6 +50,7 @@ class VoiceWakeService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        stopping = false
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireScreenOffWakeLock()
         if (!isOnDeviceRecognitionAvailable(this)) {
@@ -88,6 +91,7 @@ class VoiceWakeService : Service() {
             recognizer?.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     listening = true
+                    consecutiveErrors = 0
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
                 }
                 override fun onBeginningOfSpeech() = Unit
@@ -96,15 +100,32 @@ class VoiceWakeService : Service() {
                 override fun onEndOfSpeech() { listening = false }
                 override fun onError(error: Int) {
                     listening = false
-                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        sendStatus("microphone-permission-denied")
-                        stopSelf()
-                    } else {
-                        scheduleRestart()
+                    when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                            sendStatus("microphone-permission-denied")
+                            stopSelf()
+                        }
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
+                            sendStatus("offline-language-unavailable")
+                            stopSelf()
+                        }
+                        SpeechRecognizer.ERROR_NO_MATCH,
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> scheduleRestart()
+                        else -> {
+                            consecutiveErrors += 1
+                            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                                sendStatus("recognition-failed")
+                                stopSelf()
+                            } else {
+                                scheduleRestart()
+                            }
+                        }
                     }
                 }
                 override fun onResults(results: Bundle?) {
                     listening = false
+                    consecutiveErrors = 0
                     val transcript = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
@@ -123,7 +144,7 @@ class VoiceWakeService : Service() {
     }
 
     private fun startListening() {
-        if (recognizer == null || listening) return
+        if (stopping || recognizer == null || listening) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
@@ -178,6 +199,7 @@ class VoiceWakeService : Service() {
             .trim()
 
     private fun scheduleRestart() {
+        if (stopping) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
             handler.postDelayed(clearTarget, COMMAND_WINDOW_MS)
@@ -221,6 +243,7 @@ class VoiceWakeService : Service() {
     }
 
     override fun onDestroy() {
+        stopping = true
         handler.removeCallbacksAndMessages(null)
         try { recognizer?.cancel() } catch (_: Exception) { }
         try { recognizer?.destroy() } catch (_: Exception) { }
@@ -247,6 +270,7 @@ class VoiceWakeService : Service() {
         private const val NOTIFICATION_ID = 8102
         private const val RESTART_DELAY_MS = 450L
         private const val COMMAND_WINDOW_MS = 8_000L
+        private const val MAX_CONSECUTIVE_ERRORS = 5
 
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
             Build.VERSION.SDK_INT >= 31 &&
