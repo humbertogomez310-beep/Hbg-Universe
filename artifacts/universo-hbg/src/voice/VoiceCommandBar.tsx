@@ -394,7 +394,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             </button>
           </div>
           <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
-            En Android activa Manos Libres y di «Oye VIBRA», «Oye INSTINTO» u «Oye HBG». En navegador, activa el micrófono y di un comando.
+            En Android activa Manos Libres para usar reconocimiento offline si el equipo lo soporta. En navegador, activa el micrófono; el motor de voz depende del navegador y no garantiza procesamiento local.
           </div>
           {VOICE_COMMAND_CATALOG.map((group) => (
             <section key={group.id} style={{ marginBottom: 14 }}>
