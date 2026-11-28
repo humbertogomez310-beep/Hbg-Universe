@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { hbgCore, HBG_CORE_EVENTS } from "../core/hbgCore";
-import { remoteApiEnabled } from "../core/apiConfig";
+import { hbgApiUrl, remoteApiEnabled } from "../core/apiConfig";
 import {
   generateInstintoHook,
   generateInstintoIdea,
@@ -9,7 +9,7 @@ import {
   type InstintoMood,
 } from "./instintoInspiration";
 import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData } from "./instintoDB";
-import { buildInstintoSongPrompt, generateInstintoLocalSongScaffold, parseInstintoSongSections } from "./instintoSongwriter";
+import { generateInstintoLocalSongScaffold, parseInstintoSongSections } from "./instintoSongwriter";
 import {
   createInstintoBackup,
   parseInstintoBackup,
@@ -278,15 +278,15 @@ export function InstintoModule() {
     try {
       let sections: LyricSection[];
       let generatedWithAI = false;
+      let fallbackReason = "";
+
       try {
         if (!remoteApiEnabled()) throw new Error("La API remota está deshabilitada en esta compilación.");
-        const response = await fetch("/api/core/chat", {
+        const response = await fetch(hbgApiUrl("/api/core/songwriter"), {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messages: [{ role: "user", content: buildInstintoSongPrompt(request) }],
-          }),
+          body: JSON.stringify(request),
         });
         const result: unknown = await response.json().catch(() => null);
         const payload = typeof result === "object" && result !== null
@@ -297,13 +297,13 @@ export function InstintoModule() {
         }
         sections = parseInstintoSongSections(payload.text) as LyricSection[];
         generatedWithAI = true;
-      } catch {
-        // Static/offline builds stay usable, but the UI never labels a scaffold as AI.
+      } catch (error) {
+        fallbackReason = error instanceof Error ? error.message : "No se pudo contactar HBG Core.";
         sections = generateInstintoLocalSongScaffold(request) as LyricSection[];
       }
 
       const now = new Date().toISOString();
-      const title = request.title || concept.split(/[.!?\r\n]/)[0].slice(0, 60) || "Canción nueva";
+      const title = request.title || concept.split(/[.!?\\r\\n]/)[0].slice(0, 60) || "Canción nueva";
       const lyric: Lyric = {
         id: `song-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         title,
@@ -316,8 +316,8 @@ export function InstintoModule() {
       setSongGenerationStatus(!persisted
         ? "La canción se creó, pero no pudo guardarse. Exporta un respaldo antes de salir."
         : generatedWithAI
-          ? "Canción nueva generada con IA y guardada. Tus letras anteriores se conservaron."
-          : "IA remota no disponible: se creó un esquema local editable, no una generación IA completa. Tus letras anteriores se conservaron.");
+          ? "Canción nueva generada con IA por HBG Core y guardada. Tus letras anteriores se conservaron."
+          : `IA remota no disponible (${fallbackReason}). Se creó un esquema local editable, no una generación IA completa. Tus letras anteriores se conservaron.`);
       if (persisted) setSongConcept("");
       setView("letras");
     } catch (error) {
