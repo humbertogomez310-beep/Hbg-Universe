@@ -1,4 +1,5 @@
 import {
+  deleteAudioBlob,
   getAllTrackMeta,
   parseFilename,
   saveAudioBlob,
@@ -53,7 +54,15 @@ export async function importAndroidAudioLibrary(
 
   let items: AndroidAudioItem[];
   try {
-    items = JSON.parse(bridge.listAudioFiles()) as AndroidAudioItem[];
+    const parsed: unknown = JSON.parse(bridge.listAudioFiles());
+    if (!Array.isArray(parsed)) throw new Error("La lista no es un arreglo.");
+    items = parsed.filter((value): value is AndroidAudioItem =>
+      typeof value === "object" &&
+      value !== null &&
+      typeof value.id === "string" &&
+      typeof value.url === "string" &&
+      typeof value.displayName === "string"
+    );
   } catch {
     throw new Error("Android no devolvió una lista de audio válida.");
   }
@@ -68,27 +77,38 @@ export async function importAndroidAudioLibrary(
       onProgress?.(processed, items.length);
       continue;
     }
+    let blobSaved = false;
     try {
-      const response = await fetch(item.url);
+      const sourceUrl = new URL(item.url);
+      if (
+        sourceUrl.protocol !== "https:" ||
+        sourceUrl.hostname !== "appassets.androidplatform.net" ||
+        !/^\/audio\/\d+$/.test(sourceUrl.pathname)
+      ) {
+        throw new Error("Android devolvió una ruta de audio no autorizada.");
+      }
+      const response = await fetch(sourceUrl.toString());
       if (!response.ok) throw new Error("No se pudo leer el archivo autorizado.");
       const blob = await response.blob();
       if (blob.size === 0) throw new Error("El archivo de audio está vacío.");
       await saveAudioBlob(id, blob);
+      blobSaved = true;
       const parsed = parseFilename(item.displayName);
       const meta: TrackMeta = {
         id,
-        title: item.title?.trim() || parsed.title,
-        artist: item.artist?.trim() || parsed.artist,
-        album: item.album?.trim() || "",
+        title: typeof item.title === "string" && item.title.trim() ? item.title.trim() : parsed.title,
+        artist: typeof item.artist === "string" ? item.artist.trim() : parsed.artist,
+        album: typeof item.album === "string" ? item.album.trim() : "",
         duration: Math.max(0, Number(item.durationMs || 0) / 1000),
         size: blob.size,
-        type: item.mimeType || blob.type || "application/octet-stream",
+        type: typeof item.mimeType === "string" && item.mimeType ? item.mimeType : blob.type || "application/octet-stream",
         importedAt: Date.now(),
       };
       await saveTrackMeta(meta);
       imported.push(meta);
       existing.add(id);
     } catch {
+      if (blobSaved) await deleteAudioBlob(id).catch(() => undefined);
       // One unreadable or unsupported item must not block the rest of the library.
     }
     processed += 1;
