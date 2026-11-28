@@ -19,6 +19,12 @@ test("learns recurring personal vocabulary without retaining raw source text", (
   assert.equal(profile.words.find((word) => word.term === "confianza")?.count, 1);
   assert.equal("text" in profile, false);
 });
+test("learns recurring two- and three-word expressions without keeping the original sentence", () => {
+  const profile = learnFromText(createInstintoLearningProfile(), "mi propia manera de crear mi propia manera", "typed");
+  assert.equal(profile.phrases.find((item) => item.phrase === "mi propia manera")?.count, 2);
+  assert.equal(profile.phrases.find((item) => item.phrase === "mi propia manera de")?.count, undefined);
+  assert.equal("text" in profile, false);
+});
 test("keeps manual meanings when later learning observes the same word", () => {
   const defined = definePersonalWord(createInstintoLearningProfile(), "Chispear", "Comenzar una idea musical", "2026-11-28T12:00:00.000Z");
   const learned = learnFromText(defined, "Hoy quiero chispear", "creative", "2026-11-29T12:00:00.000Z");
