@@ -23,7 +23,7 @@ Esto es adaptación léxica del texto reconocido. No es un modelo acústico entr
 - El usuario puede agregar, corregir y eliminar entradas.
 - «Borrar todo el aprendizaje» elimina el perfil local, sin tocar notas, letras ni proyectos.
 - Los respaldos completos de INSTINTO pueden incluir el perfil; respaldos anteriores sin perfil siguen siendo válidos.
-- El perfil está limitado a 500 palabras personales y 100 correcciones de voz.
+- El perfil está limitado a 500 palabras personales, 200 expresiones recurrentes y 100 correcciones de voz.
 
 ## Evolución futura
 
