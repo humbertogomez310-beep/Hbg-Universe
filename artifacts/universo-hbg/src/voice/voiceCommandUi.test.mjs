@@ -59,4 +59,5 @@ test("voice commands retain browser capture and add native Android hands-free", 
   assert.match(source, /isVoiceWakeAvailable/);
   assert.match(source, /startVoiceWake/);
   assert.match(source, /window\.speechSynthesis\.speak/);
+  assert.match(source, /no garantiza procesamiento local/);
 });
