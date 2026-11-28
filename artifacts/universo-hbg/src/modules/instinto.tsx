@@ -10,6 +10,7 @@ import {
 } from "./instintoInspiration";
 import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData } from "./instintoDB";
 import { generateInstintoLocalSongScaffold, parseInstintoSongSections } from "./instintoSongwriter";
+import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
 import {
   createInstintoBackup,
   parseInstintoBackup,
@@ -21,7 +22,7 @@ import {
   type InstintoDraft as NoteDraft,
 } from "./instintoBackup";
 
-type ViewMode = "inicio" | "bloc" | "letras" | "ideas" | "proyectos" | "exportar" | "universo";
+type ViewMode = "inicio" | "bloc" | "letras" | "inteligencia" | "ideas" | "proyectos" | "exportar" | "universo";
 
 const NOTE_KEY = "hbg_instinto_notes_v2";
 const LYRIC_KEY = "hbg_instinto_lyrics_v2";
@@ -523,7 +524,8 @@ export function InstintoModule() {
   const totalLyricVerses = lyrics.reduce((acc, l) => acc + l.sections.reduce((sa, s) => sa + countVerses(s.content), 0), 0);
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "inicio", label: "INICIO" }, { id: "bloc", label: "NOTAS" }, { id: "letras", label: "LETRAS" },
+    { id: "inicio", label: "INICIO" }, { id: "bloc", label: "NOTAS" }, { id: "letras", label: "CREATIVO" },
+    { id: "inteligencia", label: "INTELIGENCIA" },
     { id: "ideas", label: "IDEAS" }, { id: "proyectos", label: "PROYECTOS" }, { id: "exportar", label: "EXPORTAR" },
     { id: "universo", label: "UNIVERSO HBG" },
   ];
@@ -538,7 +540,7 @@ export function InstintoModule() {
         <span className="mod-icon">⬡</span>
         <div className="mod-title-group">
           <div className="mod-title">INSTINTO</div>
-          <div className="mod-subtitle">// estudio creativo · notas · letras · ideas</div>
+          <div className="mod-subtitle">// estudio creativo · inteligencia · notas · letras · ideas</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           {autoSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--neon-green)", alignSelf: "center" }}>✓ borrador guardado</span>}
@@ -586,7 +588,8 @@ export function InstintoModule() {
           <div className="hbg-grid hbg-grid-2" style={{ gap: 8 }}>
             {[
               { label: "NUEVA NOTA", view: "bloc" as ViewMode, icon: "⬡", color: "var(--neon-cyan)" },
-              { label: "NUEVA LETRA", view: "letras" as ViewMode, icon: "♪", color: "var(--neon-pink)" },
+              { label: "EDITAR LETRAS", view: "letras" as ViewMode, icon: "♪", color: "var(--neon-pink)" },
+              { label: "INSTINTO INTELIGENTE", view: "inteligencia" as ViewMode, icon: "◈", color: "var(--neon-purple)" },
               { label: "NUEVA IDEA", view: "ideas" as ViewMode, icon: "◈", color: "#ff9100" },
               { label: "VER PROYECTOS", view: "proyectos" as ViewMode, icon: "▣", color: "var(--neon-green)" },
             ].map((item) => (
@@ -684,47 +687,24 @@ export function InstintoModule() {
         </div>
       )}
 
+      {/* INSTINTO INTELIGENTE: interpreta ideas y entrega borradores al módulo creativo. */}
+      {view === "inteligencia" && (
+        <InstintoIntelligenceModule
+          title={songTitle}
+          concept={songConcept}
+          genre={songGenre}
+          busy={songGenerationBusy}
+          status={songGenerationStatus}
+          onTitleChange={setSongTitle}
+          onConceptChange={setSongConcept}
+          onGenreChange={setSongGenre}
+          onGenerate={() => void generateSong()}
+        />
+      )}
+
       {/* LETRAS */}
       {view === "letras" && (
         <div>
-          <div className="hbg-card" style={{ marginBottom: 14, borderColor: "rgba(255,64,129,0.35)" }}>
-            <div className="section-title">// generador de canciones · INSTINTO SONGWRITER</div>
-            <input
-              className="hbg-input"
-              placeholder="Título de la canción (opcional)…"
-              value={songTitle}
-              onChange={(event) => setSongTitle(event.target.value)}
-              maxLength={100}
-              style={{ marginBottom: 8 }}
-            />
-            <textarea
-              className="hbg-input hbg-textarea"
-              placeholder="Describe la historia, emoción o idea central de la canción…"
-              value={songConcept}
-              onChange={(event) => setSongConcept(event.target.value)}
-              maxLength={1200}
-              rows={3}
-              style={{ marginBottom: 8 }}
-            />
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <select className="hbg-input" value={songGenre} onChange={(event) => setSongGenre(event.target.value)} style={{ flex: 1, minWidth: 130 }}>
-                <option value="pop">Pop</option>
-                <option value="urbano">Urbano</option>
-                <option value="rap">Rap / Hip-hop</option>
-                <option value="rock">Rock</option>
-                <option value="regional">Regional</option>
-                <option value="balada">Balada</option>
-                <option value="libre">Libre / experimental</option>
-              </select>
-              <button className="hbg-btn hbg-btn-primary" onClick={() => void generateSong()} disabled={songGenerationBusy || songConcept.trim().length < 8}>
-                {songGenerationBusy ? "GENERANDO…" : "♪ GENERAR CANCIÓN"}
-              </button>
-            </div>
-            {songGenerationStatus && <div role="status" style={{ marginTop: 8, fontFamily: "var(--font-mono)", fontSize: 10, lineHeight: 1.6, color: "var(--text-muted)" }}>{songGenerationStatus}</div>}
-            <div style={{ marginTop: 6, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-              La generación remota requiere HBG Core con IA configurada. Sin conexión se crea un esquema local editable. Cada canción nueva se guarda aparte; no sobrescribe tus letras.
-            </div>
-          </div>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             <input className="hbg-input" placeholder="Título de la letra..." value={newLyricTitle} onChange={(e) => setNewLyricTitle(e.target.value)} style={{ flex: 1 }} onKeyDown={(e) => e.key === "Enter" && addLyric()} />
             <button className="hbg-btn hbg-btn-primary" onClick={addLyric}>+ NUEVA LETRA</button>
