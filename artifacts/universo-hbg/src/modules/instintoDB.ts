@@ -4,6 +4,7 @@ import type {
   InstintoNote,
   InstintoProject,
 } from "./instintoBackup.ts";
+import { createInstintoLearningProfile, parseInstintoLearningProfile, type InstintoLearningProfile } from "./instintoLearning.ts";
 
 export interface InstintoData {
   notes: InstintoNote[];
@@ -593,6 +594,72 @@ export async function replaceInstintoData(data: InstintoData): Promise<void> {
     } catch (error) {
       database.close();
       reject(error instanceof Error ? error : new Error("No se pudo restaurar el respaldo de INSTINTO."));
+    }
+  });
+}
+
+
+const INSTINTO_LEARNING_KEY = "__adaptive_learning_profile_v1__";
+
+/** Read the private, device-local adaptive language profile. No raw conversation is stored. */
+export async function loadInstintoLearningProfile(): Promise<InstintoLearningProfile> {
+  try {
+    await initializeInstintoStorage();
+    const database = await openDatabase();
+    return await new Promise((resolve, reject) => {
+      try {
+        const transaction = database.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).get(INSTINTO_LEARNING_KEY);
+        let profile: InstintoLearningProfile | null = null;
+        request.onsuccess = () => {
+          profile = request.result ? parseInstintoLearningProfile(request.result) : null;
+        };
+        request.onerror = () => transaction.abort();
+        transaction.oncomplete = () => {
+          database.close();
+          resolve(profile ?? createInstintoLearningProfile());
+        };
+        transaction.onerror = () => {
+          database.close();
+          reject(transaction.error ?? new Error("No se pudo leer el aprendizaje de INSTINTO."));
+        };
+        transaction.onabort = () => {
+          database.close();
+          reject(transaction.error ?? new Error("La lectura del aprendizaje fue cancelada."));
+        };
+      } catch (error) {
+        database.close();
+        reject(error instanceof Error ? error : new Error("No se pudo leer el aprendizaje de INSTINTO."));
+      }
+    });
+  } catch {
+    return createInstintoLearningProfile();
+  }
+}
+
+/** Persist only bounded vocabulary and explicit speech corrections in IndexedDB. */
+export async function saveInstintoLearningProfile(profile: InstintoLearningProfile): Promise<void> {
+  await initializeInstintoStorage();
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    try {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put(parseInstintoLearningProfile(profile), INSTINTO_LEARNING_KEY);
+      transaction.oncomplete = () => {
+        database.close();
+        resolve();
+      };
+      transaction.onerror = () => {
+        database.close();
+        reject(transaction.error ?? new Error("No se pudo guardar el aprendizaje de INSTINTO."));
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error ?? new Error("El guardado del aprendizaje fue cancelado."));
+      };
+    } catch (error) {
+      database.close();
+      reject(error instanceof Error ? error : new Error("No se pudo guardar el aprendizaje de INSTINTO."));
     }
   });
 }
