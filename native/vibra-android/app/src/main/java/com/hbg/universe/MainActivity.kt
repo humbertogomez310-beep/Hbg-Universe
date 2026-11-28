@@ -83,6 +83,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
+        // Do not leave microphone capture running after the application activity is closed.
+        stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
@@ -200,13 +202,19 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun startVoiceWakeService() {
+    private fun startVoiceWakeService(): Boolean {
         if (Build.VERSION.SDK_INT < 31 || !VoiceWakeService.isOnDeviceRecognitionAvailable(this)) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "offline-recognition-unavailable"))
-            return
+            return false
         }
-        val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
-        ContextCompat.startForegroundService(this, intent)
+        return try {
+            val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
+            ContextCompat.startForegroundService(this, intent)
+            true
+        } catch (_: Exception) {
+            dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
+            false
+        }
     }
 
     private fun listAudioFiles(): String {
@@ -277,8 +285,7 @@ class MainActivity : Activity() {
                 requestMicrophonePermission()
                 return false
             }
-            startVoiceWakeService()
-            return true
+            return startVoiceWakeService()
         }
         @JavascriptInterface fun stopVoiceWake() {
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
