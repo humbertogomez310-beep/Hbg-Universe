@@ -604,7 +604,6 @@ const INSTINTO_LEARNING_KEY = "__adaptive_learning_profile_v1__";
 /** Read the private, device-local adaptive language profile. No raw conversation is stored. */
 export async function loadInstintoLearningProfile(): Promise<InstintoLearningProfile> {
   try {
-    await initializeInstintoStorage();
     const database = await openDatabase();
     return await new Promise((resolve, reject) => {
       try {
@@ -639,7 +638,6 @@ export async function loadInstintoLearningProfile(): Promise<InstintoLearningPro
 
 /** Persist only bounded vocabulary and explicit speech corrections in IndexedDB. */
 export async function saveInstintoLearningProfile(profile: InstintoLearningProfile): Promise<void> {
-  await initializeInstintoStorage();
   const database = await openDatabase();
   await new Promise<void>((resolve, reject) => {
     try {
