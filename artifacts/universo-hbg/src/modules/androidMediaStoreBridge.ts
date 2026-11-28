@@ -83,7 +83,8 @@ export async function importAndroidAudioLibrary(
       if (
         sourceUrl.protocol !== "https:" ||
         sourceUrl.hostname !== "appassets.androidplatform.net" ||
-        !/^\/audio\/\d+$/.test(sourceUrl.pathname)
+        !/^\d+$/.test(item.id) ||
+        sourceUrl.pathname !== `/audio/${item.id}`
       ) {
         throw new Error("Android devolvió una ruta de audio no autorizada.");
       }
