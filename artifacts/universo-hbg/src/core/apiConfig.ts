@@ -1,13 +1,13 @@
 /**
  * Whether this PWA build is allowed to call the remote HBG API.
  *
- * Static Local-first releases set VITE_HBG_API_ENABLED=false at build time.
- * Server-backed releases keep the default (enabled) behavior.
+ * Remote API access is opt-in. Static Local-first builds stay offline unless
+ * VITE_HBG_API_ENABLED=true is explicitly configured at build time.
  */
 export function remoteApiEnabled(
   configuredValue: string | undefined = import.meta.env?.VITE_HBG_API_ENABLED,
 ): boolean {
-  return configuredValue !== "false";
+  return configuredValue === "true";
 }
 
 /**
