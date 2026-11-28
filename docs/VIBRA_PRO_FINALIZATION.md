@@ -59,7 +59,7 @@ Estado: selección por Mood Engine y escenarios integrada en el flujo de selecci
 - Android usa un servicio foreground con SpeechRecognizer en dispositivo, permiso explícito de micrófono, notificación visible y control de detener.
 - El servicio mantiene un PARTIAL_WAKE_LOCK mientras Manos Libres está activado para permitir escucha con pantalla apagada; esto consume batería y se libera al detener el servicio o retirar la tarea de la aplicación.
 - Si el equipo no ofrece reconocimiento offline, Manos Libres informa que no está disponible y no envía audio a la nube.
-- La PWA conserva captura de voz del navegador, pero no promete escucha permanente ni activación con pantalla apagada.
+- La PWA conserva captura de voz del navegador, pero no promete escucha permanente ni activación con pantalla apagada. El motor Web Speech depende del navegador/sistema y puede usar servicios remotos; no se presenta como procesamiento local.
 
 Estado: servicio nativo, frases objetivo, enrutamiento y fallback de voz del navegador integrados en la candidata. El funcionamiento real en segundo plano depende del dispositivo y del paquete de idioma offline; falta validación física.
 
