@@ -121,7 +121,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         return;
       }
       processingRef.current = true;
-      processingRef.current = true;
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
