@@ -8,7 +8,7 @@ on:
       - ".github/workflows/android-local-build.yml"
   push:
     branches:
-      - "close/vibra-pro-finalization-ci-2026-11-27"
+      - "deploy/pwa-render"
     paths:
       - "native/vibra-android/**"
       - "artifacts/universo-hbg/**"
