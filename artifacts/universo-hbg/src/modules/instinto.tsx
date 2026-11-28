@@ -705,6 +705,11 @@ export function InstintoModule() {
       {/* LETRAS */}
       {view === "letras" && (
         <div>
+          {songGenerationStatus && (
+            <div role="status" aria-live="polite" className="hbg-card" style={{ marginBottom: 12, fontSize: 10, lineHeight: 1.6, color: "var(--text-muted)" }}>
+              {songGenerationStatus}
+            </div>
+          )}
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             <input className="hbg-input" placeholder="Título de la letra..." value={newLyricTitle} onChange={(e) => setNewLyricTitle(e.target.value)} style={{ flex: 1 }} onKeyDown={(e) => e.key === "Enter" && addLyric()} />
             <button className="hbg-btn hbg-btn-primary" onClick={addLyric}>+ NUEVA LETRA</button>
