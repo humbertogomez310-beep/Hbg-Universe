@@ -245,8 +245,10 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
     "Desde aquella primera vuelta no he dejado de mirar " + focus,
   ], seed);
   const titleLine = title ? "Hoy esta historia lleva tu nombre: " + title : "Hoy esta historia encuentra su propio lugar";
+  const conceptAnchor = "De " + concept.toLocaleLowerCase("es").replace(/[.!?]+$/, "") + " nace el motivo de seguir,";
   const verseOne = [
     opening + ",",
+    conceptAnchor,
     theme.image + ",",
     style.verse + ",",
     "y en cada paso vuelve a aparecer " + secondFocus + ".",
