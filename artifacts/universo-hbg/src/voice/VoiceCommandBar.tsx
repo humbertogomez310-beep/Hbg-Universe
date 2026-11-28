@@ -6,6 +6,8 @@ import { beginVoiceAudioSession } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
+import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
+import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
 import {
   clampVoiceWidgetPosition,
   isPersistentVoiceError,
@@ -119,13 +121,25 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         return;
       }
       processingRef.current = true;
-      setLastRecognizedText(text);
+      processingRef.current = true;
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
       setProcessing(true);
+      let recognizedText = text;
       try {
-        const interpretation = interpretUtterance(text);
+        try {
+          const learningProfile = await loadInstintoLearningProfile();
+          recognizedText = applySpeechCorrections(text, learningProfile);
+          if (learningProfile.enabled && learningProfile.voiceLearningEnabled) {
+            const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
+            await saveInstintoLearningProfile(updatedProfile);
+          }
+        } catch {
+          // Voice commands remain available if local learning storage is unavailable.
+        }
+        setLastRecognizedText(recognizedText);
+        const interpretation = interpretUtterance(recognizedText);
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
         const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
