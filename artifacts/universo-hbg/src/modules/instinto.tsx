@@ -8,9 +8,10 @@ import {
   resolveInstintoMood,
   type InstintoMood,
 } from "./instintoInspiration";
-import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData } from "./instintoDB";
+import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData, loadInstintoLearningProfile, saveInstintoLearningProfile } from "./instintoDB";
 import { generateInstintoLocalSongScaffold, parseInstintoSongSections } from "./instintoSongwriter";
 import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
+import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
   createInstintoBackup,
   parseInstintoBackup,
@@ -91,6 +92,8 @@ export function InstintoModule() {
   const [songGenre, setSongGenre] = useState("pop");
   const [songGenerationBusy, setSongGenerationBusy] = useState(false);
   const [songGenerationStatus, setSongGenerationStatus] = useState("");
+  const [learningProfile, setLearningProfile] = useState<InstintoLearningProfile>(createInstintoLearningProfile);
+  const [learningStatus, setLearningStatus] = useState("");
   const [search, setSearch] = useState("");
   const [showFavsOnly, setShowFavsOnly] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
@@ -180,6 +183,43 @@ export function InstintoModule() {
     }
   };
 
+  const persistLearning = async (next: InstintoLearningProfile) => {
+    setLearningProfile(next);
+    try {
+      await saveInstintoLearningProfile(next);
+      setLearningStatus("Aprendizaje guardado localmente en este dispositivo.");
+    } catch {
+      setLearningStatus("No se pudo guardar el aprendizaje local. Revisa el almacenamiento disponible.");
+    }
+  };
+
+  const learnUserText = async (text: string, source: "typed" | "creative") => {
+    if (!text.trim()) return;
+    try {
+      const current = await loadInstintoLearningProfile();
+      const next = learnFromText(current, text, source);
+      await persistLearning(next);
+    } catch {
+      setLearningStatus("No se pudo actualizar el diccionario personal.");
+    }
+  };
+
+  const updateLearning = async (update: (profile: InstintoLearningProfile) => InstintoLearningProfile) => {
+    const current = await loadInstintoLearningProfile();
+    await persistLearning(update(current));
+  };
+
+  useEffect(() => {
+    if (!storageReady || view !== "inteligencia") return;
+    let cancelled = false;
+    void loadInstintoLearningProfile().then((profile) => {
+      if (!cancelled) setLearningProfile(profile);
+    }).catch(() => {
+      if (!cancelled) setLearningStatus("El perfil de aprendizaje no está disponible en este navegador.");
+    });
+    return () => { cancelled = true; };
+  }, [storageReady, view]);
+
   const saveNotes = (next: Note[], newlySavedNote?: Note) => {
     setNotes(next);
     void saveRecord("notes", next, "las notas").then((persisted) => {
@@ -243,6 +283,7 @@ export function InstintoModule() {
     const now = new Date().toISOString();
     const note: Note = { id: Date.now().toString(), title: newTitle || "Sin título", content: newContent.trim(), category: newCategory, createdAt: now, updatedAt: now, pinned: false, favorite: false, tags: activeTags, deleted: false };
     saveNotes([note, ...notes], note);
+    void learnUserText(note.content, "typed");
     setDraft({ title: "", content: "", category: "notas", tags: [] });
     void saveRecord("draft", { title: "", content: "", category: "notas", tags: [] }, "el borrador");
     setAutoSaved(false);
@@ -273,6 +314,7 @@ export function InstintoModule() {
     }
 
     const request = { title: songTitle.trim(), concept, genre: songGenre };
+    void learnUserText(concept, "creative");
     setSongGenerationBusy(true);
     setSongGenerationStatus("Construyendo una canción nueva…");
 
@@ -695,6 +737,15 @@ export function InstintoModule() {
           genre={songGenre}
           busy={songGenerationBusy}
           status={songGenerationStatus}
+          learningProfile={learningProfile}
+          learningStatus={learningStatus}
+          onLearningEnabledChange={(enabled) => void updateLearning((profile) => setLearningEnabled(profile, enabled))}
+          onVoiceLearningEnabledChange={(enabled) => void updateLearning((profile) => setVoiceLearningEnabled(profile, enabled))}
+          onAddWord={(term, meaning) => void updateLearning((profile) => definePersonalWord(profile, term, meaning))}
+          onRemoveWord={(term) => void updateLearning((profile) => removePersonalWord(profile, term))}
+          onAddCorrection={(heardAs, preferred) => void updateLearning((profile) => addSpeechCorrection(profile, heardAs, preferred))}
+          onRemoveCorrection={(heardAs) => void updateLearning((profile) => removeSpeechCorrection(profile, heardAs))}
+          onClearLearning={() => void persistLearning(createInstintoLearningProfile())}
           onTitleChange={setSongTitle}
           onConceptChange={setSongConcept}
           onGenreChange={setSongGenre}
