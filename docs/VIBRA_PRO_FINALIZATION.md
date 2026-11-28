@@ -69,7 +69,7 @@ Estado: servicio nativo, frases objetivo, enrutamiento y fallback de voz del nav
 - Probar formatos, biblioteca grande, permisos concedidos/denegados/revocados, consumo de batería, audio externo, ducking, reproducción con pantalla apagada y reanudación.
 - Validar en Android real; los tests web no sustituyen pruebas del sistema operativo.
 
-Estado: pruebas API/aplicación, typecheck, build de producción, build PWA y build APK se están ejecutando en CI para la candidata consolidada. Las pruebas físicas siguen pendientes.
+Estado: CI aprobó pruebas API/aplicación, typecheck, build de producción, build PWA y build APK debug (runs 46200192781 y 46200192799). Las pruebas físicas siguen pendientes.
 
 ## 8. Cierre y distribución
 
@@ -78,4 +78,4 @@ Estado: pruebas API/aplicación, typecheck, build de producción, build PWA y bu
 - La fusión a deploy/pwa-render activa los dos sitios públicos de Render desde el mismo commit.
 - Entregar el APK de pruebas y la PWA desplegada para validación directa en Android.
 
-Estado: PR #57 reúne INSTINTO, VIBRA, escaneo local y comandos de voz. La fusión está autorizada de forma condicional: solo después de CI completo satisfactorio. Las pruebas físicas serán el gate final de distribución estable.
+Estado: PR #57 reúne INSTINTO, VIBRA, escaneo local y comandos de voz. CI web y APK aprobados; fusión a deploy/pwa-render autorizada. Render publicará ambos sitios desde el mismo commit. Las pruebas físicas serán el gate final de distribución estable.
