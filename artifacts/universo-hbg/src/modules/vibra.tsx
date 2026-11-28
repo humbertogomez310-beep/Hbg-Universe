@@ -27,6 +27,7 @@ import {
   type MusicDirection,
 } from "./musicDirector";
 import { analyzeAudioBlob } from "./djAudioAnalysis";
+import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanner";
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
@@ -312,6 +313,9 @@ export function VibraModule() {
   const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [libraryScanStatus, setLibraryScanStatus] = useState<"idle" | "running" | "pausing" | "paused" | "completed">("idle");
+  const [deviceScanStatus, setDeviceScanStatus] = useState<string | null>(null);
+  const [includeShortDeviceAudio, setIncludeShortDeviceAudio] = useState(false);
+  const [includeVoiceNotes, setIncludeVoiceNotes] = useState(false);
   const [duplicateScanStatus, setDuplicateScanStatus] = useState<"idle" | "running" | "completed">("idle");
   const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[]>([]);
   const [duplicateKeepIds, setDuplicateKeepIds] = useState<Record<string, string>>({});
@@ -350,6 +354,7 @@ export function VibraModule() {
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
   const progressRafRef = useRef<number | null>(null);
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
@@ -2195,6 +2200,143 @@ export function VibraModule() {
     }
   };
 
+  const handleDeviceScan = async (files: FileList | File[] | null) => {
+    if (!files || files.length === 0 || deviceScanStatus === "ESCANEANDO") return;
+    setDeviceScanStatus("ESCANEANDO");
+    let imported = 0;
+    let duplicates = 0;
+    let shortFiles = 0;
+    let voiceNotes = 0;
+    let failed = 0;
+    let unsupported = 0;
+    const knownTracks = [...tracksRef.current];
+    const maxHashBytes = 32 * 1024 * 1024;
+
+    const hashBlob = async (blob: Blob): Promise<string | null> => {
+      if (!globalThis.crypto?.subtle || blob.size > maxHashBytes) return null;
+      const bytes = await blob.arrayBuffer();
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+    };
+
+    try {
+      for (const file of Array.from(files)) {
+        try {
+          if (!/\.(mp3|wav|ogg|flac|aac|m4a)$/i.test(file.name)) {
+            unsupported++;
+            continue;
+          }
+
+          const voiceNoteName = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i.test(file.name);
+          if (voiceNoteName && !includeVoiceNotes) {
+            voiceNotes++;
+            continue;
+          }
+          const duration = await getAudioDuration(file);
+          if (!Number.isFinite(duration) || (duration < 60 && !includeShortDeviceAudio)) {
+            shortFiles++;
+            continue;
+          }
+
+          const parsed = parseFilename(file.name);
+          const normalizedTitle = normalizeMusicText(parsed.title);
+          const normalizedArtist = normalizeMusicText(parsed.artist);
+          const candidates = knownTracks.filter((track) =>
+            track.size === file.size &&
+            Math.abs(track.duration - duration) <= 1.25 &&
+            normalizeMusicText(track.title) === normalizedTitle &&
+            normalizeMusicText(track.artist) === normalizedArtist
+          );
+
+          let contentHash: string | null = null;
+          if (candidates.length > 0) {
+            contentHash = await hashBlob(file);
+            if (contentHash) {
+              let exactDuplicate = false;
+              for (const candidate of candidates) {
+                let existingHash = candidate.contentHash ?? null;
+                if (!existingHash) {
+                  const existingBlob = await getAudioBlob(candidate.id);
+                  if (existingBlob) existingHash = await hashBlob(existingBlob);
+                  if (existingHash) {
+                    const enriched = { ...candidate, contentHash: existingHash };
+                    await saveTrackMeta(enriched);
+                    const knownIndex = knownTracks.findIndex((track) => track.id === candidate.id);
+                    if (knownIndex >= 0) knownTracks[knownIndex] = enriched;
+                    setTracks((previous) => previous.map((track) => track.id === candidate.id ? enriched : track));
+                  }
+                }
+                if (existingHash && existingHash === contentHash) {
+                  exactDuplicate = true;
+                  break;
+                }
+              }
+              if (exactDuplicate) {
+                duplicates++;
+                continue;
+              }
+            }
+          } else {
+            contentHash = await hashBlob(file);
+          }
+
+          const id = "track_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const meta: TrackMeta = {
+            id,
+            title: parsed.title,
+            artist: parsed.artist,
+            album: "",
+            duration,
+            size: file.size,
+            type: file.type || "audio/mpeg",
+            importedAt: Date.now(),
+            ...(contentHash ? { contentHash } : {}),
+          };
+          await saveAudioBlob(id, file);
+          await saveTrackMeta(meta);
+          knownTracks.push(meta);
+          setTracks((previous) => [...previous, meta]);
+          imported++;
+          if (!currentIdRef.current) {
+            setCurrentId(id);
+            void loadTrackRef.current(id, false);
+          }
+        } catch {
+          failed++;
+        }
+      }
+    } finally {
+      setDeviceScanStatus(
+        "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
+        shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
+      );
+    }
+  };
+
+  const startDeviceDirectoryScan = async () => {
+    if (deviceScanStatus === "ESCANEANDO") return;
+
+    if (!hasAudioDirectoryPicker()) {
+      // Folder input is a bulk-selection fallback for browsers without the
+      // File System Access directory picker. It never opens the image gallery.
+      deviceScanDirectoryInputRef.current?.click();
+      return;
+    }
+
+    try {
+      const files = await pickAudioDirectory();
+      if (files === null) return; // User cancelled the system folder picker.
+      if (files.length === 0) {
+        setDeviceScanStatus("NO SE ENCONTRARON ARCHIVOS DE AUDIO COMPATIBLES EN ESA CARPETA.");
+        return;
+      }
+      await handleDeviceScan(files);
+    } catch (cause) {
+      setDeviceScanStatus("NO SE PUDO ACCEDER A LA CARPETA. REVISA EL PERMISO Y VUELVE A INTENTAR.");
+      setError(cause instanceof Error ? cause.message : "No se pudo leer la carpeta seleccionada.");
+    }
+  };
+
   const handleImport = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setImporting(true);
@@ -2640,6 +2782,17 @@ export function VibraModule() {
         onClick={(e) => { (e.target as HTMLInputElement).value = ""; }}
       />
 
+      {/* Bulk folder selection for browsers without the native Android MediaStore bridge. */}
+      <input
+        ref={deviceScanDirectoryInputRef}
+        type="file"
+        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,audio/*"
+        multiple
+        style={{ display: "none" }}
+        {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+        onChange={(event) => { void handleDeviceScan(event.target.files); }}
+        onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
+      />
       {/* PLAYER */}
       {view === "player" && (
         <div style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
@@ -2778,6 +2931,30 @@ export function VibraModule() {
 
       {/* DUPLICADOS — herramienta independiente; no forma parte del análisis musical de Auto DJ. */}
       {view === "scan" && (
+        <>
+          <div className="hbg-card" style={{ marginTop: 10, border: "1px solid var(--border-dim)" }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ESCANEAR CARPETA DE MÚSICA</div>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
+              En la PWA, autoriza una carpeta y VIBRA recorrerá sus subcarpetas. En Android nativo, VIBRA puede importar la biblioteca mediante el permiso de audio del sistema. Los archivos originales no se mueven ni se suben.
+            </p>
+            <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8 }} onClick={() => { void startDeviceDirectoryScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
+              {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO…" : "⌕ AUTORIZAR CARPETA Y ESCANEAR"}
+            </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <input type="checkbox" checked={includeShortDeviceAudio} onChange={(event) => setIncludeShortDeviceAudio(event.target.checked)} />
+                Permitir archivos de menos de 60 segundos
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <input type="checkbox" checked={includeVoiceNotes} onChange={(event) => setIncludeVoiceNotes(event.target.checked)} />
+                Incluir archivos que parecen notas de voz
+              </label>
+            </div>
+            {deviceScanStatus && <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>{deviceScanStatus}</div>}
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 7 }}>
+              La huella SHA-256 se calcula de forma secuencial en archivos de hasta 32 MB para evitar picos de memoria. Archivos grandes se importan sin hash.
+            </p>
+          </div>
         <section className="hbg-card" aria-label="Revisión independiente de duplicados">
           <div className="section-title">// REVISIÓN DE DUPLICADOS</div>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", lineHeight: 1.6 }}>
@@ -2819,6 +2996,7 @@ export function VibraModule() {
             Las coincidencias probables requieren revisión humana. Eliminar siempre pide confirmación y redirige las referencias de playlists y colas.
           </div>
         </section>
+        </>
       )}
       {/* LIBRARY */}
       {view === "library" && (
