@@ -91,6 +91,16 @@ export function InstintoIntelligenceModule({
             ))}
           </div>
         )}
+        {learningProfile.phrases.length > 0 && (
+          <div style={{ marginTop: 12, borderTop: "1px solid var(--border-dim)", paddingTop: 8 }}>
+            <div className="section-title">// EXPRESIONES QUE UTILIZAS</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {learningProfile.phrases.slice(0, 16).map((item) => (
+                <span key={item.phrase} className="hbg-badge" title={item.count + " apariciones"}>{item.phrase} · {item.count}</span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="hbg-card" style={{ marginBottom: 14 }}>
