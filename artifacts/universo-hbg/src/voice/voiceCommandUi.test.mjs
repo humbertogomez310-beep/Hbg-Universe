@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   VOICE_RESPONSE_DISMISS_MS,
   clampVoiceWidgetPosition,
@@ -47,4 +48,15 @@ test("normal voice confirmations dismiss after three seconds while errors persis
   assert.equal(isPersistentVoiceError("No se pudo reproducir."), true);
   assert.equal(isPersistentVoiceError("No entendí el comando."), true);
   assert.equal(isPersistentVoiceError("Esa operación requiere una sesión autorizada."), true);
+});
+
+
+test("voice commands retain browser capture and add native Android hands-free", async () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /useVoiceCapture/);
+  assert.match(source, /browserVoice\.start\(\)/);
+  assert.match(source, /browserVoice\.cancel\(\)/);
+  assert.match(source, /isVoiceWakeAvailable/);
+  assert.match(source, /startVoiceWake/);
+  assert.match(source, /window\.speechSynthesis\.speak/);
 });
