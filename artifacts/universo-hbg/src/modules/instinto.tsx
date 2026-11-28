@@ -551,10 +551,10 @@ export function InstintoModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
         {NAV_ITEMS.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)}
-            style={{ flex: 1, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? "rgba(0,229,255,0.12)" : "transparent", border: `1px solid ${view === n.id ? "var(--neon-cyan)" : "transparent"}`, borderRadius: 3, color: view === n.id ? "var(--neon-cyan)" : "var(--text-muted)", cursor: "pointer", transition: "all 0.15s" }}>
+            style={{ flex: "1 1 82px", minWidth: 72, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? "rgba(0,229,255,0.12)" : "transparent", border: `1px solid ${view === n.id ? "var(--neon-cyan)" : "transparent"}`, borderRadius: 3, color: view === n.id ? "var(--neon-cyan)" : "var(--text-muted)", cursor: "pointer", transition: "all 0.15s" }}>
             {n.label}
           </button>
         ))}
