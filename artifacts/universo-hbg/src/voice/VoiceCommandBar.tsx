@@ -171,14 +171,20 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     const onNativeStatus = (event: Event) => {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status === "recognition-failed" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
-      if (status === "offline-recognition-unavailable") {
-        setPersistentError("Este dispositivo no tiene reconocimiento de voz sin conexión disponible. VIBRA no enviará tu audio a servicios externos.");
+      if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
+        setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
+      }
+      if (status === "recognition-failed") {
+        setPersistentError("El reconocimiento local se detuvo después de varios errores. Revisa el servicio de voz del dispositivo.");
+      }
+      if (status === "wake-lock-unavailable") {
+        setPersistentError("El dispositivo no permitió mantener la CPU activa; la escucha puede interrumpirse con la pantalla apagada.");
       }
       if (status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setPersistentError("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
