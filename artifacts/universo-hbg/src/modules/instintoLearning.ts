@@ -8,6 +8,13 @@ export interface InstintoPersonalWord {
   lastSeen: string;
   manual: boolean;
 }
+export interface InstintoPersonalPhrase {
+  phrase: string;
+  count: number;
+  sources: InstintoLearningSource[];
+  firstSeen: string;
+  lastSeen: string;
+}
 export interface InstintoSpeechCorrection {
   heardAs: string;
   preferred: string;
@@ -18,16 +25,18 @@ export interface InstintoLearningProfile {
   enabled: boolean;
   voiceLearningEnabled: boolean;
   words: InstintoPersonalWord[];
+  phrases: InstintoPersonalPhrase[];
   speechCorrections: InstintoSpeechCorrection[];
   updatedAt: string;
 }
 export const MAX_PERSONAL_WORDS = 500;
 export const MAX_SPEECH_CORRECTIONS = 100;
+export const MAX_PERSONAL_PHRASES = 200;
 const MAX_INPUT_LENGTH = 12_000;
 const STOP_WORDS = new Set(("a al algo algunas algunos ante antes como con contra cual cuando de del desde donde durante e el ella ellas ellos en entre era erais eran eras eres es esa esas ese eso esos esta estaba estaban estado estamos están estar estas este esto estos fue fueron ha había han hasta hay la las le les lo los mas más me mi mis mucha muchas mucho muchos muy nada ni no nos o os otra otras otro otros para pero poco por porque que quien se sea según ser si sin sobre son su sus te tiene tienen toda todas todo todos tu tus un una unas uno unos y ya también oye hbg instinto vibra").split(/\s+/));
 
 export function createInstintoLearningProfile(now = new Date().toISOString()): InstintoLearningProfile {
-  return { version: 1, enabled: true, voiceLearningEnabled: true, words: [], speechCorrections: [], updatedAt: now };
+  return { version: 1, enabled: true, voiceLearningEnabled: true, words: [], phrases: [], speechCorrections: [], updatedAt: now };
 }
 export function parseInstintoLearningProfile(value: unknown): InstintoLearningProfile {
   const fallback = createInstintoLearningProfile();
@@ -51,6 +60,16 @@ export function parseInstintoLearningProfile(value: unknown): InstintoLearningPr
       manual: word.manual === true,
     }];
   }).slice(0, MAX_PERSONAL_WORDS) : [];
+  const phrases = Array.isArray(input.phrases) ? input.phrases.flatMap((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
+    const phrase = item as Record<string, unknown>;
+    const value = typeof phrase.phrase === "string" ? phrase.phrase.trim().toLocaleLowerCase("es-MX").slice(0, 100) : "";
+    if (!value || typeof phrase.count !== "number" || !Number.isFinite(phrase.count) || phrase.count < 1) return [];
+    const sources = Array.isArray(phrase.sources)
+      ? phrase.sources.filter((source): source is InstintoLearningSource => source === "typed" || source === "voice" || source === "creative")
+      : [];
+    return [{ phrase: value, count: Math.min(1_000_000, Math.floor(phrase.count)), sources: [...new Set(sources)], firstSeen: typeof phrase.firstSeen === "string" ? phrase.firstSeen : fallback.updatedAt, lastSeen: typeof phrase.lastSeen === "string" ? phrase.lastSeen : fallback.updatedAt }];
+  }).slice(0, MAX_PERSONAL_PHRASES) : [];
   const speechCorrections = Array.isArray(input.speechCorrections) ? input.speechCorrections.flatMap((item) => {
     if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
     const correction = item as Record<string, unknown>;
@@ -64,6 +83,7 @@ export function parseInstintoLearningProfile(value: unknown): InstintoLearningPr
     enabled: input.enabled !== false,
     voiceLearningEnabled: input.voiceLearningEnabled !== false,
     words,
+    phrases,
     speechCorrections,
     updatedAt: typeof input.updatedAt === "string" ? input.updatedAt : fallback.updatedAt,
   };
@@ -93,6 +113,17 @@ export function learnFromText(
     counts.set(term, (counts.get(term) ?? 0) + 1);
   }
   const words = new Map(profile.words.map((word) => [word.term, word]));
+  const phraseCounts = new Map<string, number>();
+  const normalizedTokens = tokens.map(normalizePersonalTerm);
+  for (let size = 2; size <= 3; size += 1) {
+    for (let index = 0; index <= normalizedTokens.length - size; index += 1) {
+      const parts = normalizedTokens.slice(index, index + size);
+      if (parts.some((part) => !part) || parts.every((part) => STOP_WORDS.has(part))) continue;
+      const phrase = parts.join(" ");
+      phraseCounts.set(phrase, (phraseCounts.get(phrase) ?? 0) + 1);
+    }
+  }
+  const phrases = new Map(profile.phrases.map((phrase) => [phrase.phrase, phrase]));
   for (const [term, count] of counts) {
     const existing = words.get(term);
     if (existing) {
@@ -101,7 +132,13 @@ export function learnFromText(
       words.set(term, { term, count, sources: [source], firstSeen: now, lastSeen: now, manual: false });
     }
   }
-  return { ...profile, words: [...words.values()].sort((a, b) => b.count - a.count || a.term.localeCompare(b.term, "es-MX")).slice(0, MAX_PERSONAL_WORDS), updatedAt: now };
+  for (const [phrase, count] of phraseCounts) {
+    const existing = phrases.get(phrase);
+    phrases.set(phrase, existing
+      ? { ...existing, count: Math.min(1_000_000, existing.count + count), sources: [...new Set([...existing.sources, source])], lastSeen: now }
+      : { phrase, count, sources: [source], firstSeen: now, lastSeen: now });
+  }
+  return { ...profile, words: [...words.values()].sort((a, b) => b.count - a.count || a.term.localeCompare(b.term, "es-MX")).slice(0, MAX_PERSONAL_WORDS), phrases: [...phrases.values()].sort((a, b) => b.count - a.count || a.phrase.localeCompare(b.phrase, "es-MX")).slice(0, MAX_PERSONAL_PHRASES), updatedAt: now };
 }
 export function definePersonalWord(
   current: InstintoLearningProfile,
