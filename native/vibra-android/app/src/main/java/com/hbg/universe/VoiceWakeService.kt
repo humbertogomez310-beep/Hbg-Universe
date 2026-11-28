@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -29,6 +30,7 @@ class VoiceWakeService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var target: String? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private val restartListening = Runnable { startListening() }
     private val clearTarget = Runnable {
@@ -47,6 +49,7 @@ class VoiceWakeService : Service() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, buildNotification())
+        acquireScreenOffWakeLock()
         if (!isOnDeviceRecognitionAvailable(this)) {
             sendStatus("offline-recognition-unavailable")
             stopSelf()
@@ -54,6 +57,20 @@ class VoiceWakeService : Service() {
         }
         if (!listening) initializeRecognizer()
         return START_STICKY
+    }
+
+    private fun acquireScreenOffWakeLock() {
+        try {
+            val manager = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (wakeLock?.isHeld != true) {
+                wakeLock = manager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UniversoHBG:VoiceWake").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (_: Exception) {
+            sendStatus("wake-lock-unavailable")
+        }
     }
 
     private fun initializeRecognizer() {
@@ -209,6 +226,10 @@ class VoiceWakeService : Service() {
         try { recognizer?.destroy() } catch (_: Exception) { }
         recognizer = null
         listening = false
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) { }
+        wakeLock = null
         sendStatus("stopped")
         super.onDestroy()
     }
