@@ -30,6 +30,7 @@ const STOP_WORDS = new Set([
   "una", "uno", "unos", "unas", "con", "sin", "por", "del", "las", "los",
   "que", "quien", "quienes", "muy", "mas", "menos", "cada", "todo", "toda",
   "todos", "todas", "ser", "estar", "tener", "hacer", "hay", "fue", "era",
+  "persona", "personas", "supera", "superar", "recupera", "recuperar", "caida", "caer", "historia",
 ]);
 
 function cleanText(value: unknown, maxLength: number): string {
@@ -245,12 +246,11 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
     "Desde aquella primera vuelta no he dejado de mirar " + focus,
   ], seed);
   const titleLine = title ? "Hoy esta historia lleva tu nombre: " + title : "Hoy esta historia encuentra su propio lugar";
-  const conceptAnchor = "De " + concept.toLocaleLowerCase("es").replace(/[.!?]+$/, "") + " nace el motivo de seguir,";
   const verseOne = [
     opening + ",",
-    conceptAnchor,
     theme.image + ",",
     style.verse + ",",
+    theme.turn + ",",
     "y en cada paso vuelve a aparecer " + secondFocus + ".",
   ].join("\n");
   const chorus = [
@@ -267,7 +267,6 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
     titleLine + ",",
     "no todo fue sencillo, también hubo que esperar,",
     theme.conflict + ",",
-    theme.turn + ".",
     "Y si preguntan por qué sigo, tengo " + focus + " para contar.",
   ].join("\n");
   const bridge = [
