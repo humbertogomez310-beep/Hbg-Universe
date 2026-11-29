@@ -86,6 +86,12 @@ test("global voice executor sends hook generation to the INSTINTO action", async
   }
 });
 
+test("global voice executor confirms assistant shutdown without changing music playback", async () => {
+  const result = await executeVoiceAction({ type: "SHUTDOWN_VOICE" });
+  assert.match(result, /desactivo la escucha de voz/i);
+  assert.equal(hbgCore.getModule(), "universo");
+});
+
 test("global voice executor refuses development operations in use mode", async () => {
   hbgCore.setModule("universo");
   const result = await executeVoiceAction({ type: "BLOCKED_DEVELOPMENT" });
