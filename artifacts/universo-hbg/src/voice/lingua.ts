@@ -21,7 +21,11 @@ function normalizeBase(input: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    // Speech engines may transcribe the spoken acronym phonetically.
+    .replace(/\bhache\s+(?:be|ve)\s+ge\b/g, "hbg")
+    .replace(/\bh\s+[bv]\s+g\b/g, "hbg")
+    .replace(/\bhvg\b/g, "hbg");
 }
 
 export function normalizeUtterance(input: string): string {

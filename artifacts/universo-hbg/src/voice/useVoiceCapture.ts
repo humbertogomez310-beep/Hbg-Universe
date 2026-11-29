@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 interface SpeechRecognitionResultLike {
   transcript: string;
+  isFinal?: boolean;
 }
 interface SpeechRecognitionAlternativeList {
   [index: number]: SpeechRecognitionResultLike;
@@ -13,6 +14,7 @@ interface SpeechRecognitionResultList {
 }
 interface SpeechRecognitionEventLike {
   results: SpeechRecognitionResultList;
+  resultIndex?: number;
 }
 interface SpeechRecognitionErrorEventLike {
   error: string;
@@ -53,41 +55,40 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
 }
 
 function mapError(code: string): string {
-  if (code === "not-allowed" || code === "permission-denied") return "Permiso de micrófono denegado.";
+  if (code === "not-allowed" || code === "permission-denied" || code === "service-not-allowed") return "Permiso de micrófono denegado.";
   if (code === "no-speech") return "No se detectó ninguna voz.";
   if (code === "audio-capture") return "No se encontró micrófono.";
   return "Ocurrió un error con el reconocimiento de voz.";
 }
 
-export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"): UseVoiceCaptureResult {
+const RESTART_DELAY_MS = 400;
+const CAPTURE_WATCHDOG_MS = 60_000;
+const MAX_RESTART_ATTEMPTS = 5;
+
+export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onResultRef = useRef(onResult);
   const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const discardResultRef = useRef(false);
+  const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessionActiveRef = useRef(false);
+  const restartAttemptsRef = useRef(0);
   onResultRef.current = onResult;
 
-  const clearCaptureTimeout = () => {
+  const clearCaptureTimeout = useCallback(() => {
     if (captureTimeoutRef.current !== null) {
       clearTimeout(captureTimeoutRef.current);
       captureTimeoutRef.current = null;
     }
-  };
+  }, []);
 
-  const armCaptureTimeout = (recognition: SpeechRecognitionLike) => {
-    clearCaptureTimeout();
-    captureTimeoutRef.current = setTimeout(() => {
-      captureTimeoutRef.current = null;
-      discardResultRef.current = true;
-      setError("Se agotó el tiempo de captura de voz.");
-      try {
-        recognition.abort();
-      } catch {
-        setListening(false);
-      }
-    }, 15000);
-  };
+  const clearRestartTimeout = useCallback(() => {
+    if (restartTimeoutRef.current !== null) {
+      clearTimeout(restartTimeoutRef.current);
+      restartTimeoutRef.current = null;
+    }
+  }, []);
 
   const Ctor = getSpeechRecognitionCtor();
   const supported = Ctor !== null;
@@ -96,31 +97,77 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     if (!Ctor) return null;
     if (!recognitionRef.current) {
       const recognition = new Ctor();
-      recognition.continuous = false;
+      recognition.continuous = true;
       recognition.interimResults = false;
       recognition.lang = lang;
+      const scheduleRestart = () => {
+        if (!sessionActiveRef.current || restartTimeoutRef.current !== null) return;
+        const delay = RESTART_DELAY_MS * Math.max(1, restartAttemptsRef.current + 1);
+        restartTimeoutRef.current = setTimeout(() => {
+          restartTimeoutRef.current = null;
+          if (!sessionActiveRef.current) return;
+          try {
+            recognition.start();
+            setListening(true);
+          } catch {
+            restartAttemptsRef.current += 1;
+            if (restartAttemptsRef.current >= MAX_RESTART_ATTEMPTS) {
+              sessionActiveRef.current = false;
+              setError("El reconocimiento de voz no pudo recuperarse. Vuelve a activar el micrófono.");
+              setListening(false);
+            } else {
+              scheduleRestart();
+            }
+          }
+        }, delay);
+      };
       recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript ?? "";
-        setListening(false);
-        clearCaptureTimeout();
-        if (transcript && !discardResultRef.current) onResultRef.current(transcript);
+        const first = Math.max(0, event.resultIndex ?? 0);
+        for (let index = first; index < event.results.length; index += 1) {
+          const result = event.results[index]?.[0];
+          const transcript = result?.transcript?.trim() ?? "";
+          if (transcript && result?.isFinal !== false) onResultRef.current(transcript);
+        }
       };
       recognition.onerror = (event) => {
-        setListening(false);
         clearCaptureTimeout();
-        if (!discardResultRef.current) setError(mapError(event.error));
+        if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
+          sessionActiveRef.current = false;
+          clearRestartTimeout();
+          setListening(false);
+          setError(mapError(event.error));
+          return;
+        }
+        if (event.error !== "no-speech" && event.error !== "aborted") setError(mapError(event.error));
+        // Browsers often end a recognition instance after silence or a transient
+        // service error. onend schedules a fresh instance while the user session is active.
       };
       recognition.onend = () => {
-        setListening(false);
         clearCaptureTimeout();
+        if (!sessionActiveRef.current) {
+          setListening(false);
+          return;
+        }
+        // Keep the UI/session active during the short automatic restart gap.
+        scheduleRestart();
       };
       recognition.onstart = () => {
-        armCaptureTimeout(recognition);
+        restartAttemptsRef.current = 0;
+        setListening(true);
+        clearCaptureTimeout();
+        captureTimeoutRef.current = setTimeout(() => {
+          captureTimeoutRef.current = null;
+          try {
+            recognition.stop();
+          } catch {
+            setListening(false);
+          }
+        }, CAPTURE_WATCHDOG_MS);
       };
       recognitionRef.current = recognition;
     }
     return recognitionRef.current;
-  }, [Ctor, lang]);
+  }, [Ctor, lang, clearCaptureTimeout, clearRestartTimeout]);
 
   const start = useCallback(() => {
     if (!supported) {
@@ -129,32 +176,36 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     }
     const recognition = getRecognition();
     if (!recognition) return;
-    discardResultRef.current = false;
+    sessionActiveRef.current = true;
+    restartAttemptsRef.current = 0;
+    clearRestartTimeout();
     setError(null);
     try {
       recognition.start();
       setListening(true);
-      if (captureTimeoutRef.current === null) armCaptureTimeout(recognition);
     } catch {
-      clearCaptureTimeout();
       setListening(false);
-      setError("No se pudo iniciar el reconocimiento de voz.");
+      setError("No se pudo iniciar el reconocimiento de voz. Inténtalo de nuevo.");
     }
-  }, [supported, getRecognition]);
+  }, [supported, getRecognition, clearRestartTimeout]);
 
   const stop = useCallback(() => {
+    sessionActiveRef.current = false;
+    clearRestartTimeout();
+    clearCaptureTimeout();
     const recognition = recognitionRef.current;
     if (!recognition) return;
     try {
       recognition.stop();
     } catch {
-      /* already stopped */
+      setListening(false);
     }
-  }, []);
+  }, [clearCaptureTimeout, clearRestartTimeout]);
 
   const cancel = useCallback(() => {
+    sessionActiveRef.current = false;
+    clearRestartTimeout();
     clearCaptureTimeout();
-    discardResultRef.current = true;
     const recognition = recognitionRef.current;
     if (!recognition) {
       setListening(false);
@@ -162,15 +213,17 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     }
     try {
       recognition.abort();
-      setListening(false);
     } catch {
-      setListening(false);
+      /* already stopped */
     }
-  }, []);
+    setListening(false);
+  }, [clearCaptureTimeout, clearRestartTimeout]);
 
   useEffect(() => {
     return () => {
+      sessionActiveRef.current = false;
       clearCaptureTimeout();
+      clearRestartTimeout();
       const recognition = recognitionRef.current;
       if (recognition) {
         try {
@@ -183,7 +236,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
         recognition.onend = null;
       }
     };
-  }, []);
+  }, [clearCaptureTimeout, clearRestartTimeout]);
 
   return { supported, listening, error, start, stop, cancel };
 }

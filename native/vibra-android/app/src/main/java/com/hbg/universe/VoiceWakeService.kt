@@ -175,7 +175,8 @@ class VoiceWakeService : Service() {
         if (currentTarget != null) {
             handler.removeCallbacks(clearTarget)
             sendCommand("Oye ${currentTarget.uppercase(Locale.ROOT)} $normalized")
-            target = null
+            // Keep the selected app as conversational context until idle timeout.
+            handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
             return
         }
         detectWakePhrase(normalized, dispatchCommand = true)
@@ -203,12 +204,15 @@ class VoiceWakeService : Service() {
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+            .replace(Regex("\\bhache\\s+(?:be|ve)\\s+ge\\b"), "hbg")
+            .replace(Regex("\\bh\\s+[bv]\\s+g\\b"), "hbg")
+            .replace(Regex("\\bhvg\\b"), "hbg")
 
     private fun scheduleRestart() {
         if (stopping) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
-            handler.postDelayed(clearTarget, COMMAND_WINDOW_MS)
+            handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
         }
         handler.removeCallbacks(restartListening)
         handler.postDelayed(restartListening, RESTART_DELAY_MS)
@@ -275,7 +279,8 @@ class VoiceWakeService : Service() {
         private const val CHANNEL_ID = "hbg_hands_free"
         private const val NOTIFICATION_ID = 8102
         private const val RESTART_DELAY_MS = 450L
-        private const val COMMAND_WINDOW_MS = 8_000L
+        private const val COMMAND_WINDOW_MS = 12_000L
+        private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
         private const val MAX_CONSECUTIVE_ERRORS = 5
 
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
