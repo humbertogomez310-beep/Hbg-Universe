@@ -185,6 +185,8 @@ test("HBG LINGUA recognizes common spoken song creation variants and extracts th
     ["hazme una canción", "mi historia, mis sueños y mi camino"],
     ["crea una canción sobre mi vida", "mi vida"],
     ["puedes hacerme una canción para mi familia", "mi familia"],
+    ["me puedes hacer una canción para mi madre", "mi madre"],
+    ["quiero que hagas una canción que trate de mis recuerdos", "mis recuerdos"],
     ["quiero que me escribas una canción acerca de mis sueños", "mis sueños"],
     ["componme una nueva canción", "mi historia, mis sueños y mi camino"],
   ];
