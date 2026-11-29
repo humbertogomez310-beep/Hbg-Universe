@@ -1,0 +1,48 @@
+# HBG LINGUA GLOBAL 1.0
+
+## Propósito
+
+HBG LINGUA es el único motor local de normalización y clasificación de órdenes habladas para Universo HBG. El micrófono global captura la voz; LINGUA interpreta la frase; el ejecutor central la enruta a HBG Core; y la aplicación propietaria ejecuta la capacidad que haya registrado.
+
+## Flujo
+
+1. VoiceCommandBar captura la transcripción desde el micrófono global existente.
+2. El aprendizaje léxico local de INSTINTO puede corregir palabras reconocidas, si el usuario lo habilitó.
+3. `lingua.ts` normaliza la frase, reconoce la palabra de activación y clasifica una intención conocida.
+4. `actionExecutor.ts` convierte la intención en una acción tipada de HBG Core.
+5. HBG Core despacha la acción al handler registrado por la aplicación activa o a la cola temporal de acciones.
+6. La aplicación responde y VoiceCommandBar presenta/habla el resultado.
+
+Las aplicaciones no deben crear parsers de voz paralelos. Pueden registrar capacidades en HBG Core, pero la comprensión del lenguaje pertenece al Universo.
+
+## Activación inicial
+
+La captura reconoce las formas `HBG`, `Oye HBG`, `Hey HBG` y `Hola HBG`; también permite dirigirse directamente a `VIBRA` o `INSTINTO`. La palabra de activación puede ir sola o antes de una orden en la misma transcripción.
+
+Ejemplos:
+- `HBG`
+- `HBG, abre INSTINTO`
+- `HBG, sube el volumen`
+- `INSTINTO, créame una canción`
+- `Oye VIBRA, pausa`
+
+Cuando la palabra HBG se captura sola, el asistente confirma que está listo. En la captura de navegador basada en botón, la sesión actual es de una sola transcripción: el usuario vuelve a pulsar el micrófono para dar la siguiente orden. La escucha continua en segundo plano depende de la integración nativa Android y de las capacidades/permisos del dispositivo; no se simula ni se promete en navegador.
+
+## Alcance de esta versión
+
+- Normalización local de acentos, puntuación y espacios.
+- Reconocimiento de palabra de activación y direccionamiento por aplicación.
+- Comprensión determinista de comandos ya implementados para navegación, INSTINTO y VIBRA.
+- Variantes naturales de creación de canción, separadas de órdenes de reproducción.
+- Despacho a handlers reales mediante HBG Core.
+- Respuestas de aclaración cuando una frase no coincide con una intención conocida.
+
+## Seguridad y límites
+
+LINGUA clasifica texto; no otorga permisos. Una intención reconocida no autoriza desarrollo, cambios de código, despliegues ni operaciones protegidas. Las operaciones sensibles deben continuar pasando por HBG Authority y sus guards independientes.
+
+Esta versión no incorpora servicios externos de reconocimiento ni APIs de pago. El reconocimiento de voz del navegador depende del motor que provea el navegador y no garantiza procesamiento offline. Android puede ofrecer reconocimiento local cuando el dispositivo y su paquete de idioma lo soporten.
+
+## Evolución
+
+La escucha en segundo plano, la activación continua de bajo consumo y un registro formal de capacidades con metadatos de permisos/disponibilidad se abordarán como fases posteriores, sin duplicar el motor de comprensión.
