@@ -92,13 +92,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "CREATE_SONG": {
       hbgCore.setModule("instinto");
       const result = await hbgCore.dispatchAction(
-        "instinto.createLyricDraft",
-        { title: action.title },
-        { timeoutMs: 8_000 },
+        "instinto.createSong",
+        { title: action.title, concept: action.concept },
+        // INSTINTO lazy-loads and restores local data before registering actions.
+        { timeoutMs: 30_000 },
       );
-      return result.success
-        ? `Preparé el borrador de letra "${action.title}" en INSTINTO. Revísalo y guárdalo cuando esté listo.`
-        : result.error ?? "No se pudo preparar el borrador de letra.";
+      if (!result.success) return result.error ?? "No se pudo crear la canción en INSTINTO.";
+      const data = result.data as { message?: string } | undefined;
+      return data?.message ?? "La canción se creó en INSTINTO.";
     }
 
     case "INSTINTO_IDEA": {
