@@ -133,6 +133,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         return;
       }
       processingRef.current = true;
+      const nativeBridge = getAndroidBridge();
+      try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
@@ -159,6 +161,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           hbgCore.setModule("instinto");
           setLastResponseText("Creando tu canción en INSTINTO…");
           await speak("Estoy creando tu canción en INSTINTO. Dame un momento.");
+          // Keep the native listener paused for the actual generation work too.
+          try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
         }
         const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
           ? interpretation.wakeTarget === "vibra"
@@ -179,6 +183,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
+        try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
     [speak]
