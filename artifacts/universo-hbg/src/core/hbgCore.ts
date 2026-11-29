@@ -162,7 +162,12 @@ export class HBGCore implements HBGActionRouter {
     if (!isModuleId(module)) {
       throw new HBGError("INVALID_MODULE", `Módulo HBG no válido: ${module}`);
     }
-    if (this.activeModule === module) return;
+    if (this.activeModule === module) {
+      // A repeated navigation request still matters to the shell: the user may
+      // have reopened the mobile menu while this module remained selected.
+      this.moduleSubscribers.forEach((subscriber) => subscriber(module));
+      return;
+    }
     this.activeModule = module;
     storeModule(module);
     this.moduleSubscribers.forEach((subscriber) => subscriber(module));
