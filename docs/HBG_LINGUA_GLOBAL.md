@@ -11,7 +11,8 @@ HBG LINGUA es el único motor local de normalización y clasificación de órden
 3. `lingua.ts` normaliza la frase, reconoce la palabra de activación y clasifica una intención conocida.
 4. `actionExecutor.ts` convierte la intención en una acción tipada de HBG Core.
 5. HBG Core despacha la acción al handler registrado por la aplicación activa o a la cola temporal de acciones.
-6. La aplicación responde y VoiceCommandBar presenta/habla el resultado.
+6. Si la acción abre una aplicación móvil, Shell cierra el menú superpuesto y muestra el módulo seleccionado.
+7. La aplicación responde con el resultado real de la operación y VoiceCommandBar lo presenta/habla.
 
 Las aplicaciones no deben crear parsers de voz paralelos. Pueden registrar capacidades en HBG Core, pero la comprensión del lenguaje pertenece al Universo.
 
@@ -34,6 +35,8 @@ Cuando la palabra HBG se captura sola, el asistente confirma que está listo y, 
 - Reconocimiento de palabra de activación y direccionamiento por aplicación.
 - Comprensión determinista de comandos ya implementados para navegación, INSTINTO y VIBRA.
 - Variantes naturales de creación de canción, separadas de órdenes de reproducción.
+- La orden de crear canción debe invocar el compositor real de INSTINTO, generar secciones y guardar el borrador; una confirmación verbal por sí sola no cuenta como ejecución.
+- En Android, el reconocimiento se pausa mientras HBG habla y se reanuda al terminar para evitar que el micrófono procese la propia respuesta como una nueva orden.
 - Despacho a handlers reales mediante HBG Core.
 - Respuestas de aclaración cuando una frase no coincide con una intención conocida.
 
