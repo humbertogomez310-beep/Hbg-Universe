@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildInstintoSongPrompt,
   generateInstintoLocalSongScaffold,
+  isCompleteInstintoSong,
   parseInstintoSongSections,
 } from "./instintoSongwriter.ts";
 
@@ -14,6 +15,8 @@ test("songwriter prompt validates bounded input and starts with narrative lyrics
     genre: "pop rock",
   });
   assert.match(prompt, /NO escribas una introducción separada/);
+  assert.ok(prompt.includes("cinco líneas completas en [VERSO 1]"));
+  assert.match(prompt, /50 a 70 palabras/);
   assert.match(prompt, /No imites la voz/);
   assert.match(prompt, /H\.\.\. B\.\.\. G\.\.\./);
   assert.match(prompt, /pop rock/);
@@ -38,18 +41,28 @@ test("songwriter parser handles plain text and rejects empty output", () => {
   assert.throws(() => parseInstintoSongSections("  "), /vacía/);
 });
 
-test("offline composer creates a complete editable song with theme and genre cues", () => {
+test("offline composer creates a short editable song with five verse lines and five chorus lines", () => {
   const sections = generateInstintoLocalSongScaffold({
     title: "Volver a empezar",
     concept: "una persona supera una caída y recupera la confianza",
     genre: "balada",
   });
-  assert.deepEqual(sections.map((section) => section.type), ["verso", "coro", "verso", "puente", "coro"]);
-  assert.ok(sections.every((section) => section.content.trim().length > 40));
+  assert.deepEqual(sections.map((section) => section.type), ["verso", "coro"]);
+  assert.equal(sections[0].content.split("\n").filter(Boolean).length, 5);
+  assert.equal(sections[1].content.split("\n").filter(Boolean).length, 5);
+  assert.ok(isCompleteInstintoSong(sections));
   assert.ok(sections[0].content.includes("confianza"));
-  assert.ok(sections[1].content.includes("melodía"));
-  assert.ok(sections[3].content.includes("H... B... G..."));
-  assert.match(sections[2].content, /Volver a empezar/);
+  assert.ok(sections[1].content.includes("H... B... G..."));
+});
+
+test("songwriter rejects remote output that is too short or lacks the requested section structure", () => {
+  assert.equal(isCompleteInstintoSong(parseInstintoSongSections("[VERSO 1]\nUna frase\n[CORO]\nOtra frase")), false);
+  const complete = generateInstintoLocalSongScaffold({
+    concept: "una historia de sueños y esperanza",
+    genre: "pop",
+  });
+  assert.equal(isCompleteInstintoSong(complete), true);
+  assert.equal(isCompleteInstintoSong([...complete, { id: "extra", type: "puente", content: "Una sección adicional." }]), false);
 });
 
 test("offline composer changes its composition according to the concept and genre", () => {

@@ -63,6 +63,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakePending, setWakePending] = useState(false);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
+  const browserCancelRef = useRef<() => void>(() => undefined);
+  const stopVoiceAfterResponseRef = useRef(false);
 
   const speak = useCallback(
     (text: string): Promise<void> => {
@@ -155,6 +157,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         const interpretation = interpretUtterance(recognizedText);
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
+        if (interpretation.action.type === "SHUTDOWN_VOICE") {
+          stopVoiceAfterResponseRef.current = true;
+          setHandsFreeEnabled(false);
+          setWakePending(false);
+          setBrowserWakeArmed(false);
+          try { nativeBridge?.stopVoiceWake?.(); } catch { /* optional native bridge */ }
+          browserCancelRef.current();
+        }
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
         if (interpretation.action.type === "CREATE_SONG") {
@@ -183,7 +193,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
-        try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
+        if (stopVoiceAfterResponseRef.current) {
+          stopVoiceAfterResponseRef.current = false;
+        } else {
+          try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
+        }
       }
     },
     [speak]
@@ -192,6 +206,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const androidBridge = getAndroidBridge();
   const nativeVoiceSupported = androidBridge?.isVoiceWakeAvailable() ?? false;
   const browserVoice = useVoiceCapture(handleResult);
+  browserCancelRef.current = browserVoice.cancel;
   const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
   const supported = useNativeVoice || browserVoice.supported;
   const listening = useNativeVoice ? handsFreeEnabled || wakePending : browserVoice.listening;
