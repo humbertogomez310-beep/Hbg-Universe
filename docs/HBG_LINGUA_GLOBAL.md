@@ -18,7 +18,7 @@ Las aplicaciones no deben crear parsers de voz paralelos. Pueden registrar capac
 
 ## Activación inicial
 
-La captura reconoce las formas `HBG`, `Oye HBG`, `Hey HBG` y `Hola HBG`; también permite dirigirse directamente a `VIBRA` o `INSTINTO`. La palabra de activación puede ir sola o antes de una orden en la misma transcripción.
+La captura reconoce las formas `HBG`, `Oye HBG`, `Hey HBG` y `Hola HBG`; en Android también admite la palabra de activación sola y sus variantes fonéticas normalizadas. También permite dirigirse directamente a `VIBRA` o `INSTINTO`. La palabra de activación puede ir sola o antes de una orden en la misma transcripción.
 
 Ejemplos:
 - `HBG`
