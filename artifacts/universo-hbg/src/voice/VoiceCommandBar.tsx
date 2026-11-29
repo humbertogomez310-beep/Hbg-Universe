@@ -253,7 +253,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       setNativeVoiceStatus(status || "unknown");
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status === "recognition-failed" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
@@ -262,8 +262,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
       }
-      if (status === "recognition-failed") {
-        setPersistentError("El reconocimiento local se detuvo después de varios errores. Revisa el servicio de voz del dispositivo.");
+      if (status.startsWith("recognition-failed")) {
+        setPersistentError(`El reconocimiento local se detuvo después de varios errores (${status}). Revisa el servicio de voz del dispositivo.`);
+      }
+      if (status.startsWith("recognition-error")) {
+        setPersistentError(`El motor local Android reportó: ${status}. La captura seguirá siendo local; revisa permisos, micrófono y servicio de voz.`);
+      }
+      if (status.startsWith("offline-language-check-failed")) {
+        setPersistentError(`Android no pudo verificar el modelo de español offline (${status}). No se iniciará reconocimiento remoto.`);
       }
       if (status === "wake-lock-unavailable") {
         setPersistentError("El dispositivo no permitió mantener la CPU activa; la escucha puede interrumpirse con la pantalla apagada.");
