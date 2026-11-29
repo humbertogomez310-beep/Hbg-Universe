@@ -57,10 +57,12 @@ test("offline composer creates a short editable song with five verse lines and f
 
 test("songwriter rejects remote output that is too short or lacks the requested section structure", () => {
   assert.equal(isCompleteInstintoSong(parseInstintoSongSections("[VERSO 1]\nUna frase\n[CORO]\nOtra frase")), false);
-  assert.equal(isCompleteInstintoSong(generateInstintoLocalSongScaffold({
+  const complete = generateInstintoLocalSongScaffold({
     concept: "una historia de sueños y esperanza",
     genre: "pop",
-  })), true);
+  });
+  assert.equal(isCompleteInstintoSong(complete), true);
+  assert.equal(isCompleteInstintoSong([...complete, { id: "extra", type: "puente", content: "Una sección adicional." }]), false);
 });
 
 test("offline composer changes its composition according to the concept and genre", () => {
