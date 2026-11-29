@@ -259,7 +259,6 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
     "Hay una señal escondida en la forma de nombrar " + focus,
     "Desde aquella primera vuelta no he dejado de mirar " + focus,
   ], seed);
-  const titleLine = title ? "Hoy esta historia lleva tu nombre: " + title : "Hoy esta historia encuentra su propio lugar";
   const verseOne = [
     opening + ",",
     "la vida me enseña a seguir,",
