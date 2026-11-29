@@ -79,8 +79,8 @@ export type VoiceAction =
 function resolvePublicModule(text: string): "universo" | "instinto" | "vibra" | null {
   // Public aliases map only to existing applications; sub-features are not
   // treated as executable operations unless an app action is registered.
-  if (/\b(instinto|notas|letras|creatividad|proyectos|mis notas|mis letras|mis proyectos|bloc de notas)\b/.test(text)) return "instinto";
-  if (/\b(vibra|musica|reproductor|audio|auto dj|dj vibra|playlist|playlists|biblioteca musical)\b/.test(text)) return "vibra";
+  if (/\b(instinto|notas|letras|creatividad|proyectos|mis notas|mis letras|mis proyectos|bloc de notas|compositor|composicion|escritura creativa)\b/.test(text)) return "instinto";
+  if (/\b(vibra|musica|reproductor|audio|sonido|auto dj|dj vibra|playlist|playlists|biblioteca musical|reproduccion musical)\b/.test(text)) return "vibra";
   if (/\b(universo|hbg core|core|inicio|menu principal|menu de inicio|pantalla principal|principal|home|panel principal|centro de control)\b/.test(text)) return "universo";
   return null;
 }
@@ -146,10 +146,10 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 
 function classifySongCreation(n: string, raw: string): VoiceAction | null {
   const patterns = [
-    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
-    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
-    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
-    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes|inventes|armes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar|inventar|armar) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
+    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
   ];
   if (!patterns.some((pattern) => pattern.test(n))) return null;
 
@@ -208,7 +208,7 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "NAVIGATE", module: "universo" };
   }
 
-  const openRequest = /^(?:abre|abrir|entra a|entra en|ve a|ir a|quiero ir a|quiero entrar a|quiero entrar en|quiero abrir|llevame a|llevame al|mandame a|mandame al|muestrame|abre la app|abre el modulo|regresa(?:r)? a|regresa(?:r)? al|vuelve a|vuelve al|retorna(?:r)? a|retorna(?:r)? al|cambia a|cambia al|pasame a|inicia|iniciar|vete a) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
+  const openRequest = /^(?:abre|abrir|entra a|entra al|entra en|ve a|ve al|ir a|quiero ir a|quiero entrar a|quiero entrar al|quiero entrar en|quiero abrir|llevame a|llevame al|llevame hasta|mandame a|mandame al|muestrame|abre la app|abre el modulo|regresa(?:r)? a|regresa(?:r)? al|vuelve a|vuelve al|retorna(?:r)? a|retorna(?:r)? al|cambia a|cambia al|cambiame a|pasame a|inicia|iniciar|vete a|vete al) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
   if (openRequest) {
     const module = resolvePublicModule(openRequest[1]);
     if (module) return { type: "NAVIGATE", module };
