@@ -143,6 +143,40 @@ test("HBG LINGUA routes direct mood requests to real Mood Engine categories", ()
   assert.deepEqual(interpretUtterance("Pon música ambiental").action, { type: "SET_MOOD", mood: "ambient" });
 });
 
+test("HBG LINGUA recognizes voice shutdown independently from music stop", () => {
+  for (const phrase of [
+    "Apágate",
+    "Oye HBG, apágate",
+    "Deja de escuchar",
+    "Desactiva Manos Libres",
+    "Duerme",
+    "Ya no escuches",
+  ]) {
+    assert.equal(interpretUtterance(phrase).action.type, "SHUTDOWN_VOICE", phrase);
+  }
+  assert.equal(interpretUtterance("Detén la música").action.type, "PAUSE");
+});
+
+test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natural phrases", () => {
+  for (const phrase of [
+    "Abre INSTINTO",
+    "Llévame a INSTINTO",
+    "Entra a INSTINTO",
+    "Cambia a INSTINTO",
+    "Abre la aplicación de INSTINTO",
+  ]) {
+    assert.deepEqual(interpretUtterance(phrase).action, { type: "NAVIGATE", module: "instinto" }, phrase);
+  }
+  for (const phrase of [
+    "Regresa al menú principal",
+    "Vuelve al inicio",
+    "Llévame a HBG Core",
+    "Abre el centro de control",
+  ]) {
+    assert.deepEqual(interpretUtterance(phrase).action, { type: "NAVIGATE", module: "universo" }, phrase);
+  }
+});
+
 test("HBG LINGUA accepts the single wake word and direct app addressing", () => {
   assert.deepEqual(inspectUtterance("HBG"), {
     raw: "HBG",
