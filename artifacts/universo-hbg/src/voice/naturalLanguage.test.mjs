@@ -21,11 +21,11 @@ test("global voice intent recognizes natural song-creation verbs and conjugation
 test("global voice intent preserves a song subject for the INSTINTO composer", () => {
   assert.deepEqual(
     parseHbgIntent("Oye INSTINTO, escribe una letra sobre mi vida"),
-    { type: "CREATE_SONG", title: "mi vida" },
+    { type: "CREATE_SONG", title: "Nueva canción", concept: "mi vida, mis sueños y mi camino" },
   );
   assert.deepEqual(
     parseHbgIntent("quiero que me compongas una canción sobre nuestra historia"),
-    { type: "CREATE_SONG", title: "nuestra historia" },
+    { type: "CREATE_SONG", title: "Nueva canción", concept: "nuestra historia" },
   );
 });
 
