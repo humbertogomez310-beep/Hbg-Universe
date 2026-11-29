@@ -162,12 +162,14 @@ export function buildInstintoSongPrompt(request: InstintoSongRequest): string {
     "Reglas creativas obligatorias:",
     "- Comienza directamente con la letra narrativa: NO escribas una introducción separada ni una sección INTRO.",
     "- Desarrolla una historia coherente, con imágenes concretas, progresión emocional y lenguaje natural.",
-    "- Escribe versos completos, un coro memorable, un segundo verso y, si encaja, un puente y coro final.",
-    "- Cuida ritmo, musicalidad, rimas naturales y evita repetir frases solo para rellenar.",
+    "- Para esta solicitud breve, entrega exactamente dos secciones: [VERSO 1] y [CORO].",
+    "- Escribe cinco líneas completas en [VERSO 1] y cinco líneas completas en [CORO].",
+    "- La canción debe tener aproximadamente 50 a 70 palabras en total, con una idea clara y un coro memorable.",
+    "- Cuida ritmo, musicalidad, rimas naturales y evita frases sueltas o repeticiones de relleno.",
     "- No imites la voz, letra ni estilo exacto de artistas existentes.",
     "- Integra la firma H... B... G... de forma orgánica y conserva exactamente los puntos y espacios.",
     "- No expliques el proceso ni agregues comentarios fuera de la canción.",
-    "Devuelve únicamente el texto con estos encabezados cuando correspondan: [VERSO 1], [CORO], [VERSO 2], [PUENTE], [CORO FINAL], [OUTRO].",
+    "Devuelve únicamente [VERSO 1] y [CORO], con cinco líneas en cada sección.",
   ].join("\n");
 }
 
@@ -179,6 +181,19 @@ function sectionType(label: string): InstintoSongSectionType | null {
   if (normalized.startsWith("outro") || normalized.startsWith("cierre")) return "outro";
   if (normalized.startsWith("intro")) return "verso";
   return null;
+}
+
+export function isCompleteInstintoSong(sections: InstintoSongSection[]): boolean {
+  const nonEmptyLines = (content: string) => content.split(/\r?\n/).filter((line) => line.trim()).length;
+  const wordCount = sections.reduce((total, section) => {
+    const words = section.content.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? [];
+    return total + words.length;
+  }, 0);
+  const verseLines = sections.filter((section) => section.type === "verso")
+    .reduce((total, section) => total + nonEmptyLines(section.content), 0);
+  const chorusLines = sections.filter((section) => section.type === "coro")
+    .reduce((total, section) => total + nonEmptyLines(section.content), 0);
+  return wordCount >= 45 && verseLines >= 5 && chorusLines >= 5;
 }
 
 export function parseInstintoSongSections(value: string): InstintoSongSection[] {
@@ -248,48 +263,21 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
   const titleLine = title ? "Hoy esta historia lleva tu nombre: " + title : "Hoy esta historia encuentra su propio lugar";
   const verseOne = [
     opening + ",",
+    "la vida me enseña a seguir,",
     theme.image + ",",
-    style.verse + ",",
-    theme.turn + ",",
-    "y en cada paso vuelve a aparecer " + secondFocus + ".",
+    "cada paso habla de " + focus + ",",
+    "mi historia sigue viva.",
   ].join("\n");
   const chorus = [
     style.chorus + ",",
-    theme.promise + ",",
-    "si mañana cambia el rumbo, no dejamos de intentar,",
-    pick([
-      "porque lo que nace dentro siempre encuentra cómo hablar.",
-      "porque hay motivos que ningún invierno puede apagar.",
-      "porque el corazón conoce la manera de empezar.",
-    ], seed, 1),
-  ].join("\n");
-  const verseTwo = [
-    titleLine + ",",
-    "no todo fue sencillo, también hubo que esperar,",
-    theme.conflict + ",",
-    "Y si preguntan por qué sigo, tengo " + focus + " para contar.",
-  ].join("\n");
-  const bridge = [
-    style.bridge + ",",
-    "lo que parecía distante hoy se puede alcanzar,",
-    "H... B... G... una historia que se escribe al caminar.",
-  ].join("\n");
-  const finalChorus = [
-    style.chorus + ",",
-    theme.promise + ",",
-    "que se escuche nuestra historia, que no deje de sonar,",
-    pick([
-      "cada paso, cada intento, nos devuelve al mismo lugar.",
-      "lo que somos y soñamos todavía puede comenzar.",
-      "si la vida abre otra puerta, la cruzamos sin dudar.",
-    ], seed, 2),
+    "mis sueños vuelven a brillar,",
+    "si cambia el rumbo, vuelvo a intentar,",
+    "mi voz no se va a apagar,",
+    "H... B... G... voy a continuar.",
   ].join("\n");
 
   return [
     { id: "local-verse-1", type: "verso", content: verseOne },
     { id: "local-chorus", type: "coro", content: chorus },
-    { id: "local-verse-2", type: "verso", content: verseTwo },
-    { id: "local-bridge", type: "puente", content: bridge },
-    { id: "local-chorus-final", type: "coro", content: finalChorus },
   ];
 }
