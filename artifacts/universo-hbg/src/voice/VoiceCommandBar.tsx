@@ -81,7 +81,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
                 window.removeEventListener("hbg:tts-complete", finish);
                 // Native TTS also resumes on its completion callback; this is a
                 // watchdog-safe idempotent resume in case the event was missed.
-                bridge.resumeVoiceWake();
+                try { bridge.resumeVoiceWake?.(); } catch { /* bridge may be from an older installed APK */ }
                 resolve();
               };
               watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
