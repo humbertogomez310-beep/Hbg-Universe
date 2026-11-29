@@ -4,7 +4,9 @@ import { HBGError } from "./errors.ts";
 import { getHBGCoreIdentity } from "./identity.ts";
 import { HBGMemoryStore } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
+import { HBGCapabilityRegistry } from "./capabilities.ts";
 import type {
+  HBGActionContext,
   HBGActionHandler,
   HBGActionName,
   HBGActionResult,
@@ -12,6 +14,7 @@ import type {
   HBGContextSubscriber,
   HBGDispatchOptions,
   HBGMemorySubscriber,
+  HBGModuleCapability,
   HBGPlayerState,
   HBGPlayerStateSubscriber,
   HBGPendingRequest,
@@ -21,11 +24,13 @@ import type {
 } from "./types";
 
 export type {
+  HBGActionContext,
   HBGActionHandler,
   HBGActionName,
   HBGActionResult,
   HBGActionRouter,
   HBGDispatchOptions,
+  HBGModuleCapability,
   HBGPlayerState,
   HBGPendingRequest,
   HBGCoreIdentity,
@@ -139,6 +144,7 @@ export class HBGCore implements HBGActionRouter {
   private readonly context = new HBGContextStore();
   private readonly memory = new HBGMemoryStore();
   private readonly requestProcessor = new HBGRequestProcessor();
+  private readonly capabilities = new HBGCapabilityRegistry();
   private readonly events = new HBGEventBus();
   private playerState: HBGPlayerState | null = null;
   private readonly playerStateSubscribers = new Set<HBGPlayerStateSubscriber>();
@@ -196,6 +202,12 @@ export class HBGCore implements HBGActionRouter {
     options?: HBGDispatchOptions,
   ): Promise<HBGActionResult> {
     this.events.publish(HBG_CORE_EVENTS.ACTION_REQUESTED, { action: name });
+    // A known capability may belong to a lazily mounted app. Activate that
+    // app before waiting for its real handler; the registry never grants access.
+    if (!this.getRegisteredActions().includes(name)) {
+      const capability = this.capabilities.getByAction(name);
+      if (capability?.enabled) this.setModule(capability.module);
+    }
     const result = await this.requestProcessor.dispatchAction(name, payload, options);
     const event: HBGActionLifecycleEvent = {
       action: name,
@@ -211,6 +223,14 @@ export class HBGCore implements HBGActionRouter {
 
   getRegisteredActions(): HBGActionName[] {
     return this.requestProcessor.getRegisteredActions();
+  }
+
+  registerCapability(capability: HBGModuleCapability): () => void {
+    return this.capabilities.register(capability);
+  }
+
+  getCapabilities(): HBGModuleCapability[] {
+    return this.capabilities.list();
   }
 
   subscribeActions(subscriber: (actions: HBGActionName[]) => void): () => void {

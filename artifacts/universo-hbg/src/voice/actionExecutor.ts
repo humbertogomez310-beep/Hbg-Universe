@@ -95,7 +95,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         "instinto.createSong",
         { title: action.title, concept: action.concept },
         // INSTINTO lazy-loads and restores local data before registering actions.
-        { timeoutMs: 30_000 },
+        { timeoutMs: 30_000, executionTimeoutMs: 90_000 },
       );
       if (!result.success) return result.error ?? "No se pudo crear la canción en INSTINTO.";
       const data = result.data as { message?: string } | undefined;

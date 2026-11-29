@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 
-test("pending HBG actions time out instead of remaining queued forever", async () => {
+test("pending HBG actions time out while waiting for a lazy app handler", async () => {
   const processor = new HBGRequestProcessor(10);
   const result = await processor.dispatchAction("music.play");
   assert.equal(result.success, false);
-  assert.equal(result.code, "ACTION_TIMEOUT");
+  assert.equal(result.code, "ACTION_DISCOVERY_TIMEOUT");
   assert.equal(processor.getPendingRequests().length, 0);
 });
 
@@ -20,6 +20,41 @@ test("pending HBG actions are dispatched when their handler registers", async ()
   const result = await pending;
   assert.equal(result.success, true);
   assert.deepEqual(result.data, { source: "test" });
+});
+
+test("handler execution has its own bounded deadline", async () => {
+  const processor = new HBGRequestProcessor();
+  processor.registerAction("music.play", () => new Promise(() => undefined));
+  const result = await processor.dispatchAction("music.play", undefined, { executionTimeoutMs: 15 });
+  assert.equal(result.success, false);
+  assert.equal(result.code, "ACTION_EXECUTION_TIMEOUT");
+});
+
+test("running actions receive an abort signal when cancelled", async () => {
+  const processor = new HBGRequestProcessor();
+  let receivedSignal;
+  processor.registerAction("music.pause", (_payload, context) => {
+    receivedSignal = context.signal;
+    return new Promise(() => undefined);
+  });
+  const pending = processor.dispatchAction("music.pause", undefined, { executionTimeoutMs: 1000 });
+  await Promise.resolve();
+  assert.equal(processor.cancelPending(), 1);
+  const result = await pending;
+  assert.equal(result.code, "ACTION_CANCELLED");
+  assert.equal(receivedSignal.aborted, true);
+});
+
+test("one slow pending handler does not block another ready handler", async () => {
+  const processor = new HBGRequestProcessor(1000);
+  const slow = processor.dispatchAction("music.play");
+  const fast = processor.dispatchAction("music.pause");
+  processor.registerAction("music.play", () => new Promise((resolve) => setTimeout(() => resolve({ success: true }), 120)));
+  processor.registerAction("music.pause", () => ({ success: true, data: { fast: true } }));
+  const fastResult = await fast;
+  assert.equal(fastResult.success, true);
+  assert.deepEqual(fastResult.data, { fast: true });
+  assert.equal((await slow).success, true);
 });
 
 test("pending HBG actions can be cancelled explicitly", async () => {

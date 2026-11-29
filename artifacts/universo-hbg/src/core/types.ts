@@ -56,16 +56,21 @@ export interface HBGActionResult<T = unknown> {
   requestId?: string;
 }
 
+export interface HBGActionContext {
+  requestId: string;
+  signal: AbortSignal;
+}
+
 export type HBGActionHandler = (
   payload?: Record<string, unknown>,
+  context?: HBGActionContext,
 ) => HBGActionResult | Promise<HBGActionResult>;
 
 export interface HBGDispatchOptions {
-  /**
-   * Pending actions intentionally wait for a module to mount by default.
-   * A timeout is available to callers that need a bounded request.
-   */
+  /** Maximum time to wait for a lazy application to register its handler. */
   timeoutMs?: number;
+  /** Maximum handler execution time. Defaults to 30 seconds. */
+  executionTimeoutMs?: number;
 }
 
 export interface HBGPendingRequest {

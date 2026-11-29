@@ -311,7 +311,7 @@ export function InstintoModule() {
   };
 
   const generateSong = async (
-    override?: { title?: string; concept?: string; genre?: string },
+    override?: { title?: string; concept?: string; genre?: string; signal?: AbortSignal },
   ): Promise<{ success: boolean; error?: string; data?: { title: string; saved: boolean; generatedWithAI: boolean; message: string } }> => {
     const concept = (override?.concept ?? songConcept).trim();
     if (concept.length < 8) {
@@ -344,6 +344,7 @@ export function InstintoModule() {
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(request),
+          signal: override?.signal,
         });
         const result: unknown = await response.json().catch(() => null);
         const payload = typeof result === "object" && result !== null
@@ -359,6 +360,7 @@ export function InstintoModule() {
         sections = parsedSections as LyricSection[];
         generatedWithAI = true;
       } catch (error) {
+        if (override?.signal?.aborted) throw error;
         fallbackReason = error instanceof Error ? error.message : "No se pudo contactar HBG Core.";
         sections = generateInstintoLocalSongScaffold(request) as LyricSection[];
       }
@@ -432,12 +434,13 @@ export function InstintoModule() {
         setView("letras");
         return { success: true, data: { draft: true } };
       }),
-      hbgCore.registerAction("instinto.createSong", async (payload) => {
+      hbgCore.registerAction("instinto.createSong", async (payload, context) => {
         const title = typeof payload?.title === "string" ? payload.title.trim().slice(0, 100) : "Mi historia";
         const concept = typeof payload?.concept === "string"
           ? payload.concept.trim().slice(0, 1200)
           : "mi historia, mis sueños y mi camino";
-        const result = await generateSong({ title, concept, genre: "pop" });
+        if (context?.signal.aborted) return { success: false, error: "La creación de la canción fue cancelada." };
+        const result = await generateSong({ title, concept, genre: "pop", signal: context?.signal });
         if (!result.success || !result.data) {
           return { success: false, error: result.error ?? "No se pudo generar la canción." };
         }
