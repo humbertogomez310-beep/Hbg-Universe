@@ -26,7 +26,7 @@ Ejemplos:
 - `INSTINTO, créame una canción`
 - `Oye VIBRA, pausa`
 
-Cuando la palabra HBG se captura sola, el asistente confirma que está listo. En la captura de navegador basada en botón, la sesión actual es de una sola transcripción: el usuario vuelve a pulsar el micrófono para dar la siguiente orden. La escucha continua en segundo plano depende de la integración nativa Android y de las capacidades/permisos del dispositivo; no se simula ni se promete en navegador.
+Cuando la palabra HBG se captura sola, el asistente confirma que está listo y, dentro de esa sesión iniciada por el usuario, abre automáticamente una segunda captura breve para recibir la orden. Si no se dice HBG, el micrófono conserva su comportamiento normal de una orden por pulsación. Esto no es escucha permanente: al terminar la orden se cierra la captura. La escucha continua en segundo plano depende de la integración nativa Android y de las capacidades/permisos del dispositivo; no se simula ni se promete en navegador.
 
 ## Alcance de esta versión
 
