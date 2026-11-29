@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
-import { interpretHbgUtterance } from "./naturalLanguage";
+import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceAudioSession } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
@@ -138,7 +138,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           // Voice commands remain available if local learning storage is unavailable.
         }
         setLastRecognizedText(recognizedText);
-        const interpretation = interpretHbgUtterance(recognizedText);
+        const interpretation = interpretUtterance(recognizedText);
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
         const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
