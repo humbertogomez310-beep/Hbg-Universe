@@ -39,6 +39,8 @@ function getInitialWidgetPosition(): VoiceWidgetPosition {
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
+  const commandQueueRef = useRef<string[]>([]);
+  const drainingQueueRef = useRef(false);
   const [lastRecognizedText, setLastRecognizedText] = useState<string | null>(null);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
@@ -61,6 +63,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [wakePending, setWakePending] = useState(false);
+  const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -128,12 +131,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speechEnabled]
   );
 
-  const handleResult = useCallback(
+  const processVoiceResult = useCallback(
     async (text: string) => {
-      if (processingRef.current) {
-        setLastResponseText("Estoy procesando la orden anterior; espera un momento.");
-        return;
-      }
       processingRef.current = true;
       const nativeBridge = getAndroidBridge();
       try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
@@ -158,6 +157,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
+          commandQueueRef.current.length = 0;
           stopVoiceAfterResponseRef.current = true;
           setHandsFreeEnabled(false);
           setWakePending(false);
@@ -203,14 +203,43 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speak]
   );
 
+  const handleResult = useCallback((text: string) => {
+    if (stopVoiceAfterResponseRef.current) return;
+    if (commandQueueRef.current.length >= 20) {
+      setLastResponseText("La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.");
+      return;
+    }
+    commandQueueRef.current.push(text);
+    if (drainingQueueRef.current) return;
+    drainingQueueRef.current = true;
+    void (async () => {
+      try {
+        while (commandQueueRef.current.length > 0) {
+          const next = commandQueueRef.current.shift();
+          if (next) await processVoiceResult(next);
+        }
+      } finally {
+        drainingQueueRef.current = false;
+      }
+    })();
+  }, [processVoiceResult]);
+
   const androidBridge = getAndroidBridge();
+  const isAndroidApp = Boolean(androidBridge);
   const nativeVoiceSupported = androidBridge?.isVoiceWakeAvailable() ?? false;
   const browserVoice = useVoiceCapture(handleResult);
   browserCancelRef.current = browserVoice.cancel;
   const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
-  const supported = useNativeVoice || browserVoice.supported;
-  const listening = useNativeVoice ? handsFreeEnabled || wakePending : browserVoice.listening;
-  const error = useNativeVoice ? null : browserVoice.error;
+  const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
+  const listening = isAndroidApp
+    ? nativeVoiceSupported && (handsFreeEnabled || wakePending)
+    : browserVoice.listening;
+  const error = isAndroidApp
+    ? nativeVoiceSupported ? null : "Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."
+    : browserVoice.error;
+  const voiceEngineLabel = isAndroidApp
+    ? nativeVoiceSupported ? `Android local · es-MX · ${nativeVoiceStatus}` : "Android · motor local es-MX no disponible"
+    : browserVoice.supported ? `Web Speech del navegador · ${browserVoice.locale} · privacidad según el navegador` : "Reconocimiento de voz no compatible";
 
   useEffect(() => {
     const onNativeCommand = (event: Event) => {
@@ -222,6 +251,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     };
     const onNativeStatus = (event: Event) => {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
+      setNativeVoiceStatus(status || "unknown");
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
       if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status === "recognition-failed" || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
@@ -267,17 +297,17 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   // then automatically open one short follow-up capture for the actual command.
   // This is not always-on listening: it only follows an explicit mic-button press.
   useEffect(() => {
-    if (!browserWakeArmed || useNativeVoice || processing || browserVoice.listening) return;
+    if (!browserWakeArmed || isAndroidApp || processing || browserVoice.listening) return;
     const timeout = window.setTimeout(() => {
       ensureVoiceAudioSession();
       browserVoice.start();
       setBrowserWakeArmed(false);
     }, WAKE_FOLLOWUP_DELAY_MS);
     return () => window.clearTimeout(timeout);
-  }, [browserWakeArmed, useNativeVoice, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
+  }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
 
   // Keep the same session alive across capture, command execution and spoken response.
-  const voiceSessionActive = wakePending || browserWakeArmed || processing || (!useNativeVoice && browserVoice.listening);
+  const voiceSessionActive = wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
@@ -329,7 +359,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     setBrowserWakeArmed(false);
     setPersistentError(null);
     setDismissedError(false);
-    if (useNativeVoice && androidBridge) {
+    if (isAndroidApp && androidBridge) {
+      if (!nativeVoiceSupported) {
+        setPersistentError("El reconocimiento local de Android no está disponible. Instala un modelo español offline compatible o usa la versión PWA en un navegador compatible; HBG no enviará el audio a un servicio externo.");
+        return;
+      }
       if (handsFreeEnabled) {
         androidBridge.stopVoiceWake();
         setHandsFreeEnabled(false);
@@ -495,9 +529,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           </div>
         </div>
       )}
+      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+        MOTOR: {voiceEngineLabel}
+      </div>
       {!supported && (
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: 150, textAlign: "right" }}>
-          Activa el micrófono para usar comandos de voz.
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: 180, textAlign: "right" }}>
+          {isAndroidApp ? "El motor local no está disponible en este dispositivo." : "Activa el micrófono para usar comandos de voz."}
         </div>
       )}
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
