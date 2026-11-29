@@ -144,7 +144,11 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       };
       recognition.onend = () => {
         clearCaptureTimeout();
-        setListening(false);
+        if (!sessionActiveRef.current) {
+          setListening(false);
+          return;
+        }
+        // Keep the UI/session active during the short automatic restart gap.
         scheduleRestart();
       };
       recognition.onstart = () => {
