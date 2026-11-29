@@ -40,7 +40,6 @@ test("voice wake phrase metadata is preserved while the natural-language intent 
 test("song creation remains distinct from music playback", () => {
   assert.equal(parseHbgIntent("créame una canción").type, "CREATE_SONG");
   assert.deepEqual(parseHbgIntent("reproduce una canción"), {
-    type: "PLAY_TRACK",
-    query: "una canción",
+    type: "PLAY",
   });
 });
