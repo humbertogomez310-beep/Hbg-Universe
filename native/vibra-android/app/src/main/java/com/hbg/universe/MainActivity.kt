@@ -46,6 +46,11 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
+                    if (status == "stopped" || status == "offline-recognition-unavailable" ||
+                        status == "offline-language-unavailable" || status == "recognition-failed" ||
+                        status == "microphone-permission-denied") {
+                        voiceWakeRequested = false
+                    }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
                 }
             }
