@@ -1,6 +1,3 @@
-/**
- * Backward-compatible import path.
- * New intent normalization and classification live in HBG LINGUA.
- */
-export { parseIntent } from "./lingua.ts";
+import { parseHbgIntent } from "./naturalLanguage.ts";
+export { parseHbgIntent as parseIntent } from "./naturalLanguage.ts";
 export type { VoiceAction } from "./lingua.ts";
