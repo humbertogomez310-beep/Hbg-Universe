@@ -15,7 +15,7 @@ test("songwriter prompt validates bounded input and starts with narrative lyrics
     genre: "pop rock",
   });
   assert.match(prompt, /NO escribas una introducción separada/);
-  assert.match(prompt, /cinco líneas completas en \\[VERSO 1\\]/);
+  assert.ok(prompt.includes("cinco líneas completas en [VERSO 1]"));
   assert.match(prompt, /50 a 70 palabras/);
   assert.match(prompt, /No imites la voz/);
   assert.match(prompt, /H\.\.\. B\.\.\. G\.\.\./);
@@ -48,15 +48,15 @@ test("offline composer creates a short editable song with five verse lines and f
     genre: "balada",
   });
   assert.deepEqual(sections.map((section) => section.type), ["verso", "coro"]);
-  assert.equal(sections[0].content.split("\\n").filter(Boolean).length, 5);
-  assert.equal(sections[1].content.split("\\n").filter(Boolean).length, 5);
+  assert.equal(sections[0].content.split("\n").filter(Boolean).length, 5);
+  assert.equal(sections[1].content.split("\n").filter(Boolean).length, 5);
   assert.ok(isCompleteInstintoSong(sections));
   assert.ok(sections[0].content.includes("confianza"));
   assert.ok(sections[1].content.includes("H... B... G..."));
 });
 
 test("songwriter rejects remote output that is too short or lacks the requested section structure", () => {
-  assert.equal(isCompleteInstintoSong(parseInstintoSongSections("[VERSO 1]\\nUna frase\\n[CORO]\\nOtra frase")), false);
+  assert.equal(isCompleteInstintoSong(parseInstintoSongSections("[VERSO 1]\nUna frase\n[CORO]\nOtra frase")), false);
   assert.equal(isCompleteInstintoSong(generateInstintoLocalSongScaffold({
     concept: "una historia de sueños y esperanza",
     genre: "pop",
