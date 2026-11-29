@@ -157,7 +157,7 @@ function classifySongCreation(n: string, raw: string): VoiceAction | null {
   if (!patterns.some((pattern) => pattern.test(n))) return null;
 
   // Keep the user's original spelling and accents in the song subject.
-  const subjectText = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  const subjectText = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
   const title = /(?:llamada|titulada)\\s+(.+)$/i.exec(raw)?.[1]?.trim();
   return {
     type: "CREATE_SONG",
