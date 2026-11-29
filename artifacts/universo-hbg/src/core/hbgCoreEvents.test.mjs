@@ -121,3 +121,28 @@ test("HBG Core notifies the shell when navigating again to the already active mo
   assert.deepEqual(received, ["instinto"]);
   unsubscribe();
 });
+
+test("HBG Core activates the owning lazy app before dispatching a capability", async () => {
+  const core = new HBGCore();
+  let activated = null;
+  core.subscribe((module) => {
+    activated = module;
+    if (module === "vibra" && !core.getRegisteredActions().includes("music.play")) {
+      core.registerAction("music.play", () => ({ success: true, data: { module } }));
+    }
+  });
+
+  const result = await core.dispatchAction("music.play");
+  assert.equal(activated, "vibra");
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data, { module: "vibra" });
+  assert.equal(core.getCapabilities().some((capability) => capability.action === "music.play" && capability.module === "vibra"), true);
+});
+
+test("HBG Core exposes INSTINTO capabilities without mounting them prematurely", () => {
+  const core = new HBGCore();
+  const capability = core.getCapabilities().find((item) => item.action === "instinto.createSong");
+  assert.equal(capability.module, "instinto");
+  assert.equal(core.getModule(), "universo");
+  assert.deepEqual(core.getRegisteredActions(), []);
+});
