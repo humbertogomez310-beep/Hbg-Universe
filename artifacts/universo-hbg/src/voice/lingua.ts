@@ -12,7 +12,7 @@ export interface NormalizedUtterance {
   wakeTarget: "hbg" | "vibra" | "instinto" | null;
 }
 
-const WAKE_PREFIX = /^(?:oye|hey|hola) (?:hbg|vibra|instinto)\b\s*/;
+const WAKE_PREFIX = /^(?:(?:oye|hey|hola)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
 
 function normalizeBase(input: string): string {
   return input
@@ -30,7 +30,7 @@ export function normalizeUtterance(input: string): string {
 
 export function inspectUtterance(input: string): NormalizedUtterance {
   const normalized = normalizeBase(input);
-  const wakeMatch = /^(?:oye|hey|hola) (hbg|vibra|instinto)\b/.exec(normalized);
+  const wakeMatch = /^(?:(?:oye|hey|hola)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
   return {
     raw: input,
     text: normalized.replace(WAKE_PREFIX, "").trim(),
@@ -139,6 +139,19 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
   return null;
 }
 
+function classifySongCreation(n: string, raw: string): VoiceAction | null {
+  const patterns = [
+    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
+    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
+    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
+  ];
+  if (!patterns.some((pattern) => pattern.test(n))) return null;
+
+  // Keep the user's original spelling and accents in the song subject.
+  const subject = /(?:sobre|acerca de|llamada|titulada|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  return { type: "CREATE_SONG", title: subject || "Nueva canción" };
+}
+
 export function parseIntent(text: string): VoiceAction {
   const raw = text;
   const n = normalizeUtterance(text);
@@ -178,11 +191,8 @@ export function parseIntent(text: string): VoiceAction {
     if (module) return { type: "NAVIGATE", module };
   }
 
-  const songRequest = /^(?:hazme|haz|crea|crear|escribe|escribeme|compone|compon|quiero) (?:una )?(?:cancion|letra)(?: (?:sobre|llamada|titulada|de) .+)?$/.exec(n);
-  if (songRequest) {
-    const subject = /(?:sobre|llamada|titulada|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
-    return { type: "CREATE_SONG", title: subject || "Nueva canción" };
-  }
+  const songCreation = classifySongCreation(n, raw);
+  if (songCreation) return songCreation;
 
   const ideaRequest = /^(?:genera|generame|dame|prepara|crea|hazme) (?:una )?(?:nueva )?idea(?: sobre (.+))?$/.exec(n);
   if (ideaRequest) {
