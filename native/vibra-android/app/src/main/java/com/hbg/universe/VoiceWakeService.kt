@@ -195,6 +195,12 @@ class VoiceWakeService : Service() {
 
     private fun processTranscript(transcript: String) {
         val normalized = normalize(transcript)
+        // In hands-free wake mode, allow a direct shutdown phrase without
+        // requiring the user to say the wake word again.
+        if (Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$").matches(normalized)) {
+            sendCommand("HBG $normalized")
+            return
+        }
         val currentTarget = target
         if (currentTarget != null) {
             handler.removeCallbacks(clearTarget)
