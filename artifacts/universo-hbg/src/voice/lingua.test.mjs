@@ -159,11 +159,11 @@ test("HBG LINGUA accepts the single wake word and direct app addressing", () => 
 test("HBG LINGUA routes natural song creation through the single global classifier", () => {
   assert.deepEqual(
     interpretUtterance("HBG, quiero que me compongas una canción sobre nuestra historia").action,
-    { type: "CREATE_SONG", title: "nuestra historia" },
+    { type: "CREATE_SONG", title: "Nueva canción", concept: "nuestra historia" },
   );
   assert.deepEqual(
     interpretUtterance("Oye INSTINTO, créame una canción").action,
-    { type: "CREATE_SONG", title: "Nueva canción" },
+    { type: "CREATE_SONG", title: "Nueva canción", concept: "mi historia, mis sueños y mi camino" },
   );
   assert.equal(interpretUtterance("reproduce una canción").action.type, "PLAY");
 });
@@ -177,4 +177,20 @@ test("HBG LINGUA recognizes phonetic acronym transcriptions as the canonical wak
     assert.equal(result.text, "", phrase);
   }
   assert.equal(interpretUtterance("HVG, créame una canción").action.type, "CREATE_SONG");
+});
+
+
+test("HBG LINGUA recognizes common spoken song creation variants and extracts the subject", () => {
+  const cases = [
+    ["hazme una canción", "mi historia, mis sueños y mi camino"],
+    ["crea una canción sobre mi vida", "mi vida"],
+    ["puedes hacerme una canción para mi familia", "mi familia"],
+    ["quiero que me escribas una canción acerca de mis sueños", "mis sueños"],
+    ["componme una nueva canción", "mi historia, mis sueños y mi camino"],
+  ];
+  for (const [phrase, concept] of cases) {
+    const action = interpretUtterance(phrase).action;
+    assert.equal(action.type, "CREATE_SONG", phrase);
+    assert.equal(action.concept, concept, phrase);
+  }
 });
