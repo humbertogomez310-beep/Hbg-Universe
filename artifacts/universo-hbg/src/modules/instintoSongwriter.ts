@@ -253,7 +253,6 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
   const style = GENRE_LINES[genreFamily(genre)];
   const keywords = extractKeywords(concept);
   const focus = keywords[0] ?? "esta historia";
-  const secondFocus = keywords[1] ?? "el camino";
   const opening = pick([
     "La primera luz me encuentra pensando en " + focus,
     "Puse sobre la mesa todo lo que aprendí de " + focus,
@@ -266,7 +265,7 @@ export function generateInstintoLocalSongScaffold(request: InstintoSongRequest):
     "la vida me enseña a seguir,",
     theme.image + ",",
     "cada paso habla de " + focus + ",",
-    "mi historia sigue viva.",
+    title ? "esta historia lleva tu nombre, " + title + "." : "mi historia sigue viva.",
   ].join("\n");
   const chorus = [
     style.chorus + ",",
