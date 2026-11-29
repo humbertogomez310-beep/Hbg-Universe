@@ -77,6 +77,8 @@ function countVerses(text: string) { return text.split("\n").filter((l) => l.tri
 export function InstintoModule() {
   const [notes, setNotes] = useState<Note[]>(() => loadLegacyCollection<Note>(NOTE_KEY));
   const [lyrics, setLyrics] = useState<Lyric[]>(() => loadLegacyCollection<Lyric>(LYRIC_KEY));
+  const lyricsRef = useRef(lyrics);
+  lyricsRef.current = lyrics;
   const [projects, setProjects] = useState<Project[]>(() => loadLegacyCollection<Project>(PROJECT_KEY));
   const [draft, setDraft] = useState<NoteDraft>(loadLegacyDraft);
   const [storageReady, setStorageReady] = useState(false);
@@ -233,6 +235,7 @@ export function InstintoModule() {
     });
   };
   const saveLyrics = (next: Lyric[]) => {
+    lyricsRef.current = next;
     setLyrics(next);
     return saveRecord("lyrics", next, "las letras");
   };
@@ -307,14 +310,24 @@ export function InstintoModule() {
     hbgCore.publishEvent("instinto.rhyme_generated", { mood: creativeMood });
   };
 
-  const generateSong = async () => {
-    const concept = songConcept.trim();
+  const generateSong = async (
+    override?: { title?: string; concept?: string; genre?: string },
+  ): Promise<{ success: boolean; error?: string; data?: { title: string; saved: boolean; generatedWithAI: boolean; message: string } }> => {
+    const concept = (override?.concept ?? songConcept).trim();
     if (concept.length < 8) {
-      setSongGenerationStatus("Describe la idea de la canción con al menos 8 caracteres.");
-      return;
+      const error = "Describe la idea de la canción con al menos 8 caracteres.";
+      setSongGenerationStatus(error);
+      return { success: false, error };
     }
 
-    const request = { title: songTitle.trim(), concept, genre: songGenre };
+    const request = {
+      title: (override?.title ?? songTitle).trim(),
+      concept,
+      genre: (override?.genre ?? songGenre).trim() || "pop",
+    };
+    setSongTitle(request.title);
+    setSongConcept(concept);
+    setSongGenre(request.genre);
     void learnUserText(concept, "creative");
     setSongGenerationBusy(true);
     setSongGenerationStatus("Construyendo una canción nueva…");
@@ -349,23 +362,35 @@ export function InstintoModule() {
       const now = new Date().toISOString();
       const title = request.title || concept.split(/[.!?\r\n]/)[0].slice(0, 60) || "Canción nueva";
       const lyric: Lyric = {
-        id: `song-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: "song-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
         title,
         sections,
         createdAt: now,
         updatedAt: now,
       };
-      const persisted = await saveLyrics([lyric, ...lyrics]);
+      const persisted = await saveLyrics([lyric, ...lyricsRef.current]);
       setActiveLyric(lyric);
-      setSongGenerationStatus(!persisted
+      const message = !persisted
         ? "La canción se creó, pero no pudo guardarse. Exporta un respaldo antes de salir."
         : generatedWithAI
           ? "Canción nueva generada con IA por HBG Core y guardada. Tus letras anteriores se conservaron."
-          : `IA remota no disponible (${fallbackReason}). Se creó un esquema local editable, no una generación IA completa. Tus letras anteriores se conservaron.`);
+          : "Se creó un borrador local editable. La IA remota no estuvo disponible (" + fallbackReason + "). Tus letras anteriores se conservaron.";
+      setSongGenerationStatus(message);
       if (persisted) setSongConcept("");
       setView("letras");
+      hbgCore.publishEvent("instinto.song_created", {
+        lyricId: lyric.id,
+        saved: persisted,
+        generatedWithAI,
+      });
+      return {
+        success: true,
+        data: { title, saved: persisted, generatedWithAI, message },
+      };
     } catch (error) {
-      setSongGenerationStatus(error instanceof Error ? error.message : "No se pudo crear la canción.");
+      const message = error instanceof Error ? error.message : "No se pudo crear la canción.";
+      setSongGenerationStatus(message);
+      return { success: false, error: message };
     } finally {
       setSongGenerationBusy(false);
     }
@@ -402,6 +427,25 @@ export function InstintoModule() {
         setNewLyricTitle(title);
         setView("letras");
         return { success: true, data: { draft: true } };
+      }),
+      hbgCore.registerAction("instinto.createSong", async (payload) => {
+        const title = typeof payload?.title === "string" ? payload.title.trim().slice(0, 100) : "Mi historia";
+        const concept = typeof payload?.concept === "string"
+          ? payload.concept.trim().slice(0, 1200)
+          : "mi historia, mis sueños y mi camino";
+        const result = await generateSong({ title, concept, genre: "pop" });
+        if (!result.success || !result.data) {
+          return { success: false, error: result.error ?? "No se pudo generar la canción." };
+        }
+        return {
+          success: true,
+          data: {
+            title: result.data.title,
+            saved: result.data.saved,
+            generatedWithAI: result.data.generatedWithAI,
+            message: result.data.message,
+          },
+        };
       }),
     ];
 

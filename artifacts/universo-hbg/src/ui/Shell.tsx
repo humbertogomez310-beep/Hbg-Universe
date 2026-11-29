@@ -127,6 +127,9 @@ export function Shell() {
   useEffect(() => {
     const unsubscribe = hbgCore.subscribe((module) => {
       setActiveModule(module);
+      // Voice navigation updates HBG Core directly. On mobile, also dismiss
+      // the landing/menu overlay so the selected application is actually shown.
+      setShowMenu(false);
     });
 
     return unsubscribe;

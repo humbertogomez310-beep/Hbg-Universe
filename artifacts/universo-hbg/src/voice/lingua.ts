@@ -47,7 +47,7 @@ export type VoiceAction =
   | { type: "NAVIGATE"; module: "universo" | "instinto" | "vibra" }
   | { type: "APP_INFO"; module: "universo" | "instinto" | "vibra" }
   | { type: "CAPABILITIES" }
-  | { type: "CREATE_SONG"; title: string }
+  | { type: "CREATE_SONG"; title: string; concept: string }
   | { type: "INSTINTO_IDEA"; context: string }
   | { type: "INSTINTO_HOOK" }
   | { type: "BLOCKED_DEVELOPMENT" }
@@ -145,15 +145,23 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 
 function classifySongCreation(n: string, raw: string): VoiceAction | null {
   const patterns = [
-    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
-    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
-    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|llamada|titulada|de) .+)?$/,
+    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
+    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
   ];
   if (!patterns.some((pattern) => pattern.test(n))) return null;
 
   // Keep the user's original spelling and accents in the song subject.
-  const subject = /(?:sobre|acerca de|llamada|titulada|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
-  return { type: "CREATE_SONG", title: subject || "Nueva canción" };
+  const subject = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  const title = /(?:llamada|titulada)\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  return {
+    type: "CREATE_SONG",
+    title: title || "Nueva canción",
+    // A voice command must produce a useful first song even when no subject
+    // was specified; the user can edit the concept and generated sections.
+    concept: subject || "mi historia, mis sueños y mi camino",
+  };
 }
 
 export function parseIntent(text: string): VoiceAction {

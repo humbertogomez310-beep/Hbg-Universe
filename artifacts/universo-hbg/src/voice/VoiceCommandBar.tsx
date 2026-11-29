@@ -79,6 +79,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
                 settled = true;
                 if (watchdog !== null) window.clearTimeout(watchdog);
                 window.removeEventListener("hbg:tts-complete", finish);
+                // Native TTS also resumes on its completion callback; this is a
+                // watchdog-safe idempotent resume in case the event was missed.
+                try { bridge.resumeVoiceWake?.(); } catch { /* bridge may be from an older installed APK */ }
                 resolve();
               };
               watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
@@ -86,10 +89,16 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             });
           }
         } catch {
-          // Fall through to the browser speech engine when native TTS is unavailable.
+          // Fall through to browser speech while retaining explicit listener control.
+        }
+        try {
+          bridge.pauseVoiceWake();
+        } catch {
+          // Browser speech can still be used if native listener controls are unavailable.
         }
       }
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
         return Promise.resolve();
       }
       return new Promise((resolve) => {
@@ -101,6 +110,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           if (settled) return;
           settled = true;
           if (watchdog !== null) window.clearTimeout(watchdog);
+          try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
           resolve();
         };
         utterance.onend = finish;
@@ -123,6 +133,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         return;
       }
       processingRef.current = true;
+      const nativeBridge = getAndroidBridge();
+      try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
@@ -145,6 +157,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
+        if (interpretation.action.type === "CREATE_SONG") {
+          hbgCore.setModule("instinto");
+          setLastResponseText("Creando tu canción en INSTINTO…");
+          await speak("Estoy creando tu canción en INSTINTO. Dame un momento.");
+          // Keep the native listener paused for the actual generation work too.
+          try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+        }
         const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
           ? interpretation.wakeTarget === "vibra"
             ? "VIBRA está lista. ¿Qué música quieres escuchar?"
@@ -164,6 +183,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
+        try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
     [speak]

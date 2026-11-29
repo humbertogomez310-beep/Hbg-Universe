@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var localTtsReady = false
+    @Volatile private var voiceWakeRequested = false
     private val audioPermissionRequest = 4101
     private val microphonePermissionRequest = 4102
 
@@ -45,6 +46,11 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
+                    if (status == "stopped" || status == "offline-recognition-unavailable" ||
+                        status == "offline-language-unavailable" || status == "recognition-failed" ||
+                        status == "microphone-permission-denied") {
+                        voiceWakeRequested = false
+                    }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
                 }
             }
@@ -84,6 +90,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
         // Do not leave microphone capture running after the application activity is closed.
+        voiceWakeRequested = false
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
         textToSpeech?.stop()
@@ -117,13 +124,16 @@ class MainActivity : Activity() {
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) {
+                    resumeVoiceWakeAfterSpeech()
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
                 @Deprecated("Deprecated in API 21")
                 override fun onError(utteranceId: String?) {
+                    resumeVoiceWakeAfterSpeech()
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
                 override fun onError(utteranceId: String?, errorCode: Int) {
+                    resumeVoiceWakeAfterSpeech()
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
             })
@@ -210,11 +220,26 @@ class MainActivity : Activity() {
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
             ContextCompat.startForegroundService(this, intent)
+            voiceWakeRequested = true
             true
         } catch (_: Exception) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
         }
+    }
+
+    private fun pauseVoiceWakeForSpeech() {
+        if (!voiceWakeRequested) return
+        try {
+            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
+        } catch (_: Exception) { }
+    }
+
+    private fun resumeVoiceWakeAfterSpeech() {
+        if (!voiceWakeRequested) return
+        try {
+            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
+        } catch (_: Exception) { }
     }
 
     private fun listAudioFiles(): String {
@@ -288,13 +313,19 @@ class MainActivity : Activity() {
             return startVoiceWakeService()
         }
         @JavascriptInterface fun stopVoiceWake() {
+            voiceWakeRequested = false
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
+        @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
+        @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
         @JavascriptInterface fun speak(text: String): Boolean {
             val engine = textToSpeech ?: return false
             if (!localTtsReady || text.isBlank()) return false
+            pauseVoiceWakeForSpeech()
             val id = "hbg-${System.nanoTime()}"
-            return engine.speak(text.take(500), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
+            val accepted = engine.speak(text.take(500), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
+            if (!accepted) resumeVoiceWakeAfterSpeech()
+            return accepted
         }
         @JavascriptInterface fun stopSpeaking() {
             textToSpeech?.stop()

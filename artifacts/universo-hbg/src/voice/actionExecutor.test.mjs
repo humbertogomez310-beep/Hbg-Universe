@@ -19,18 +19,28 @@ test("global voice executor explains capabilities and module information", async
   assert.match(info, /VIBRA/i);
 });
 
-test("global voice executor prepares an INSTINTO lyric draft without saving it", async () => {
+test("global voice executor creates a real song through the INSTINTO songwriter", async () => {
   const received = [];
-  const unregister = hbgCore.registerAction("instinto.createLyricDraft", (payload) => {
+  const unregister = hbgCore.registerAction("instinto.createSong", (payload) => {
     received.push(payload);
-    return { success: true, data: { draft: true } };
+    return {
+      success: true,
+      data: { message: "Canción creada y guardada en INSTINTO." },
+    };
   });
 
   try {
-    const result = await executeVoiceAction({ type: "CREATE_SONG", title: "La Voz del Lobo" });
+    const result = await executeVoiceAction({
+      type: "CREATE_SONG",
+      title: "Mi historia",
+      concept: "mi historia, mis sueños y mi camino",
+    });
     assert.equal(hbgCore.getModule(), "instinto");
-    assert.match(result, /borrador de letra/i);
-    assert.deepEqual(received, [{ title: "La Voz del Lobo" }]);
+    assert.match(result, /Canción creada y guardada/i);
+    assert.deepEqual(received, [{
+      title: "Mi historia",
+      concept: "mi historia, mis sueños y mi camino",
+    }]);
   } finally {
     unregister();
     hbgCore.setModule("universo");
