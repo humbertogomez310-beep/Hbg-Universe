@@ -167,3 +167,14 @@ test("HBG LINGUA routes natural song creation through the single global classifi
   );
   assert.equal(interpretUtterance("reproduce una canción").action.type, "PLAY");
 });
+
+
+test("HBG LINGUA recognizes phonetic acronym transcriptions as the canonical wake phrase", () => {
+  for (const phrase of ["HVG", "Oye HVG", "Hache be ge", "Oye hache ve ge", "H B G", "H V G"]) {
+    const result = inspectUtterance(phrase);
+    assert.equal(result.wakePhrasePresent, true, phrase);
+    assert.equal(result.wakeTarget, "hbg", phrase);
+    assert.equal(result.text, "", phrase);
+  }
+  assert.equal(interpretUtterance("HVG, créame una canción").action.type, "CREATE_SONG");
+});
