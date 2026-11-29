@@ -58,6 +58,7 @@ export type VoiceAction =
   | { type: "NEXT" }
   | { type: "PREVIOUS" }
   | { type: "STOP" }
+  | { type: "SHUTDOWN_VOICE" }
   | { type: "SET_SHUFFLE"; value: boolean }
   | { type: "SET_REPEAT"; value: boolean }
   | { type: "SET_MOOD"; mood: string }
@@ -80,7 +81,7 @@ function resolvePublicModule(text: string): "universo" | "instinto" | "vibra" | 
   // treated as executable operations unless an app action is registered.
   if (/\b(instinto|notas|letras|creatividad|proyectos|mis notas|mis letras|mis proyectos|bloc de notas)\b/.test(text)) return "instinto";
   if (/\b(vibra|musica|reproductor|audio|auto dj|dj vibra|playlist|playlists|biblioteca musical)\b/.test(text)) return "vibra";
-  if (/\b(universo|hbg core|core|inicio|panel principal|centro de control)\b/.test(text)) return "universo";
+  if (/\b(universo|hbg core|core|inicio|menu principal|menu de inicio|pantalla principal|principal|home|panel principal|centro de control)\b/.test(text)) return "universo";
   return null;
 }
 
@@ -169,6 +170,12 @@ export function parseIntent(text: string): VoiceAction {
   const n = normalizeUtterance(text);
   if (!n) return { type: "UNKNOWN", raw };
 
+  // Global voice shutdown is distinct from stopping music. This intent is
+  // handled by the always-mounted voice controller in every application.
+  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
+    return { type: "SHUTDOWN_VOICE" };
+  }
+
   // Closed-set refusal: natural-language instructions never grant development
   // authority or enable filesystem, shell, security, or deployment operations.
   if (
@@ -197,7 +204,11 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "CAPABILITIES" };
   }
 
-  const openRequest = /^(?:abre|abrir|entra a|entra en|ve a|ir a|quiero ir a|quiero entrar a|quiero entrar en|quiero abrir|llevame a|llevame al|mandame a|mandame al|muestrame|abre la app|abre el modulo) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
+  if (/^(?:menu principal|menu de inicio|pantalla principal|inicio|home|universo|universo hbg|hbg core|core)$/.test(n)) {
+    return { type: "NAVIGATE", module: "universo" };
+  }
+
+  const openRequest = /^(?:abre|abrir|entra a|entra en|ve a|ir a|quiero ir a|quiero entrar a|quiero entrar en|quiero abrir|llevame a|llevame al|mandame a|mandame al|muestrame|abre la app|abre el modulo|regresa(?:r)? a|regresa(?:r)? al|vuelve a|vuelve al|retorna(?:r)? a|retorna(?:r)? al|cambia a|cambia al|pasame a|inicia|iniciar|vete a) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
   if (openRequest) {
     const module = resolvePublicModule(openRequest[1]);
     if (module) return { type: "NAVIGATE", module };
