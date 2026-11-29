@@ -142,3 +142,28 @@ test("HBG LINGUA routes direct mood requests to real Mood Engine categories", ()
   assert.deepEqual(interpretUtterance("Pon música para cantar").action, { type: "SET_MOOD", mood: "sing" });
   assert.deepEqual(interpretUtterance("Pon música ambiental").action, { type: "SET_MOOD", mood: "ambient" });
 });
+
+test("HBG LINGUA accepts the single wake word and direct app addressing", () => {
+  assert.deepEqual(inspectUtterance("HBG"), {
+    raw: "HBG",
+    text: "",
+    wakePhrasePresent: true,
+    wakeTarget: "hbg",
+  });
+  assert.equal(interpretUtterance("HBG, sube el volumen").action.type, "ADJUST_VOLUME");
+  assert.equal(interpretUtterance("VIBRA, pausa").wakeTarget, "vibra");
+  assert.equal(interpretUtterance("INSTINTO, crea una canción").wakeTarget, "instinto");
+  assert.equal(interpretUtterance("por INSTINTO, créame una canción").action.type, "CREATE_SONG");
+});
+
+test("HBG LINGUA routes natural song creation through the single global classifier", () => {
+  assert.deepEqual(
+    interpretUtterance("HBG, quiero que me compongas una canción sobre nuestra historia").action,
+    { type: "CREATE_SONG", title: "nuestra historia" },
+  );
+  assert.deepEqual(
+    interpretUtterance("Oye INSTINTO, créame una canción").action,
+    { type: "CREATE_SONG", title: "Nueva canción" },
+  );
+  assert.equal(interpretUtterance("reproduce una canción").action.type, "PLAY");
+});
