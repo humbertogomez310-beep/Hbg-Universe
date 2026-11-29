@@ -212,7 +212,7 @@ class VoiceWakeService : Service() {
         if (stopping) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
-            handler.postDelayed(clearTarget, COMMAND_WINDOW_MS)
+            handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
         }
         handler.removeCallbacks(restartListening)
         handler.postDelayed(restartListening, RESTART_DELAY_MS)
