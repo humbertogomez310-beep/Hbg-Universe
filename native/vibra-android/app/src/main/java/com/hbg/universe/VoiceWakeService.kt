@@ -56,7 +56,7 @@ class VoiceWakeService : Service() {
             handler.removeCallbacks(restartListening)
             try { recognizer?.cancel() } catch (_: Exception) { }
             listening = false
-            return START_NOT_STICKY
+            return START_STICKY
         }
         if (intent?.action == ACTION_RESUME_AFTER_SPEECH) {
             pausedForSpeech = false
@@ -72,7 +72,7 @@ class VoiceWakeService : Service() {
             } else {
                 scheduleRestart()
             }
-            return START_NOT_STICKY
+            return START_STICKY
         }
         stopping = false
         startForeground(NOTIFICATION_ID, buildNotification())
