@@ -18,6 +18,7 @@ export type HBGActionName =
   | "music.playlist"
   | "universe.navigate"
   | "instinto.createLyricDraft"
+  | "instinto.createSong"
   | "instinto.generateIdea"
   | "instinto.generateHook";
 
