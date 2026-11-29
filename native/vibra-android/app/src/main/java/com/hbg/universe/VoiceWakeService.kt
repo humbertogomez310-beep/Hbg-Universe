@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
@@ -137,9 +139,19 @@ class VoiceWakeService : Service() {
                         SpeechRecognizer.ERROR_NO_MATCH,
                         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> scheduleRestart()
                         else -> {
+                            val reason = when (error) {
+                                SpeechRecognizer.ERROR_AUDIO -> "audio"
+                                SpeechRecognizer.ERROR_CLIENT -> "client"
+                                SpeechRecognizer.ERROR_NETWORK -> "network"
+                                SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network-timeout"
+                                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "recognizer-busy"
+                                SpeechRecognizer.ERROR_SERVER -> "server"
+                                else -> "android-$error"
+                            }
+                            sendStatus("recognition-error-$reason")
                             consecutiveErrors += 1
                             if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-                                sendStatus("recognition-failed")
+                                sendStatus("recognition-failed-$reason")
                                 stopSelf()
                             } else {
                                 scheduleRestart()
@@ -160,16 +172,50 @@ class VoiceWakeService : Service() {
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-            startListening()
+            if (Build.VERSION.SDK_INT >= 33) checkSpanishOfflineModel() else startListening()
         } catch (_: Exception) {
             sendStatus("offline-recognition-unavailable")
             stopSelf()
         }
     }
 
-    private fun startListening() {
-        if (stopping || pausedForSpeech || recognizer == null || listening) return
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    @android.annotation.TargetApi(33)
+    private fun checkSpanishOfflineModel() {
+        val speechRecognizer = recognizer ?: return
+        try {
+            speechRecognizer.checkRecognitionSupport(
+                buildRecognitionIntent(),
+                mainExecutor,
+                object : RecognitionSupportCallback {
+                    override fun onSupportResult(support: RecognitionSupport) {
+                        val installed = support.installedOnDeviceLanguages.orEmpty()
+                        val spanishModelInstalled = installed.any { language ->
+                            val tag = language.replace('_', '-').lowercase(Locale.ROOT)
+                            tag == "es-mx" || tag == "es" || tag == "es-419"
+                        }
+                        if (!spanishModelInstalled) {
+                            sendStatus("offline-language-unavailable")
+                            stopSelf()
+                            return
+                        }
+                        sendStatus("offline-language-ready-es-MX")
+                        startListening()
+                    }
+
+                    override fun onError(error: Int) {
+                        sendStatus("offline-language-check-failed-$error")
+                        stopSelf()
+                    }
+                },
+            )
+        } catch (_: Exception) {
+            sendStatus("offline-language-check-failed")
+            stopSelf()
+        }
+    }
+
+    private fun buildRecognitionIntent(): Intent =
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-MX")
@@ -178,14 +224,17 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
+
+    private fun startListening() {
+        if (stopping || pausedForSpeech || recognizer == null || listening) return
         try {
-            recognizer?.startListening(intent)
+            recognizer?.startListening(buildRecognitionIntent())
             listening = true
         } catch (_: Exception) {
             listening = false
             consecutiveErrors += 1
             if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-                sendStatus("recognition-failed")
+                sendStatus("recognition-failed-start")
                 stopSelf()
             } else {
                 scheduleRestart()
