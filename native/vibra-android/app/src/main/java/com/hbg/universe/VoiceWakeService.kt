@@ -208,7 +208,7 @@ class VoiceWakeService : Service() {
 
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
         val normalized = normalize(value)
-        val match = Regex("\\b(?:oye|hey|hola)\\s+(vibra|instinto|hbg)\\b").find(normalized) ?: return
+        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(vibra|instinto|hbg)\\b").find(normalized) ?: return
         val selectedTarget = match.groupValues[1]
         val remainder = normalized.substring(match.range.last + 1).trim()
         if (remainder.isNotEmpty() && dispatchCommand) {
