@@ -20,7 +20,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
     label: "UNIVERSO",
     description: "Ayuda y navegación entre aplicaciones.",
     commands: [
-      { label: "Abrir una aplicación", phrases: ["Abre UNIVERSO", "Abre VIBRA", "Abre INSTINTO"] },
+      { label: "Despertar y abrir una aplicación", phrases: ["HBG", "HBG, abre INSTINTO", "Abre VIBRA", "Abre INSTINTO"] },
       { label: "Pedir ayuda", phrases: ["Qué puedo hacer", "Qué puedes hacer en VIBRA", "Qué hace INSTINTO"] },
     ],
   },
@@ -47,6 +47,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
     commands: [
       { label: "Abrir INSTINTO", phrases: ["Abre INSTINTO", "Llévame a INSTINTO"] },
       { label: "Consultar funciones", phrases: ["Qué hace INSTINTO", "Qué puedo hacer en INSTINTO"] },
+      { label: "Crear contenido", phrases: ["INSTINTO, créame una canción", "Quiero que me compongas una canción", "Escribe una letra sobre mi vida"] },
     ],
   },
 ] as const;
