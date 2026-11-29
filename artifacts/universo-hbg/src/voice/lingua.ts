@@ -145,7 +145,7 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 
 function classifySongCreation(n: string, raw: string): VoiceAction | null {
   const patterns = [
-    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)?|(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
+    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
     /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
     /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
     /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
