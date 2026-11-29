@@ -18,6 +18,7 @@ interface SpeechRecognitionEventLike {
 }
 interface SpeechRecognitionErrorEventLike {
   error: string;
+  message?: string;
 }
 interface SpeechRecognitionLike {
   lang: string;
@@ -42,8 +43,11 @@ declare global {
 
 export interface UseVoiceCaptureResult {
   supported: boolean;
+  engine: "web-speech" | "unsupported";
+  locale: string;
   listening: boolean;
   error: string | null;
+  errorCode: string | null;
   start: () => void;
   stop: () => void;
   cancel: () => void;
@@ -54,11 +58,21 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
 }
 
-function mapError(code: string): string {
-  if (code === "not-allowed" || code === "permission-denied" || code === "service-not-allowed") return "Permiso de micrófono denegado.";
-  if (code === "no-speech") return "No se detectó ninguna voz.";
-  if (code === "audio-capture") return "No se encontró micrófono.";
-  return "Ocurrió un error con el reconocimiento de voz.";
+function mapError(code: string, message?: string): string {
+  const details: Record<string, string> = {
+    "not-allowed": "permiso de micrófono denegado",
+    "permission-denied": "permiso de micrófono denegado",
+    "service-not-allowed": "servicio de reconocimiento bloqueado",
+    "no-speech": "no se detectó voz",
+    "audio-capture": "no se pudo acceder al micrófono",
+    "network": "el motor del navegador reportó un error de red",
+    "language-not-supported": "el motor no admite el idioma solicitado",
+    "bad-grammar": "el motor rechazó la configuración de gramática",
+    "aborted": "la captura fue interrumpida",
+  };
+  const description = details[code] ?? "error no clasificado del motor del navegador";
+  const extra = message?.trim() ? ` Detalle: ${message.trim().slice(0, 120)}.` : "";
+  return `Reconocimiento del navegador [${code || "unknown"}]: ${description}.${extra}`;
 }
 
 const RESTART_DELAY_MS = 400;
@@ -68,6 +82,7 @@ const MAX_RESTART_ATTEMPTS = 5;
 export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onResultRef = useRef(onResult);
   const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,10 +150,14 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
           sessionActiveRef.current = false;
           clearRestartTimeout();
           setListening(false);
-          setError(mapError(event.error));
+          setErrorCode(event.error);
+          setError(mapError(event.error, event.message));
           return;
         }
-        if (event.error !== "no-speech" && event.error !== "aborted") setError(mapError(event.error));
+        if (event.error !== "no-speech" && event.error !== "aborted") {
+          setErrorCode(event.error);
+          setError(mapError(event.error, event.message));
+        }
         // Browsers often end a recognition instance after silence or a transient
         // service error. onend schedules a fresh instance while the user session is active.
       };
@@ -180,6 +199,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
     restartAttemptsRef.current = 0;
     clearRestartTimeout();
     setError(null);
+    setErrorCode(null);
     try {
       recognition.start();
       setListening(true);
@@ -238,5 +258,15 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
     };
   }, [clearCaptureTimeout, clearRestartTimeout]);
 
-  return { supported, listening, error, start, stop, cancel };
+  return {
+    supported,
+    engine: supported ? "web-speech" : "unsupported",
+    locale: lang,
+    listening,
+    error,
+    errorCode,
+    start,
+    stop,
+    cancel,
+  };
 }
