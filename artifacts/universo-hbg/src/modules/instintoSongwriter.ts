@@ -193,7 +193,13 @@ export function isCompleteInstintoSong(sections: InstintoSongSection[]): boolean
     .reduce((total, section) => total + nonEmptyLines(section.content), 0);
   const chorusLines = sections.filter((section) => section.type === "coro")
     .reduce((total, section) => total + nonEmptyLines(section.content), 0);
-  return wordCount >= 45 && verseLines >= 5 && chorusLines >= 5;
+  return sections.length === 2 &&
+    sections[0]?.type === "verso" &&
+    sections[1]?.type === "coro" &&
+    wordCount >= 45 &&
+    wordCount <= 90 &&
+    verseLines === 5 &&
+    chorusLines === 5;
 }
 
 export function parseInstintoSongSections(value: string): InstintoSongSection[] {
