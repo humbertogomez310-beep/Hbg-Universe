@@ -110,3 +110,14 @@ test("HBG Core emits mood changes through the shared event bus", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(moodEvents.length, 1);
 });
+
+
+test("HBG Core notifies the shell when navigating again to the already active module", () => {
+  const core = new HBGCore();
+  const received = [];
+  core.setModule("instinto");
+  const unsubscribe = core.subscribe((module) => received.push(module));
+  core.setModule("instinto");
+  assert.deepEqual(received, ["instinto"]);
+  unsubscribe();
+});
