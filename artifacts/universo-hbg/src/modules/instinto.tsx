@@ -9,7 +9,7 @@ import {
   type InstintoMood,
 } from "./instintoInspiration";
 import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData, loadInstintoLearningProfile, saveInstintoLearningProfile } from "./instintoDB";
-import { generateInstintoLocalSongScaffold, parseInstintoSongSections } from "./instintoSongwriter";
+import { generateInstintoLocalSongScaffold, isCompleteInstintoSong, parseInstintoSongSections } from "./instintoSongwriter";
 import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
@@ -352,7 +352,11 @@ export function InstintoModule() {
         if (!response.ok || payload.success !== true || typeof payload.text !== "string") {
           throw new Error(typeof payload.error === "string" ? payload.error : "La IA remota no está disponible.");
         }
-        sections = parseInstintoSongSections(payload.text) as LyricSection[];
+        const parsedSections = parseInstintoSongSections(payload.text);
+        if (!isCompleteInstintoSong(parsedSections)) {
+          throw new Error("La respuesta remota llegó incompleta; se preparará un borrador local con cinco líneas de verso y cinco de coro.");
+        }
+        sections = parsedSections as LyricSection[];
         generatedWithAI = true;
       } catch (error) {
         fallbackReason = error instanceof Error ? error.message : "No se pudo contactar HBG Core.";
