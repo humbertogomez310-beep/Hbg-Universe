@@ -129,6 +129,9 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "BLOCKED_DEVELOPMENT":
       return "Esa operación requiere una sesión de desarrollo autorizada. El modo de uso no puede modificar código, permisos ni despliegues.";
 
+    case "SHUTDOWN_VOICE":
+      return "De acuerdo. Desactivo la escucha de voz. Puedes volver a activarme desde el micrófono.";
+
     case "PLAY":
     case "RESUME": {
       // Do not trust a potentially stale React context flag after browser audio-focus changes.
