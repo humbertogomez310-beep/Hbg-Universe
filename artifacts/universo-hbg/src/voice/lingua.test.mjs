@@ -190,6 +190,17 @@ test("HBG LINGUA accepts the single wake word and direct app addressing", () => 
   assert.equal(interpretUtterance("por INSTINTO, créame una canción").action.type, "CREATE_SONG");
 });
 
+test("HBG LINGUA recognizes colloquial Spanish song creation aliases", () => {
+  for (const phrase of [
+    "Inventa una rola",
+    "Invéntame una rola",
+    "Ármame una canción",
+    "Quiero que inventes una canción",
+  ]) {
+    assert.equal(interpretUtterance(phrase).action.type, "CREATE_SONG", phrase);
+  }
+});
+
 test("HBG LINGUA routes natural song creation through the single global classifier", () => {
   assert.deepEqual(
     interpretUtterance("HBG, quiero que me compongas una canción sobre nuestra historia").action,
