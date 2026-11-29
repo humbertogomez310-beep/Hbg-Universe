@@ -30,6 +30,7 @@ class VoiceWakeService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var stopping = false
+    private var pausedForSpeech = false
     private var consecutiveErrors = 0
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -48,6 +49,18 @@ class VoiceWakeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_PAUSE_FOR_SPEECH) {
+            pausedForSpeech = true
+            handler.removeCallbacks(restartListening)
+            try { recognizer?.cancel() } catch (_: Exception) { }
+            listening = false
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_RESUME_AFTER_SPEECH) {
+            pausedForSpeech = false
+            scheduleRestart()
             return START_NOT_STICKY
         }
         stopping = false
@@ -144,7 +157,7 @@ class VoiceWakeService : Service() {
     }
 
     private fun startListening() {
-        if (stopping || recognizer == null || listening) return
+        if (stopping || pausedForSpeech || recognizer == null || listening) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
@@ -209,7 +222,7 @@ class VoiceWakeService : Service() {
             .replace(Regex("\\bhvg\\b"), "hbg")
 
     private fun scheduleRestart() {
-        if (stopping) return
+        if (stopping || pausedForSpeech) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
             handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
@@ -272,6 +285,8 @@ class VoiceWakeService : Service() {
     companion object {
         const val ACTION_START = "com.hbg.universe.voice.START"
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
+        const val ACTION_PAUSE_FOR_SPEECH = "com.hbg.universe.voice.PAUSE_FOR_SPEECH"
+        const val ACTION_RESUME_AFTER_SPEECH = "com.hbg.universe.voice.RESUME_AFTER_SPEECH"
         const val ACTION_COMMAND = "com.hbg.universe.voice.COMMAND"
         const val ACTION_STATUS = "com.hbg.universe.voice.STATUS"
         const val EXTRA_TEXT = "transcript"
