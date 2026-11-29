@@ -18,6 +18,7 @@ import {
 } from "./voiceCommandUi";
 
 const SPEECH_WATCHDOG_MS = 60_000;
+const WAKE_FOLLOWUP_DELAY_MS = 350;
 
 function getInitialWidgetPosition(): VoiceWidgetPosition {
   const viewport = {
@@ -60,6 +61,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [wakePending, setWakePending] = useState(false);
+  const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
 
   const speak = useCallback(
@@ -139,6 +141,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         }
         setLastRecognizedText(recognizedText);
         const interpretation = interpretUtterance(recognizedText);
+        const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
+        setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
         const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
@@ -224,8 +228,21 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     release?.();
   }, []);
 
+  // In browser mode, a user-initiated capture can hear the wake word first,
+  // then automatically open one short follow-up capture for the actual command.
+  // This is not always-on listening: it only follows an explicit mic-button press.
+  useEffect(() => {
+    if (!browserWakeArmed || useNativeVoice || processing || browserVoice.listening) return;
+    const timeout = window.setTimeout(() => {
+      ensureVoiceAudioSession();
+      browserVoice.start();
+      setBrowserWakeArmed(false);
+    }, WAKE_FOLLOWUP_DELAY_MS);
+    return () => window.clearTimeout(timeout);
+  }, [browserWakeArmed, useNativeVoice, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
+
   // Keep the same session alive across capture, command execution and spoken response.
-  const voiceSessionActive = wakePending || processing || (!useNativeVoice && browserVoice.listening);
+  const voiceSessionActive = wakePending || browserWakeArmed || processing || (!useNativeVoice && browserVoice.listening);
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
@@ -274,6 +291,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
+    setBrowserWakeArmed(false);
     setPersistentError(null);
     setDismissedError(false);
     if (useNativeVoice && androidBridge) {
