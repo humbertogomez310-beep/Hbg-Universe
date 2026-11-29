@@ -1,8 +1,8 @@
 /**
- * HBG LINGUA — deterministic, local-first language normalization.
+ * HBG LINGUA GLOBAL — the single deterministic, local-first intent engine for Universo HBG.
  *
- * This layer normalizes speech transcripts before intent classification.
- * It does not execute actions, grant permissions, or provide always-on wake-word detection.
+ * It normalizes captured speech, recognizes an explicit wake prefix, and classifies
+ * known intents. It does not execute actions, grant permissions, or listen always-on.
  */
 
 export interface NormalizedUtterance {
