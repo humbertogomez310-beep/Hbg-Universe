@@ -145,23 +145,24 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 }
 
 function classifySongCreation(n: string, raw: string): VoiceAction | null {
+  const verb = "(?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes|crearme|hacerme|escribirme|componerme|prepararme|generarme|creame|hazme|escribeme|componme|preparame|generame|inventame|armame|crea|haz|escribe|compone|prepara|genera|inventa|arma|crear|hacer|componer|escribir|preparar|generar|inventar|armar)";
+  const noun = "(?:una )?(?:nueva )?(?:cancion|letra|rola)";
+  const subject = "(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?";
   const patterns = [
-    /^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)(?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes|inventes|armes|crearme|hacerme|escribirme|componerme|prepararme|generarme|crear|componer|escribir|hacer|preparar|generar|inventar|armar) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|dedicada a|que hable de|que trate de|llamada|titulada|de) .+)?$/,
-    /^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
-    /^(?:creame|hazme|escribeme|componme|preparame|generame|crea|haz|escribe|compone|prepara|genera|crear|hacer|componer|escribir) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
-    /^(?:quiero|quisiera|me gustaria) (?:una )?(?:nueva )?(?:cancion|letra|rola)(?: (?:sobre|acerca de|para|llamada|titulada|de) .+)?$/,
+    new RegExp("^(?:(?:quiero|quisiera|me gustaria) que(?: me)? |(?:me )?(?:puedes|podrias) (?:por favor )?)" + verb + " " + noun + subject + "$"),
+    new RegExp("^(?:quiero que me|quisiera que me|me gustaria que me) (?:compongas|crees|escribas|hagas|prepares|generes|inventes|armes) " + noun + subject + "$"),
+    new RegExp("^" + verb + " " + noun + subject + "$"),
+    new RegExp("^(?:quiero|quisiera|me gustaria) " + noun + subject + "$"),
   ];
   if (!patterns.some((pattern) => pattern.test(n))) return null;
 
   // Keep the user's original spelling and accents in the song subject.
-  const subject = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
-  const title = /(?:llamada|titulada)\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  const subjectText = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  const title = /(?:llamada|titulada)\\s+(.+)$/i.exec(raw)?.[1]?.trim();
   return {
     type: "CREATE_SONG",
     title: title || "Nueva canción",
-    // A voice command must produce a useful first song even when no subject
-    // was specified; the user can edit the concept and generated sections.
-    concept: subject || "mi historia, mis sueños y mi camino",
+    concept: subjectText || "mi historia, mis sueños y mi camino",
   };
 }
 
