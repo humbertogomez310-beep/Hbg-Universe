@@ -22,7 +22,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
     commands: [
       { label: "Despertar y abrir una aplicación", phrases: ["HBG", "HBG, abre INSTINTO", "Abre VIBRA", "Abre INSTINTO", "Llévame a INSTINTO", "Entra a VIBRA", "Cambia a INSTINTO"] },
       { label: "Volver al menú principal", phrases: ["Regresa al menú principal", "Vuelve al inicio", "Llévame a HBG Core", "Abre el centro de control"] },
-      { label: "Apagar la escucha", phrases: ["Apágate", "Deja de escuchar", "Desactiva Manos Libres", "Duerme", "Ya no escuches"] }
+      { label: "Apagar la escucha", phrases: ["Apágate", "Deja de escuchar", "Desactiva Manos Libres", "Duerme", "Ya no escuches"] },
       { label: "Pedir ayuda", phrases: ["Qué puedo hacer", "Qué puedes hacer en VIBRA", "Qué hace INSTINTO"] },
     ],
   },
