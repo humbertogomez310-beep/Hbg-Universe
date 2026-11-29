@@ -100,11 +100,33 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       recognition.continuous = true;
       recognition.interimResults = false;
       recognition.lang = lang;
+      const scheduleRestart = () => {
+        if (!sessionActiveRef.current || restartTimeoutRef.current !== null) return;
+        const delay = RESTART_DELAY_MS * Math.max(1, restartAttemptsRef.current + 1);
+        restartTimeoutRef.current = setTimeout(() => {
+          restartTimeoutRef.current = null;
+          if (!sessionActiveRef.current) return;
+          try {
+            recognition.start();
+            setListening(true);
+          } catch {
+            restartAttemptsRef.current += 1;
+            if (restartAttemptsRef.current >= MAX_RESTART_ATTEMPTS) {
+              sessionActiveRef.current = false;
+              setError("El reconocimiento de voz no pudo recuperarse. Vuelve a activar el micrófono.");
+              setListening(false);
+            } else {
+              scheduleRestart();
+            }
+          }
+        }, delay);
+      };
       recognition.onresult = (event) => {
         const first = Math.max(0, event.resultIndex ?? 0);
         for (let index = first; index < event.results.length; index += 1) {
-          const transcript = event.results[index]?.[0]?.transcript?.trim() ?? "";
-          if (transcript) onResultRef.current(transcript);
+          const result = event.results[index]?.[0];
+          const transcript = result?.transcript?.trim() ?? "";
+          if (transcript && result?.isFinal !== false) onResultRef.current(transcript);
         }
       };
       recognition.onerror = (event) => {
@@ -123,35 +145,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       recognition.onend = () => {
         clearCaptureTimeout();
         setListening(false);
-        if (!sessionActiveRef.current || restartTimeoutRef.current !== null) return;
-        restartTimeoutRef.current = setTimeout(() => {
-          restartTimeoutRef.current = null;
-          if (!sessionActiveRef.current) return;
-          try {
-            recognition.start();
-            setListening(true);
-          } catch {
-            restartAttemptsRef.current += 1;
-            if (restartAttemptsRef.current >= MAX_RESTART_ATTEMPTS) {
-              sessionActiveRef.current = false;
-              setError("El reconocimiento de voz no pudo recuperarse. Vuelve a activar el micrófono.");
-              setListening(false);
-            } else {
-              // Retry through a new end/restart cycle instead of spinning on start().
-              restartTimeoutRef.current = setTimeout(() => {
-                restartTimeoutRef.current = null;
-                if (!sessionActiveRef.current) return;
-                try {
-                  recognition.start();
-                  setListening(true);
-                } catch {
-                  sessionActiveRef.current = false;
-                  setError("El reconocimiento de voz no pudo recuperarse. Vuelve a activar el micrófono.");
-                }
-              }, RESTART_DELAY_MS * restartAttemptsRef.current);
-            }
-          }
-        }, RESTART_DELAY_MS);
+        scheduleRestart();
       };
       recognition.onstart = () => {
         restartAttemptsRef.current = 0;
