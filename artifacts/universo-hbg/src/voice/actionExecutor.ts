@@ -107,7 +107,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const result = await hbgCore.dispatchAction(
         "instinto.generateIdea",
         { context: action.context },
-        { timeoutMs: 8_000 },
+        { timeoutMs: 30_000 },
       );
       return result.success
         ? "Preparé una idea en el borrador de INSTINTO. Revísala y guárdala cuando esté lista."
@@ -119,7 +119,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const result = await hbgCore.dispatchAction(
         "instinto.generateHook",
         {},
-        { timeoutMs: 8_000 },
+        { timeoutMs: 30_000 },
       );
       return result.success
         ? "Preparé un hook en el borrador de INSTINTO. Puedes editarlo antes de guardarlo."
