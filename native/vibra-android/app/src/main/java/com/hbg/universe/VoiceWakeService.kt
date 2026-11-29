@@ -60,7 +60,18 @@ class VoiceWakeService : Service() {
         }
         if (intent?.action == ACTION_RESUME_AFTER_SPEECH) {
             pausedForSpeech = false
-            scheduleRestart()
+            if (recognizer == null) {
+                stopping = false
+                startForeground(NOTIFICATION_ID, buildNotification())
+                acquireScreenOffWakeLock()
+                if (isOnDeviceRecognitionAvailable(this)) initializeRecognizer()
+                else {
+                    sendStatus("offline-recognition-unavailable")
+                    stopSelf()
+                }
+            } else {
+                scheduleRestart()
+            }
             return START_NOT_STICKY
         }
         stopping = false
