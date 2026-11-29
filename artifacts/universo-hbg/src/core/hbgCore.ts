@@ -6,6 +6,7 @@ import { HBGMemoryStore } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 import { HBGCapabilityRegistry } from "./capabilities.ts";
 import type {
+  HBGActionContext,
   HBGActionHandler,
   HBGActionName,
   HBGActionResult,
@@ -23,11 +24,13 @@ import type {
 } from "./types";
 
 export type {
+  HBGActionContext,
   HBGActionHandler,
   HBGActionName,
   HBGActionResult,
   HBGActionRouter,
   HBGDispatchOptions,
+  HBGModuleCapability,
   HBGPlayerState,
   HBGPendingRequest,
   HBGCoreIdentity,
