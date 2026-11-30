@@ -135,6 +135,19 @@ export function Shell() {
     return unsubscribe;
   }, []);
 
+  // Keep one in-app history entry while a module is open. Android's hardware
+  // and predictive Back actions then return to the HBG landing screen instead
+  // of closing the WebView/app.
+  useEffect(() => {
+    if (!isMobile || showMenu) return;
+
+    window.history.pushState({ hbgModuleNavigation: true }, "", window.location.href);
+    const handlePopState = () => setShowMenu(true);
+    window.addEventListener("popstate", handlePopState);
+
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [isMobile, showMenu]);
+
   useEffect(() => {
     if (activeModule === "vibra") setVibraMounted(true);
   }, [activeModule]);
@@ -200,10 +213,18 @@ export function Shell() {
 
           {isMobile && !showMenu && (
             <button
+              type="button"
               className="hbg-btn hbg-btn-ghost hbg-topbar-btn"
-              onClick={() => setShowMenu(true)}
+              aria-label="Volver al menú principal"
+              onClick={() => {
+                if (window.history.state?.hbgModuleNavigation === true) {
+                  window.history.back();
+                } else {
+                  setShowMenu(true);
+                }
+              }}
             >
-              ← MENÚ
+              ← VOLVER
             </button>
           )}
 
