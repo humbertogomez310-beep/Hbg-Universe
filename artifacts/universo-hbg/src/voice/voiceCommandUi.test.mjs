@@ -34,7 +34,7 @@ test("voice conversation retains both sides, is bounded, readable, and copyable"
 test("conversation history is saved locally on device and never sent to remote services", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /hbg_voice_conversation_v1/);
-  assert.match(source, /localStorage\\.setItem/);
+  assert.match(source, /localStorage\.setItem/);
   assert.doesNotMatch(source, /fetch\([^)]*conversation/i);
 });
 
