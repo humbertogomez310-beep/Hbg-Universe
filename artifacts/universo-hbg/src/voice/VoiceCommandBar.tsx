@@ -9,6 +9,7 @@ import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
 import { isPersistentVoiceError } from "./voiceCommandUi";
+import { useOwnerSession } from "../core/ownerSession";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
@@ -20,31 +21,36 @@ type VoiceConversationMessage = {
   text: string;
 };
 
+function loadVoiceConversation(storageKey: string): VoiceConversationMessage[] {
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (!stored) return [];
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((message): message is VoiceConversationMessage =>
+        typeof message === "object" &&
+        message !== null &&
+        typeof message.id === "number" &&
+        (message.role === "user" || message.role === "assistant") &&
+        typeof message.text === "string"
+      )
+      .slice(-MAX_CONVERSATION_MESSAGES);
+  } catch {
+    return [];
+  }
+}
+
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
+  const { isOwner } = useOwnerSession();
+  const conversationStorageKey = isOwner ? "hbg_voice_conversation_owner_v1" : "hbg_voice_conversation_user_v1";
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
-  const [conversation, setConversation] = useState<VoiceConversationMessage[]>(() => {
-    try {
-      const stored = localStorage.getItem("hbg_voice_conversation_v1");
-      if (!stored) return [];
-      const parsed: unknown = JSON.parse(stored);
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((message): message is VoiceConversationMessage =>
-          typeof message === "object" &&
-          message !== null &&
-          typeof message.id === "number" &&
-          (message.role === "user" || message.role === "assistant") &&
-          typeof message.text === "string"
-        )
-        .slice(-MAX_CONVERSATION_MESSAGES);
-    } catch {
-      return [];
-    }
-  });
+  const [conversation, setConversation] = useState<VoiceConversationMessage[]>(() => loadVoiceConversation(conversationStorageKey));
+  const activeConversationStorageKeyRef = useRef(conversationStorageKey);
   const messageSequenceRef = useRef(conversation.reduce((max, message) => Math.max(max, message.id), 0));
   const conversationEndRef = useRef<HTMLDivElement | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
@@ -76,12 +82,23 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [conversation]);
+
+  useEffect(() => {
+    if (activeConversationStorageKeyRef.current !== conversationStorageKey) {
+      activeConversationStorageKeyRef.current = conversationStorageKey;
+      const restored = loadVoiceConversation(conversationStorageKey);
+      messageSequenceRef.current = restored.reduce((max, message) => Math.max(max, message.id), 0);
+      setConversation(restored);
+      setCopyFeedback(null);
+      return;
+    }
     try {
-      localStorage.setItem("hbg_voice_conversation_v1", JSON.stringify(conversation));
+      localStorage.setItem(conversationStorageKey, JSON.stringify(conversation));
     } catch {
       // The in-memory conversation remains available if local storage is full or unavailable.
     }
-  }, [conversation]);
+  }, [conversation, conversationStorageKey]);
 
   const copyConversation = async () => {
     const transcript = conversation.map((message) => (message.role === "user" ? "TÚ: " : "HBG: ") + message.text).join("\n\n");
@@ -377,7 +394,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  // Historial local en el dispositivo; nunca se envía a HBG Core ni a servicios remotos.
+  // Historial local y separado por contexto OWNER/usuario; nunca se envía a servicios remotos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
