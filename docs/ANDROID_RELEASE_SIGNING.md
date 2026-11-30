@@ -21,6 +21,63 @@ Use a current JDK `keytool` to create a long-lived RSA signing key (at least 25 
 
 The pull-request Android workflow builds and uploads only the debug APK and does not read release-signing secrets. A separate release workflow runs only after code is pushed to `deploy/pwa-render`; it requires all four secrets, decodes the keystore only into the ephemeral GitHub Actions runner temp directory, builds the signed release APK, verifies its signature, and uploads the APK. Do not add signing secrets to pull-request workflows.
 
+## Generate the permanent key from an Android phone (Termux)
+
+This is an owner-operated option when no desktop computer is available. Install Termux from one trusted source (F-Droid or the official Termux GitHub releases); do not mix Termux app sources. Keep the signing key on the owner's device and never send it through chat.
+
+1. In Termux, update packages and install a JDK plus OpenSSL:
+
+   ```sh
+   pkg update && pkg upgrade -y
+   pkg install openjdk-17 openssl-tool coreutils
+   ```
+
+2. Create a private directory and generate the key. `keytool` prompts for the keystore password; if it asks for a separate key password, press Enter to reuse the keystore password.
+
+   ```sh
+   mkdir -p "$HOME/hbg-signing"
+   chmod 700 "$HOME/hbg-signing"
+   keytool -genkeypair -v \
+     -keystore "$HOME/hbg-signing/universo-hbg-release.jks" \
+     -storetype JKS \
+     -alias universo-hbg-release \
+     -keyalg RSA -keysize 4096 -validity 9125 \
+     -dname "CN=Universo HBG, O=HBG, C=MX"
+   chmod 600 "$HOME/hbg-signing/universo-hbg-release.jks"
+   ```
+
+3. Verify the alias exists and note it exactly:
+
+   ```sh
+   keytool -list -v \
+     -keystore "$HOME/hbg-signing/universo-hbg-release.jks" \
+     -alias universo-hbg-release
+   ```
+
+4. Before configuring GitHub, make an encrypted backup and store that backup somewhere separate from the phone. This command prompts for a separate backup-encryption passphrase:
+
+   ```sh
+   openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+     -in "$HOME/hbg-signing/universo-hbg-release.jks" \
+     -out "$HOME/hbg-signing/universo-hbg-release.jks.enc"
+   ```
+
+   Keep the backup passphrase safe. Do not delete the original keystore. A second encrypted backup in a separate safe location is strongly recommended. If the keystore or its passwords are lost, future in-place APK updates may become impossible.
+
+5. Produce the Base64 value locally. It is still a secret even though it is encoded:
+
+   ```sh
+   base64 "$HOME/hbg-signing/universo-hbg-release.jks" | tr -d '\r\n'
+   ```
+
+6. In GitHub, open Settings → Secrets and variables → Actions → New repository secret. Add these four repository **Secrets**, not Variables:
+   - `HBG_ANDROID_KEYSTORE_BASE64`: the Base64 output from step 5.
+   - `HBG_ANDROID_STORE_PASSWORD`: the keystore password.
+   - `HBG_ANDROID_KEY_ALIAS`: `universo-hbg-release`.
+   - `HBG_ANDROID_KEY_PASSWORD`: the key password (same as the store password if you reused it).
+
+Do not paste the Base64 value or either password into this repository, a pull request, an issue, a log, or ChatGPT. After adding the secrets, the signed-release workflow can run when the Android changes are integrated into `deploy/pwa-render`. It will fail closed if any secret is missing and verify the APK signature before uploading the release artifact.
+
 ## One-time migration warning
 
 The currently installed debug APK is not signed with this new permanent release key. Android will not accept the first release APK as an in-place update over that debug-signed install. Back up app-local data before the one-time migration and install the first signed release over a clean install. After that migration, future releases must keep using this exact keystore, alias, and applicationId. Never rotate or regenerate the key for routine releases.
