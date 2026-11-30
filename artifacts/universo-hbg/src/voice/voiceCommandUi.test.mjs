@@ -29,6 +29,7 @@ test("voice conversation retains both sides, is bounded, readable, and copyable"
   assert.match(source, /navigator\.clipboard\?\.writeText/);
   assert.match(source, /document\.execCommand\("copy"\)/);
   assert.match(source, /userSelect: "text"/);
+  assert.match(source, /whiteSpace: "pre-wrap"/);
 });
 
 test("conversation history is saved locally on device and never sent to remote services", () => {
