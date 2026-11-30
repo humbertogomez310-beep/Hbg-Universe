@@ -414,6 +414,53 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   return (
     <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <button
+          onClick={() => setSpeechEnabled((v) => !v)}
+          style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
+          aria-label="Alternar respuesta hablada"
+        >
+          {speechEnabled ? "🔊" : "🔇"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCommandsOpen((open) => !open)}
+          aria-label="Mostrar comandos de voz"
+          aria-expanded={commandsOpen}
+          aria-controls="hbg-voice-command-catalog"
+          title="Comandos disponibles"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`,
+            background: "var(--bg-card)",
+            color: commandsOpen ? accentColor : "var(--text-muted)",
+            cursor: "pointer",
+            fontSize: 17,
+          }}
+        >
+          ☷
+        </button>
+        <button
+          onClick={handleMicClick}
+          disabled={!supported || processing}
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: "50%",
+            cursor: supported ? "pointer" : "default",
+            border: `1px solid ${listening ? "var(--neon-pink)" : accentColor}`,
+            background: listening ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
+            boxShadow: listening ? `0 0 18px ${accentColor}50` : "none",
+            opacity: supported ? 1 : 0.4,
+            fontSize: 20,
+          }}
+          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+        >
+          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
+        </button>
+      </div>
       {conversation.length > 0 && (
         <div
           aria-label="Historial de conversación por voz"
@@ -558,53 +605,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {isAndroidApp ? "El motor local no está disponible en este dispositivo." : "Activa el micrófono para usar comandos de voz."}
         </div>
       )}
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button
-          onClick={() => setSpeechEnabled((v) => !v)}
-          style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
-          aria-label="Alternar respuesta hablada"
-        >
-          {speechEnabled ? "🔊" : "🔇"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCommandsOpen((open) => !open)}
-          aria-label="Mostrar comandos de voz"
-          aria-expanded={commandsOpen}
-          aria-controls="hbg-voice-command-catalog"
-          title="Comandos disponibles"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: "50%",
-            border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`,
-            background: "var(--bg-card)",
-            color: commandsOpen ? accentColor : "var(--text-muted)",
-            cursor: "pointer",
-            fontSize: 17,
-          }}
-        >
-          ☷
-        </button>
-        <button
-          onClick={handleMicClick}
-          disabled={!supported || processing}
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: "50%",
-            cursor: supported ? "pointer" : "default",
-            border: `1px solid ${listening ? "var(--neon-pink)" : accentColor}`,
-            background: listening ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
-            boxShadow: listening ? `0 0 18px ${accentColor}50` : "none",
-            opacity: supported ? 1 : 0.4,
-            fontSize: 20,
-          }}
-          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
-        >
-          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
-        </button>
-      </div>
+
     </section>
   );
 }
