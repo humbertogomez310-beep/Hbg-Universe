@@ -435,7 +435,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <strong style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>CONVERSACIÓN · {conversation.length} MENSAJES</strong>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><strong style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>CONVERSACIÓN · {conversation.length} MENSAJES</strong><span style={{ color: "var(--text-muted)", fontSize: 8 }}>Guardada solo en este dispositivo.</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button type="button" onClick={() => void copyConversation()} style={{ border: 0, background: "transparent", color: accentColor, cursor: "pointer", font: "inherit", fontSize: 9 }}>COPIAR</button>
               <button type="button" onClick={() => { setConversation([]); setCopyFeedback(null); }} style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", font: "inherit", fontSize: 9 }}>BORRAR</button>
