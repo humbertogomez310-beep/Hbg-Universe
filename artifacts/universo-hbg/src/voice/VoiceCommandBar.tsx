@@ -26,8 +26,26 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
-  const [conversation, setConversation] = useState<VoiceConversationMessage[]>([]);
-  const messageSequenceRef = useRef(0);
+  const [conversation, setConversation] = useState<VoiceConversationMessage[]>(() => {
+    try {
+      const stored = localStorage.getItem("hbg_voice_conversation_v1");
+      if (!stored) return [];
+      const parsed: unknown = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((message): message is VoiceConversationMessage =>
+          typeof message === "object" &&
+          message !== null &&
+          typeof message.id === "number" &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.text === "string"
+        )
+        .slice(-MAX_CONVERSATION_MESSAGES);
+    } catch {
+      return [];
+    }
+  });
+  const messageSequenceRef = useRef(conversation.reduce((max, message) => Math.max(max, message.id), 0));
   const conversationEndRef = useRef<HTMLDivElement | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
@@ -58,6 +76,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    try {
+      localStorage.setItem("hbg_voice_conversation_v1", JSON.stringify(conversation));
+    } catch {
+      // The in-memory conversation remains available if local storage is full or unavailable.
+    }
   }, [conversation]);
 
   const copyConversation = async () => {
@@ -354,8 +377,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  // Conversación efímera y local: permanece mientras la aplicación está abierta.
-  // No se envía a HBG Core ni se persiste fuera del dispositivo.
+  // Historial local en el dispositivo; nunca se envía a HBG Core ni a servicios remotos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
