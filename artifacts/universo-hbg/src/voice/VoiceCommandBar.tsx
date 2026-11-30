@@ -25,7 +25,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const processingRef = useRef(false);
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
-  const [lastRecognizedText, setLastRecognizedText] = useState<string | null>(null);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
   const [conversation, setConversation] = useState<VoiceConversationMessage[]>([]);
   const messageSequenceRef = useRef(0);
@@ -168,7 +167,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         } catch {
           // Voice commands remain available if local learning storage is unavailable.
         }
-        setLastRecognizedText(recognizedText);
         appendConversationMessage("user", recognizedText);
         const interpretation = interpretUtterance(recognizedText);
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
@@ -458,7 +456,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
                 setDismissedError(true);
                 setPersistentError(null);
                 setLastResponseText(null);
-                setLastRecognizedText(null);
               }}
               aria-label="Cerrar mensaje de voz"
               title="Cerrar mensaje"
