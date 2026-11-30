@@ -367,7 +367,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               {statusText}
             </div>
           </div>
-          {!dismissedError && (
+          {!handsFreeEnabled && !dismissedError && (
             <button
               type="button"
               onClick={() => {
