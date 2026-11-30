@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { isPersistentVoiceError } from "./voiceCommandUi.ts";
+
+test("voice errors are identified without misclassifying successful responses", () => {
+  assert.equal(isPersistentVoiceError("Reproduciendo."), false);
+  assert.equal(isPersistentVoiceError("Objetivo musical actualizado: romántica."), false);
+  assert.equal(isPersistentVoiceError("No se pudo reproducir."), true);
+  assert.equal(isPersistentVoiceError("No entendí el comando."), true);
+  assert.equal(isPersistentVoiceError("Esa operación requiere una sesión autorizada."), true);
+});
 
 test("voice console is integrated, persistent, and hands-free messages need no manual dismissal", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
