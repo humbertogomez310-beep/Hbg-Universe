@@ -19,7 +19,7 @@ Use a current JDK `keytool` to create a long-lived RSA signing key (at least 25 
 
 ## Workflow behavior
 
-The pull-request Android workflow builds and uploads only the debug APK and does not read release-signing secrets. A separate release workflow runs only after code is pushed to `deploy/pwa-render`; it requires all four secrets, decodes the keystore only into the ephemeral GitHub Actions runner temp directory, builds the signed release APK, verifies its signature, and uploads the APK. Do not add signing secrets to pull-request workflows.
+The pull-request Android workflow builds and uploads only the debug APK and does not read release-signing secrets. A separate release workflow runs after relevant code is pushed to `deploy/pwa-render`, or can be started manually from GitHub Actions on that branch after the secrets are configured. It requires all four secrets, decodes the keystore only into the ephemeral GitHub Actions runner temp directory, builds the signed release APK, verifies its signature, and uploads the APK. The workflow refuses to run its release job from any other branch. Do not add signing secrets to pull-request workflows.
 
 ## Generate the permanent key from an Android phone (Termux)
 
