@@ -62,8 +62,11 @@ jobs:
         id: signing
         env:
           HBG_ANDROID_KEYSTORE_BASE64: ${{ secrets.HBG_ANDROID_KEYSTORE_BASE64 }}
+          HBG_ANDROID_STORE_PASSWORD: ${{ secrets.HBG_ANDROID_STORE_PASSWORD }}
+          HBG_ANDROID_KEY_ALIAS: ${{ secrets.HBG_ANDROID_KEY_ALIAS }}
+          HBG_ANDROID_KEY_PASSWORD: ${{ secrets.HBG_ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$HBG_ANDROID_KEYSTORE_BASE64" ]; then
+          if [ -n "$HBG_ANDROID_KEYSTORE_BASE64" ] && [ -n "$HBG_ANDROID_STORE_PASSWORD" ] && [ -n "$HBG_ANDROID_KEY_ALIAS" ] && [ -n "$HBG_ANDROID_KEY_PASSWORD" ]; then
             mkdir -p "$RUNNER_TEMP/hbg-signing"
             echo "$HBG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hbg-signing/release.jks"
             echo "available=true" >> "$GITHUB_OUTPUT"
