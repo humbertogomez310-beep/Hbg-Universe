@@ -116,7 +116,6 @@ export function Shell() {
     return hbgCore.getModule();
   });
   const [vibraMounted, setVibraMounted] = useState(() => hbgCore.getModule() === "vibra");
-  const [voiceMounted, setVoiceMounted] = useState(false);
 
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
@@ -138,12 +137,6 @@ export function Shell() {
   useEffect(() => {
     if (activeModule === "vibra") setVibraMounted(true);
   }, [activeModule]);
-
-  // Voice controls load after the first paint so they do not compete with the app shell.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVoiceMounted(true), 1800);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     void ownerSession.checkSession();
@@ -215,11 +208,9 @@ export function Shell() {
 
           <div className="hbg-topbar-status">
             <PWAInstallButton />
-            {voiceMounted && (
-              <Suspense fallback={null}>
-                <LazyPWAUpdateButton />
-              </Suspense>
-            )}
+            <Suspense fallback={null}>
+              <LazyPWAUpdateButton />
+            </Suspense>
             {isOwner && !checking && (
               <button
                 type="button"
@@ -238,6 +229,12 @@ export function Shell() {
 
             <div className="hbg-status-dot" />
             <Clock />
+          </div>
+
+          <div className="hbg-topbar-voice">
+            <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}>
+              <LazyVoiceCommandBar accentColor={config.color} />
+            </Suspense>
           </div>
         </header>
 
@@ -285,12 +282,6 @@ export function Shell() {
           </div>
         </main>
       </div>
-
-      {voiceMounted && (
-        <Suspense fallback={null}>
-          <LazyVoiceCommandBar accentColor={config.color} />
-        </Suspense>
-      )}
 
       {showOwnerGate && (
         <Suspense fallback={<div className="hbg-card">VERIFICANDO ACCESO…</div>}>
