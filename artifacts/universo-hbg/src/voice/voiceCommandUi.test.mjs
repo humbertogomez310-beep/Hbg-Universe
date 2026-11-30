@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
-  VOICE_RESPONSE_DISMISS_MS,
   clampVoiceWidgetPosition,
   isPersistentVoiceError,
   readVoiceWidgetPosition,
@@ -41,13 +40,20 @@ test("invalid stored voice widget coordinates use a safe default", () => {
   );
 });
 
-test("normal voice confirmations dismiss after three seconds while errors persist", () => {
-  assert.equal(VOICE_RESPONSE_DISMISS_MS, 3000);
+test("voice errors are classified while every displayed message remains user-dismissible", () => {
   assert.equal(isPersistentVoiceError("Reproduciendo."), false);
   assert.equal(isPersistentVoiceError("Objetivo musical actualizado: romántica."), false);
   assert.equal(isPersistentVoiceError("No se pudo reproducir."), true);
   assert.equal(isPersistentVoiceError("No entendí el comando."), true);
   assert.equal(isPersistentVoiceError("Esa operación requiere una sesión autorizada."), true);
+});
+
+test("voice console is inline, persistent, and never auto-dismisses messages", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /className="hbg-voice-console"/);
+  assert.doesNotMatch(source, /position:\s*"fixed"/);
+  assert.doesNotMatch(source, /VOICE_RESPONSE_DISMISS_MS/);
+  assert.match(source, /Cerrar mensaje de voz/);
 });
 
 
