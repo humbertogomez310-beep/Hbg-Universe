@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
@@ -8,33 +8,10 @@ import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
-import {
-  clampVoiceWidgetPosition,
-  isPersistentVoiceError,
-  readVoiceWidgetPosition,
-  VOICE_RESPONSE_DISMISS_MS,
-  VOICE_WIDGET_POSITION_STORAGE_KEY,
-  type VoiceWidgetPosition,
-} from "./voiceCommandUi";
+import { isPersistentVoiceError } from "./voiceCommandUi";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
-
-function getInitialWidgetPosition(): VoiceWidgetPosition {
-  const viewport = {
-    width: typeof window === "undefined" ? 1024 : window.innerWidth,
-    height: typeof window === "undefined" ? 768 : window.innerHeight,
-  };
-  let stored: string | null = null;
-  try {
-    stored = typeof window === "undefined"
-      ? null
-      : window.localStorage.getItem(VOICE_WIDGET_POSITION_STORAGE_KEY);
-  } catch {
-    // Position persistence is optional; use a safe visible default.
-  }
-  return readVoiceWidgetPosition(stored, viewport);
-}
 
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
@@ -45,14 +22,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
-  const [widgetPosition, setWidgetPosition] = useState<VoiceWidgetPosition>(getInitialWidgetPosition);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
     try {
       return localStorage.getItem("hbg_vibra_voice_speech_enabled") !== "false";
@@ -329,36 +298,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  // Successful confirmations disappear only after the requested action has completed.
-  // Recognition, permission and execution errors remain until explicitly dismissed.
-  useEffect(() => {
-    if (!lastResponseText || processing) return;
-    const timeout = window.setTimeout(() => {
-      setLastResponseText(null);
-      setLastRecognizedText(null);
-    }, VOICE_RESPONSE_DISMISS_MS);
-    return () => window.clearTimeout(timeout);
-  }, [lastResponseText, processing]);
-
-  // Keep the floating voice controls visible after viewport changes and persist their position.
-  useEffect(() => {
-    const handleResize = () => {
-      setWidgetPosition((current) => clampVoiceWidgetPosition(current, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }));
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(VOICE_WIDGET_POSITION_STORAGE_KEY, JSON.stringify(widgetPosition));
-    } catch {
-      /* Position persistence is optional. */
-    }
-  }, [widgetPosition]);
+  // Los mensajes permanecen visibles hasta que el usuario los cierre.
+  // La consola está integrada en la barra superior compartida por todos los módulos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
@@ -388,58 +329,17 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   };
 
-  const handleDragStart = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Pointer capture is an enhancement; pointer events still work without it.
-    }
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: widgetPosition.x,
-      originY: widgetPosition.y,
-    };
-  };
-
-  const handleDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    setWidgetPosition(clampVoiceWidgetPosition({
-      x: drag.originX + event.clientX - drag.startX,
-      y: drag.originY + event.clientY - drag.startY,
-    }, {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }));
-  };
-
-  const handleDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
-  };
-
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
     : lastResponseText ?? lastRecognizedText;
 
   return (
-    <div style={{
-      position: "fixed",
-      left: widgetPosition.x,
-      top: widgetPosition.y,
-      zIndex: 50,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "flex-end",
-      gap: 8,
-    }}>
+    <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
       {statusText && (
         <div style={{
-          maxWidth: 240,
+          width: "100%",
+          maxWidth: "none",
           display: "flex",
           alignItems: "flex-start",
           gap: 8,
@@ -461,12 +361,18 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               {statusText}
             </div>
           </div>
-          {visibleError && !dismissedError && (
+          {!dismissedError && (
             <button
               type="button"
-              onClick={() => setDismissedError(true)}
-              aria-label="Cerrar aviso de voz"
-              style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", padding: "0 2px" }}
+              onClick={() => {
+                setDismissedError(true);
+                setPersistentError(null);
+                setLastResponseText(null);
+                setLastRecognizedText(null);
+              }}
+              aria-label="Cerrar mensaje de voz"
+              title="Cerrar mensaje"
+              style={{ flex: "0 0 auto", border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", padding: "0 4px" }}
             >
               ✕
             </button>
@@ -539,34 +445,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         MOTOR: {voiceEngineLabel}
       </div>
       {!supported && (
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: 180, textAlign: "right" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>
           {isAndroidApp ? "El motor local no está disponible en este dispositivo." : "Activa el micrófono para usar comandos de voz."}
         </div>
       )}
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button
-          type="button"
-          onPointerDown={handleDragStart}
-          onPointerMove={handleDragMove}
-          onPointerUp={handleDragEnd}
-          onPointerCancel={handleDragEnd}
-          aria-label="Mover controles de voz"
-          title="Arrastrar para mover"
-          style={{
-            width: 24,
-            height: 32,
-            borderRadius: 16,
-            border: "1px solid var(--border-dim)",
-            background: "var(--bg-card)",
-            color: "var(--text-muted)",
-            cursor: "grab",
-            touchAction: "none",
-            fontSize: 14,
-            padding: 0,
-          }}
-        >
-          ⠿
-        </button>
         <button
           onClick={() => setSpeechEnabled((v) => !v)}
           style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
@@ -613,6 +496,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
-    </div>
+    </section>
   );
 }
