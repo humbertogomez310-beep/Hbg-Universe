@@ -76,7 +76,7 @@ body,
 .hbg-shell {
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
-  grid-template-rows: var(--header-h) 1fr;
+  grid-template-rows: minmax(var(--header-h), auto) 1fr;
   height: 100vh;
   width: 100vw;
   overflow: hidden;
@@ -87,9 +87,11 @@ body,
   grid-column: 1 / -1;
   grid-row: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 0 20px;
+  gap: 10px 16px;
+  padding: 8px 20px;
+  min-height: var(--header-h);
   background: var(--bg-deep);
   border-bottom: 1px solid var(--border-dim);
   position: relative;
@@ -140,6 +142,48 @@ body,
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* Persistent voice console shared by the landing page and every module. */
+.hbg-topbar-voice {
+  flex: 1 0 100%;
+  min-width: 0;
+  width: 100%;
+  padding-bottom: 4px;
+}
+.hbg-voice-console {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.hbg-voice-console > :first-child {
+  overflow-wrap: anywhere;
+}
+.hbg-voice-console button {
+  flex-shrink: 0;
+}
+.hbg-voice-loading {
+  color: var(--text-muted);
+  font: 9px var(--font-mono);
+  letter-spacing: .08em;
+}
+@media (max-width: 600px) {
+  .hbg-topbar {
+    gap: 8px 10px;
+    padding: 8px 12px;
+  }
+  .hbg-topbar-voice {
+    padding-bottom: 2px;
+  }
+  .hbg-topbar-status {
+    gap: 8px;
+  }
+  .hbg-voice-console {
+    gap: 6px;
+  }
 }
 
 .hbg-status-dot {

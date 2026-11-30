@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
@@ -8,51 +8,54 @@ import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
-import {
-  clampVoiceWidgetPosition,
-  isPersistentVoiceError,
-  readVoiceWidgetPosition,
-  VOICE_RESPONSE_DISMISS_MS,
-  VOICE_WIDGET_POSITION_STORAGE_KEY,
-  type VoiceWidgetPosition,
-} from "./voiceCommandUi";
+import { isPersistentVoiceError } from "./voiceCommandUi";
+import { useOwnerSession } from "../core/ownerSession";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
+const MAX_CONVERSATION_MESSAGES = 50;
 
-function getInitialWidgetPosition(): VoiceWidgetPosition {
-  const viewport = {
-    width: typeof window === "undefined" ? 1024 : window.innerWidth,
-    height: typeof window === "undefined" ? 768 : window.innerHeight,
-  };
-  let stored: string | null = null;
+type VoiceConversationMessage = {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+};
+
+function loadVoiceConversation(storageKey: string): VoiceConversationMessage[] {
   try {
-    stored = typeof window === "undefined"
-      ? null
-      : window.localStorage.getItem(VOICE_WIDGET_POSITION_STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey);
+    if (!stored) return [];
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((message): message is VoiceConversationMessage =>
+        typeof message === "object" &&
+        message !== null &&
+        typeof message.id === "number" &&
+        (message.role === "user" || message.role === "assistant") &&
+        typeof message.text === "string"
+      )
+      .slice(-MAX_CONVERSATION_MESSAGES);
   } catch {
-    // Position persistence is optional; use a safe visible default.
+    return [];
   }
-  return readVoiceWidgetPosition(stored, viewport);
 }
 
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
+  const { isOwner } = useOwnerSession();
+  const conversationStorageKey = isOwner ? "hbg_voice_conversation_owner_v1" : "hbg_voice_conversation_user_v1";
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
-  const [lastRecognizedText, setLastRecognizedText] = useState<string | null>(null);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
+  const [conversation, setConversation] = useState<VoiceConversationMessage[]>(() => loadVoiceConversation(conversationStorageKey));
+  const activeConversationStorageKeyRef = useRef(conversationStorageKey);
+  const messageSequenceRef = useRef(conversation.reduce((max, message) => Math.max(max, message.id), 0));
+  const conversationEndRef = useRef<HTMLDivElement | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
-  const [widgetPosition, setWidgetPosition] = useState<VoiceWidgetPosition>(getInitialWidgetPosition);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
     try {
       return localStorage.getItem("hbg_vibra_voice_speech_enabled") !== "false";
@@ -68,6 +71,58 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
   const stopVoiceAfterResponseRef = useRef(false);
+
+  const appendConversationMessage = useCallback((role: VoiceConversationMessage["role"], text: string) => {
+    const normalized = text.trim();
+    if (!normalized) return;
+    const id = ++messageSequenceRef.current;
+    setConversation((current) => [...current, { id, role, text: normalized }].slice(-MAX_CONVERSATION_MESSAGES));
+    setCopyFeedback(null);
+  }, []);
+
+  useEffect(() => {
+    conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [conversation]);
+
+  useEffect(() => {
+    if (activeConversationStorageKeyRef.current !== conversationStorageKey) {
+      activeConversationStorageKeyRef.current = conversationStorageKey;
+      const restored = loadVoiceConversation(conversationStorageKey);
+      messageSequenceRef.current = restored.reduce((max, message) => Math.max(max, message.id), 0);
+      setConversation(restored);
+      setCopyFeedback(null);
+      return;
+    }
+    try {
+      localStorage.setItem(conversationStorageKey, JSON.stringify(conversation));
+    } catch {
+      // The in-memory conversation remains available if local storage is full or unavailable.
+    }
+  }, [conversation, conversationStorageKey]);
+
+  const copyConversation = async () => {
+    const transcript = conversation.map((message) => (message.role === "user" ? "TÚ: " : "HBG: ") + message.text).join("\n\n");
+    if (!transcript) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(transcript);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = transcript;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("El dispositivo no permitió copiar el texto.");
+      }
+      setCopyFeedback("Conversación copiada.");
+    } catch {
+      setCopyFeedback("No se pudo copiar. Mantén pulsado el texto para seleccionarlo.");
+    }
+  };
 
   const speak = useCallback(
     (text: string): Promise<void> => {
@@ -152,7 +207,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         } catch {
           // Voice commands remain available if local learning storage is unavailable.
         }
-        setLastRecognizedText(recognizedText);
+        appendConversationMessage("user", recognizedText);
         const interpretation = interpretUtterance(recognizedText);
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
@@ -186,10 +241,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         } else {
           setLastResponseText(response);
         }
+        appendConversationMessage("assistant", response);
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
         setPersistentError(message);
+        appendConversationMessage("assistant", message);
       } finally {
         processingRef.current = false;
         setProcessing(false);
@@ -200,13 +257,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         }
       }
     },
-    [speak]
+    [speak, appendConversationMessage]
   );
 
   const handleResult = useCallback((text: string) => {
     if (stopVoiceAfterResponseRef.current) return;
     if (commandQueueRef.current.length >= 20) {
-      setLastResponseText("La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.");
+      const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
+      setLastResponseText(message);
+      appendConversationMessage("assistant", message);
       return;
     }
     commandQueueRef.current.push(text);
@@ -222,7 +281,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult]);
+  }, [processVoiceResult, appendConversationMessage]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -260,21 +319,27 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
+        setDismissedError(false);
         setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
+        setDismissedError(false);
         setPersistentError(`El reconocimiento local se detuvo después de varios errores (${status}). Revisa el servicio de voz del dispositivo.`);
       }
       if (status.startsWith("recognition-error")) {
+        setDismissedError(false);
         setPersistentError(`El motor local Android reportó: ${status}. La captura seguirá siendo local; revisa permisos, micrófono y servicio de voz.`);
       }
       if (status.startsWith("offline-language-check-failed")) {
+        setDismissedError(false);
         setPersistentError(`Android no pudo verificar el modelo de español offline (${status}). No se iniciará reconocimiento remoto.`);
       }
       if (status === "wake-lock-unavailable") {
+        setDismissedError(false);
         setPersistentError("El dispositivo no permitió mantener la CPU activa; la escucha puede interrumpirse con la pantalla apagada.");
       }
       if (status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+        setDismissedError(false);
         setPersistentError("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
       }
     };
@@ -329,36 +394,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  // Successful confirmations disappear only after the requested action has completed.
-  // Recognition, permission and execution errors remain until explicitly dismissed.
-  useEffect(() => {
-    if (!lastResponseText || processing) return;
-    const timeout = window.setTimeout(() => {
-      setLastResponseText(null);
-      setLastRecognizedText(null);
-    }, VOICE_RESPONSE_DISMISS_MS);
-    return () => window.clearTimeout(timeout);
-  }, [lastResponseText, processing]);
-
-  // Keep the floating voice controls visible after viewport changes and persist their position.
-  useEffect(() => {
-    const handleResize = () => {
-      setWidgetPosition((current) => clampVoiceWidgetPosition(current, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }));
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(VOICE_WIDGET_POSITION_STORAGE_KEY, JSON.stringify(widgetPosition));
-    } catch {
-      /* Position persistence is optional. */
-    }
-  }, [widgetPosition]);
+  // Historial local y separado por contexto OWNER/usuario; nunca se envía a servicios remotos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
@@ -388,58 +424,101 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   };
 
-  const handleDragStart = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Pointer capture is an enhancement; pointer events still work without it.
-    }
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: widgetPosition.x,
-      originY: widgetPosition.y,
-    };
-  };
-
-  const handleDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    setWidgetPosition(clampVoiceWidgetPosition({
-      x: drag.originX + event.clientX - drag.startX,
-      y: drag.originY + event.clientY - drag.startY,
-    }, {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }));
-  };
-
-  const handleDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
-  };
-
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : lastResponseText ?? lastRecognizedText;
+    : processing ? lastResponseText : null;
 
   return (
-    <div style={{
-      position: "fixed",
-      left: widgetPosition.x,
-      top: widgetPosition.y,
-      zIndex: 50,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "flex-end",
-      gap: 8,
-    }}>
+    <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <button
+          onClick={() => setSpeechEnabled((v) => !v)}
+          style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
+          aria-label="Alternar respuesta hablada"
+        >
+          {speechEnabled ? "🔊" : "🔇"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCommandsOpen((open) => !open)}
+          aria-label="Mostrar comandos de voz"
+          aria-expanded={commandsOpen}
+          aria-controls="hbg-voice-command-catalog"
+          title="Comandos disponibles"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`,
+            background: "var(--bg-card)",
+            color: commandsOpen ? accentColor : "var(--text-muted)",
+            cursor: "pointer",
+            fontSize: 17,
+          }}
+        >
+          ☷
+        </button>
+        <button
+          onClick={handleMicClick}
+          disabled={!supported || processing}
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: "50%",
+            cursor: supported ? "pointer" : "default",
+            border: `1px solid ${listening ? "var(--neon-pink)" : accentColor}`,
+            background: listening ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
+            boxShadow: listening ? `0 0 18px ${accentColor}50` : "none",
+            opacity: supported ? 1 : 0.4,
+            fontSize: 20,
+          }}
+          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+        >
+          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
+        </button>
+      </div>
+      {conversation.length > 0 && (
+        <div
+          aria-label="Historial de conversación por voz"
+          aria-live="polite"
+          style={{
+            width: "100%",
+            maxHeight: 190,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            display: "flex",
+            flexDirection: "column",
+            gap: 7,
+            padding: "8px 10px",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-dim)",
+            borderRadius: 4,
+            fontFamily: "var(--font-mono)",
+            fontSize: 10,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><strong style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>CONVERSACIÓN · {conversation.length} MENSAJES</strong><span style={{ color: "var(--text-muted)", fontSize: 8 }}>Guardada solo en este dispositivo.</span></div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button type="button" onClick={() => void copyConversation()} style={{ border: 0, background: "transparent", color: accentColor, cursor: "pointer", font: "inherit", fontSize: 9 }}>COPIAR</button>
+              <button type="button" onClick={() => { setConversation([]); setCopyFeedback(null); }} style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", font: "inherit", fontSize: 9 }}>BORRAR</button>
+            </div>
+          </div>
+          {conversation.map((message) => (
+            <div key={message.id} style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.55 }}>
+              <strong style={{ color: message.role === "user" ? "var(--text-muted)" : accentColor }}>{message.role === "user" ? "TÚ" : "HBG"}:</strong>{" "}
+              <span style={{ color: "var(--text-primary)", userSelect: "text", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text}</span>
+            </div>
+          ))}
+          <div ref={conversationEndRef} />
+          {copyFeedback && <div role="status" style={{ color: "var(--text-muted)", fontSize: 9 }}>{copyFeedback}</div>}
+        </div>
+      )}
       {statusText && (
         <div style={{
-          maxWidth: 240,
+          width: "100%",
+          maxWidth: "none",
           display: "flex",
           alignItems: "flex-start",
           gap: 8,
@@ -451,22 +530,22 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           fontSize: 10,
           boxShadow: "0 8px 24px rgba(0,0,0,0.28)",
         }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {lastRecognizedText && !visibleError && (
-              <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>
-                &ldquo;{lastRecognizedText}&rdquo;
-              </div>
-            )}
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
             <div style={{ color: visibleError ? "var(--neon-pink)" : "var(--text-primary)" }}>
               {statusText}
             </div>
           </div>
-          {visibleError && !dismissedError && (
+          {!handsFreeEnabled && !dismissedError && (
             <button
               type="button"
-              onClick={() => setDismissedError(true)}
-              aria-label="Cerrar aviso de voz"
-              style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", padding: "0 2px" }}
+              onClick={() => {
+                setDismissedError(true);
+                setPersistentError(null);
+                setLastResponseText(null);
+              }}
+              aria-label="Cerrar mensaje de voz"
+              title="Cerrar mensaje"
+              style={{ flex: "0 0 auto", border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", padding: "0 4px" }}
             >
               ✕
             </button>
@@ -539,80 +618,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         MOTOR: {voiceEngineLabel}
       </div>
       {!supported && (
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: 180, textAlign: "right" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>
           {isAndroidApp ? "El motor local no está disponible en este dispositivo." : "Activa el micrófono para usar comandos de voz."}
         </div>
       )}
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button
-          type="button"
-          onPointerDown={handleDragStart}
-          onPointerMove={handleDragMove}
-          onPointerUp={handleDragEnd}
-          onPointerCancel={handleDragEnd}
-          aria-label="Mover controles de voz"
-          title="Arrastrar para mover"
-          style={{
-            width: 24,
-            height: 32,
-            borderRadius: 16,
-            border: "1px solid var(--border-dim)",
-            background: "var(--bg-card)",
-            color: "var(--text-muted)",
-            cursor: "grab",
-            touchAction: "none",
-            fontSize: 14,
-            padding: 0,
-          }}
-        >
-          ⠿
-        </button>
-        <button
-          onClick={() => setSpeechEnabled((v) => !v)}
-          style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
-          aria-label="Alternar respuesta hablada"
-        >
-          {speechEnabled ? "🔊" : "🔇"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCommandsOpen((open) => !open)}
-          aria-label="Mostrar comandos de voz"
-          aria-expanded={commandsOpen}
-          aria-controls="hbg-voice-command-catalog"
-          title="Comandos disponibles"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: "50%",
-            border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`,
-            background: "var(--bg-card)",
-            color: commandsOpen ? accentColor : "var(--text-muted)",
-            cursor: "pointer",
-            fontSize: 17,
-          }}
-        >
-          ☷
-        </button>
-        <button
-          onClick={handleMicClick}
-          disabled={!supported || processing}
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: "50%",
-            cursor: supported ? "pointer" : "default",
-            border: `1px solid ${listening ? "var(--neon-pink)" : accentColor}`,
-            background: listening ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
-            boxShadow: listening ? `0 0 18px ${accentColor}50` : "none",
-            opacity: supported ? 1 : 0.4,
-            fontSize: 20,
-          }}
-          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
-        >
-          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
-        </button>
-      </div>
-    </div>
+
+    </section>
   );
 }
