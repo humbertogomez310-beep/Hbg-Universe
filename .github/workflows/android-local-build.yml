@@ -50,11 +50,39 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build Android APK
+      - name: Build Android debug APK
         run: gradle -p native/vibra-android assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: universo-hbg-android-debug
           path: native/vibra-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Prepare protected release signing key
+        id: signing
+        env:
+          HBG_ANDROID_KEYSTORE_BASE64: ${{ secrets.HBG_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$HBG_ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p "$RUNNER_TEMP/hbg-signing"
+            echo "$HBG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hbg-signing/release.jks"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "HBG_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/hbg-signing/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Stable signing secrets are not configured; release APK will not be produced."
+          fi
+      - name: Build signed Android release APK
+        if: steps.signing.outputs.available == 'true'
+        env:
+          HBG_ANDROID_STORE_PASSWORD: ${{ secrets.HBG_ANDROID_STORE_PASSWORD }}
+          HBG_ANDROID_KEY_ALIAS: ${{ secrets.HBG_ANDROID_KEY_ALIAS }}
+          HBG_ANDROID_KEY_PASSWORD: ${{ secrets.HBG_ANDROID_KEY_PASSWORD }}
+        run: gradle -p native/vibra-android assembleRelease
+      - name: Upload signed release APK
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: universo-hbg-android-release
+          path: native/vibra-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
