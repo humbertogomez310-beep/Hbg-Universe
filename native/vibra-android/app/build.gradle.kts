@@ -11,8 +11,37 @@ android {
         applicationId = "com.hbg.universe"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    val releaseStoreFile = providers.environmentVariable("HBG_ANDROID_KEYSTORE_PATH").orNull
+    val releaseStorePassword = providers.environmentVariable("HBG_ANDROID_STORE_PASSWORD").orNull
+    val releaseKeyAlias = providers.environmentVariable("HBG_ANDROID_KEY_ALIAS").orNull
+    val releaseKeyPassword = providers.environmentVariable("HBG_ANDROID_KEY_PASSWORD").orNull
+    val releaseSigningReady = !releaseStoreFile.isNullOrBlank() &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("hbgRelease") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("hbgRelease")
+            }
+        }
     }
 
     compileOptions {
