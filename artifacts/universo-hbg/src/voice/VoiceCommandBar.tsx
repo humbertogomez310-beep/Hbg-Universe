@@ -12,6 +12,13 @@ import { isPersistentVoiceError } from "./voiceCommandUi";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
+const MAX_CONVERSATION_MESSAGES = 50;
+
+type VoiceConversationMessage = {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+};
 
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
@@ -20,6 +27,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const drainingQueueRef = useRef(false);
   const [lastRecognizedText, setLastRecognizedText] = useState<string | null>(null);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
+  const [conversation, setConversation] = useState<VoiceConversationMessage[]>([]);
+  const messageSequenceRef = useRef(0);
+  const conversationEndRef = useRef<HTMLDivElement | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
@@ -37,6 +48,42 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
   const stopVoiceAfterResponseRef = useRef(false);
+
+  const appendConversationMessage = useCallback((role: VoiceConversationMessage["role"], text: string) => {
+    const normalized = text.trim();
+    if (!normalized) return;
+    const id = ++messageSequenceRef.current;
+    setConversation((current) => [...current, { id, role, text: normalized }].slice(-MAX_CONVERSATION_MESSAGES));
+    setCopyFeedback(null);
+  }, []);
+
+  useEffect(() => {
+    conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [conversation]);
+
+  const copyConversation = async () => {
+    const transcript = conversation.map((message) => (message.role === "user" ? "TÚ: " : "HBG: ") + message.text).join("\n\n");
+    if (!transcript) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(transcript);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = transcript;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("El dispositivo no permitió copiar el texto.");
+      }
+      setCopyFeedback("Conversación copiada.");
+    } catch {
+      setCopyFeedback("No se pudo copiar. Mantén pulsado el texto para seleccionarlo.");
+    }
+  };
 
   const speak = useCallback(
     (text: string): Promise<void> => {
@@ -122,6 +169,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           // Voice commands remain available if local learning storage is unavailable.
         }
         setLastRecognizedText(recognizedText);
+        appendConversationMessage("user", recognizedText);
         const interpretation = interpretUtterance(recognizedText);
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
@@ -155,10 +203,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         } else {
           setLastResponseText(response);
         }
+        appendConversationMessage("assistant", response);
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
         setPersistentError(message);
+        appendConversationMessage("assistant", message);
       } finally {
         processingRef.current = false;
         setProcessing(false);
@@ -169,13 +219,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         }
       }
     },
-    [speak]
+    [speak, appendConversationMessage]
   );
 
   const handleResult = useCallback((text: string) => {
     if (stopVoiceAfterResponseRef.current) return;
     if (commandQueueRef.current.length >= 20) {
-      setLastResponseText("La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.");
+      const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
+      setLastResponseText(message);
+      appendConversationMessage("assistant", message);
       return;
     }
     commandQueueRef.current.push(text);
@@ -191,7 +243,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult]);
+  }, [processVoiceResult, appendConversationMessage]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -304,8 +356,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  // Los mensajes permanecen visibles hasta que el usuario los cierre.
-  // La consola está integrada en la barra superior compartida por todos los módulos.
+  // Conversación efímera y local: permanece mientras la aplicación está abierta.
+  // No se envía a HBG Core ni se persiste fuera del dispositivo.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
@@ -338,10 +390,47 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : lastResponseText ?? lastRecognizedText;
+    : processing ? lastResponseText : null;
 
   return (
     <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
+      {conversation.length > 0 && (
+        <div
+          aria-label="Historial de conversación por voz"
+          aria-live="polite"
+          style={{
+            width: "100%",
+            maxHeight: 190,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            display: "flex",
+            flexDirection: "column",
+            gap: 7,
+            padding: "8px 10px",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-dim)",
+            borderRadius: 4,
+            fontFamily: "var(--font-mono)",
+            fontSize: 10,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>CONVERSACIÓN · {conversation.length} MENSAJES</strong>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button type="button" onClick={() => void copyConversation()} style={{ border: 0, background: "transparent", color: accentColor, cursor: "pointer", font: "inherit", fontSize: 9 }}>COPIAR</button>
+              <button type="button" onClick={() => { setConversation([]); setCopyFeedback(null); }} style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", font: "inherit", fontSize: 9 }}>BORRAR</button>
+            </div>
+          </div>
+          {conversation.map((message) => (
+            <div key={message.id} style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.55 }}>
+              <strong style={{ color: message.role === "user" ? "var(--text-muted)" : accentColor }}>{message.role === "user" ? "TÚ" : "HBG"}:</strong>{" "}
+              <span style={{ color: "var(--text-primary)", userSelect: "text" }}>{message.text}</span>
+            </div>
+          ))}
+          <div ref={conversationEndRef} />
+          {copyFeedback && <div role="status" style={{ color: "var(--text-muted)", fontSize: 9 }}>{copyFeedback}</div>}
+        </div>
+      )}
       {statusText && (
         <div style={{
           width: "100%",
@@ -357,12 +446,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           fontSize: 10,
           boxShadow: "0 8px 24px rgba(0,0,0,0.28)",
         }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {lastRecognizedText && !visibleError && (
-              <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>
-                &ldquo;{lastRecognizedText}&rdquo;
-              </div>
-            )}
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
             <div style={{ color: visibleError ? "var(--neon-pink)" : "var(--text-primary)" }}>
               {statusText}
             </div>
