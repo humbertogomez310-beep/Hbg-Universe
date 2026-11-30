@@ -229,21 +229,27 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
+        setDismissedError(false);
         setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
+        setDismissedError(false);
         setPersistentError(`El reconocimiento local se detuvo después de varios errores (${status}). Revisa el servicio de voz del dispositivo.`);
       }
       if (status.startsWith("recognition-error")) {
+        setDismissedError(false);
         setPersistentError(`El motor local Android reportó: ${status}. La captura seguirá siendo local; revisa permisos, micrófono y servicio de voz.`);
       }
       if (status.startsWith("offline-language-check-failed")) {
+        setDismissedError(false);
         setPersistentError(`Android no pudo verificar el modelo de español offline (${status}). No se iniciará reconocimiento remoto.`);
       }
       if (status === "wake-lock-unavailable") {
+        setDismissedError(false);
         setPersistentError("El dispositivo no permitió mantener la CPU activa; la escucha puede interrumpirse con la pantalla apagada.");
       }
       if (status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+        setDismissedError(false);
         setPersistentError("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
       }
     };
