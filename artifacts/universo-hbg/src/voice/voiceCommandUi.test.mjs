@@ -48,11 +48,13 @@ test("voice errors are classified while every displayed message remains user-dis
   assert.equal(isPersistentVoiceError("Esa operación requiere una sesión autorizada."), true);
 });
 
-test("voice console is inline, persistent, and never auto-dismisses messages", () => {
+test("voice console is inline, persistent, and hands-free messages never require manual dismissal", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /className="hbg-voice-console"/);
   assert.doesNotMatch(source, /position:\s*"fixed"/);
   assert.doesNotMatch(source, /VOICE_RESPONSE_DISMISS_MS/);
+  assert.match(source, /!handsFreeEnabled && !dismissedError/);
+  assert.match(source, /setLastResponseText\(null\);\s*setPersistentError\(null\);/);
   assert.match(source, /Cerrar mensaje de voz/);
 });
 
