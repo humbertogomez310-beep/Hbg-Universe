@@ -10,12 +10,14 @@ on:
       - ".github/workflows/android-signed-release.yml"
       - "pnpm-lock.yaml"
       - "package.json"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   android-release:
+    if: github.ref == 'refs/heads/deploy/pwa-render'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
