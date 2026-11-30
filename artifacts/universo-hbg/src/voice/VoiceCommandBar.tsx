@@ -444,7 +444,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {conversation.map((message) => (
             <div key={message.id} style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.55 }}>
               <strong style={{ color: message.role === "user" ? "var(--text-muted)" : accentColor }}>{message.role === "user" ? "TÚ" : "HBG"}:</strong>{" "}
-              <span style={{ color: "var(--text-primary)", userSelect: "text" }}>{message.text}</span>
+              <span style={{ color: "var(--text-primary)", userSelect: "text", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text}</span>
             </div>
           ))}
           <div ref={conversationEndRef} />
