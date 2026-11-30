@@ -24,6 +24,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var localTtsReady = false
     @Volatile private var voiceWakeRequested = false
+    private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
     private val microphonePermissionRequest = 4102
 
@@ -71,6 +74,12 @@ class MainActivity : Activity() {
             addJavascriptInterface(NativeBridge(), "HBGAndroidBridge")
         }
         setContentView(webView)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                backInvokedCallback,
+            )
+        }
         initializeLocalTextToSpeech()
 
         val filter = IntentFilter().apply {
@@ -96,11 +105,23 @@ class MainActivity : Activity() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backInvokedCallback)
+        }
         super.onDestroy()
     }
 
+    private fun handleBackNavigation() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            finish()
+        }
+    }
+
+    @Deprecated("Use OnBackInvokedCallback on Android 13 and newer")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
+        if (Build.VERSION.SDK_INT < 33) handleBackNavigation()
         else super.onBackPressed()
     }
 
