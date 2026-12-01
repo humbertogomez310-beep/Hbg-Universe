@@ -30,6 +30,18 @@ class SpeechLocaleSelectorTest {
         )
     }
 
+
+    @Test
+    fun respectsOrderedDeviceLanguagePreferencesBeforeArbitraryFallback() {
+        assertEquals(
+            "fr-FR",
+            SpeechLocaleSelector.selectInstalledLanguage(
+                listOf("de-DE", "fr-CA"),
+                listOf("fr-FR", "en-US"),
+            ),
+        )
+    }
+
     @Test
     fun returnsNullWhenNoInstalledLanguageIsReported() {
         assertNull(SpeechLocaleSelector.selectInstalledLanguage("es-MX", emptyList()))
