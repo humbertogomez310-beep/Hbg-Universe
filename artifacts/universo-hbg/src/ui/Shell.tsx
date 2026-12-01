@@ -235,7 +235,7 @@ export function Shell() {
             <Clock />
           </div>
 
-{activeModule !== "universo" && !showMenu && (
+          {activeModule !== "universo" && !showMenu && (
           <div className="hbg-topbar-back-row">
             <button
               type="button"
