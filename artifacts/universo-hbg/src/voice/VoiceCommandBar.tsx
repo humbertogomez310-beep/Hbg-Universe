@@ -94,7 +94,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
-  const stopVoiceAfterResponseRef = useRef(false);
 
   const appendConversationMessage = useCallback((role: VoiceConversationMessage["role"], text: string) => {
     const normalized = text.trim();
@@ -263,12 +262,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
           commandQueueRef.current.length = 0;
-          stopVoiceAfterResponseRef.current = true;
-          setHandsFreeEnabled(false);
           setWakePending(false);
           setBrowserWakeArmed(false);
-          try { nativeBridge?.stopVoiceWake?.(); } catch { /* optional native bridge */ }
-          browserCancelRef.current();
+          // On Android, "apágate" means return to local wake-word standby.
+          // The native detector must remain alive so "Oye HBG" can wake it again.
+          // In a browser there is no native standby detector, so stop browser capture.
+          if (!nativeBridge) {
+            setHandsFreeEnabled(false);
+            browserCancelRef.current();
+          }
         }
         if (interpretation.wakeTarget === "vibra") hbgCore.setModule("vibra");
         if (interpretation.wakeTarget === "instinto") hbgCore.setModule("instinto");
@@ -300,18 +302,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
-        if (stopVoiceAfterResponseRef.current) {
-          stopVoiceAfterResponseRef.current = false;
-        } else {
-          try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
-        }
+        try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
     [speak, appendConversationMessage]
   );
 
   const handleResult = useCallback((text: string) => {
-    if (stopVoiceAfterResponseRef.current) return;
     if (commandQueueRef.current.length >= 20) {
       const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
       setLastResponseText(message);

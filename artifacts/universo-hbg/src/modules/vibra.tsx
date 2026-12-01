@@ -1840,7 +1840,11 @@ export function VibraModule() {
           : result(false, undefined, "No se pudo iniciar la canción");
       }),
       hbgCore.registerAction("music.volume", (payload) => {
-        const requested = Number(payload?.volume);
+        // An empty payload is a read-only query used by global voice controls.
+        if (payload?.volume === undefined || payload?.volume === null) {
+          return result(true, { volume });
+        }
+        const requested = Number(payload.volume);
         if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
           return result(false, undefined, "El volumen debe estar entre 0 y 100");
         }

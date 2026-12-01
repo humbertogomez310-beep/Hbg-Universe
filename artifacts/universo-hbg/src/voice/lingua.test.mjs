@@ -33,6 +33,10 @@ test("HBG LINGUA classifies volume changes as persistent user intent", () => {
   const exact = interpretUtterance("Oye HBG, pon el volumen al 45%");
   assert.deepEqual(exact.action, { type: "SET_VOLUME", volume: 45 });
   assert.equal(exact.effect, "persistent");
+
+  const relative = interpretUtterance("Oye HBG, sube el volumen");
+  assert.deepEqual(relative.action, { type: "ADJUST_VOLUME", delta: 10 });
+  assert.equal(relative.requiresClarification, false);
 });
 
 test("HBG LINGUA requests clarification instead of guessing unknown intent", () => {

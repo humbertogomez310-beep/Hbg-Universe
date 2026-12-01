@@ -86,9 +86,10 @@ test("global voice executor sends hook generation to the INSTINTO action", async
   }
 });
 
-test("global voice executor confirms assistant shutdown without changing music playback", async () => {
+test("global voice executor confirms standby without disabling the wake-word detector", async () => {
   const result = await executeVoiceAction({ type: "SHUTDOWN_VOICE" });
-  assert.match(result, /desactivo la escucha de voz/i);
+  assert.match(result, /entro en espera/i);
+  assert.match(result, /Oye HBG/i);
   assert.equal(hbgCore.getModule(), "universo");
 });
 
@@ -202,13 +203,18 @@ test("voice track search asks for clarification instead of playing an ambiguous 
 });
 
 
-test("relative voice volume commands apply to the current VIBRA level and clamp safely", async () => {
+test("relative voice volume commands read VIBRA's live level and clamp safely", async () => {
   const previous = hbgCore.getContext("music.volume");
+  let liveVolume = 45;
   const received = [];
-  hbgCore.setContext("music.volume", 45);
+  hbgCore.setContext("music.volume", undefined);
   const unregister = hbgCore.registerAction("music.volume", (payload) => {
     received.push(payload);
-    return { success: true, data: payload };
+    if (payload && Object.prototype.hasOwnProperty.call(payload, "volume")) {
+      liveVolume = payload.volume;
+      return { success: true, data: { volume: liveVolume } };
+    }
+    return { success: true, data: { volume: liveVolume } };
   });
 
   try {
@@ -216,9 +222,9 @@ test("relative voice volume commands apply to the current VIBRA level and clamp 
     assert.equal(hbgCore.getContext("music.volume"), 40);
     assert.match(await executeVoiceAction({ type: "ADJUST_VOLUME", delta: 20 }), /60%/);
     assert.equal(hbgCore.getContext("music.volume"), 60);
-    hbgCore.setContext("music.volume", 98);
+    liveVolume = 98;
     assert.match(await executeVoiceAction({ type: "ADJUST_VOLUME", delta: 20 }), /100%/);
-    assert.deepEqual(received, [{ volume: 40 }, { volume: 60 }, { volume: 100 }]);
+    assert.deepEqual(received, [{}, { volume: 40 }, {}, { volume: 60 }, {}, { volume: 100 }]);
   } finally {
     unregister();
     hbgCore.setContext("music.volume", typeof previous === "number" ? previous : undefined);
