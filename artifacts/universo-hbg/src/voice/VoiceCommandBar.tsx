@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
+import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceAudioSession } from "../core/audioManager";
@@ -20,6 +21,27 @@ type VoiceConversationMessage = {
   role: "user" | "assistant";
   text: string;
 };
+
+type NativeTtsStatus = {
+  available: boolean;
+  language: string | null;
+  offline: boolean | null;
+};
+
+function readNativeTtsStatus(): NativeTtsStatus {
+  const bridge = getAndroidBridge();
+  if (!bridge?.getTtsStatus) return { available: false, language: null, offline: null };
+  try {
+    const parsed = JSON.parse(bridge.getTtsStatus()) as Record<string, unknown>;
+    return {
+      available: parsed.available === true,
+      language: typeof parsed.language === "string" ? parsed.language : null,
+      offline: typeof parsed.offline === "boolean" ? parsed.offline : null,
+    };
+  } catch {
+    return { available: false, language: null, offline: null };
+  }
+}
 
 function loadVoiceConversation(storageKey: string): VoiceConversationMessage[] {
   try {
@@ -67,6 +89,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
+  const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
+  const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -83,6 +107,21 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [conversation]);
+
+  useEffect(() => {
+    const refreshFromBridge = () => setNativeTtsStatus(readNativeTtsStatus());
+    const onTtsStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ available?: boolean; language?: string; offline?: boolean }>).detail ?? {};
+      setNativeTtsStatus({
+        available: detail.available === true,
+        language: typeof detail.language === "string" ? detail.language : null,
+        offline: typeof detail.offline === "boolean" ? detail.offline : null,
+      });
+    };
+    refreshFromBridge();
+    window.addEventListener("hbg:tts-status", onTtsStatus);
+    return () => window.removeEventListener("hbg:tts-status", onTtsStatus);
+  }, []);
 
   useEffect(() => {
     if (activeConversationStorageKeyRef.current !== conversationStorageKey) {
@@ -163,7 +202,18 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       return new Promise((resolve) => {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "es-MX";
+        const preferredLocale = getDeviceSpeechLocale();
+        utterance.lang = preferredLocale;
+        try {
+          const availableVoices = window.speechSynthesis.getVoices();
+          const selectedVoice = selectSpeechSynthesisVoice(availableVoices, preferredLocale);
+          if (selectedVoice) {
+            utterance.voice = selectedVoice;
+            utterance.lang = selectedVoice.lang || preferredLocale;
+          }
+        } catch {
+          // Keep the device locale and let the platform choose its default voice.
+        }
         let settled = false;
         let watchdog: number | null = null;
         const finish = () => {
@@ -297,8 +347,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     ? nativeVoiceSupported ? null : "Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."
     : browserVoice.error;
   const voiceEngineLabel = isAndroidApp
-    ? nativeVoiceSupported ? `Android local · es-MX · ${nativeVoiceStatus}` : "Android · motor local es-MX no disponible"
+    ? nativeVoiceSupported ? `Android local${nativeVoiceLanguage ? ` · ${nativeVoiceLanguage}` : ""} · ${nativeVoiceStatus}` : "Android · reconocimiento local no disponible"
     : browserVoice.supported ? `Web Speech del navegador · ${browserVoice.locale} · privacidad según el navegador` : "Reconocimiento de voz no compatible";
+  const ttsEngineLabel = isAndroidApp
+    ? nativeTtsStatus.available
+      ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === true ? "sin conexión" : nativeTtsStatus.offline === false ? "puede requerir red" : "conexión no verificada"}`
+      : "TTS nativo no disponible; se intentará el navegador"
+    : typeof window !== "undefined" && "speechSynthesis" in window
+      ? "síntesis del navegador"
+      : "síntesis de voz no disponible";
 
   useEffect(() => {
     const onNativeCommand = (event: Event) => {
@@ -311,28 +368,19 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     const onNativeStatus = (event: Event) => {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       setNativeVoiceStatus(status || "unknown");
+      if (status.startsWith("offline-language-ready-")) {
+        setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
+      }
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-downloading") || status === "offline-language-download-failed" || status === "offline-language-download-pending" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
-      if (status.startsWith("offline-language-downloading")) {
-        setDismissedError(false);
-        setPersistentError("Android está descargando el modelo de reconocimiento de español para uso local. Mantén el dispositivo conectado a Internet y vuelve a probar cuando termine.");
-      }
-      if (status === "offline-language-download-pending") {
-        setDismissedError(false);
-        setPersistentError("Android aceptó la solicitud del modelo de español, pero aún no confirmó su instalación. La voz seguirá desactivada hasta verificar el modelo local.");
-      }
-      if (status === "offline-language-download-failed") {
-        setDismissedError(false);
-        setPersistentError("Android no pudo descargar el modelo de español offline. No se enviará audio a servicios externos.");
-      }
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
-        setPersistentError("Este dispositivo no ofrece un modelo de voz offline compatible con español para el motor Android disponible. VIBRA no enviará tu audio a servicios externos.");
+        setPersistentError("Este dispositivo no ofrece reconocimiento de voz local disponible o no tiene un modelo de idioma instalado. Revisa los servicios e idiomas de voz del sistema. HBG no enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
         setDismissedError(false);
@@ -343,8 +391,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setPersistentError(`El motor local Android reportó: ${status}. La captura seguirá siendo local; revisa permisos, micrófono y servicio de voz.`);
       }
       if (status.startsWith("offline-language-check-failed")) {
-        setDismissedError(false);
-        setPersistentError(`Android no pudo verificar el modelo de español offline (${status}). No se iniciará reconocimiento remoto.`);
+        setLastResponseText("Android no pudo enumerar los idiomas instalados; intentará utilizar el idioma principal del dispositivo de forma local.");
       }
       if (status === "wake-lock-unavailable") {
         setDismissedError(false);
@@ -415,7 +462,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
       if (!nativeVoiceSupported) {
-        setPersistentError("El reconocimiento local de Android no está disponible. Instala un modelo español offline compatible o usa la versión PWA en un navegador compatible; HBG no enviará el audio a un servicio externo.");
+        setPersistentError("El reconocimiento de voz local no está disponible o no hay un modelo de idioma instalado. Revisa los idiomas de voz del dispositivo. HBG no enviará el audio a un servicio externo.");
         return;
       }
       if (handsFreeEnabled) {
@@ -627,7 +674,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </div>
       )}
       <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
-        MOTOR: {voiceEngineLabel}
+        ENTRADA: {voiceEngineLabel}
+      </div>
+      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+        SALIDA: {ttsEngineLabel}
       </div>
       {!supported && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>

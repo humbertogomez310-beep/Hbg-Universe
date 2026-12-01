@@ -36,7 +36,9 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var textToSpeech: TextToSpeech? = null
-    @Volatile private var localTtsReady = false
+    @Volatile private var deviceTtsReady = false
+    @Volatile private var ttsLanguageTag: String? = null
+    @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
@@ -52,9 +54,10 @@ class MainActivity : Activity() {
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
-                        status == "offline-language-unavailable" || status.startsWith("offline-language-check-failed") ||
-                        status.startsWith("recognition-failed") || status == "microphone-permission-denied") {
+                        status == "offline-language-unavailable" || status.startsWith("recognition-failed") ||
+                        status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
                 }
@@ -96,7 +99,7 @@ class MainActivity : Activity() {
                 backInvokedCallback,
             )
         }
-        initializeLocalTextToSpeech()
+        initializeDeviceTextToSpeech()
 
         val filter = IntentFilter().apply {
             addAction(VoiceWakeService.ACTION_COMMAND)
@@ -116,6 +119,7 @@ class MainActivity : Activity() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
         // Do not leave microphone capture running after the application activity is closed.
         voiceWakeRequested = false
+        setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
         textToSpeech?.stop()
@@ -141,23 +145,57 @@ class MainActivity : Activity() {
         else super.onBackPressed()
     }
 
-    private fun initializeLocalTextToSpeech() {
+    private fun initializeDeviceTextToSpeech() {
         textToSpeech = TextToSpeech(this) { status ->
             if (status != TextToSpeech.SUCCESS) {
-                localTtsReady = false
-                return@TextToSpeech
-            }
-            val engine = textToSpeech ?: return@TextToSpeech
-            val offlineSpanishVoice = engine.voices
-                ?.filter { it.locale.language == "es" && !it.isNetworkConnectionRequired }
-                ?.maxByOrNull { it.quality }
-            if (offlineSpanishVoice == null) {
-                localTtsReady = false
+                deviceTtsReady = false
+                ttsLanguageTag = null
+                ttsOffline = null
                 dispatchEvent("hbg:tts-status", JSONObject().put("available", false))
                 return@TextToSpeech
             }
-            engine.voice = offlineSpanishVoice
-            localTtsReady = true
+            val engine = textToSpeech ?: return@TextToSpeech
+            val deviceLocales = android.os.LocaleList.getDefault().let { locales ->
+                (0 until locales.size()).map { locales[it] }
+            }.ifEmpty { listOf(Locale.getDefault()) }
+            val deviceLocale = deviceLocales.first()
+            val availableVoices = engine.voices?.toList().orEmpty()
+            val offlineVoices = availableVoices.filter { !it.isNetworkConnectionRequired }
+            // Prefer an offline voice matching the device locale. If the device
+            // exposes only a network-backed voice, use that engine-provided voice
+            // rather than silently forcing Spanish or disabling spoken responses.
+            val selectedVoice =
+                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocales) { it.locale }
+                    ?: SpeechLocaleSelector.selectBestVoice(availableVoices, deviceLocales) { it.locale }
+                    ?: engine.defaultVoice
+
+            if (selectedVoice != null) {
+                engine.voice = selectedVoice
+                deviceTtsReady = true
+                ttsLanguageTag = selectedVoice.locale.toLanguageTag()
+                ttsOffline = !selectedVoice.isNetworkConnectionRequired
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject()
+                        .put("available", true)
+                        .put("language", ttsLanguageTag)
+                        .put("offline", ttsOffline),
+                )
+            } else {
+                val languageStatus = engine.setLanguage(deviceLocale)
+                deviceTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                    languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                ttsLanguageTag = deviceLocale.toLanguageTag()
+                ttsOffline = engine.voice?.let { !it.isNetworkConnectionRequired }
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject()
+                        .put("available", deviceTtsReady)
+                        .put("language", ttsLanguageTag)
+                        .put("offline", ttsOffline),
+                )
+                if (!deviceTtsReady) return@TextToSpeech
+            }
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) {
@@ -174,7 +212,6 @@ class MainActivity : Activity() {
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
             })
-            dispatchEvent("hbg:tts-status", JSONObject().put("available", true))
         }
     }
 
@@ -256,10 +293,13 @@ class MainActivity : Activity() {
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
-            ContextCompat.startForegroundService(this, intent)
             voiceWakeRequested = true
+            setVoicePlaybackEnabled(true)
+            ContextCompat.startForegroundService(this, intent)
             true
         } catch (_: Exception) {
+            voiceWakeRequested = false
+            setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
         }
@@ -277,6 +317,16 @@ class MainActivity : Activity() {
         try {
             startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
         } catch (_: Exception) { }
+    }
+
+    /** Allow voice-triggered music only during an explicitly enabled hands-free session. */
+    private fun setVoicePlaybackEnabled(enabled: Boolean) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.settings.mediaPlaybackRequiresUserGesture = !enabled
+            }
+        }
     }
 
     private fun listAudioFiles(): String {
@@ -342,6 +392,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun listAudioFiles(): String = this@MainActivity.listAudioFiles()
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun getTtsStatus(): String = JSONObject()
+            .put("available", deviceTtsReady)
+            .put("language", ttsLanguageTag ?: JSONObject.NULL)
+            .put("offline", ttsOffline ?: JSONObject.NULL)
+            .toString()
         @JavascriptInterface fun startVoiceWake(): Boolean {
             if (!hasMicrophonePermission()) {
                 requestMicrophonePermission()
@@ -351,13 +406,14 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
+            setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
         @JavascriptInterface fun speak(text: String): Boolean {
             val engine = textToSpeech ?: return false
-            if (!localTtsReady || text.isBlank()) return false
+            if (!deviceTtsReady || text.isBlank()) return false
             pauseVoiceWakeForSpeech()
             val id = "hbg-${System.nanoTime()}"
             val accepted = engine.speak(text.take(500), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS

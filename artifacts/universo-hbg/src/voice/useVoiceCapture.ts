@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getDeviceSpeechLocale, getDeviceSpeechLocaleCandidates } from "./speechLocale";
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -79,10 +80,14 @@ const RESTART_DELAY_MS = 400;
 const CAPTURE_WATCHDOG_MS = 60_000;
 const MAX_RESTART_ATTEMPTS = 5;
 
-export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"): UseVoiceCaptureResult {
+export function useVoiceCapture(onResult: (text: string) => void, lang = getDeviceSpeechLocale()): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const localeCandidatesRef = useRef<string[]>(getDeviceSpeechLocaleCandidates(lang));
+  const localeIndexRef = useRef(0);
+  const activeLocaleRef = useRef(localeCandidatesRef.current[0] ?? lang);
+  const [activeLocale, setActiveLocale] = useState(activeLocaleRef.current);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onResultRef = useRef(onResult);
   const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,7 +119,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       const recognition = new Ctor();
       recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.lang = lang;
+      recognition.lang = activeLocaleRef.current;
       const scheduleRestart = () => {
         if (!sessionActiveRef.current || restartTimeoutRef.current !== null) return;
         const delay = RESTART_DELAY_MS * Math.max(1, restartAttemptsRef.current + 1);
@@ -154,6 +159,26 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
           setError(mapError(event.error, event.message));
           return;
         }
+        if (event.error === "language-not-supported") {
+          const nextIndex = localeIndexRef.current + 1;
+          if (nextIndex < localeCandidatesRef.current.length) {
+            const previousLocale = activeLocaleRef.current;
+            const nextLocale = localeCandidatesRef.current[nextIndex];
+            localeIndexRef.current = nextIndex;
+            activeLocaleRef.current = nextLocale;
+            recognition.lang = nextLocale;
+            setActiveLocale(nextLocale);
+            setErrorCode(event.error);
+            setError(`El idioma ${previousLocale} no está disponible; probando ${nextLocale}.`);
+            return;
+          }
+          sessionActiveRef.current = false;
+          clearRestartTimeout();
+          setListening(false);
+          setErrorCode(event.error);
+          setError(mapError(event.error, event.message));
+          return;
+        }
         if (event.error !== "no-speech" && event.error !== "aborted") {
           setErrorCode(event.error);
           setError(mapError(event.error, event.message));
@@ -172,6 +197,8 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       };
       recognition.onstart = () => {
         restartAttemptsRef.current = 0;
+        setError(null);
+        setErrorCode(null);
         setListening(true);
         clearCaptureTimeout();
         captureTimeoutRef.current = setTimeout(() => {
@@ -193,8 +220,12 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       setError("Tu navegador no soporta reconocimiento de voz.");
       return;
     }
+    localeIndexRef.current = 0;
+    activeLocaleRef.current = localeCandidatesRef.current[0] ?? lang;
+    setActiveLocale(activeLocaleRef.current);
     const recognition = getRecognition();
     if (!recognition) return;
+    recognition.lang = activeLocaleRef.current;
     sessionActiveRef.current = true;
     restartAttemptsRef.current = 0;
     clearRestartTimeout();
@@ -207,7 +238,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
       setListening(false);
       setError("No se pudo iniciar el reconocimiento de voz. Inténtalo de nuevo.");
     }
-  }, [supported, getRecognition, clearRestartTimeout]);
+  }, [supported, getRecognition, clearRestartTimeout, lang]);
 
   const stop = useCallback(() => {
     sessionActiveRef.current = false;
@@ -261,7 +292,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"
   return {
     supported,
     engine: supported ? "web-speech" : "unsupported",
-    locale: lang,
+    locale: activeLocale,
     listening,
     error,
     errorCode,
