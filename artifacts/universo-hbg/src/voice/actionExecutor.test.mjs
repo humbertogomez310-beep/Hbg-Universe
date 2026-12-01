@@ -240,6 +240,22 @@ test("unknown voice requests receive contextual clarification instead of a gener
   assert.match(navigation, /UNIVERSO, INSTINTO o VIBRA/i);
 });
 
+test("voice PLAY dispatches the same VIBRA action as the visible player control", async () => {
+  hbgCore.setModule("universo");
+  let calls = 0;
+  const unregister = hbgCore.registerAction("music.play", () => {
+    calls += 1;
+    return { success: true };
+  });
+  try {
+    assert.equal(await executeVoiceAction({ type: "PLAY" }), "Reproduciendo.");
+    assert.equal(calls, 1);
+  } finally {
+    unregister();
+    hbgCore.setModule("universo");
+  }
+});
+
 test("voice play always asks VIBRA to resume even when the cached context says playing", async () => {
   const previous = hbgCore.getContext("music.isPlaying");
   let calls = 0;
