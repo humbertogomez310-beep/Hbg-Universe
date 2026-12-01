@@ -188,8 +188,14 @@ class VoiceWakeService : Service() {
                                 hasWakePrefix(it) || isShutdownPhrase(normalize(it))
                             }
                         }
-                        if (!(partialWakeActivated && transcript != null &&
-                                hasWakePrefix(transcript) && !hasWakeCommand(transcript))) {
+                        val completedWakeOnly = partialWakeActivated && transcript != null &&
+                            hasWakePrefix(transcript) && !hasWakeCommand(transcript)
+                        if (completedWakeOnly) {
+                            // Acknowledge only after the final result confirms the
+                            // user said the wake phrase alone. This avoids speaking
+                            // over a command that follows the wake phrase in one utterance.
+                            sendStatus("wake-ack-${target ?: "hbg"}")
+                        } else {
                             transcript?.let { processTranscript(it) }
                         }
                     }
@@ -361,6 +367,10 @@ class VoiceWakeService : Service() {
         handler.removeCallbacks(clearTarget)
         handler.postDelayed(clearTarget, COMMAND_WINDOW_MS)
         sendStatus("wake-$selectedTarget")
+        // If the final utterance contained only the wake phrase, let the UI
+        // answer immediately. Partial results never trigger speech, so a
+        // combined "Oye HBG, pon música" is not interrupted.
+        if (dispatchCommand) sendStatus("wake-ack-$selectedTarget")
     }
 
     private fun normalize(value: String): String =
