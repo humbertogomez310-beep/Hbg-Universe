@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   normalizeSpeechLocale,
   resolveSpeechLocale,
+  resolveSpeechLocaleCandidates,
   selectSpeechSynthesisVoice,
 } from "./speechLocale.ts";
 
@@ -22,6 +23,13 @@ test("speech locale canonicalizes underscore tags and rejects undefined", () => 
 
 test("speech locale has a neutral fallback when the device exposes no locale", () => {
   assert.equal(resolveSpeechLocale(null, []), "en");
+});
+
+test("speech recognition fallback tries device preferences before base language tags", () => {
+  assert.deepEqual(
+    resolveSpeechLocaleCandidates("es-MX", ["en-US"]),
+    ["es-MX", "en-US", "es", "en"],
+  );
 });
 
 test("speech synthesis chooses exact locale, then same language, then device default", () => {
