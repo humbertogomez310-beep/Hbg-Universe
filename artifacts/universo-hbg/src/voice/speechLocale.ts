@@ -28,9 +28,28 @@ export function resolveSpeechLocale(
   return "en";
 }
 
+export function resolveSpeechLocaleCandidates(
+  primaryLocale?: string | null,
+  preferredLocales: readonly string[] = [],
+): string[] {
+  const normalized = [primaryLocale, ...preferredLocales]
+    .map(normalizeSpeechLocale)
+    .filter((locale): locale is string => locale !== null);
+  const uniqueRegional = [...new Set(normalized)];
+  const baseLanguages = uniqueRegional
+    .map((locale) => locale.split("-")[0])
+    .filter((locale) => Boolean(locale));
+  const candidates = [...new Set([...uniqueRegional, ...baseLanguages])];
+  return candidates.length > 0 ? candidates : ["en"];
+}
+
+export function getDeviceSpeechLocaleCandidates(primaryLocale?: string | null): string[] {
+  if (typeof navigator === "undefined") return resolveSpeechLocaleCandidates(primaryLocale);
+  return resolveSpeechLocaleCandidates(primaryLocale ?? navigator.language, navigator.languages ?? []);
+}
+
 export function getDeviceSpeechLocale(): string {
-  if (typeof navigator === "undefined") return "en";
-  return resolveSpeechLocale(navigator.language, navigator.languages ?? []);
+  return getDeviceSpeechLocaleCandidates()[0] ?? "en";
 }
 
 /** Selects the closest voice supplied by the current speech engine. */
