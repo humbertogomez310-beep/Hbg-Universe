@@ -95,7 +95,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - Android envía una confirmación cuando el resultado final contiene solo la frase de activación. No habla durante resultados parciales para no cortar «Oye HBG, pon música» dicho de corrido.
 - El perfil personal de aprendizaje se carga en segundo plano. HBG LINGUA clasifica primero y las correcciones personales solo se aplican cuando el texto original no se reconoce. La persistencia del aprendizaje no bloquea el comando.
 - Las acciones que tardan más de 350 ms reciben una confirmación breve mientras continúan; las acciones rápidas no agregan locución innecesaria.
-- El historial permanente se sustituye por una tarjeta temporal con transcripción reconocida y respuesta HBG; desaparece a los 8 segundos. Se limpian las claves antiguas del historial local.
+- El historial permanente se sustituye por una tarjeta temporal con transcripción reconocida y respuesta HBG; desaparece a los 8 segundos. Los errores de ejecución de una orden también son temporales; solo los problemas de micrófono/servicio que requieren intervención permanecen visibles. Se limpian las claves antiguas del historial local.
 
 ### Validación pendiente
 
