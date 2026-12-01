@@ -47,7 +47,26 @@ Construir una superaplicación útil, confiable y fácil de adoptar, donde las a
 5. Calidad de producto: pruebas, observabilidad, recuperación ante errores, rendimiento y mantenimiento.
 6. Anticipar necesidades y proponer mejoras concretas, explicando beneficios, costos y riesgos; no implementar cambios de producto irreversibles sin autorización del propietario.
 
-## 5. Lista de verificación antes de cerrar una tarea
+## 5. Forma continua de trabajo y auditoría de experiencia real
+
+1. El responsable técnico conduce el trabajo de forma proactiva: inspecciona el repositorio, anticipa riesgos, define el orden de corrección, implementa cambios y prepara pruebas sin esperar a que el propietario descubra cada defecto.
+2. El propietario prueba la aplicación en uso real y comunica de forma natural lo que observa. No necesita preparar informes técnicos ni repetir problemas ya registrados.
+3. Cada observación se incorpora a una auditoría viva con: fecha/contexto, módulo, comportamiento esperado, comportamiento observado, evidencia disponible, causa técnica investigada, prioridad, corrección y prueba de aceptación.
+4. Se conserva el historial de observaciones y se evita volver a abrir defectos ya resueltos salvo que aparezca una regresión o nueva evidencia.
+5. Se corrige la causa raíz y se buscan defectos relacionados antes de cerrar el trabajo. Cada cambio debe incluir pruebas automatizadas cuando sean viables y una prueba manual concreta cuando dependa del dispositivo.
+6. El responsable técnico puede decidir e implementar medidas técnicas reversibles dentro del alcance acordado. El propietario conserva la autoridad sobre decisiones irreversibles, cambios de producto, privacidad, permisos sensibles y publicación.
+7. Al cerrar cada bloque se actualiza el checkpoint oficial con rama, commit, cambios, pruebas, limitaciones conocidas, pendientes y siguiente paso. El checkpoint debe ser breve, vigente y suficiente para retomar el proyecto desde otro chat.
+8. El propietario no tiene que volver a explicar el método de colaboración al cambiar de chat: este documento es la referencia de continuidad del proyecto.
+
+## 6. Optimización y limpieza segura
+
+1. Optimizar con evidencia: medir tamaño de bundle/APK, dependencias, recursos, tiempos y duplicación antes de eliminar elementos.
+2. Retirar archivos, dependencias o recursos solo cuando se demuestre que están obsoletos, duplicados o sin referencias y que su eliminación no rompe compilación, pruebas, instalación o compatibilidad.
+3. No borrar documentación histórica útil, checkpoints, módulos existentes ni funciones de producto por una reducción de peso especulativa.
+4. Mantener un único flujo oficial de integración y evitar workflows, implementaciones o componentes duplicados.
+5. No sacrificar privacidad, disponibilidad local, accesibilidad ni recuperación para reducir unos pocos kilobytes.
+
+## 7. Lista de verificación antes de cerrar una tarea
 
 - [ ] Comprendí la intención y la ubicación exacta solicitada.
 - [ ] Revisé la implementación existente y el historial pertinente.
