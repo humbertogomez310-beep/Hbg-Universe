@@ -213,8 +213,12 @@ class VoiceWakeService : Service() {
                     }
 
                     override fun onError(error: Int) {
+                        // Some device recognizers cannot enumerate installed models.
+                        // Keep using the on-device recognizer with the system locale;
+                        // never switch to a network recognizer.
+                        recognitionLanguage = Locale.getDefault().toLanguageTag()
                         sendStatus("offline-language-check-failed-$error")
-                        stopSelf()
+                        startListening()
                     }
                 },
             )
