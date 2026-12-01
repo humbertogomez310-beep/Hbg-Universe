@@ -84,7 +84,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - HBG LINGUA ya reconocía la orden básica «pon música», pero VIBRA solo intentaba reanudar una pista seleccionada. No iniciaba la primera pista local cuando aún no había una selección.
 - VIBRA lee la biblioteca desde IndexedDB al montarse; la orden podía llegar antes de finalizar la lectura.
 - El procesamiento de voz esperaba la lectura y escritura del perfil de aprendizaje de INSTINTO antes de interpretar el texto.
-- Android mantenía el destino de la frase de activación, pero la interfaz no recibía una señal final de confirmación hablada para la frase sola.
+- Android ejecutaba resultados parciales con fragmentos de órdenes como «pon» y podía descartar el resultado final completo; además, no siempre enviaba una señal final de confirmación hablada para la frase de activación sola.
 - La interfaz guardaba hasta 50 mensajes de voz en localStorage y los mostraba permanentemente.
 
 ### Correcciones en la rama `feat/voice-fast-response-natural-commands-2026-12-01`
