@@ -12,19 +12,24 @@ internal object SpeechLocaleSelector {
         return locale.toLanguageTag()
     }
 
-    fun selectInstalledLanguage(deviceLocaleTag: String, installedLanguageTags: List<String>): String? {
+    fun selectInstalledLanguage(deviceLocaleTag: String, installedLanguageTags: List<String>): String? =
+        selectInstalledLanguage(listOf(deviceLocaleTag), installedLanguageTags)
+
+    fun selectInstalledLanguage(deviceLocaleTags: List<String>, installedLanguageTags: List<String>): String? {
         val installed = installedLanguageTags.mapNotNull(::normalizeLanguageTag)
         if (installed.isEmpty()) return null
+        val preferred = deviceLocaleTags.mapNotNull(::normalizeLanguageTag)
 
-        val deviceTag = normalizeLanguageTag(deviceLocaleTag)
-        val deviceLanguage = deviceTag?.let { Locale.forLanguageTag(it).language }
-        if (deviceTag != null) {
+        for (deviceTag in preferred) {
             installed.firstOrNull { it.equals(deviceTag, ignoreCase = true) }?.let { return it }
         }
-        if (!deviceLanguage.isNullOrBlank()) {
-            installed.firstOrNull {
-                Locale.forLanguageTag(it).language.equals(deviceLanguage, ignoreCase = true)
-            }?.let { return it }
+        for (deviceTag in preferred) {
+            val deviceLanguage = Locale.forLanguageTag(deviceTag).language
+            if (deviceLanguage.isNotBlank()) {
+                installed.firstOrNull {
+                    Locale.forLanguageTag(it).language.equals(deviceLanguage, ignoreCase = true)
+                }?.let { return it }
+            }
         }
         return installed.first()
     }
@@ -33,20 +38,28 @@ internal object SpeechLocaleSelector {
         voices: List<T>,
         preferredLocale: Locale,
         localeOf: (T) -> Locale,
+    ): T? = selectBestVoice(voices, listOf(preferredLocale), localeOf)
+
+    fun <T> selectBestVoice(
+        voices: List<T>,
+        preferredLocales: List<Locale>,
+        localeOf: (T) -> Locale,
     ): T? {
         if (voices.isEmpty()) return null
-        val preferredTag = normalizeLanguageTag(preferredLocale.toLanguageTag())
-        val preferredLanguage = preferredLocale.language
-        if (preferredTag != null) {
+        for (preferredLocale in preferredLocales) {
+            val preferredTag = normalizeLanguageTag(preferredLocale.toLanguageTag()) ?: continue
             voices.firstOrNull {
                 normalizeLanguageTag(localeOf(it).toLanguageTag())
                     ?.equals(preferredTag, ignoreCase = true) == true
             }?.let { return it }
         }
-        if (preferredLanguage.isNotBlank()) {
-            voices.firstOrNull {
-                localeOf(it).language.equals(preferredLanguage, ignoreCase = true)
-            }?.let { return it }
+        for (preferredLocale in preferredLocales) {
+            val preferredLanguage = preferredLocale.language
+            if (preferredLanguage.isNotBlank()) {
+                voices.firstOrNull {
+                    localeOf(it).language.equals(preferredLanguage, ignoreCase = true)
+                }?.let { return it }
+            }
         }
         return voices.first()
     }
