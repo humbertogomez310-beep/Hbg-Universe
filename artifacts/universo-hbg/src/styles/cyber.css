@@ -896,3 +896,21 @@ body,
   .vibra-dj-direction .hbg-btn { width: 100%; }
   .vibra-dj-stage-top, .vibra-dj-stage-foot { font-size: 8px; }
 }
+
+
+/* Back control moved below the voice console for comfortable one-hand reach. */
+@media (max-width: 800px) {
+  .hbg-mobile-back {
+    position: fixed;
+    left: 16px;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    z-index: 1001;
+    min-height: 48px;
+    padding: 12px 18px;
+    border-color: rgba(24, 200, 255, 0.55);
+    background: rgba(6, 19, 43, 0.96);
+    color: var(--neon-cyan);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.42), 0 0 16px rgba(24, 200, 255, 0.16);
+    touch-action: manipulation;
+  }
+}
