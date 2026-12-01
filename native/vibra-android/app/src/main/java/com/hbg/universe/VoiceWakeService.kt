@@ -183,6 +183,7 @@ class VoiceWakeService : Service() {
                         val transcript = if (target != null) {
                             candidates.firstOrNull { hasWakeCommand(it) }
                                 ?: candidates.firstOrNull { !hasWakePrefix(it) }
+                                ?: if (partialWakeActivated) candidates.firstOrNull { hasWakePrefix(it) } else null
                         } else {
                             candidates.firstOrNull {
                                 hasWakePrefix(it) || isShutdownPhrase(normalize(it))
