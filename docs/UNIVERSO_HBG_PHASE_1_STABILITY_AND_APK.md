@@ -91,6 +91,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 
 - Ampliación de variantes naturales de reproducción en HBG LINGUA y pruebas de regresión, conservando el clasificador global y las búsquedas de canciones por nombre.
 - `music.play` reanuda la pista seleccionada o inicia la primera pista local disponible. Si la lectura inicial aún no terminó, consulta IndexedDB bajo demanda.
+- Los resultados parciales solo preparan la activación; las acciones se ejecutan con la transcripción final completa, para no disparar «pon» antes de que llegue «música».
 - Android envía una confirmación cuando el resultado final contiene solo la frase de activación. No habla durante resultados parciales para no cortar «Oye HBG, pon música» dicho de corrido.
 - El perfil personal de aprendizaje se carga en segundo plano. HBG LINGUA clasifica primero y las correcciones personales solo se aplican cuando el texto original no se reconoce. La persistencia del aprendizaje no bloquea el comando.
 - Las acciones que tardan más de 350 ms reciben una confirmación breve mientras continúan; las acciones rápidas no agregan locución innecesaria.
