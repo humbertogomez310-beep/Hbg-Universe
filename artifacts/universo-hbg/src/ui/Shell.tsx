@@ -286,21 +286,21 @@ export function Shell() {
           </div>
         </main>
 
-        {isMobile && !showMenu && (
-          <button
-            type="button"
-            className="hbg-btn hbg-btn-ghost hbg-mobile-back"
-            aria-label="Volver al menú principal"
-            onClick={() => {
-              if (window.history.state?.hbgModuleNavigation === true) {
-                window.history.back();
-              } else {
+        {activeModule !== "universo" && !showMenu && (
+          <div className="hbg-topbar-back-row">
+            <button
+              type="button"
+              className="hbg-topbar-back"
+              aria-label="Volver a Universo HBG"
+              title="Volver a Universo HBG"
+              onClick={() => {
+                hbgCore.setModule("universo");
                 setShowMenu(true);
-              }
-            }}
-          >
-            ← VOLVER
-          </button>
+              }}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+          </div>
         )}
       </div>
 
