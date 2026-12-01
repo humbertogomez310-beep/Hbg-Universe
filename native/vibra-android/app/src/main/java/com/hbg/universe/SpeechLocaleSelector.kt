@@ -22,8 +22,6 @@ internal object SpeechLocaleSelector {
 
         for (deviceTag in preferred) {
             installed.firstOrNull { it.equals(deviceTag, ignoreCase = true) }?.let { return it }
-        }
-        for (deviceTag in preferred) {
             val deviceLanguage = Locale.forLanguageTag(deviceTag).language
             if (deviceLanguage.isNotBlank()) {
                 installed.firstOrNull {
@@ -47,13 +45,13 @@ internal object SpeechLocaleSelector {
     ): T? {
         if (voices.isEmpty()) return null
         for (preferredLocale in preferredLocales) {
-            val preferredTag = normalizeLanguageTag(preferredLocale.toLanguageTag()) ?: continue
-            voices.firstOrNull {
-                normalizeLanguageTag(localeOf(it).toLanguageTag())
-                    ?.equals(preferredTag, ignoreCase = true) == true
-            }?.let { return it }
-        }
-        for (preferredLocale in preferredLocales) {
+            val preferredTag = normalizeLanguageTag(preferredLocale.toLanguageTag())
+            if (preferredTag != null) {
+                voices.firstOrNull {
+                    normalizeLanguageTag(localeOf(it).toLanguageTag())
+                        ?.equals(preferredTag, ignoreCase = true) == true
+                }?.let { return it }
+            }
             val preferredLanguage = preferredLocale.language
             if (preferredLanguage.isNotBlank()) {
                 voices.firstOrNull {
