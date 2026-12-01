@@ -130,7 +130,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       return "Esa operación requiere una sesión de desarrollo autorizada. El modo de uso no puede modificar código, permisos ni despliegues.";
 
     case "SHUTDOWN_VOICE":
-      return "De acuerdo. Desactivo la escucha de voz. Puedes volver a activarme desde el micrófono.";
+      return "De acuerdo. Entro en espera. Cuando me necesites, di «Oye HBG» para volver a activarme.";
 
     case "PLAY":
     case "RESUME": {
@@ -224,6 +224,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "SET_VOLUME": {
+      if (!hbgCore.getRegisteredActions().includes("music.volume")) hbgCore.setModule("vibra");
       const res = await hbgCore.dispatchAction("music.volume", { volume: action.volume });
       if (res.success) hbgCore.setContext("music.volume", action.volume);
       return res.success
@@ -232,9 +233,17 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "ADJUST_VOLUME": {
-      const current = hbgCore.getContext<number>("music.volume");
+      if (!hbgCore.getRegisteredActions().includes("music.volume")) hbgCore.setModule("vibra");
+      // Ask VIBRA for its live state instead of relying on a potentially empty
+      // or stale HBG cache when the command arrives from another module.
+      const volumeState = await hbgCore.dispatchAction("music.volume", {});
+      const reportedVolume = (volumeState.data as { volume?: unknown } | undefined)?.volume;
+      const cachedVolume = hbgCore.getContext<number>("music.volume");
+      const current = typeof reportedVolume === "number" && Number.isFinite(reportedVolume)
+        ? reportedVolume
+        : cachedVolume;
       if (typeof current !== "number" || !Number.isFinite(current)) {
-        return "No tengo el nivel actual del volumen para ajustarlo con precisión. Dime un nivel concreto, por ejemplo: déjalo al 50%.";
+        return "No pude consultar el volumen actual de VIBRA. Dime un nivel concreto, por ejemplo: déjalo al 50%.";
       }
       const currentVolume = Math.max(0, Math.min(100, current));
       const volume = Math.max(0, Math.min(100, currentVolume + action.delta));
