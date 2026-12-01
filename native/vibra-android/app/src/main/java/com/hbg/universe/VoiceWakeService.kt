@@ -38,6 +38,7 @@ class VoiceWakeService : Service() {
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var recognitionLanguage = Locale.getDefault().toLanguageTag()
+    private var partialCommandHandled = false
 
     private val restartListening = Runnable { startListening() }
     private val clearTarget = Runnable {
@@ -120,6 +121,7 @@ class VoiceWakeService : Service() {
                 override fun onReadyForSpeech(params: Bundle?) {
                     listening = true
                     consecutiveErrors = 0
+                    partialCommandHandled = false
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
                 }
                 override fun onBeginningOfSpeech() = Unit
@@ -128,6 +130,7 @@ class VoiceWakeService : Service() {
                 override fun onEndOfSpeech() { listening = false }
                 override fun onError(error: Int) {
                     listening = false
+                    partialCommandHandled = false
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                             sendStatus("microphone-permission-denied")
@@ -164,14 +167,42 @@ class VoiceWakeService : Service() {
                 override fun onResults(results: Bundle?) {
                     listening = false
                     consecutiveErrors = 0
-                    val transcript = results
+                    val candidates = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull()
                         .orEmpty()
-                    if (transcript.isNotBlank()) processTranscript(transcript)
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+
+                    if (!partialCommandHandled) {
+                        // SpeechRecognizer may return several alternatives. Prefer
+                        // the one that actually contains a wake phrase instead of
+                        // blindly trusting the first transcription.
+                        val transcript = if (target != null) {
+                            candidates.firstOrNull()
+                        } else {
+                            candidates.firstOrNull {
+                                hasWakePrefix(it) || isShutdownPhrase(normalize(it))
+                            }
+                        }
+                        transcript?.let { processTranscript(it) }
+                    }
+                    partialCommandHandled = false
                     scheduleRestart()
                 }
-                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onPartialResults(partialResults: Bundle?) {
+                    if (partialCommandHandled || target != null) return
+                    val candidate = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        .orEmpty()
+                        .firstOrNull { hasWakeCommand(it) }
+                        ?: return
+
+                    // Dispatch a complete wake+command as soon as Android exposes
+                    // it in partial results. Ignore the matching final result to
+                    // avoid executing the same command twice.
+                    partialCommandHandled = true
+                    processTranscript(candidate)
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             if (Build.VERSION.SDK_INT >= 33) checkInstalledOnDeviceModel() else startListening()
@@ -261,7 +292,10 @@ class VoiceWakeService : Service() {
         val normalized = normalize(transcript)
         // In hands-free wake mode, allow a direct shutdown phrase without
         // requiring the user to say the wake word again.
-        if (Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$").matches(normalized)) {
+        if (isShutdownPhrase(normalized)) {
+            // Clear the conversational target before returning to wake-only standby.
+            target = null
+            handler.removeCallbacks(clearTarget)
             sendCommand("HBG $normalized")
             return
         }
@@ -276,9 +310,24 @@ class VoiceWakeService : Service() {
         detectWakePhrase(normalized, dispatchCommand = true)
     }
 
+    private fun hasWakePrefix(value: String): Boolean =
+        Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b")
+            .containsMatchIn(normalize(value))
+
+    private fun hasWakeCommand(value: String): Boolean {
+        val normalized = normalize(value)
+        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b")
+            .find(normalized) ?: return false
+        return normalized.substring(match.range.last + 1).isNotBlank()
+    }
+
+    private fun isShutdownPhrase(value: String): Boolean =
+        Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
+            .matches(value)
+
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
         val normalized = normalize(value)
-        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(vibra|instinto|hbg)\\b").find(normalized) ?: return
+        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b").find(normalized) ?: return
         val selectedTarget = match.groupValues[1]
         val remainder = normalized.substring(match.range.last + 1).trim()
         if (remainder.isNotEmpty() && dispatchCommand) {
