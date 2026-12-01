@@ -42,7 +42,8 @@
 - HBG LINGUA ya clasificaba la forma básica «pon música» como `PLAY`, pero la acción `music.play` de VIBRA solo intentaba reanudar una pista existente. No iniciaba la primera pista de la biblioteca cuando todavía no había selección.
 - VIBRA se monta de forma diferida y lee su biblioteca local desde IndexedDB. La orden de voz podía llegar antes de que terminara esa lectura inicial.
 - `VoiceCommandBar` esperaba a cargar y guardar el perfil de aprendizaje de INSTINTO antes de interpretar cada comando. Esa E/S local añadía latencia innecesaria al camino crítico.
-- El detector Android marcaba la frase de activación y conservaba el destino conversacional, pero no siempre enviaba una señal final para que la interfaz respondiera verbalmente «Sí, dime». Los resultados parciales no deben disparar voz porque podrían interrumpir una orden pronunciada junto con la frase de activación.
+- El detector Android llegaba a ejecutar el primer resultado parcial que contuviera cualquier palabra después de «Oye HBG» (por ejemplo, «pon»), y después descartaba el resultado final más completo. Eso podía convertir una orden válida en UNKNOWN antes de que terminara de reconocerse.
+- El detector también conservaba el destino conversacional, pero no siempre enviaba una señal final para que la interfaz respondiera verbalmente «Sí, dime». Los resultados parciales no deben ejecutar acciones ni disparar voz porque pueden interrumpir una orden pronunciada junto con la frase de activación.
 - La interfaz guardaba hasta 50 mensajes de voz en `localStorage` y los mostraba como conversación persistente.
 
 ## Correcciones en curso
