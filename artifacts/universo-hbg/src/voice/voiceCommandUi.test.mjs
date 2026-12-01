@@ -19,25 +19,24 @@ test("voice console is integrated, persistent, and hands-free messages need no m
   assert.match(source, /!handsFreeEnabled && !dismissedError/);
 });
 
-test("voice conversation retains both sides, is bounded, readable, and copyable", () => {
+test("voice interaction shows the recognized command and response in a temporary card", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /MAX_CONVERSATION_MESSAGES = 50/);
-  assert.match(source, /appendConversationMessage\("user", recognizedText\)/);
-  assert.match(source, /appendConversationMessage\("assistant", response\)/);
-  assert.match(source, /Historial de conversación por voz/);
-  assert.match(source, /copyConversation/);
-  assert.match(source, /navigator\.clipboard\?\.writeText/);
-  assert.match(source, /document\.execCommand\("copy"\)/);
+  assert.match(source, /recentInteraction/);
+  assert.match(source, /TE ESCUCHÉ:/);
+  assert.match(source, /HBG:/);
+  assert.match(source, /showRecentInteraction\(recognizedText, response\)/);
   assert.match(source, /userSelect: "text"/);
-  assert.match(source, /whiteSpace: "pre-wrap"/);
+  assert.match(source, /8_000/);
+  assert.doesNotMatch(source, /Historial de conversación por voz/);
 });
 
-test("conversation history is saved locally on device and never sent to remote services", () => {
+test("voice interaction history is not persisted and legacy chat data is cleared", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /hbg_voice_conversation_owner_v1/);
   assert.match(source, /hbg_voice_conversation_user_v1/);
-  assert.match(source, /loadVoiceConversation/);
-  assert.match(source, /localStorage[.]setItem/);
+  assert.match(source, /localStorage\.removeItem/);
+  assert.doesNotMatch(source, /loadVoiceConversation/);
+  assert.doesNotMatch(source, /localStorage\.setItem\(conversationStorageKey/);
   assert.doesNotMatch(source, /fetch\([^)]*conversation/i);
 });
 
