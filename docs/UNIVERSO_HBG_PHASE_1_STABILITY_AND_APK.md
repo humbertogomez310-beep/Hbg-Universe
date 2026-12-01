@@ -36,7 +36,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - La selección respeta el orden de idiomas preferidos del sistema: coincidencia regional exacta, misma lengua y, si no existe coincidencia, otro modelo local instalado.
 - No se descargan modelos automáticamente ni se cambia silenciosamente a reconocimiento remoto.
 - Si el dispositivo no ofrece reconocimiento local o no tiene un modelo utilizable, se informa con claridad y se mantiene desactivada la escucha; no se finge que funciona.
-- La captura de voz del navegador utiliza el idioma preferido del dispositivo/navegador, no un locale regional fijo.
+- La captura de voz del navegador utiliza el idioma preferido del dispositivo/navegador, no un locale regional fijo; si el motor informa que no admite ese idioma, prueba las demás preferencias del dispositivo y después el código base de cada idioma.
 - La respuesta hablada usa las voces que expone el motor TTS del dispositivo: primero intenta una voz sin requisito de red y coincidente con el idioma del sistema; si no existe, puede utilizar la voz que el propio motor del dispositivo ofrece, indicando si requiere red.
 - El micrófono solo se activa por acción del usuario, con permiso y notificación de servicio cuando corresponde. Debe poder detenerse desde la aplicación o la notificación.
 - El reconocimiento local y la síntesis de voz se validan por separado: que el dispositivo pueda hablar no garantiza que tenga un modelo local de reconocimiento, y viceversa.
