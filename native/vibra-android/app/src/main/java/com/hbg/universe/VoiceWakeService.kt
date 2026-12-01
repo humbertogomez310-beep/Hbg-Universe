@@ -24,8 +24,9 @@ import java.util.Locale
 
 /**
  * Explicitly enabled, on-device-only wake-word listener.
- * It fails closed when Android has no offline speech model; it never falls
- * back to a cloud speech endpoint.
+ * Uses the offline language model already installed on this device, selecting
+ * the best match for the device locale and falling back to another installed
+ * on-device language when necessary. It never requests a model download.
  */
 class VoiceWakeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -36,10 +37,8 @@ class VoiceWakeService : Service() {
     private var consecutiveErrors = 0
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
-    private var recognitionLanguage = "es-MX"
-    private var modelDownloadChecks = 0
-    private val checkModelDownload = Runnable { checkSpanishOfflineModel() }
-    private val preferredSpanishLocales = listOf("es-MX", "es-419", "es-US", "es-ES", "es")
+    private var recognitionLanguage = Locale.getDefault().toLanguageTag()
+    private val checkInstalledModel = Runnable { checkInstalledOnDeviceModel() }
 
     private val restartListening = Runnable { startListening() }
     private val clearTarget = Runnable {
@@ -176,7 +175,7 @@ class VoiceWakeService : Service() {
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-            if (Build.VERSION.SDK_INT >= 33) checkSpanishOfflineModel() else startListening()
+            if (Build.VERSION.SDK_INT >= 33) checkInstalledOnDeviceModel() else startListening()
         } catch (_: Exception) {
             sendStatus("offline-recognition-unavailable")
             stopSelf()
@@ -184,7 +183,7 @@ class VoiceWakeService : Service() {
     }
 
     @android.annotation.TargetApi(33)
-    private fun checkSpanishOfflineModel() {
+    private fun checkInstalledOnDeviceModel() {
         val speechRecognizer = recognizer ?: return
         try {
             speechRecognizer.checkRecognitionSupport(
@@ -193,50 +192,25 @@ class VoiceWakeService : Service() {
                 object : RecognitionSupportCallback {
                     override fun onSupportResult(support: RecognitionSupport) {
                         val installed = support.installedOnDeviceLanguages.orEmpty()
-                            .map { it.replace('_', '-').lowercase(Locale.ROOT) }
-                        val installedSpanish = preferredSpanishLocales.firstOrNull { preferred ->
-                            installed.any { available -> available == preferred.lowercase(Locale.ROOT) }
-                        } ?: installed.firstOrNull { it == "es" || it.startsWith("es-") }
+                            .map { it.replace('_', '-') }
+                            .filter { it.isNotBlank() }
 
-                        if (installedSpanish != null) {
-                            recognitionLanguage = installedSpanish
-                            modelDownloadChecks = 0
-                            sendStatus("offline-language-ready-$recognitionLanguage")
-                            startListening()
-                            return
-                        }
-
-                        val supported = support.supportedOnDeviceLanguages.orEmpty()
-                            .map { it.replace('_', '-').lowercase(Locale.ROOT) }
-                        val downloadableSpanish = preferredSpanishLocales.firstOrNull { preferred ->
-                            supported.any { available -> available == preferred.lowercase(Locale.ROOT) }
-                        } ?: supported.firstOrNull { it == "es" || it.startsWith("es-") }
-
-                        if (downloadableSpanish == null) {
+                        if (installed.isEmpty()) {
                             sendStatus("offline-language-unavailable")
                             stopSelf()
                             return
                         }
 
-                        recognitionLanguage = downloadableSpanish
-                        if (modelDownloadChecks == 0) {
-                            modelDownloadChecks = 1
-                            sendStatus("offline-language-downloading-$recognitionLanguage")
-                            try {
-                                speechRecognizer.triggerModelDownload(buildRecognitionIntent())
-                                handler.postDelayed(checkModelDownload, MODEL_DOWNLOAD_RECHECK_MS)
-                            } catch (_: Exception) {
-                                sendStatus("offline-language-download-failed")
-                                stopSelf()
-                            }
-                        } else if (modelDownloadChecks < MAX_MODEL_DOWNLOAD_CHECKS) {
-                            modelDownloadChecks += 1
-                            sendStatus("offline-language-downloading-$recognitionLanguage")
-                            handler.postDelayed(checkModelDownload, MODEL_DOWNLOAD_RECHECK_MS)
-                        } else {
-                            sendStatus("offline-language-download-pending")
-                            stopSelf()
-                        }
+                        val deviceLocale = Locale.forLanguageTag(Locale.getDefault().toLanguageTag())
+                        val selected = installed.firstOrNull {
+                            it.equals(deviceLocale.toLanguageTag(), ignoreCase = true)
+                        } ?: installed.firstOrNull {
+                            Locale.forLanguageTag(it).language.equals(deviceLocale.language, ignoreCase = true)
+                        } ?: installed.first()
+
+                        recognitionLanguage = selected
+                        sendStatus("offline-language-ready-$recognitionLanguage")
+                        startListening()
                     }
 
                     override fun onError(error: Int) {
@@ -400,8 +374,6 @@ class VoiceWakeService : Service() {
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
         private const val MAX_CONSECUTIVE_ERRORS = 5
-        private const val MAX_MODEL_DOWNLOAD_CHECKS = 30
-        private const val MODEL_DOWNLOAD_RECHECK_MS = 10_000L
 
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
             Build.VERSION.SDK_INT >= 31 &&
