@@ -25,6 +25,14 @@ test("VIBRA catalog includes the natural pause phrases that must be understood",
   assert.deepEqual(pause?.phrases, ["Pausa", "Páusalo", "Pon pausa", "Ponlo en pausa", "Detén la música"]);
 });
 
+test("VIBRA catalog advertises everyday playback phrases", () => {
+  const vibra = VOICE_COMMAND_CATALOG.find((group) => group.id === "vibra");
+  const playback = vibra?.commands.find((command) => command.label === "Reproducir");
+  for (const phrase of ["Pon música", "Ponme algo de música", "Quiero escuchar música", "Me puedes poner música"]) {
+    assert.ok(playback?.phrases.includes(phrase), `Missing playback example: ${phrase}`);
+  }
+});
+
 test("VIBRA catalog playlist and party examples map to supported actions", async () => {
   const { parseIntent } = await import("./lingua.ts");
   assert.deepEqual(parseIntent("Crea playlist rock"), {

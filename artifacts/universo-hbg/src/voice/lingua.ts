@@ -95,6 +95,8 @@ const MOOD_WORDS: Record<string, string> = {
   creatividad: "creative",
   chill: "chill",
   relajado: "chill",
+  tranquilo: "chill",
+  tranquila: "chill",
   nostalgia: "nostalgia",
   triste: "sad",
   feliz: "happy",
@@ -275,17 +277,24 @@ export function parseIntent(text: string): VoiceAction {
 
   // Natural-language playback requests. Keep these intentionally bounded:
   // generic requests control the current queue; named titles still route to PLAY_TRACK.
+  // Accept everyday Spanish variants for the same playback intent. Keep
+  // named-track requests below this block so "pon Despacito" remains a search.
+  const playRequestText = n.replace(/\s+(?:por favor|porfa|porfis)$/u, "").trim();
   const playRequests = [
-    /^(?:pon|ponme|reproduce|reproducir|inicia|iniciar|empieza|empezar|arranca|arrancar|activa) (?:a )?(?:la )?musica$/,
+    /^(?:pon|ponme|reproduce|reproduceme|reproducir|inicia|iniciame|empieza|arranca|activa) (?:a )?(?:la )?musica$/,
     /^(?:pon|ponme|reproduce|reproducir) (?:algo|algo de musica|una cancion|canciones)$/,
-    /^(?:quiero|quisiera|me gustaria) (?:escuchar|oir) (?:musica|algo|algo de musica|una cancion)$/,
-    /^(?:quiero|quisiera) (?:poner|reproducir) musica$/,
-    /^(?:vamos a )?(?:escuchar|oir) (?:musica|algo|una cancion)$/,
-    /^(?:haz sonar|que suene) (?:la )?(?:musica|algo|una cancion)$/,
+    /^(?:pon|ponme) (?:algo de )?musica$/,
+    /^(?:quiero|quisiera|me gustaria|me apetece) (?:escuchar|oir) (?:la )?(?:musica|algo|algo de musica|una cancion)$/,
+    /^(?:quiero|quisiera|me gustaria) (?:poner|reproducir) (?:la )?musica$/,
+    /^(?:quiero|quisiera) musica$/,
+    /^(?:me puedes|puedes|podrias) (?:poner|reproducir) (?:la )?musica$/,
+    /^(?:quiero que|me gustaria que) (?:pongas|reproduzcas|inicies) (?:la )?musica$/,
+    /^(?:vamos a )?(?:escuchar|oir|poner|reproducir) (?:la )?(?:musica|algo|una cancion)$/,
+    /^(?:haz sonar|que suene|quiero que suene) (?:la )?(?:musica|algo|una cancion)$/,
     /^(?:dale|pon) (?:al )?(?:play|reproducir)$/,
     /^(?:play|reproduce|reproducir)$/
   ];
-  if (playRequests.some((pattern) => pattern.test(n))) return { type: "PLAY" };
+  if (playRequests.some((pattern) => pattern.test(playRequestText))) return { type: "PLAY" };
   if (/^(?:siguiente cancion|siguiente|next)$/.test(n)) return { type: "NEXT" };
   if (/^(?:cancion anterior|anterior|previous)$/.test(n)) return { type: "PREVIOUS" };
 
@@ -294,13 +303,14 @@ export function parseIntent(text: string): VoiceAction {
   if (/^(activa|activar) (la )?(repetir|repeticion)$/.test(n)) return { type: "SET_REPEAT", value: true };
   if (/^(desactiva|desactivar) (la )?(repetir|repeticion)$/.test(n)) return { type: "SET_REPEAT", value: false };
 
-  const directMoodMatch = n.match(/^(?:pon|ponme|reproduce|quiero escuchar|quiero) (?:la )?musica (alegre|feliz|triste|romantica|romantico|relajada|relajado|bailable|para cantar|ambiental|de fiesta)$/);
+  const directMoodMatch = n.match(/^(?:pon|ponme|reproduce|quiero escuchar|quiero) (?:la )?musica (alegre|feliz|triste|romantica|romantico|relajada|relajado|tranquila|tranquilo|bailable|bailar|para bailar|para cantar|ambiental|de fiesta)$/);
   if (directMoodMatch) {
     const requested = directMoodMatch[1];
     const directMood = requested === "alegre" ? "happy"
       : requested === "relajada" || requested === "relajado" ? "chill"
       : requested === "de fiesta" ? "party"
       : requested === "para cantar" ? "sing"
+      : requested === "para bailar" ? "dance"
       : MOOD_WORDS[requested];
     if (directMood) return { type: "SET_MOOD", mood: directMood };
   }

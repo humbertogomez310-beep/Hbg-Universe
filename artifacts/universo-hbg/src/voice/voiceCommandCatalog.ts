@@ -31,7 +31,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
     label: "VIBRA",
     description: "Control de música y reproducción.",
     commands: [
-      { label: "Reproducir", phrases: ["Pon música", "Reproduce", "Pon al play"] },
+      { label: "Reproducir", phrases: ["Pon música", "Ponme música", "Ponme algo de música", "Quiero música", "Quiero escuchar música", "Me puedes poner música", "Quiero que pongas música", "Reproduce música", "Haz sonar la música", "Pon al play"] },
       { label: "Pausar", phrases: ["Pausa", "Páusalo", "Pon pausa", "Ponlo en pausa", "Detén la música"] },
       { label: "Continuar", phrases: ["Continúa", "Sigue reproduciendo", "Reanúdalo", "Quita la pausa"] },
       { label: "Cambiar canción", phrases: ["Siguiente canción", "Canción anterior", "Qué canción está sonando"] },

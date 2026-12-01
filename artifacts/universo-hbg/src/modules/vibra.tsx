@@ -1707,9 +1707,34 @@ export function VibraModule() {
     const unregister = [
       hbgCore.registerAction("music.play", async () => {
         const alreadyPlaying = audioRef.current?.paused === false;
-        const started = alreadyPlaying || await resumePlayback();
+        let started = alreadyPlaying;
+        if (!started) {
+          const selectedTrackId = currentIdRef.current;
+          if (selectedTrackId && tracksRef.current.some((track) => track.id === selectedTrackId)) {
+            started = await resumePlayback();
+          } else {
+            // The lazy-mounted VIBRA screen may receive the voice action before
+            // its initial IndexedDB library read has completed. Re-read locally
+            // on demand, then behave like the visible Play button.
+            let availableTracks = tracksRef.current;
+            if (availableTracks.length === 0) {
+              try {
+                availableTracks = (await getAllTrackMeta()).sort((a, b) => a.importedAt - b.importedAt);
+                tracksRef.current = availableTracks;
+                setTracks(availableTracks);
+              } catch {
+                availableTracks = [];
+              }
+            }
+            const firstTrack = availableTracks[0];
+            started = firstTrack ? await playTrack(firstTrack.id) : false;
+          }
+        }
         const playing = audioRef.current?.paused === false;
-        return result(started && playing, { isPlaying: playing }, started && playing ? undefined : "No se pudo reanudar la reproducción");
+        const failure = tracksRef.current.length === 0
+          ? "Todavía no hay canciones en la biblioteca local de VIBRA. Importa música en VIBRA y vuelve a pedírmelo."
+          : "No pude iniciar la reproducción. Comprueba que la canción esté disponible.";
+        return result(started && playing, { isPlaying: playing }, started && playing ? undefined : failure);
       }),
       hbgCore.registerAction("music.pause", () => {
         backgroundResumeSuppressedRef.current = true;

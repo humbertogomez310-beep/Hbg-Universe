@@ -9,19 +9,9 @@ import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
-import { isPersistentVoiceError } from "./voiceCommandUi";
-import { useOwnerSession } from "../core/ownerSession";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
-const MAX_CONVERSATION_MESSAGES = 50;
-
-type VoiceConversationMessage = {
-  id: number;
-  role: "user" | "assistant";
-  text: string;
-};
-
 type NativeTtsStatus = {
   available: boolean;
   language: string | null;
@@ -43,39 +33,15 @@ function readNativeTtsStatus(): NativeTtsStatus {
   }
 }
 
-function loadVoiceConversation(storageKey: string): VoiceConversationMessage[] {
-  try {
-    const stored = localStorage.getItem(storageKey);
-    if (!stored) return [];
-    const parsed: unknown = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((message): message is VoiceConversationMessage =>
-        typeof message === "object" &&
-        message !== null &&
-        typeof message.id === "number" &&
-        (message.role === "user" || message.role === "assistant") &&
-        typeof message.text === "string"
-      )
-      .slice(-MAX_CONVERSATION_MESSAGES);
-  } catch {
-    return [];
-  }
-}
-
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
-  const { isOwner } = useOwnerSession();
-  const conversationStorageKey = isOwner ? "hbg_voice_conversation_owner_v1" : "hbg_voice_conversation_user_v1";
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
-  const [conversation, setConversation] = useState<VoiceConversationMessage[]>(() => loadVoiceConversation(conversationStorageKey));
-  const activeConversationStorageKeyRef = useRef(conversationStorageKey);
-  const messageSequenceRef = useRef(conversation.reduce((max, message) => Math.max(max, message.id), 0));
-  const conversationEndRef = useRef<HTMLDivElement | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [recentInteraction, setRecentInteraction] = useState<{ recognizedText: string; responseText: string } | null>(null);
+  const recentInteractionTimeoutRef = useRef<number | null>(null);
+  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadInstintoLearningProfile>> | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
@@ -95,17 +61,33 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
 
-  const appendConversationMessage = useCallback((role: VoiceConversationMessage["role"], text: string) => {
-    const normalized = text.trim();
-    if (!normalized) return;
-    const id = ++messageSequenceRef.current;
-    setConversation((current) => [...current, { id, role, text: normalized }].slice(-MAX_CONVERSATION_MESSAGES));
-    setCopyFeedback(null);
+  const showRecentInteraction = useCallback((recognizedText: string, responseText: string) => {
+    setRecentInteraction({ recognizedText: recognizedText.trim(), responseText: responseText.trim() });
+    if (recentInteractionTimeoutRef.current !== null) window.clearTimeout(recentInteractionTimeoutRef.current);
+    recentInteractionTimeoutRef.current = window.setTimeout(() => {
+      setRecentInteraction(null);
+      recentInteractionTimeoutRef.current = null;
+    }, 8_000);
   }, []);
 
   useEffect(() => {
-    conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [conversation]);
+    let active = true;
+    // Load personal speech corrections once in the background. Voice execution
+    // never waits for IndexedDB reads or writes before interpreting a command.
+    void loadInstintoLearningProfile()
+      .then((profile) => { if (active) learningProfileRef.current = profile; })
+      .catch(() => undefined);
+    // Remove legacy persistent chat transcripts; the console now shows only a
+    // short-lived recognition/response card on this device.
+    try {
+      localStorage.removeItem("hbg_voice_conversation_owner_v1");
+      localStorage.removeItem("hbg_voice_conversation_user_v1");
+    } catch { /* local storage may be unavailable */ }
+    return () => {
+      active = false;
+      if (recentInteractionTimeoutRef.current !== null) window.clearTimeout(recentInteractionTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const refreshFromBridge = () => setNativeTtsStatus(readNativeTtsStatus());
@@ -121,46 +103,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     window.addEventListener("hbg:tts-status", onTtsStatus);
     return () => window.removeEventListener("hbg:tts-status", onTtsStatus);
   }, []);
-
-  useEffect(() => {
-    if (activeConversationStorageKeyRef.current !== conversationStorageKey) {
-      activeConversationStorageKeyRef.current = conversationStorageKey;
-      const restored = loadVoiceConversation(conversationStorageKey);
-      messageSequenceRef.current = restored.reduce((max, message) => Math.max(max, message.id), 0);
-      setConversation(restored);
-      setCopyFeedback(null);
-      return;
-    }
-    try {
-      localStorage.setItem(conversationStorageKey, JSON.stringify(conversation));
-    } catch {
-      // The in-memory conversation remains available if local storage is full or unavailable.
-    }
-  }, [conversation, conversationStorageKey]);
-
-  const copyConversation = async () => {
-    const transcript = conversation.map((message) => (message.role === "user" ? "TÚ: " : "HBG: ") + message.text).join("\n\n");
-    if (!transcript) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(transcript);
-      } else {
-        const textarea = document.createElement("textarea");
-        textarea.value = transcript;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
-        const copied = document.execCommand("copy");
-        textarea.remove();
-        if (!copied) throw new Error("El dispositivo no permitió copiar el texto.");
-      }
-      setCopyFeedback("Conversación copiada.");
-    } catch {
-      setCopyFeedback("No se pudo copiar. Mantén pulsado el texto para seleccionarlo.");
-    }
-  };
 
   const speak = useCallback(
     (text: string): Promise<void> => {
@@ -246,18 +188,26 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       setProcessing(true);
       let recognizedText = text;
       try {
-        try {
-          const learningProfile = await loadInstintoLearningProfile();
-          recognizedText = applySpeechCorrections(text, learningProfile);
-          if (learningProfile.enabled && learningProfile.voiceLearningEnabled) {
-            const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
-            await saveInstintoLearningProfile(updatedProfile);
+        const learningProfile = learningProfileRef.current;
+        // Never let a learned personal correction rewrite a command that the
+        // core interpreter already understands. Corrections are a fallback for
+        // otherwise-unknown speech, not a replacement for HBG LINGUA.
+        let interpretation = interpretUtterance(text);
+        if (interpretation.action.type === "UNKNOWN" && learningProfile) {
+          const correctedText = applySpeechCorrections(text, learningProfile);
+          if (correctedText !== text) {
+            recognizedText = correctedText;
+            interpretation = interpretUtterance(correctedText);
           }
-        } catch {
-          // Voice commands remain available if local learning storage is unavailable.
         }
-        appendConversationMessage("user", recognizedText);
-        const interpretation = interpretUtterance(recognizedText);
+        if (learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
+          const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
+          learningProfileRef.current = updatedProfile;
+          // Persist learning in the background; never block command recognition.
+          void saveInstintoLearningProfile(updatedProfile).catch(() => undefined);
+        }
+        showRecentInteraction(recognizedText, "Orden recibida…");
+
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
@@ -281,38 +231,61 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           // Keep the native listener paused for the actual generation work too.
           try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
         }
-        const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
-          ? interpretation.wakeTarget === "vibra"
-            ? "VIBRA está lista. ¿Qué música quieres escuchar?"
+        let response: string;
+        if (interpretation.wakePhrasePresent && !interpretation.normalizedText) {
+          response = interpretation.wakeTarget === "vibra"
+            ? "VIBRA está lista. Dime."
             : interpretation.wakeTarget === "instinto"
-              ? "INSTINTO está listo. ¿Qué quieres crear?"
-              : "HBG está listo. ¿En qué te ayudo?"
-          : await executeVoiceAction(interpretation.action);
-        if (isPersistentVoiceError(response)) {
-          setPersistentError(response);
+              ? "INSTINTO está listo. Dime qué necesitas."
+              : "Sí, dime.";
         } else {
-          setLastResponseText(response);
+          const actionPromise = executeVoiceAction(interpretation.action);
+          let earlyAcknowledgement: Promise<void> | null = null;
+          let acknowledgementTimer: ReturnType<typeof setTimeout> | null = null;
+          if (interpretation.action.type !== "CREATE_SONG") {
+            // If a module/action takes longer than a short beat, acknowledge
+            // immediately while it continues. Fast actions skip this extra voice.
+            acknowledgementTimer = setTimeout(() => {
+              earlyAcknowledgement = speak("De acuerdo.");
+            }, 350);
+          }
+          try {
+            response = await actionPromise;
+          } finally {
+            if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
+          }
+          if (earlyAcknowledgement) {
+            await earlyAcknowledgement;
+            // Native TTS resumes the wake service on completion; keep it paused
+            // until the actual command result has been delivered.
+            try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+          }
         }
-        appendConversationMessage("assistant", response);
+        // Command results (including an action failure) belong to the
+        // short-lived interaction card. Only microphone/service failures remain
+        // persistent because they require a device-level fix from the user.
+        setLastResponseText(response);
+        showRecentInteraction(recognizedText, response);
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
-        setPersistentError(message);
-        appendConversationMessage("assistant", message);
+        setLastResponseText(message);
+        showRecentInteraction(recognizedText, message);
+        await speak(message);
       } finally {
         processingRef.current = false;
         setProcessing(false);
         try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
-    [speak, appendConversationMessage]
+    [speak, showRecentInteraction]
   );
 
   const handleResult = useCallback((text: string) => {
     if (commandQueueRef.current.length >= 20) {
       const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
       setLastResponseText(message);
-      appendConversationMessage("assistant", message);
+      showRecentInteraction(text, message);
       return;
     }
     commandQueueRef.current.push(text);
@@ -328,7 +301,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult, appendConversationMessage]);
+  }, [processVoiceResult, showRecentInteraction]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -374,6 +347,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setWakePending(false);
       }
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
+      if (status.startsWith("wake-ack-")) {
+        const target = status.slice("wake-ack-".length);
+        const response = target === "vibra" ? "VIBRA está lista. Dime."
+          : target === "instinto" ? "INSTINTO está listo. Dime qué necesitas."
+            : "Sí, dime.";
+        showRecentInteraction(`Oye ${target.toUpperCase()}`, response);
+        void speak(response);
+      }
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
@@ -405,7 +386,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       window.removeEventListener("hbg:voice-command", onNativeCommand);
       window.removeEventListener("hbg:voice-status", onNativeStatus);
     };
-  }, [handleResult]);
+  }, [handleResult, speak, showRecentInteraction]);
 
   // Acquire audio ducking synchronously in the microphone click handler, before
   // SpeechRecognition starts and the browser can take microphone/audio focus.
@@ -449,8 +430,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       /* unavailable */
     }
   }, [speechEnabled]);
-
-  // Historial local y separado por contexto OWNER/usuario; nunca se envía a servicios remotos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
@@ -534,18 +513,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
-      {conversation.length > 0 && (
+      {recentInteraction && (
         <div
-          aria-label="Historial de conversación por voz"
+          aria-label="Última interacción de voz"
           aria-live="polite"
           style={{
             width: "100%",
-            maxHeight: 190,
-            overflowY: "auto",
-            overscrollBehavior: "contain",
             display: "flex",
             flexDirection: "column",
-            gap: 7,
+            gap: 5,
             padding: "8px 10px",
             background: "var(--bg-card)",
             border: "1px solid var(--border-dim)",
@@ -554,21 +530,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             fontSize: 10,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><strong style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>CONVERSACIÓN · {conversation.length} MENSAJES</strong><span style={{ color: "var(--text-muted)", fontSize: 8 }}>Guardada solo en este dispositivo.</span></div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <button type="button" onClick={() => void copyConversation()} style={{ border: 0, background: "transparent", color: accentColor, cursor: "pointer", font: "inherit", fontSize: 9 }}>COPIAR</button>
-              <button type="button" onClick={() => { setConversation([]); setCopyFeedback(null); }} style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", font: "inherit", fontSize: 9 }}>BORRAR</button>
-            </div>
+          <div style={{ color: "var(--text-muted)", fontSize: 8, letterSpacing: ".08em" }}>ÚLTIMA ORDEN · SE BORRA AUTOMÁTICAMENTE</div>
+          <div style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.5 }}>
+            <strong style={{ color: "var(--text-muted)" }}>TE ESCUCHÉ:</strong>{" "}
+            <span style={{ color: "var(--text-primary)", userSelect: "text" }}>{recentInteraction.recognizedText}</span>
           </div>
-          {conversation.map((message) => (
-            <div key={message.id} style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.55 }}>
-              <strong style={{ color: message.role === "user" ? "var(--text-muted)" : accentColor }}>{message.role === "user" ? "TÚ" : "HBG"}:</strong>{" "}
-              <span style={{ color: "var(--text-primary)", userSelect: "text", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text}</span>
-            </div>
-          ))}
-          <div ref={conversationEndRef} />
-          {copyFeedback && <div role="status" style={{ color: "var(--text-muted)", fontSize: 9 }}>{copyFeedback}</div>}
+          <div style={{ minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.5 }}>
+            <strong style={{ color: accentColor }}>HBG:</strong>{" "}
+            <span style={{ color: "var(--text-primary)", userSelect: "text" }}>{recentInteraction.responseText}</span>
+          </div>
         </div>
       )}
       {statusText && (
