@@ -56,7 +56,7 @@
 - Responder «Sí, dime» al confirmar una frase de activación sola. Si la frase y el comando llegan en una misma intervención, no interrumpir al usuario con una respuesta anticipada.
 - Cargar el perfil de aprendizaje en segundo plano. HBG LINGUA clasifica primero; las correcciones personales solo se aplican como fallback cuando el texto original resulta desconocido. La persistencia del aprendizaje no bloquea el comando.
 - Si una acción tarda más de 350 ms, dar una confirmación breve mientras sigue ejecutándose; las acciones rápidas no reciben una frase adicional innecesaria.
-- Sustituir el historial de chat por una tarjeta temporal que muestra «TE ESCUCHÉ» y «HBG». La tarjeta desaparece automáticamente a los 8 segundos y se eliminan los antiguos historiales persistidos.
+- Sustituir el historial de chat por una tarjeta temporal que muestra «TE ESCUCHÉ» y «HBG». La tarjeta desaparece automáticamente a los 8 segundos y se eliminan los antiguos historiales persistidos. Los errores de una orden también desaparecen con la tarjeta; solo los fallos del micrófono o del servicio Android permanecen visibles hasta corregirlos.
 
 ## Siguiente secuencia obligatoria
 
