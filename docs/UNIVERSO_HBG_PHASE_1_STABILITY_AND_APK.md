@@ -69,6 +69,34 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - Monetización completa, suscripciones y lanzamiento público.
 - Construcción de nuevas aplicaciones o modalidades de QR Restaurant.
 
+## Estado de experiencia real — 1 de diciembre de 2026
+
+Observaciones reportadas durante pruebas en el teléfono Android 15:
+
+- La frase de activación «Oye HBG» requiere varios intentos en algunas ocasiones.
+- «Oye HBG, sube el volumen» fue reconocido, pero el asistente pidió una aclaración y no cambió el volumen.
+- Después de «apágate», el usuario intentó interrumpir con «No, espera» y no pudo cancelar el apagado.
+
+Diagnóstico de código confirmado antes de corregir:
+
+- El servicio Android usaba únicamente la primera alternativa final de SpeechRecognizer e ignoraba los resultados parciales.
+- El cierre de voz detenía el servicio nativo completo, impidiendo que la frase de activación pudiera volver a despertarlo.
+- El ajuste relativo de volumen dependía de un valor en caché de HBG, que podía no estar inicializado o estar desactualizado.
+
+Correcciones en curso en la rama `fix/global-voice-standby-volume-2026-12-01`:
+
+- «Apágate» pasa a significar espera/standby en Android: el detector local se conserva para responder de nuevo a «Oye HBG». En navegador, donde no existe un detector nativo persistente, se detiene la captura.
+- El reconocimiento Android aprovecha resultados parciales que ya contienen frase de activación y comando, y busca entre las alternativas finales la que contiene la frase de activación. Se evita ejecutar dos veces el mismo comando.
+- VIBRA expone su volumen actual a una consulta de solo lectura. Los comandos relativos consultan ese valor real antes de modificarlo y activan VIBRA si la acción no está registrada.
+- Se agregan pruebas para los reportes concretos.
+
+Pendiente de validación:
+
+- Ejecutar pruebas y compilación CI de la rama/PR.
+- Generar APK desde el commit integrado.
+- Repetir en el teléfono: activación, comando de volumen desde Universo y desde otros módulos, «apágate», espera y reactivación.
+- La prueba en hardware real solo se considera superada cuando el propietario confirma el resultado.
+
 ## Regla de cierre
 
 La fase 1 se cierra únicamente cuando la compilación Android pasa, el APK verificable se instala en un dispositivo real, se completan las pruebas obligatorias y los defectos críticos encontrados se corrigen y vuelven a probar. Una compilación exitosa por sí sola no demuestra que la aplicación esté estable en un teléfono.
