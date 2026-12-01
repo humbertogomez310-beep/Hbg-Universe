@@ -1,15 +1,6 @@
 name: Android signed release
 
 on:
-  push:
-    branches:
-      - "deploy/pwa-render"
-    paths:
-      - "native/vibra-android/**"
-      - "artifacts/universo-hbg/**"
-      - ".github/workflows/android-signed-release.yml"
-      - "pnpm-lock.yaml"
-      - "package.json"
   workflow_dispatch:
 
 permissions:
