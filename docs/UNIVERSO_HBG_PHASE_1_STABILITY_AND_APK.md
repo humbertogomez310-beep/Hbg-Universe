@@ -69,34 +69,37 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - Monetización completa, suscripciones y lanzamiento público.
 - Construcción de nuevas aplicaciones o modalidades de QR Restaurant.
 
-## Estado de experiencia real — 1 de diciembre de 2026
+## Auditoría viva de experiencia real — 1 de diciembre de 2026
 
-Observaciones reportadas durante pruebas en el teléfono Android 15:
+### Reportes confirmados por el propietario
 
-- La frase de activación «Oye HBG» requiere varios intentos en algunas ocasiones.
-- «Oye HBG, sube el volumen» fue reconocido, pero el asistente pidió una aclaración y no cambió el volumen.
-- Después de «apágate», el usuario intentó interrumpir con «No, espera» y no pudo cancelar el apagado.
+- **Espera por voz:** comprobado en el teléfono; después de «apágate», decir «HBG» vuelve a activar el sistema.
+- **Reproducción por voz:** «pon música» no inicia la reproducción; algunas formas naturales de dar órdenes no se reconocen consistentemente.
+- **Respuesta de activación:** al decir «Oye HBG» no llega una confirmación hablada inmediata; el usuario repite la frase y aparecen activaciones repetidas.
+- **Latencia:** la respuesta después de una orden tarda más de lo aceptable.
+- **Interfaz:** el historial persistente de voz ocupa espacio como si fuera un chat; se requiere mostrar solo la última transcripción y respuesta por unos segundos.
 
-Diagnóstico de código confirmado antes de corregir:
+### Causas técnicas encontradas
 
-- El servicio Android usaba únicamente la primera alternativa final de SpeechRecognizer e ignoraba los resultados parciales.
-- El cierre de voz detenía el servicio nativo completo, impidiendo que la frase de activación pudiera volver a despertarlo.
-- El ajuste relativo de volumen dependía de un valor en caché de HBG, que podía no estar inicializado o estar desactualizado.
+- HBG LINGUA ya reconocía la orden básica «pon música», pero VIBRA solo intentaba reanudar una pista seleccionada. No iniciaba la primera pista local cuando aún no había una selección.
+- VIBRA lee la biblioteca desde IndexedDB al montarse; la orden podía llegar antes de finalizar la lectura.
+- El procesamiento de voz esperaba la lectura y escritura del perfil de aprendizaje de INSTINTO antes de interpretar el texto.
+- Android mantenía el destino de la frase de activación, pero la interfaz no recibía una señal final de confirmación hablada para la frase sola.
+- La interfaz guardaba hasta 50 mensajes de voz en localStorage y los mostraba permanentemente.
 
-Correcciones en curso en la rama `fix/global-voice-standby-volume-2026-12-01`:
+### Correcciones en la rama `feat/voice-fast-response-natural-commands-2026-12-01`
 
-- «Apágate» pasa a significar espera/standby en Android: el detector local se conserva para responder de nuevo a «Oye HBG». En navegador, donde no existe un detector nativo persistente, se detiene la captura.
-- El reconocimiento Android aprovecha resultados parciales que ya contienen frase de activación y comando, y busca entre las alternativas finales la que contiene la frase de activación. Se evita ejecutar dos veces el mismo comando.
-- VIBRA expone su volumen actual a una consulta de solo lectura. Los comandos relativos consultan ese valor real antes de modificarlo y activan VIBRA si la acción no está registrada.
-- Se agregan pruebas para los reportes concretos.
+- Ampliación de variantes naturales de reproducción en HBG LINGUA y pruebas de regresión, conservando el clasificador global y las búsquedas de canciones por nombre.
+- `music.play` reanuda la pista seleccionada o inicia la primera pista local disponible. Si la lectura inicial aún no terminó, consulta IndexedDB bajo demanda.
+- Android envía una confirmación cuando el resultado final contiene solo la frase de activación. No habla durante resultados parciales para no cortar «Oye HBG, pon música» dicho de corrido.
+- El perfil personal de aprendizaje se carga en segundo plano. HBG LINGUA clasifica primero y las correcciones personales solo se aplican cuando el texto original no se reconoce. La persistencia del aprendizaje no bloquea el comando.
+- Las acciones que tardan más de 350 ms reciben una confirmación breve mientras continúan; las acciones rápidas no agregan locución innecesaria.
+- El historial permanente se sustituye por una tarjeta temporal con transcripción reconocida y respuesta HBG; desaparece a los 8 segundos. Se limpian las claves antiguas del historial local.
 
-Pendiente de validación:
+### Validación pendiente
 
-- Ejecutar pruebas y compilación CI de la rama/PR.
-- Generar APK desde el commit integrado.
-- Repetir en el teléfono: activación, comando de volumen desde Universo y desde otros módulos, «apágate», espera y reactivación.
-- La prueba en hardware real solo se considera superada cuando el propietario confirma el resultado.
+- Ejecutar pruebas HBG LINGUA, executor, TypeScript, PWA y Android.
+- Integrar únicamente con CI verde y generar APK desde el commit integrado.
+- En el teléfono: decir «Oye HBG» y comprobar «Sí, dime»; probar «pon música» sin pista seleccionada y con una pista ya seleccionada; probar otras formulaciones; medir la demora de respuesta y comprobar que la tarjeta desaparece a los 8 segundos.
+- La prueba física solo se considera superada cuando el propietario confirma el resultado.
 
-## Regla de cierre
-
-La fase 1 se cierra únicamente cuando la compilación Android pasa, el APK verificable se instala en un dispositivo real, se completan las pruebas obligatorias y los defectos críticos encontrados se corrigen y vuelven a probar. Una compilación exitosa por sí sola no demuestra que la aplicación esté estable en un teléfono.
