@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getDeviceSpeechLocale } from "./speechLocale";
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -79,7 +80,7 @@ const RESTART_DELAY_MS = 400;
 const CAPTURE_WATCHDOG_MS = 60_000;
 const MAX_RESTART_ATTEMPTS = 5;
 
-export function useVoiceCapture(onResult: (text: string) => void, lang = "es-MX"): UseVoiceCaptureResult {
+export function useVoiceCapture(onResult: (text: string) => void, lang = getDeviceSpeechLocale()): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
