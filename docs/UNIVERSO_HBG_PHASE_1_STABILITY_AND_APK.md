@@ -38,7 +38,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - Si el dispositivo no ofrece reconocimiento local o no tiene un modelo utilizable, se informa con claridad y se mantiene desactivada la escucha; no se finge que funciona.
 - La captura de voz del navegador utiliza el idioma preferido del dispositivo/navegador, no un locale regional fijo; si el motor informa que no admite ese idioma, prueba las demás preferencias del dispositivo y después el código base de cada idioma.
 - La respuesta hablada usa las voces que expone el motor TTS del dispositivo: primero intenta una voz sin requisito de red y coincidente con el idioma del sistema; si no existe, puede utilizar la voz que el propio motor del dispositivo ofrece, indicando si requiere red.
-- El micrófono solo se activa por acción del usuario, con permiso y notificación de servicio cuando corresponde. Debe poder detenerse desde la aplicación o la notificación.
+- El micrófono solo se activa por acción del usuario, con permiso y notificación de servicio cuando corresponde. Debe poder detenerse desde la aplicación o la notificación. La reproducción iniciada por comandos de voz se permite solo mientras Manos Libres está activado y la política vuelve a exigir gesto del usuario al detenerlo.
 - El reconocimiento local y la síntesis de voz se validan por separado: que el dispositivo pueda hablar no garantiza que tenga un modelo local de reconocimiento, y viceversa.
 
 ### 5. Seguridad y privacidad
@@ -56,7 +56,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 6. Probar cola, aleatorio y repetición.
 7. Bloquear/desbloquear pantalla durante reproducción y verificar recuperación.
 8. Probar micrófono con permiso concedido y denegado.
-9. Probar manos libres, frase de activación, comando, respuesta hablada y reanudación de escucha.
+9. Probar manos libres, frase de activación, comando, respuesta hablada, comando de voz para reproducir música y reanudación de escucha.
 10. Confirmar qué idioma local se seleccionó y si la voz TTS funciona sin conexión o requiere la red del motor del dispositivo.
 11. Registrar cualquier demora de audio, cierre, congelamiento, permiso inesperado o pérdida de estado.
 
