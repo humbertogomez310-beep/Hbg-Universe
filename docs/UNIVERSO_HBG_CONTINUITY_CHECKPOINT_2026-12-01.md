@@ -52,6 +52,7 @@
 
 - Ampliar HBG LINGUA para reconocer más formas cotidianas de pedir música, sin reemplazar el motor ni confundir nombres de canciones con la orden genérica de reproducir.
 - Hacer que `music.play` se comporte como el control visible del reproductor: reanudar la pista seleccionada o iniciar la primera pista local disponible. Si la lectura inicial aún no terminó, consultar la biblioteca local bajo demanda.
+- Usar los resultados parciales únicamente para armar el destino de activación; ejecutar la orden solo con el resultado final completo, evitando clasificar verbos incompletos como «pon» o «repro» como comandos desconocidos.
 - Responder «Sí, dime» al confirmar una frase de activación sola. Si la frase y el comando llegan en una misma intervención, no interrumpir al usuario con una respuesta anticipada.
 - Cargar el perfil de aprendizaje en segundo plano. HBG LINGUA clasifica primero; las correcciones personales solo se aplican como fallback cuando el texto original resulta desconocido. La persistencia del aprendizaje no bloquea el comando.
 - Si una acción tarda más de 350 ms, dar una confirmación breve mientras sigue ejecutándose; las acciones rápidas no reciben una frase adicional innecesaria.
