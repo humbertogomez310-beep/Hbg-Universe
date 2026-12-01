@@ -54,9 +54,10 @@ class MainActivity : Activity() {
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
-                        status == "offline-language-unavailable" || status.startsWith("offline-language-check-failed") ||
-                        status.startsWith("recognition-failed") || status == "microphone-permission-denied") {
+                        status == "offline-language-unavailable" || status.startsWith("recognition-failed") ||
+                        status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
                 }
@@ -118,6 +119,7 @@ class MainActivity : Activity() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
         // Do not leave microphone capture running after the application activity is closed.
         voiceWakeRequested = false
+        setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
         textToSpeech?.stop()
@@ -293,6 +295,7 @@ class MainActivity : Activity() {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
             ContextCompat.startForegroundService(this, intent)
             voiceWakeRequested = true
+            setVoicePlaybackEnabled(true)
             true
         } catch (_: Exception) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
@@ -312,6 +315,16 @@ class MainActivity : Activity() {
         try {
             startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
         } catch (_: Exception) { }
+    }
+
+    /** Allow voice-triggered music only during an explicitly enabled hands-free session. */
+    private fun setVoicePlaybackEnabled(enabled: Boolean) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.settings.mediaPlaybackRequiresUserGesture = !enabled
+            }
+        }
     }
 
     private fun listAudioFiles(): String {
@@ -391,6 +404,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
+            setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
