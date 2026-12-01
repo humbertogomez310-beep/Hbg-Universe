@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -36,4 +38,21 @@ val copyWebAssets by tasks.registering(Copy::class) {
 
 tasks.named("preBuild").configure {
     dependsOn(copyWebAssets)
+}
+
+
+/* Generate the native launcher bitmap from the checked-in, text-safe WebP source. */
+val generatedLauncherResDir = layout.buildDirectory.dir("generated/res/launcherIcon")
+val generateLauncherIcon by tasks.registering {
+    val encodedIcon = layout.projectDirectory.file("src/main/launcher/hbg-launcher.webp.base64")
+    outputs.dir(generatedLauncherResDir)
+    doLast {
+        val target = generatedLauncherResDir.get().file("mipmap-nodpi/hbg_launcher.webp").asFile
+        target.parentFile.mkdirs()
+        target.writeBytes(Base64.getMimeDecoder().decode(encodedIcon.asFile.readText()))
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(generatedLauncherResDir)
+tasks.named("preBuild").configure {
+    dependsOn(generateLauncherIcon)
 }
