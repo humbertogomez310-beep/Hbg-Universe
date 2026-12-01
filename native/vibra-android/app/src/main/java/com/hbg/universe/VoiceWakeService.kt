@@ -200,8 +200,8 @@ class VoiceWakeService : Service() {
                             return
                         }
 
-                        val deviceLocaleTag = Locale.getDefault().toLanguageTag()
-                        val selected = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTag, installed)
+                        val deviceLocaleTags = android.os.LocaleList.getDefault().toLanguageTags().split(",")
+                        val selected = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
                         if (selected == null) {
                             sendStatus("offline-language-unavailable")
                             stopSelf()
