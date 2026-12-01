@@ -293,11 +293,13 @@ class MainActivity : Activity() {
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
-            ContextCompat.startForegroundService(this, intent)
             voiceWakeRequested = true
             setVoicePlaybackEnabled(true)
+            ContextCompat.startForegroundService(this, intent)
             true
         } catch (_: Exception) {
+            voiceWakeRequested = false
+            setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
         }
