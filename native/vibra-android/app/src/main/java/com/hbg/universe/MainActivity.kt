@@ -28,6 +28,8 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -73,7 +75,21 @@ class MainActivity : Activity() {
             webViewClient = LocalOnlyWebViewClient()
             addJavascriptInterface(NativeBridge(), "HBGAndroidBridge")
         }
+        // Android 15 enforces edge-to-edge for targetSdk 35. Apply system-bar and
+        // display-cutout insets to the WebView so HBG content never sits under
+        // the camera cutout/status bar or the gesture/three-button navigation bar.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.rgb(2, 8, 23)
+        window.navigationBarColor = android.graphics.Color.rgb(2, 8, 23)
         setContentView(webView)
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
+            val safeInsets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom)
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(webView)
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT,

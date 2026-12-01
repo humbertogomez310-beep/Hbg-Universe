@@ -312,15 +312,27 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       setNativeVoiceStatus(status || "unknown");
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-downloading") || status === "offline-language-download-failed" || status === "offline-language-download-pending" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
+      if (status.startsWith("offline-language-downloading")) {
+        setDismissedError(false);
+        setPersistentError("Android está descargando el modelo de reconocimiento de español para uso local. Mantén el dispositivo conectado a Internet y vuelve a probar cuando termine.");
+      }
+      if (status === "offline-language-download-pending") {
+        setDismissedError(false);
+        setPersistentError("Android aceptó la solicitud del modelo de español, pero aún no confirmó su instalación. La voz seguirá desactivada hasta verificar el modelo local.");
+      }
+      if (status === "offline-language-download-failed") {
+        setDismissedError(false);
+        setPersistentError("Android no pudo descargar el modelo de español offline. No se enviará audio a servicios externos.");
+      }
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
-        setPersistentError("Este dispositivo no tiene un modelo de voz offline compatible con español. VIBRA no enviará tu audio a servicios externos.");
+        setPersistentError("Este dispositivo no ofrece un modelo de voz offline compatible con español para el motor Android disponible. VIBRA no enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
         setDismissedError(false);
