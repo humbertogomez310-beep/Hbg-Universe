@@ -190,17 +190,25 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       let recognizedText = text;
       try {
         const learningProfile = learningProfileRef.current;
-        if (learningProfile) {
-          recognizedText = applySpeechCorrections(text, learningProfile);
-          if (learningProfile.enabled && learningProfile.voiceLearningEnabled) {
-            const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
-            learningProfileRef.current = updatedProfile;
-            // Persist learning in the background; never block command recognition.
-            void saveInstintoLearningProfile(updatedProfile).catch(() => undefined);
+        // Never let a learned personal correction rewrite a command that the
+        // core interpreter already understands. Corrections are a fallback for
+        // otherwise-unknown speech, not a replacement for HBG LINGUA.
+        let interpretation = interpretUtterance(text);
+        if (interpretation.action.type === "UNKNOWN" && learningProfile) {
+          const correctedText = applySpeechCorrections(text, learningProfile);
+          if (correctedText !== text) {
+            recognizedText = correctedText;
+            interpretation = interpretUtterance(correctedText);
           }
         }
-        showRecentInteraction(recognizedText, "Entendiendo tu orden…");
-        const interpretation = interpretUtterance(recognizedText);
+        if (learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
+          const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
+          learningProfileRef.current = updatedProfile;
+          // Persist learning in the background; never block command recognition.
+          void saveInstintoLearningProfile(updatedProfile).catch(() => undefined);
+        }
+        showRecentInteraction(recognizedText, "Orden recibida…");
+
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
@@ -224,13 +232,31 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           // Keep the native listener paused for the actual generation work too.
           try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
         }
-        const response = interpretation.wakePhrasePresent && !interpretation.normalizedText
-          ? interpretation.wakeTarget === "vibra"
-            ? "VIBRA está lista. ¿Qué música quieres escuchar?"
+        let response: string;
+        if (interpretation.wakePhrasePresent && !interpretation.normalizedText) {
+          response = interpretation.wakeTarget === "vibra"
+            ? "VIBRA está lista. Dime."
             : interpretation.wakeTarget === "instinto"
-              ? "INSTINTO está listo. ¿Qué quieres crear?"
-              : "Sí, dime."
-          : await executeVoiceAction(interpretation.action);
+              ? "INSTINTO está listo. Dime qué necesitas."
+              : "Sí, dime.";
+        } else {
+          const actionPromise = executeVoiceAction(interpretation.action);
+          let earlyAcknowledgement: Promise<void> | null = null;
+          let acknowledgementTimer: ReturnType<typeof setTimeout> | null = null;
+          if (interpretation.action.type !== "CREATE_SONG") {
+            // If a module/action takes longer than a short beat, acknowledge
+            // immediately while it continues. Fast actions skip this extra voice.
+            acknowledgementTimer = setTimeout(() => {
+              earlyAcknowledgement = speak("De acuerdo.");
+            }, 350);
+          }
+          try {
+            response = await actionPromise;
+          } finally {
+            if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
+          }
+          if (earlyAcknowledgement) await earlyAcknowledgement;
+        }
         if (isPersistentVoiceError(response)) {
           setPersistentError(response);
         } else {
