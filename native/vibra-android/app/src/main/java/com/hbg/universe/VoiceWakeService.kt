@@ -39,6 +39,7 @@ class VoiceWakeService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var recognitionLanguage = Locale.getDefault().toLanguageTag()
     private var partialCommandHandled = false
+    private var partialWakeActivated = false
 
     private val restartListening = Runnable { startListening() }
     private val clearTarget = Runnable {
@@ -122,6 +123,7 @@ class VoiceWakeService : Service() {
                     listening = true
                     consecutiveErrors = 0
                     partialCommandHandled = false
+                    partialWakeActivated = false
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
                 }
                 override fun onBeginningOfSpeech() = Unit
@@ -131,6 +133,7 @@ class VoiceWakeService : Service() {
                 override fun onError(error: Int) {
                     listening = false
                     partialCommandHandled = false
+                    partialWakeActivated = false
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                             sendStatus("microphone-permission-denied")
@@ -174,34 +177,47 @@ class VoiceWakeService : Service() {
                         .filter { it.isNotBlank() }
 
                     if (!partialCommandHandled) {
-                        // SpeechRecognizer may return several alternatives. Prefer
-                        // the one that actually contains a wake phrase instead of
-                        // blindly trusting the first transcription.
+                        // Prefer an alternative containing the activation phrase.
+                        // If a partial result already activated a wake-only phrase,
+                        // don't reinterpret the same final phrase as a command.
                         val transcript = if (target != null) {
-                            candidates.firstOrNull()
+                            candidates.firstOrNull { hasWakeCommand(it) }
+                                ?: candidates.firstOrNull { !hasWakePrefix(it) }
                         } else {
                             candidates.firstOrNull {
                                 hasWakePrefix(it) || isShutdownPhrase(normalize(it))
                             }
                         }
-                        transcript?.let { processTranscript(it) }
+                        if (!(partialWakeActivated && transcript != null &&
+                                hasWakePrefix(transcript) && !hasWakeCommand(transcript))) {
+                            transcript?.let { processTranscript(it) }
+                        }
                     }
                     partialCommandHandled = false
+                    partialWakeActivated = false
                     scheduleRestart()
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
-                    if (partialCommandHandled || target != null) return
+                    if (partialCommandHandled) return
                     val candidate = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
-                        .firstOrNull { hasWakeCommand(it) }
+                        .firstOrNull { hasWakePrefix(it) }
                         ?: return
 
-                    // Dispatch a complete wake+command as soon as Android exposes
-                    // it in partial results. Ignore the matching final result to
-                    // avoid executing the same command twice.
-                    partialCommandHandled = true
-                    processTranscript(candidate)
+                    if (hasWakeCommand(candidate)) {
+                        // Dispatch a complete wake+command as soon as Android exposes
+                        // it in partial results. Ignore the matching final result to
+                        // avoid executing the same command twice.
+                        partialCommandHandled = true
+                        processTranscript(candidate)
+                    } else if (!partialWakeActivated) {
+                        // A wake-only phrase can acknowledge activation before Android
+                        // finishes the utterance. The final result is checked so that
+                        // an added command is not lost.
+                        partialWakeActivated = true
+                        detectWakePhrase(candidate, dispatchCommand = false)
+                    }
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
@@ -297,6 +313,12 @@ class VoiceWakeService : Service() {
             target = null
             handler.removeCallbacks(clearTarget)
             sendCommand("HBG $normalized")
+            return
+        }
+        // A fresh explicit wake phrase takes precedence over the previous
+        // conversational target and can switch directly between HBG apps.
+        if (hasWakePrefix(normalized)) {
+            detectWakePhrase(normalized, dispatchCommand = true)
             return
         }
         val currentTarget = target
