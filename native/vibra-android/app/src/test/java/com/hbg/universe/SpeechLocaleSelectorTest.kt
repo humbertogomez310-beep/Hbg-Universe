@@ -43,6 +43,17 @@ class SpeechLocaleSelectorTest {
     }
 
     @Test
+    fun honorsPrimaryLanguageBeforeAnExactMatchInASecondaryLanguage() {
+        assertEquals(
+            "en-GB",
+            SpeechLocaleSelector.selectInstalledLanguage(
+                listOf("en-US", "es-MX"),
+                listOf("en-GB", "es-MX"),
+            ),
+        )
+    }
+
+    @Test
     fun returnsNullWhenNoInstalledLanguageIsReported() {
         assertNull(SpeechLocaleSelector.selectInstalledLanguage("es-MX", emptyList()))
     }
@@ -64,6 +75,7 @@ class SpeechLocaleSelectorTest {
         assertEquals("English", SpeechLocaleSelector.selectBestVoice(voices, Locale.UK) { it.locale }?.name)
         assertNull(SpeechLocaleSelector.selectBestVoice(emptyList<TestVoice>(), Locale.US) { it.locale })
         assertNull(SpeechLocaleSelector.selectBestVoice(voices, Locale.JAPAN) { it.locale })
+        assertEquals("English", SpeechLocaleSelector.selectBestVoice(voices, listOf(Locale.UK, Locale("es", "ES"))) { it.locale }?.name)
     }
 
     private data class TestVoice(val locale: Locale, val name: String)
