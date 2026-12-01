@@ -11,7 +11,7 @@ test("speech locale uses the exact device locale when available", () => {
 });
 
 test("speech locale falls back to the first valid device-preferred language", () => {
-  assert.equal(resolveSpeechLocale("invalid_locale_tag", ["fr-CA", "en-US"]), "fr-CA");
+  assert.equal(resolveSpeechLocale("not a locale", ["fr-CA", "en-US"]), "fr-CA");
 });
 
 test("speech locale canonicalizes underscore tags and rejects undefined", () => {
