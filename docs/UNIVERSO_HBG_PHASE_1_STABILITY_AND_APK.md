@@ -103,3 +103,6 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 - En el teléfono: decir «Oye HBG» y comprobar «Sí, dime»; probar «pon música» sin pista seleccionada y con una pista ya seleccionada; probar otras formulaciones; medir la demora de respuesta y comprobar que la tarjeta desaparece a los 8 segundos.
 - La prueba física solo se considera superada cuando el propietario confirma el resultado.
 
+## Regla de cierre
+
+La fase 1 se cierra únicamente cuando la compilación Android pasa, el APK verificable se instala en un dispositivo real, se completan las pruebas obligatorias y los defectos críticos encontrados se corrigen y vuelven a probar. Una compilación exitosa por sí sola no demuestra que la aplicación esté estable en un teléfono.
