@@ -86,9 +86,9 @@ La activación DSP/hardware de bajo consumo queda como investigación posterior 
 - Commit probado en PR: `a84126e5e930f3e3a2c4aada2a0b6c35caa651bb`.
 - Se verificó que el árbol de archivos del commit probado y el del commit integrado es idéntico: `8dc6280ffc9b4409ee585a00444a865a61014066`.
 - CI de aplicación, pruebas, TypeScript y build de producción/local-first pasó en el commit de PR.
-- La compilación Android del workflow #48 pasó para ese mismo árbol de código y produjo el artefacto de APK. Se inició además una compilación automática desde el commit de merge; su estado final no quedó confirmado en este checkpoint.
-- APK entregada al propietario: `Universo-HBG-debug.apk`, 2,656,439 bytes.
-- SHA-256 verificado localmente: `52d692bd293293de6664b5bd91a4b93a4ae8a56112f994c66817d6943d637efe`.
+- La compilación Android del workflow #48 pasó para el commit integrado `722cda8f1e4fa59b68d62e35c21f215a1686f023` (run `46748820661`, conclusión `success`) y publicó el artefacto oficial desde `deploy/pwa-render`.
+- APK oficial entregada al propietario: `Universo-HBG-debug.apk`, 2,656,435 bytes.
+- SHA-256 verificado localmente y coincidente con `SHA256SUMS.txt`: `28139d6e3232a23fd28665e1d928504e09d1d5bf73703f7f7b83aeac7e5e315e`.
 - El propietario expresó satisfacción con esta integración. La validación funcional posterior en su teléfono sigue siendo la fuente de verdad para cualquier nuevo ajuste.
 
 ### Cambios de voz incluidos en PR #77
