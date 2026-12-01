@@ -68,6 +68,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
+  const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -309,7 +310,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     ? nativeVoiceSupported ? null : "Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."
     : browserVoice.error;
   const voiceEngineLabel = isAndroidApp
-    ? nativeVoiceSupported ? `Android local · es-MX · ${nativeVoiceStatus}` : "Android · motor local es-MX no disponible"
+    ? nativeVoiceSupported ? `Android local${nativeVoiceLanguage ? ` · ${nativeVoiceLanguage}` : ""} · ${nativeVoiceStatus}` : "Android · reconocimiento local no disponible"
     : browserVoice.supported ? `Web Speech del navegador · ${browserVoice.locale} · privacidad según el navegador` : "Reconocimiento de voz no compatible";
 
   useEffect(() => {
@@ -323,6 +324,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     const onNativeStatus = (event: Event) => {
       const status = (event as CustomEvent<{ status?: string }>).detail?.status ?? "";
       setNativeVoiceStatus(status || "unknown");
+      if (status.startsWith("offline-language-ready-")) {
+        setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
+      }
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
       if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-downloading") || status === "offline-language-download-failed" || status === "offline-language-download-pending" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
@@ -330,21 +334,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
-      if (status.startsWith("offline-language-downloading")) {
-        setDismissedError(false);
-        setPersistentError("Android está descargando el modelo de reconocimiento de español para uso local. Mantén el dispositivo conectado a Internet y vuelve a probar cuando termine.");
-      }
-      if (status === "offline-language-download-pending") {
-        setDismissedError(false);
-        setPersistentError("Android aceptó la solicitud del modelo de español, pero aún no confirmó su instalación. La voz seguirá desactivada hasta verificar el modelo local.");
-      }
-      if (status === "offline-language-download-failed") {
-        setDismissedError(false);
-        setPersistentError("Android no pudo descargar el modelo de español offline. No se enviará audio a servicios externos.");
-      }
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
-        setPersistentError("Este dispositivo no ofrece un modelo de voz offline compatible con español para el motor Android disponible. VIBRA no enviará tu audio a servicios externos.");
+        setPersistentError("Este dispositivo no ofrece reconocimiento de voz local disponible o no tiene un modelo de idioma instalado. Revisa los servicios e idiomas de voz del sistema. HBG no enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
         setDismissedError(false);
@@ -356,7 +348,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       if (status.startsWith("offline-language-check-failed")) {
         setDismissedError(false);
-        setPersistentError(`Android no pudo verificar el modelo de español offline (${status}). No se iniciará reconocimiento remoto.`);
+        setPersistentError(`Android no pudo consultar los idiomas instalados (${status}). Intentará utilizar el idioma principal del dispositivo de forma local.`);
       }
       if (status === "wake-lock-unavailable") {
         setDismissedError(false);
@@ -427,7 +419,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
       if (!nativeVoiceSupported) {
-        setPersistentError("El reconocimiento local de Android no está disponible. Instala un modelo español offline compatible o usa la versión PWA en un navegador compatible; HBG no enviará el audio a un servicio externo.");
+        setPersistentError("El reconocimiento de voz local no está disponible o no hay un modelo de idioma instalado. Revisa los idiomas de voz del dispositivo. HBG no enviará el audio a un servicio externo.");
         return;
       }
       if (handsFreeEnabled) {
