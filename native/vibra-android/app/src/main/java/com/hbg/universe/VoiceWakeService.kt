@@ -38,7 +38,6 @@ class VoiceWakeService : Service() {
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var recognitionLanguage = Locale.getDefault().toLanguageTag()
-    private val checkInstalledModel = Runnable { checkInstalledOnDeviceModel() }
 
     private val restartListening = Runnable { startListening() }
     private val clearTarget = Runnable {
