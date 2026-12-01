@@ -351,7 +351,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     : browserVoice.supported ? `Web Speech del navegador · ${browserVoice.locale} · privacidad según el navegador` : "Reconocimiento de voz no compatible";
   const ttsEngineLabel = isAndroidApp
     ? nativeTtsStatus.available
-      ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === false ? "puede requerir red" : "sin conexión"}`
+      ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === true ? "sin conexión" : nativeTtsStatus.offline === false ? "puede requerir red" : "conexión no verificada"}`
       : "TTS nativo no disponible; se intentará el navegador"
     : typeof window !== "undefined" && "speechSynthesis" in window
       ? "síntesis del navegador"
