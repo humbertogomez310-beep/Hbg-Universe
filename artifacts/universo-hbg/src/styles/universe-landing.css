@@ -841,3 +841,44 @@ button.hbg-cover-service:hover strong { color: var(--cover-cyan); }
   .hbg-cover-brand-mark span, .hbg-cover-orbit { animation: none !important; }
   .hbg-cover-app { transition: none !important; }
 }
+
+
+/* Compacta la portada en móviles para mostrar más identidad y aplicaciones
+   sin reducir el texto a un tamaño difícil de leer. */
+@media (max-width: 800px) {
+  .hbg-universe-landing.hbg-cover-v2 {
+    padding: 12px 10px 16px;
+    min-height: 0;
+  }
+  .hbg-cover-header { gap: 2px; }
+  .hbg-cover-manifesto, .hbg-cover-values { font-size: 6.5px; line-height: 1.2; gap: 3px; }
+  .hbg-cover-brand-mark { margin-top: 0; }
+  .hbg-cover-brand-mark span { height: 31px; font-size: 48px; }
+  .hbg-cover-hero { margin: 13px auto 12px; }
+  .hbg-cover-overline { font-size: 6px; letter-spacing: .09em; gap: 5px; }
+  .hbg-cover-hero h1 { font-size: clamp(28px, 7.5vw, 42px); margin: 6px 0 4px; }
+  .hbg-cover-tagline { font-size: 7px; letter-spacing: .1em; }
+  .hbg-cover-hero p { margin: 5px auto 7px; font-size: 12px; line-height: 1.25; }
+  .hbg-cover-apps { gap: 8px; margin-bottom: 12px; }
+  .hbg-cover-app { min-height: 208px; padding: 9px 7px 8px; border-radius: 10px; }
+  .hbg-cover-app-art { width: 54px; height: 54px; margin: 7px 0 5px; border-radius: 15px; }
+  .hbg-cover-vibra-mark, .hbg-cover-instinto-mark, .hbg-cover-restaurant-mark { width: 42px; height: 42px; }
+  .hbg-cover-app-art i { inset: -5px; border-radius: 18px; }
+  .hbg-cover-app-title { font-size: clamp(10px, 2.8vw, 12px); }
+  .hbg-cover-app-subtitle { min-height: 20px; font-size: 6px; line-height: 1.35; }
+  .hbg-cover-app-description { margin: 4px auto 6px; font-size: 10px; line-height: 1.25; }
+  .hbg-cover-app-action { padding: 6px 6px; font-size: 6px; }
+  .hbg-cover-app-restaurant { min-height: 174px; }
+  .hbg-cover-app-restaurant .hbg-cover-app-art { width: 48px; height: 48px; margin: 5px 0 4px; }
+  .hbg-cover-foundation { padding: 7px 0 6px; }
+  .hbg-cover-foundation-heading { margin-bottom: 6px; }
+  .hbg-cover-service { padding: 5px 3px; gap: 3px; }
+  .hbg-cover-service-icon { height: 20px; font-size: 20px; }
+  .hbg-cover-footer { margin-top: 7px; }
+}
+@media (max-width: 800px) and (max-height: 760px) {
+  .hbg-cover-hero { margin-block: 8px; }
+  .hbg-cover-app { min-height: 184px; }
+  .hbg-cover-app-description { display: none; }
+  .hbg-cover-foundation { padding-block: 5px; }
+}
