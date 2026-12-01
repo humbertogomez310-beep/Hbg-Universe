@@ -9,7 +9,6 @@ import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
-import { isPersistentVoiceError } from "./voiceCommandUi";
 
 const SPEECH_WATCHDOG_MS = 60_000;
 const WAKE_FOLLOWUP_DELAY_MS = 350;
@@ -262,17 +261,17 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
           }
         }
-        if (isPersistentVoiceError(response)) {
-          setPersistentError(response);
-        } else {
-          setLastResponseText(response);
-        }
+        // Command results (including an action failure) belong to the
+        // short-lived interaction card. Only microphone/service failures remain
+        // persistent because they require a device-level fix from the user.
+        setLastResponseText(response);
         showRecentInteraction(recognizedText, response);
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
-        setPersistentError(message);
+        setLastResponseText(message);
         showRecentInteraction(recognizedText, message);
+        await speak(message);
       } finally {
         processingRef.current = false;
         setProcessing(false);
