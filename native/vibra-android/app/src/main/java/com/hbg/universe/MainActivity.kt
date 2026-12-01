@@ -37,6 +37,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var localTtsReady = false
+    @Volatile private var ttsLanguageTag: String? = null
+    @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
@@ -145,6 +147,9 @@ class MainActivity : Activity() {
         textToSpeech = TextToSpeech(this) { status ->
             if (status != TextToSpeech.SUCCESS) {
                 localTtsReady = false
+                ttsLanguageTag = null
+                ttsOffline = null
+                dispatchEvent("hbg:tts-status", JSONObject().put("available", false))
                 return@TextToSpeech
             }
             val engine = textToSpeech ?: return@TextToSpeech
@@ -165,23 +170,27 @@ class MainActivity : Activity() {
             if (selectedVoice != null) {
                 engine.voice = selectedVoice
                 localTtsReady = true
+                ttsLanguageTag = selectedVoice.locale.toLanguageTag()
+                ttsOffline = !selectedVoice.isNetworkConnectionRequired
                 dispatchEvent(
                     "hbg:tts-status",
                     JSONObject()
                         .put("available", true)
-                        .put("language", selectedVoice.locale.toLanguageTag())
-                        .put("offline", !selectedVoice.isNetworkConnectionRequired),
+                        .put("language", ttsLanguageTag)
+                        .put("offline", ttsOffline),
                 )
             } else {
                 val languageStatus = engine.setLanguage(deviceLocale)
                 localTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
                     languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                ttsLanguageTag = deviceLocale.toLanguageTag()
+                ttsOffline = engine.voice?.isNetworkConnectionRequired != true
                 dispatchEvent(
                     "hbg:tts-status",
                     JSONObject()
                         .put("available", localTtsReady)
-                        .put("language", deviceLocale.toLanguageTag())
-                        .put("offline", engine.voice?.isNetworkConnectionRequired != true),
+                        .put("language", ttsLanguageTag)
+                        .put("offline", ttsOffline),
                 )
                 if (!localTtsReady) return@TextToSpeech
             }
@@ -368,6 +377,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun listAudioFiles(): String = this@MainActivity.listAudioFiles()
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun getTtsStatus(): String = JSONObject()
+            .put("available", localTtsReady)
+            .put("language", ttsLanguageTag ?: JSONObject.NULL)
+            .put("offline", ttsOffline ?: JSONObject.NULL)
+            .toString()
         @JavascriptInterface fun startVoiceWake(): Boolean {
             if (!hasMicrophonePermission()) {
                 requestMicrophonePermission()
