@@ -148,15 +148,18 @@ class MainActivity : Activity() {
                 return@TextToSpeech
             }
             val engine = textToSpeech ?: return@TextToSpeech
-            val deviceLocale = Locale.getDefault()
+            val deviceLocales = android.os.LocaleList.getDefault().let { locales ->
+                (0 until locales.size()).map { locales[it] }
+            }.ifEmpty { listOf(Locale.getDefault()) }
+            val deviceLocale = deviceLocales.first()
             val availableVoices = engine.voices?.toList().orEmpty()
             val offlineVoices = availableVoices.filter { !it.isNetworkConnectionRequired }
             // Prefer an offline voice matching the device locale. If the device
             // exposes only a network-backed voice, use that engine-provided voice
             // rather than silently forcing Spanish or disabling spoken responses.
             val selectedVoice =
-                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocale) { it.locale }
-                    ?: SpeechLocaleSelector.selectBestVoice(availableVoices, deviceLocale) { it.locale }
+                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocales) { it.locale }
+                    ?: SpeechLocaleSelector.selectBestVoice(availableVoices, deviceLocales) { it.locale }
                     ?: engine.defaultVoice
 
             if (selectedVoice != null) {
