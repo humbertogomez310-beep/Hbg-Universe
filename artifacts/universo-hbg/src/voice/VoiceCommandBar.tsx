@@ -328,7 +328,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
       }
       if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-downloading") || status === "offline-language-download-failed" || status === "offline-language-download-pending" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
