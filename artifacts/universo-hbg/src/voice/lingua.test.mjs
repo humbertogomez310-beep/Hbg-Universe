@@ -171,6 +171,9 @@ test("HBG LINGUA routes direct mood requests to real Mood Engine categories", ()
   assert.deepEqual(interpretUtterance("Pon música bailable").action, { type: "SET_MOOD", mood: "dance" });
   assert.deepEqual(interpretUtterance("Pon música para cantar").action, { type: "SET_MOOD", mood: "sing" });
   assert.deepEqual(interpretUtterance("Pon música ambiental").action, { type: "SET_MOOD", mood: "ambient" });
+  assert.deepEqual(interpretUtterance("Pon música para bailar").action, { type: "SET_MOOD", mood: "dance" });
+  assert.deepEqual(interpretUtterance("Pon música tranquila").action, { type: "SET_MOOD", mood: "chill" });
+  assert.deepEqual(interpretUtterance("Pon música para cantar").action, { type: "SET_MOOD", mood: "sing" });
 });
 
 test("HBG LINGUA recognizes voice shutdown independently from music stop", () => {
