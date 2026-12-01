@@ -22,6 +22,27 @@ type VoiceConversationMessage = {
   text: string;
 };
 
+type NativeTtsStatus = {
+  available: boolean;
+  language: string | null;
+  offline: boolean | null;
+};
+
+function readNativeTtsStatus(): NativeTtsStatus {
+  const bridge = getAndroidBridge();
+  if (!bridge?.getTtsStatus) return { available: false, language: null, offline: null };
+  try {
+    const parsed = JSON.parse(bridge.getTtsStatus()) as Record<string, unknown>;
+    return {
+      available: parsed.available === true,
+      language: typeof parsed.language === "string" ? parsed.language : null,
+      offline: typeof parsed.offline === "boolean" ? parsed.offline : null,
+    };
+  } catch {
+    return { available: false, language: null, offline: null };
+  }
+}
+
 function loadVoiceConversation(storageKey: string): VoiceConversationMessage[] {
   try {
     const stored = localStorage.getItem(storageKey);
@@ -69,6 +90,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
+  const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -85,6 +107,21 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [conversation]);
+
+  useEffect(() => {
+    const refreshFromBridge = () => setNativeTtsStatus(readNativeTtsStatus());
+    const onTtsStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ available?: boolean; language?: string; offline?: boolean }>).detail ?? {};
+      setNativeTtsStatus({
+        available: detail.available === true,
+        language: typeof detail.language === "string" ? detail.language : null,
+        offline: typeof detail.offline === "boolean" ? detail.offline : null,
+      });
+    };
+    refreshFromBridge();
+    window.addEventListener("hbg:tts-status", onTtsStatus);
+    return () => window.removeEventListener("hbg:tts-status", onTtsStatus);
+  }, []);
 
   useEffect(() => {
     if (activeConversationStorageKeyRef.current !== conversationStorageKey) {
@@ -312,6 +349,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const voiceEngineLabel = isAndroidApp
     ? nativeVoiceSupported ? `Android local${nativeVoiceLanguage ? ` · ${nativeVoiceLanguage}` : ""} · ${nativeVoiceStatus}` : "Android · reconocimiento local no disponible"
     : browserVoice.supported ? `Web Speech del navegador · ${browserVoice.locale} · privacidad según el navegador` : "Reconocimiento de voz no compatible";
+  const ttsEngineLabel = isAndroidApp
+    ? nativeTtsStatus.available
+      ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === false ? "puede requerir red" : "sin conexión"}`
+      : "voz del dispositivo no disponible"
+    : typeof window !== "undefined" && "speechSynthesis" in window
+      ? "síntesis del navegador"
+      : "síntesis de voz no disponible";
 
   useEffect(() => {
     const onNativeCommand = (event: Event) => {
@@ -630,7 +674,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </div>
       )}
       <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
-        MOTOR: {voiceEngineLabel}
+        ENTRADA: {voiceEngineLabel}
+      </div>
+      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+        SALIDA: {ttsEngineLabel}
       </div>
       {!supported && (
         <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>
