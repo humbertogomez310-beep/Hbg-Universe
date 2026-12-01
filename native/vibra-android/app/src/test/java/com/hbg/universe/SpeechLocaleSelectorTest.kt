@@ -63,6 +63,7 @@ class SpeechLocaleSelectorTest {
         assertEquals("Spanish", SpeechLocaleSelector.selectBestVoice(voices, Locale("es", "MX")) { it.locale }?.name)
         assertEquals("English", SpeechLocaleSelector.selectBestVoice(voices, Locale.UK) { it.locale }?.name)
         assertNull(SpeechLocaleSelector.selectBestVoice(emptyList<TestVoice>(), Locale.US) { it.locale })
+        assertNull(SpeechLocaleSelector.selectBestVoice(voices, Locale.JAPAN) { it.locale })
     }
 
     private data class TestVoice(val locale: Locale, val name: String)
