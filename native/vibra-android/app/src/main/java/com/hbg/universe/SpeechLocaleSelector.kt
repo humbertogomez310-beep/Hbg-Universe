@@ -61,6 +61,6 @@ internal object SpeechLocaleSelector {
                 }?.let { return it }
             }
         }
-        return voices.first()
+        return if (preferredLocales.isEmpty()) voices.first() else null
     }
 }
