@@ -277,7 +277,7 @@ export function parseIntent(text: string): VoiceAction {
   // generic requests control the current queue; named titles still route to PLAY_TRACK.
   // Accept everyday Spanish variants for the same playback intent. Keep
   // named-track requests below this block so "pon Despacito" remains a search.
-  const playRequestText = n.replace(/\\s+(?:por favor|porfa|porfis)$/u, "").trim();
+  const playRequestText = n.replace(/\s+(?:por favor|porfa|porfis)$/u, "").trim();
   const playRequests = [
     /^(?:pon|ponme|reproduce|reproduceme|reproducir|inicia|iniciame|empieza|arranca|activa) (?:a )?(?:la )?musica$/,
     /^(?:pon|ponme|reproduce|reproducir) (?:algo|algo de musica|una cancion|canciones)$/,
