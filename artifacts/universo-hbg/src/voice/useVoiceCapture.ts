@@ -197,6 +197,8 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
       };
       recognition.onstart = () => {
         restartAttemptsRef.current = 0;
+        setError(null);
+        setErrorCode(null);
         setListening(true);
         clearCaptureTimeout();
         captureTimeoutRef.current = setTimeout(() => {
