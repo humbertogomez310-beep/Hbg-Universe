@@ -85,3 +85,13 @@ The currently installed debug APK is not signed with this new permanent release 
 ## Current status
 
 This configuration is prepared in the Android Gradle build and CI workflow. It is not active until the owner configures the four GitHub Actions secrets. A successful release build and signature verification are required before distributing an APK.
+
+
+## Integration policy for Android and web releases
+
+- `deploy/pwa-render` is the single integration branch used to build the deployable PWA and Android APK.
+- Every feature or fix pull request must target the current `deploy/pwa-render` head, not an old commit or another feature branch.
+- Backup, checkpoint, and experimental branches are preserved as recovery/history references; they are not merged wholesale.
+- Merge only reviewed pull requests whose changed files and dependencies are understood and whose CI and Android build pass against the current integration base.
+- After each merge, refresh every remaining open pull request against the new integration head and rerun its checks before merging it.
+- Generate release APKs only from the integrated branch, never from a stale feature branch. Keep the release keystore stable for every update.
