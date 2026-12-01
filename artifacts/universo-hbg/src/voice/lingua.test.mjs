@@ -84,6 +84,32 @@ test("HBG LINGUA recognizes natural resume variants", () => {
   }
 });
 
+test("HBG LINGUA understands common natural ways to ask VIBRA to play music", () => {
+  for (const phrase of [
+    "Pon música",
+    "Pon la música",
+    "Ponme música",
+    "Ponme algo de música",
+    "Reproduce música",
+    "Quiero música",
+    "Quiero escuchar música",
+    "Me gustaría escuchar la música",
+    "Me puedes poner música",
+    "Podrías reproducir la música",
+    "Quiero que pongas música",
+    "Vamos a escuchar música",
+    "Haz sonar la música",
+    "Pon música por favor",
+    "Reproduce algo de música porfa",
+  ]) {
+    assert.deepEqual(
+      interpretUtterance("Oye HBG, " + phrase).action,
+      { type: "PLAY" },
+      `Expected "${phrase}" to be classified as PLAY`,
+    );
+  }
+});
+
 test("HBG LINGUA keeps named song requests as track searches after control priority", () => {
   assert.deepEqual(interpretUtterance("Pon Despacito").action, {
     type: "PLAY_TRACK",
