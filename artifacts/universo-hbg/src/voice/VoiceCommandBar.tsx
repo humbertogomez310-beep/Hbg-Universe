@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
+import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceAudioSession } from "../core/audioManager";
@@ -163,7 +164,18 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       return new Promise((resolve) => {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "es-MX";
+        const preferredLocale = getDeviceSpeechLocale();
+        utterance.lang = preferredLocale;
+        try {
+          const availableVoices = window.speechSynthesis.getVoices();
+          const selectedVoice = selectSpeechSynthesisVoice(availableVoices, preferredLocale);
+          if (selectedVoice) {
+            utterance.voice = selectedVoice;
+            utterance.lang = selectedVoice.lang || preferredLocale;
+          }
+        } catch {
+          // Keep the device locale and let the platform choose its default voice.
+        }
         let settled = false;
         let watchdog: number | null = null;
         const finish = () => {
