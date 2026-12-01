@@ -255,7 +255,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           } finally {
             if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
           }
-          if (earlyAcknowledgement) await earlyAcknowledgement;
+          if (earlyAcknowledgement) {
+            await earlyAcknowledgement;
+            // Native TTS resumes the wake service on completion; keep it paused
+            // until the actual command result has been delivered.
+            try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+          }
         }
         if (isPersistentVoiceError(response)) {
           setPersistentError(response);
@@ -426,8 +431,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       /* unavailable */
     }
   }, [speechEnabled]);
-
-  // Historial local y separado por contexto OWNER/usuario; nunca se envía a servicios remotos.
 
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
