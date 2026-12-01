@@ -235,6 +235,23 @@ export function Shell() {
             <Clock />
           </div>
 
+          {activeModule !== "universo" && !showMenu && (
+            <div className="hbg-topbar-back-row">
+              <button
+                type="button"
+                className="hbg-topbar-back"
+                aria-label="Volver a Universo HBG"
+                title="Volver a Universo HBG"
+                onClick={() => {
+                  hbgCore.setModule("universo");
+                  setShowMenu(true);
+                }}
+              >
+                <span aria-hidden="true">←</span>
+              </button>
+            </div>
+          )}
+
           <div className="hbg-topbar-voice">
             <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}>
               <LazyVoiceCommandBar accentColor={config.color} />
@@ -286,22 +303,6 @@ export function Shell() {
           </div>
         </main>
 
-        {isMobile && !showMenu && (
-          <button
-            type="button"
-            className="hbg-btn hbg-btn-ghost hbg-mobile-back"
-            aria-label="Volver al menú principal"
-            onClick={() => {
-              if (window.history.state?.hbgModuleNavigation === true) {
-                window.history.back();
-              } else {
-                setShowMenu(true);
-              }
-            }}
-          >
-            ← VOLVER
-          </button>
-        )}
       </div>
 
       {showOwnerGate && (
