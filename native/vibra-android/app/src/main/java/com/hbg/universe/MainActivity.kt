@@ -36,7 +36,7 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var textToSpeech: TextToSpeech? = null
-    @Volatile private var localTtsReady = false
+    @Volatile private var deviceTtsReady = false
     @Volatile private var ttsLanguageTag: String? = null
     @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
@@ -146,7 +146,7 @@ class MainActivity : Activity() {
     private fun initializeDeviceTextToSpeech() {
         textToSpeech = TextToSpeech(this) { status ->
             if (status != TextToSpeech.SUCCESS) {
-                localTtsReady = false
+                deviceTtsReady = false
                 ttsLanguageTag = null
                 ttsOffline = null
                 dispatchEvent("hbg:tts-status", JSONObject().put("available", false))
@@ -169,7 +169,7 @@ class MainActivity : Activity() {
 
             if (selectedVoice != null) {
                 engine.voice = selectedVoice
-                localTtsReady = true
+                deviceTtsReady = true
                 ttsLanguageTag = selectedVoice.locale.toLanguageTag()
                 ttsOffline = !selectedVoice.isNetworkConnectionRequired
                 dispatchEvent(
@@ -181,18 +181,18 @@ class MainActivity : Activity() {
                 )
             } else {
                 val languageStatus = engine.setLanguage(deviceLocale)
-                localTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                deviceTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
                     languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 ttsLanguageTag = deviceLocale.toLanguageTag()
                 ttsOffline = engine.voice?.isNetworkConnectionRequired != true
                 dispatchEvent(
                     "hbg:tts-status",
                     JSONObject()
-                        .put("available", localTtsReady)
+                        .put("available", deviceTtsReady)
                         .put("language", ttsLanguageTag)
                         .put("offline", ttsOffline),
                 )
-                if (!localTtsReady) return@TextToSpeech
+                if (!deviceTtsReady) return@TextToSpeech
             }
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
@@ -378,7 +378,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
         @JavascriptInterface fun getTtsStatus(): String = JSONObject()
-            .put("available", localTtsReady)
+            .put("available", deviceTtsReady)
             .put("language", ttsLanguageTag ?: JSONObject.NULL)
             .put("offline", ttsOffline ?: JSONObject.NULL)
             .toString()
@@ -397,7 +397,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
         @JavascriptInterface fun speak(text: String): Boolean {
             val engine = textToSpeech ?: return false
-            if (!localTtsReady || text.isBlank()) return false
+            if (!deviceTtsReady || text.isBlank()) return false
             pauseVoiceWakeForSpeech()
             val id = "hbg-${System.nanoTime()}"
             val accepted = engine.speak(text.take(500), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
