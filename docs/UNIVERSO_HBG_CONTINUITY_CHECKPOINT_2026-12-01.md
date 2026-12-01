@@ -72,3 +72,69 @@
 Prioridad exclusiva: comprensión de órdenes de voz, confirmación rápida, reproducción musical desde la voz y presentación temporal de las interacciones. No iniciar módulos nuevos ni rediseñar VIBRA durante este bloque.
 
 La activación DSP/hardware de bajo consumo queda como investigación posterior condicionada a compatibilidad y acceso real del dispositivo. No se promete a una APK normal el registro universal de una palabra personalizada en el DSP del fabricante.
+
+
+---
+
+## Checkpoint actualizado — integración de voz y siguiente fase online/offline
+**Actualizado:** 1 de diciembre de 2026, después de integrar PR #77.
+
+### Integración completada
+
+- PR #77, `feat/voice-fast-response-natural-commands-2026-12-01`, quedó integrado en `deploy/pwa-render`.
+- Commit de merge: `722cda8f1e4fa59b68d62e35c21f215a1686f023`.
+- Commit probado en PR: `a84126e5e930f3e3a2c4aada2a0b6c35caa651bb`.
+- Se verificó que el árbol de archivos del commit probado y el del commit integrado es idéntico: `8dc6280ffc9b4409ee585a00444a865a61014066`.
+- CI de aplicación, pruebas, TypeScript y build de producción/local-first pasó en el commit de PR.
+- La compilación Android del workflow #48 pasó para ese mismo árbol de código y produjo el artefacto de APK. Se inició además una compilación automática desde el commit de merge; su estado final no quedó confirmado en este checkpoint.
+- APK entregada al propietario: `Universo-HBG-debug.apk`, 2,656,439 bytes.
+- SHA-256 verificado localmente: `52d692bd293293de6664b5bd91a4b93a4ae8a56112f994c66817d6943d637efe`.
+- El propietario expresó satisfacción con esta integración. La validación funcional posterior en su teléfono sigue siendo la fuente de verdad para cualquier nuevo ajuste.
+
+### Cambios de voz incluidos en PR #77
+
+- Los resultados parciales de reconocimiento ya no ejecutan comandos; se espera al resultado final para evitar cortar frases como «pon música».
+- La activación sola debe producir «Sí, dime»; una orden pronunciada junto a la frase de activación no debe ser interrumpida.
+- Se amplió el reconocimiento de expresiones naturales para reproducir música.
+- `music.play` reanuda la pista activa o inicia la primera pista local disponible; si no hay música local, comunica ese estado.
+- El perfil de aprendizaje se carga y persiste en segundo plano, fuera del camino crítico de ejecución.
+- Para acciones que tardan, se ofrece confirmación breve; las rápidas evitan voz redundante.
+- Las interacciones se muestran temporalmente durante 8 segundos, sin historial de conversación persistente.
+- Se conservan las reglas previas: procesamiento de voz local/offline, idioma y TTS adaptados al dispositivo, y no introducir fallback de reconocimiento en la nube sin una decisión explícita de privacidad.
+
+### Siguiente trabajo acordado: modo híbrido Local-first + Online automático
+
+**Requisito de producto expresado por el propietario:** Universo HBG debe seguir funcionando cuando el dispositivo no tenga datos o conexión. Cuando la conectividad vuelva, la aplicación debe detectar la reconexión y aprovechar automáticamente las capacidades online para sincronización, servicios remotos y operaciones que generen valor y puedan monetizarse.
+
+**Principio de arquitectura:** offline-first no significa offline-only. La experiencia local debe seguir disponible sin conexión; al recuperar Internet, HBG pasa a modo híbrido online sin perder ni bloquear las funciones locales.
+
+#### Comportamiento esperado
+
+1. Detectar cambios reales de conectividad y distinguir conexión disponible de acceso efectivo a Internet/servicios.
+2. Sin conexión: mantener las funciones locales, biblioteca y datos guardados; encolar de forma segura las operaciones que puedan sincronizarse más tarde.
+3. Al reconectar: recuperar sesión/estado de red, sincronizar cambios pendientes de forma idempotente, resolver conflictos con reglas explícitas y reanudar servicios online.
+4. Con conexión: enrutar a servicios remotos las capacidades que realmente los necesitan o mejoran con IA/infraestructura cloud; conservar ejecución local para funciones que no requieren nube.
+5. Si la conexión se pierde durante una operación, degradar con gracia al modo local cuando sea posible, conservar el trabajo y evitar duplicados.
+6. Mostrar con claridad el estado Offline / Conectando / Online / Sincronizando y los errores accionables.
+7. Respetar preferencias del usuario para ahorro de datos, Wi-Fi/datos móviles, sincronización y funciones online; no realizar transferencias grandes o sorpresivas.
+8. Auditar seguridad, autenticación, permisos HBG Authority, protección de datos y manejo de secretos antes de habilitar operaciones remotas.
+
+#### Monetización y límites
+
+- La monetización debe venir de servicios online de valor real (por ejemplo, capacidades premium de IA/cloud, sincronización/almacenamiento ampliado u otros servicios aprobados de HBG), no de consumir datos móviles innecesariamente.
+- No generar tráfico artificial ni gastar el plan de datos del usuario sin beneficio claro, transparencia y controles.
+- Definir por separado modelo comercial, precios, límites de uso, consentimiento y tratamiento de datos antes de activar cobros o servicios de pago.
+- No activar publicidad, cobros, compras, suscripciones ni servicios externos como parte automática de esta tarea sin aprobación del propietario.
+- La transición online no puede saltarse HBG Authority ni exponer la frase secreta de desarrollo.
+
+#### Orden de implementación para la próxima sesión
+
+A. Auditar conectividad, service worker/PWA, persistencia local, colas de sincronización y endpoints existentes; mapear qué módulos pueden trabajar localmente y cuáles requieren backend.  
+B. Definir un único gestor de estado de conectividad y política de sincronización, evitando que cada módulo implemente su propio detector incompatible.  
+C. Implementar transición Offline → Online y Online → Offline, cola durable, reintentos con backoff, idempotencia y resolución explícita de conflictos.  
+D. Conectar de forma selectiva capacidades online existentes, sin reemplazar ni romper los flujos locales.  
+E. Añadir pruebas automatizadas de desconexión, reconexión, pérdida de red durante una operación, duplicados, conflictos y ahorro de datos.  
+F. Auditar privacidad, seguridad y HBG Authority; desplegar y generar APK solo después de CI/build aprobados.  
+G. Probar en el teléfono: iniciar sin datos, usar funciones locales, recuperar datos móviles/Wi-Fi, comprobar sincronización y capacidades online, volver a desconectar y confirmar continuidad local.
+
+**No iniciar módulos nuevos en paralelo.** La próxima sesión comienza por la auditoría de la arquitectura actual y el diseño del gestor de conectividad/sincronización. No se asume que ya exista una monetización activa ni se habilitan pagos sin aprobación.
