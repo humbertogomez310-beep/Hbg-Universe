@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -47,7 +49,7 @@ val generateLauncherIcon by tasks.registering {
     doLast {
         val target = generatedLauncherResDir.get().file("mipmap-nodpi/hbg_launcher.webp").asFile
         target.parentFile.mkdirs()
-        target.writeBytes(java.util.Base64.getMimeDecoder().decode(encodedIcon.asFile.readText()))
+        target.writeBytes(Base64.getMimeDecoder().decode(encodedIcon.asFile.readText()))
     }
 }
 android.sourceSets.getByName("main").res.srcDir(generatedLauncherResDir)
