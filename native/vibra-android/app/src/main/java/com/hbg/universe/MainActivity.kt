@@ -186,7 +186,7 @@ class MainActivity : Activity() {
                 deviceTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
                     languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
                 ttsLanguageTag = deviceLocale.toLanguageTag()
-                ttsOffline = engine.voice?.isNetworkConnectionRequired != true
+                ttsOffline = engine.voice?.let { !it.isNetworkConnectionRequired }
                 dispatchEvent(
                     "hbg:tts-status",
                     JSONObject()
