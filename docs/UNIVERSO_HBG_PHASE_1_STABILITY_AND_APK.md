@@ -83,18 +83,23 @@ Diagnóstico de código confirmado antes de corregir:
 - El cierre de voz detenía el servicio nativo completo, impidiendo que la frase de activación pudiera volver a despertarlo.
 - El ajuste relativo de volumen dependía de un valor en caché de HBG, que podía no estar inicializado o estar desactualizado.
 
-Correcciones en curso en la rama `fix/global-voice-standby-volume-2026-12-01`:
+Correcciones integradas mediante PR #75 en el commit `0a6f1cc0f6d0970a6b97c553654daf3314150e39`:
 
 - «Apágate» pasa a significar espera/standby en Android: el detector local se conserva para responder de nuevo a «Oye HBG». En navegador, donde no existe un detector nativo persistente, se detiene la captura.
-- El reconocimiento Android aprovecha resultados parciales que ya contienen frase de activación y comando, y busca entre las alternativas finales la que contiene la frase de activación. Se evita ejecutar dos veces el mismo comando.
+- El reconocimiento Android aprovecha resultados parciales para activar con la frase sola o para despachar una frase seguida de un comando; también busca entre alternativas finales la que contiene la frase de activación. Se evita ejecutar dos veces el mismo comando.
+- Una frase de activación explícita nueva puede cambiar de destino aunque existiera un contexto conversacional anterior.
 - VIBRA expone su volumen actual a una consulta de solo lectura. Los comandos relativos consultan ese valor real antes de modificarlo y activan VIBRA si la acción no está registrada.
 - Se agregan pruebas para los reportes concretos.
 
-Pendiente de validación:
+Validación automatizada completada:
 
-- Ejecutar pruebas y compilación CI de la rama/PR.
-- Generar APK desde el commit integrado.
-- Repetir en el teléfono: activación, comando de volumen desde Universo y desde otros módulos, «apágate», espera y reactivación.
+- CI general, pruebas de la aplicación, TypeScript, build de producción, pruebas unitarias Android y compilación del APK: correctos.
+- APK debug generado desde `refs/pull/75/merge`; el árbol de archivos coincide con el commit oficial integrado.
+- SHA-256: `54d71088be49e480a2adcb6f69402fd003d286104f5e22ba176fc746704fd3e6`.
+
+Pendiente de validación física:
+
+- Instalar el APK en el teléfono y probar activación, comando de volumen desde Universo y desde otros módulos, «apágate», espera y reactivación.
 - La prueba en hardware real solo se considera superada cuando el propietario confirma el resultado.
 
 ## Regla de cierre
