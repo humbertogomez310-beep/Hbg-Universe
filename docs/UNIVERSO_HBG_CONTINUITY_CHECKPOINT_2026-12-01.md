@@ -17,7 +17,8 @@
 - PR #72: navegación superior y adaptación del idioma de reconocimiento Android.
 - PR #73: flujo CI para generar APK Android debug.
 - PR #74: adaptación de reconocimiento/TTS al dispositivo y pruebas asociadas.
-- Último commit oficial conocido tras PR #74: `a9484375ab005756d17ab5e862ed2a073ebeb463`.
+- PR #75 integró las correcciones de voz; commit oficial actual: `0a6f1cc0f6d0970a6b97c553654daf3314150e39`.
+- PR #72, #73, #74 y #75 están integrados en `deploy/pwa-render`.
 - Se preservan la flecha superior de regreso y el comportamiento físico/gestual Atrás de Android.
 - La voz global se mantiene en el componente compartido de la barra superior; no se crearán controles de voz independientes por módulo.
 
@@ -34,23 +35,32 @@
 - El ajuste relativo de volumen dependía exclusivamente de un valor de contexto HBG que podía no existir o estar desactualizado.
 - El detector actual usa ciclos de SpeechRecognizer local. No equivale a un detector DSP de bajo consumo y no garantiza escucha permanente después de que el usuario fuerce el cierre, el sistema detenga la app o Android/OEM restrinja el micrófono.
 
-## Trabajo en curso
+## Correcciones integradas — PR #75
 
-**Rama:** `fix/global-voice-standby-volume-2026-12-01`
+**Commit oficial:** `0a6f1cc0f6d0970a6b97c553654daf3314150e39`
 
-- «Apágate» en Android pasa a significar espera: se conserva el detector local para poder reactivar con «Oye HBG». En navegador, se detiene la captura porque no existe el mismo servicio nativo persistente.
-- El detector Android usa resultados parciales cuando ya contienen frase de activación más comando y revisa alternativas finales para elegir la transcripción que contiene la frase de activación, evitando duplicar la ejecución.
-- VIBRA permite consultar el volumen real sin modificarlo. El comando relativo consulta primero ese nivel, lo ajusta y actualiza el contexto HBG.
-- Se agregan pruebas para el comando de volumen y el comportamiento de espera.
+- «Apágate» en Android significa espera: el servicio de detección local permanece activo y puede volver a responder a «Oye HBG». En navegador se detiene la captura porque no existe el mismo servicio nativo persistente.
+- Android procesa resultados parciales para reconocer una activación sola y una activación acompañada de un comando; además, selecciona alternativas finales que contengan la frase de activación y evita ejecutar dos veces un mismo comando.
+- Una frase de activación nueva tiene prioridad sobre el contexto conversacional anterior y puede cambiar directamente entre HBG, VIBRA e INSTINTO.
+- VIBRA permite consultar su volumen actual sin modificarlo. Los comandos relativos consultan ese valor, aplican el ajuste y actualizan el contexto HBG.
+- Se añadieron pruebas para «Oye HBG, sube el volumen», el estado de espera y la consulta del volumen real.
+- CI general, pruebas de la aplicación, TypeScript, build de producción, pruebas unitarias Android y compilación del APK: **todo correcto**.
 
-## Siguiente secuencia obligatoria
+## APK de validación generado
 
-1. Revisar el diff completo y ejecutar pruebas de voz, TypeScript, PWA y Android.
-2. Corregir cualquier fallo de CI antes de generar APK.
-3. Abrir PR hacia `deploy/pwa-render`; no integrar cambios sin validación.
-4. Generar APK solo desde el commit integrado y registrar su SHA-256.
-5. Solicitar al propietario una prueba breve en el teléfono: «Oye HBG», «sube el volumen», «apágate», «Oye HBG» otra vez.
-6. Actualizar este checkpoint con resultados reales y continuar la auditoría por los siguientes defectos.
+- Artefacto GitHub Actions: `15535492683`
+- Build ref: `refs/pull/75/merge`
+- Commit de build: `bb9fbbf16649f45af794f3cf1205412f2af1972c`
+- Comparación del árbol del build con el commit oficial integrado: sin diferencias de archivos.
+- SHA-256: `54d71088be49e480a2adcb6f69402fd003d286104f5e22ba176fc746704fd3e6`
+- APK debug instalable; requiere validación física del propietario.
+
+## Siguiente paso
+
+1. Instalar el APK generado y probar en el teléfono: «Oye HBG», «sube el volumen», «apágate» y después «Oye HBG» otra vez.
+2. Informar qué frases se reconocen a la primera, cuáles fallan y si el volumen cambia correctamente.
+3. Registrar cada observación nueva y corregir la causa raíz.
+4. Continuar la auditoría de estabilidad sin iniciar módulos nuevos hasta cerrar los defectos prioritarios.
 
 ## Alcance inmediato
 
