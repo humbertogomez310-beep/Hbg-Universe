@@ -96,7 +96,7 @@ class MainActivity : Activity() {
                 backInvokedCallback,
             )
         }
-        initializeLocalTextToSpeech()
+        initializeDeviceTextToSpeech()
 
         val filter = IntentFilter().apply {
             addAction(VoiceWakeService.ACTION_COMMAND)
@@ -141,23 +141,47 @@ class MainActivity : Activity() {
         else super.onBackPressed()
     }
 
-    private fun initializeLocalTextToSpeech() {
+    private fun initializeDeviceTextToSpeech() {
         textToSpeech = TextToSpeech(this) { status ->
             if (status != TextToSpeech.SUCCESS) {
                 localTtsReady = false
                 return@TextToSpeech
             }
             val engine = textToSpeech ?: return@TextToSpeech
-            val offlineSpanishVoice = engine.voices
-                ?.filter { it.locale.language == "es" && !it.isNetworkConnectionRequired }
-                ?.maxByOrNull { it.quality }
-            if (offlineSpanishVoice == null) {
-                localTtsReady = false
-                dispatchEvent("hbg:tts-status", JSONObject().put("available", false))
-                return@TextToSpeech
+            val deviceLocale = Locale.getDefault()
+            val availableVoices = engine.voices?.toList().orEmpty()
+            val offlineVoices = availableVoices.filter { !it.isNetworkConnectionRequired }
+            // Prefer an offline voice matching the device locale. If the device
+            // exposes only a network-backed voice, use that engine-provided voice
+            // rather than silently forcing Spanish or disabling spoken responses.
+            val selectedVoice =
+                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocale) { it.locale }
+                    ?: SpeechLocaleSelector.selectBestVoice(availableVoices, deviceLocale) { it.locale }
+                    ?: engine.defaultVoice
+
+            if (selectedVoice != null) {
+                engine.voice = selectedVoice
+                localTtsReady = true
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject()
+                        .put("available", true)
+                        .put("language", selectedVoice.locale.toLanguageTag())
+                        .put("offline", !selectedVoice.isNetworkConnectionRequired),
+                )
+            } else {
+                val languageStatus = engine.setLanguage(deviceLocale)
+                localTtsReady = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
+                    languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject()
+                        .put("available", localTtsReady)
+                        .put("language", deviceLocale.toLanguageTag())
+                        .put("offline", engine.voice?.isNetworkConnectionRequired != true),
+                )
+                if (!localTtsReady) return@TextToSpeech
             }
-            engine.voice = offlineSpanishVoice
-            localTtsReady = true
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) {
@@ -174,7 +198,7 @@ class MainActivity : Activity() {
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
             })
-            dispatchEvent("hbg:tts-status", JSONObject().put("available", true))
+            dispatchEvent("hbg:tts-status", JSONObject().put("available", localTtsReady))
         }
     }
 
