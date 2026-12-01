@@ -63,6 +63,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Run Android device-capability unit tests
+        run: gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:testDebugUnitTest
+
       - name: Compile and package Android debug APK
         run: |
           gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:assembleDebug
