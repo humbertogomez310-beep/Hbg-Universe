@@ -352,7 +352,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const ttsEngineLabel = isAndroidApp
     ? nativeTtsStatus.available
       ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === false ? "puede requerir red" : "sin conexión"}`
-      : "voz del dispositivo no disponible"
+      : "TTS nativo no disponible; se intentará el navegador"
     : typeof window !== "undefined" && "speechSynthesis" in window
       ? "síntesis del navegador"
       : "síntesis de voz no disponible";
