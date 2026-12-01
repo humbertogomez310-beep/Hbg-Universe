@@ -59,6 +59,7 @@ Entregar una primera versión instalable y verificable de Universo HBG para prue
 9. Probar manos libres, frase de activación, comando, respuesta hablada, comando de voz para reproducir música y reanudación de escucha.
 10. Confirmar qué idioma local se seleccionó y si la voz TTS funciona sin conexión o requiere la red del motor del dispositivo.
 11. Registrar cualquier demora de audio, cierre, congelamiento, permiso inesperado o pérdida de estado.
+12. Medir por separado la demora antes de que empiece la respuesta hablada, la velocidad de locución y las pausas entre respuestas; no ajustar la velocidad para corregir una demora de inicio.
 
 ## Fuera del alcance de esta fase
 - Detección emocional completa de VIBRA, inferencia de tristeza/alegría/enojo o adaptación musical emocional avanzada.
