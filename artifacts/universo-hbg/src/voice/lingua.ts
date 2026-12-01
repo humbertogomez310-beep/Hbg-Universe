@@ -95,6 +95,8 @@ const MOOD_WORDS: Record<string, string> = {
   creatividad: "creative",
   chill: "chill",
   relajado: "chill",
+  tranquilo: "chill",
+  tranquila: "chill",
   nostalgia: "nostalgia",
   triste: "sad",
   feliz: "happy",
@@ -301,7 +303,7 @@ export function parseIntent(text: string): VoiceAction {
   if (/^(activa|activar) (la )?(repetir|repeticion)$/.test(n)) return { type: "SET_REPEAT", value: true };
   if (/^(desactiva|desactivar) (la )?(repetir|repeticion)$/.test(n)) return { type: "SET_REPEAT", value: false };
 
-  const directMoodMatch = n.match(/^(?:pon|ponme|reproduce|quiero escuchar|quiero) (?:la )?musica (alegre|feliz|triste|romantica|romantico|relajada|relajado|bailable|para cantar|ambiental|de fiesta)$/);
+  const directMoodMatch = n.match(/^(?:pon|ponme|reproduce|quiero escuchar|quiero) (?:la )?musica (alegre|feliz|triste|romantica|romantico|relajada|relajado|tranquila|tranquilo|bailable|bailar|para cantar|ambiental|de fiesta)$/);
   if (directMoodMatch) {
     const requested = directMoodMatch[1];
     const directMood = requested === "alegre" ? "happy"
