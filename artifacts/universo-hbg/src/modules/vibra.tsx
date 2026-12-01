@@ -450,13 +450,18 @@ export function VibraModule() {
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
   const plannedNextTrack = useMemo(() => {
-    const sessionIds = autoDjEnabled ? autoDjQueueIdsRef.current : null;
-    const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
-    return selectNextAutoDjTrack(candidatePool, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
-  }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, activeMode]);
+    if (autoDjEnabled || partyMode) {
+      const sessionIds = autoDjQueueIdsRef.current;
+      const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
+      return selectNextAutoDjTrack(candidatePool, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
+    }
+    const nextId = selectNextPlaybackId(normalQueueIds, currentId, shuffleEnabled, repeatMode, recentTrackIds);
+    return nextId ? tracks.find((track) => track.id === nextId) ?? null : null;
+  }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, partyMode, activeMode, normalQueueIds, shuffleEnabled, repeatMode]);
   plannedNextTrackRef.current = plannedNextTrack;
-  // Auto DJ manages its own no-repeat rotation; manual repeat-one must not stop DJ transitions.
-  djTransitionEnabledRef.current = autoDjEnabled || partyMode;
+  // Prepare the next deck for ordinary queue playback too, not only Auto DJ.
+  // Explicit playlists/sequences retain their own ordered end-of-track handling.
+  djTransitionEnabledRef.current = true;
 
   djTransitionCheckRef.current = (audio) => {
     const engine = djMixEngineRef.current;
@@ -505,11 +510,9 @@ export function VibraModule() {
         setCurrentId(candidate.id);
         setRecentTrackIds((previous) => [candidate.id, ...previous.filter((id) => id !== candidate.id)].slice(0, 5000));
         hbgCore.setContext("music.currentTrack", candidate);
-        hbgCore.setContext("music.currentTrackReason", explainAutoDjSelection(
-          tracksRef.current.find((track) => track.id === outgoingId) ?? null,
-          candidate,
-          musicDirection,
-        ));
+        hbgCore.setContext("music.currentTrackReason", autoDjEnabled || partyMode
+          ? explainAutoDjSelection(tracksRef.current.find((track) => track.id === outgoingId) ?? null, candidate, musicDirection)
+          : "Siguiente canción de la cola normal, preparada antes de terminar la pista actual.");
         playbackPositionRef.current = engine.activeAudio.currentTime || 0;
         setCurrentTime(engine.activeAudio.currentTime || 0);
         setDuration(engine.activeAudio.duration || candidate.duration || 0);
