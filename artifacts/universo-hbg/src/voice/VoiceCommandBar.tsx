@@ -347,8 +347,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setPersistentError(`El motor local Android reportó: ${status}. La captura seguirá siendo local; revisa permisos, micrófono y servicio de voz.`);
       }
       if (status.startsWith("offline-language-check-failed")) {
-        setDismissedError(false);
-        setPersistentError(`Android no pudo consultar los idiomas instalados (${status}). Intentará utilizar el idioma principal del dispositivo de forma local.`);
+        setLastResponseText("Android no pudo enumerar los idiomas instalados; intentará utilizar el idioma principal del dispositivo de forma local.");
       }
       if (status === "wake-lock-unavailable") {
         setDismissedError(false);
