@@ -30,7 +30,6 @@ class SpeechLocaleSelectorTest {
         )
     }
 
-
     @Test
     fun respectsOrderedDeviceLanguagePreferencesBeforeArbitraryFallback() {
         assertEquals(
@@ -64,7 +63,7 @@ class SpeechLocaleSelectorTest {
     }
 
     @Test
-    fun selectsExactThenSameLanguageThenFirstAvailableVoice() {
+    fun selectsMatchingVoicesInSystemPreferenceOrder() {
         val voices = listOf(
             TestVoice(Locale.US, "English"),
             TestVoice(Locale("es", "ES"), "Spanish"),
