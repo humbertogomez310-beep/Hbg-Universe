@@ -76,7 +76,7 @@ This is an owner-operated option when no desktop computer is available. Install 
    - `HBG_ANDROID_KEY_ALIAS`: `universo-hbg-release`.
    - `HBG_ANDROID_KEY_PASSWORD`: the key password (same as the store password if you reused it).
 
-Do not paste the Base64 value or either password into this repository, a pull request, an issue, a log, or ChatGPT. After adding the secrets, the signed-release workflow can run when the Android changes are integrated into `deploy/pwa-render`. It will fail closed if any secret is missing and verify the APK signature before uploading the release artifact.
+Do not paste the Base64 value or either password into this repository, a pull request, an issue, a log, or ChatGPT. After adding the secrets, start the signed-release workflow manually from GitHub Actions. It will fail closed if any secret is missing and verify the APK signature before uploading the release artifact.
 
 ## One-time migration warning
 
