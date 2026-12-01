@@ -1707,9 +1707,23 @@ export function VibraModule() {
     const unregister = [
       hbgCore.registerAction("music.play", async () => {
         const alreadyPlaying = audioRef.current?.paused === false;
-        const started = alreadyPlaying || await resumePlayback();
+        let started = alreadyPlaying;
+        if (!started) {
+          const selectedTrackId = currentIdRef.current;
+          if (selectedTrackId) {
+            started = await resumePlayback();
+          } else {
+            // Match the visible Play button: when no track is selected, start
+            // the first available local track instead of reporting a false failure.
+            const firstTrack = tracksRef.current[0];
+            started = firstTrack ? await playTrack(firstTrack.id) : false;
+          }
+        }
         const playing = audioRef.current?.paused === false;
-        return result(started && playing, { isPlaying: playing }, started && playing ? undefined : "No se pudo reanudar la reproducción");
+        const failure = tracksRef.current.length === 0
+          ? "Todavía no hay canciones en la biblioteca de VIBRA. Importa música local y vuelve a pedírmelo."
+          : "No pude iniciar la reproducción. Comprueba que la canción esté disponible.";
+        return result(started && playing, { isPlaying: playing }, started && playing ? undefined : failure);
       }),
       hbgCore.registerAction("music.pause", () => {
         backgroundResumeSuppressedRef.current = true;
