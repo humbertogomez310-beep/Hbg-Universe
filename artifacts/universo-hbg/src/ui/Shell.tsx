@@ -204,23 +204,6 @@ export function Shell() {
             UNIVERSO HBG
           </span>
 
-          {isMobile && !showMenu && (
-            <button
-              type="button"
-              className="hbg-btn hbg-btn-ghost hbg-topbar-btn"
-              aria-label="Volver al menú principal"
-              onClick={() => {
-                if (window.history.state?.hbgModuleNavigation === true) {
-                  window.history.back();
-                } else {
-                  setShowMenu(true);
-                }
-              }}
-            >
-              ← VOLVER
-            </button>
-          )}
-
           <div className="hbg-topbar-divider" />
 
           <span className="hbg-topbar-module">
@@ -302,6 +285,23 @@ export function Shell() {
 
           </div>
         </main>
+
+        {isMobile && !showMenu && (
+          <button
+            type="button"
+            className="hbg-btn hbg-btn-ghost hbg-mobile-back"
+            aria-label="Volver al menú principal"
+            onClick={() => {
+              if (window.history.state?.hbgModuleNavigation === true) {
+                window.history.back();
+              } else {
+                setShowMenu(true);
+              }
+            }}
+          >
+            ← VOLVER
+          </button>
+        )}
       </div>
 
       {showOwnerGate && (
