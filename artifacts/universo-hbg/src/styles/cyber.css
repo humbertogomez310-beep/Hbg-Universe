@@ -144,6 +144,39 @@ body,
   gap: 12px;
 }
 
+/* Single module-back control sits in its own row immediately above voice controls. */
+.hbg-topbar-back-row {
+  flex: 1 0 100%;
+  width: 100%;
+  min-height: 28px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+.hbg-topbar-back {
+  width: 34px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-glow);
+  border-radius: 7px;
+  background: rgba(13, 35, 70, 0.9);
+  color: var(--neon-cyan);
+  font: 700 22px/1 var(--font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hbg-topbar-back:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+.hbg-topbar-back:active {
+  background: var(--bg-active);
+}
+
 /* Persistent voice console shared by the landing page and every module. */
 .hbg-topbar-voice {
   flex: 1 0 100%;
