@@ -30,6 +30,13 @@ test("voice interaction shows the recognized command and response in a temporary
   assert.doesNotMatch(source, /Historial de conversación por voz/);
 });
 
+test("ordinary command errors are temporary while device microphone errors remain persistent", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /short-lived interaction card/);
+  assert.doesNotMatch(source, /setPersistentError\(response\)/);
+  assert.match(source, /setPersistentError\("Este dispositivo no ofrece reconocimiento/);
+});
+
 test("voice interaction history is not persisted and legacy chat data is cleared", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /hbg_voice_conversation_owner_v1/);
