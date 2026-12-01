@@ -201,7 +201,6 @@ class MainActivity : Activity() {
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
             })
-            dispatchEvent("hbg:tts-status", JSONObject().put("available", localTtsReady))
         }
     }
 
