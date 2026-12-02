@@ -30,6 +30,15 @@ test("Code Tools block traversal, protected files, symlink escapes, and unauthen
 
     await assert.rejects(inspectFile("../package.json"), /traversal/i);
     await assert.rejects(inspectFile(".env.local"), /protegido/i);
+    // .agents contiene reglas e instrucciones del proyecto y nunca debe quedar
+    // expuesto a lectura, listado, escritura o borrado mediante Code Tools.
+    await assert.rejects(inspectFile(".agents/README.md"), /protegido/i);
+    await assert.rejects(listFiles(".agents"), /protegido/i);
+    await assert.rejects(
+      writeWorkspaceFile(".agents/README.md", "tampered"),
+      /protegido/i,
+    );
+    await assert.rejects(deleteFile(".agents/README.md"), /protegido/i);
     for (const protectedPath of [
       ".npmrc",
       ".pypirc",
