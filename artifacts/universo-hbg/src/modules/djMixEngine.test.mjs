@@ -28,6 +28,8 @@ class FakeAudio {
   currentTime = 0;
   duration = 60;
   volume = 1;
+  failLoad = false;
+  failPlay = false;
   listeners = new Map();
 
   addEventListener(name, listener) {
@@ -41,8 +43,13 @@ class FakeAudio {
   removeAttribute(name) {
     if (name === "src") this.src = "";
   }
-  load() {}
+  load() {
+    if (this.failLoad) {
+      for (const listener of this.listeners.get("error") ?? []) listener();
+    }
+  }
   async play() {
+    if (this.failPlay) throw new Error("simulated play rejection");
     this.paused = false;
   }
   pause() {
@@ -140,6 +147,31 @@ test("manual interruption cancels a transition and restores the outgoing deck", 
   assert.equal(audio[1].paused, true);
   assert.equal(audio[1].src, "");
   assert.equal(timers.at(-1).cleared, true);
+  engine.destroy();
+});
+
+test("a failed local deck load releases its object URL and leaves the current deck intact", async () => {
+  const { engine, audio, revoked } = createHarness();
+  await engine.loadActive(new Blob(["current"]));
+  audio[1].failLoad = true;
+
+  assert.equal(await engine.prepareNext(new Blob(["unreadable"])), false);
+  assert.equal(engine.activeAudio, audio[0]);
+  assert.equal(audio[1].src, "");
+  assert.deepEqual(revoked, ["blob:track-2"]);
+  engine.destroy();
+});
+
+test("a rejected incoming play does not switch the active deck", async () => {
+  const { engine, audio } = createHarness();
+  await engine.loadActive(new Blob(["current"]));
+  await engine.prepareNext(new Blob(["next"]));
+  audio[1].failPlay = true;
+
+  assert.equal(await engine.crossfadeToNext(4_000), false);
+  assert.equal(engine.activeAudio, audio[0]);
+  assert.equal(engine.isTransitioning, false);
+  assert.equal(audio[0].paused, true);
   engine.destroy();
 });
 
