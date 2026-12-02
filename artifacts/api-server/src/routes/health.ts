@@ -23,6 +23,41 @@ router.get("/healthz", async (_req, res) => {
             WHERE version = '0001_hbg_core.sql'
           )
         ) AS core_migration_applied,
+        (
+          SELECT EXISTS (
+            SELECT 1 FROM hbg_schema_migrations
+            WHERE version = '0002_hbg_audit_append_only.sql'
+          )
+        ) AS audit_append_only_migration_applied,
+        (
+          SELECT EXISTS (
+            SELECT 1 FROM hbg_schema_migrations
+            WHERE version = '0003_hbg_audit_always_triggers.sql'
+          )
+        ) AS audit_always_migration_applied,
+        (
+          SELECT count(*) = 2
+          FROM pg_trigger
+          WHERE tgrelid = 'public.hbg_audit_events'::regclass
+            AND NOT tgisinternal
+            AND tgenabled = 'A'
+            AND tgname IN (
+              'hbg_audit_events_reject_update_delete',
+              'hbg_audit_events_reject_truncate'
+            )
+        ) AS audit_triggers_ready,
+        (
+          SELECT NOT EXISTS (
+            SELECT 1
+            FROM pg_class AS audit_table,
+              LATERAL aclexplode(
+                COALESCE(audit_table.relacl, acldefault('r', audit_table.relowner))
+              ) AS privilege
+            WHERE audit_table.oid = 'public.hbg_audit_events'::regclass
+              AND privilege.grantee = 0
+              AND privilege.privilege_type IN ('UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER')
+          )
+        ) AS audit_public_privileges_restricted,
         NOT EXISTS (
           SELECT 1
           FROM (VALUES
@@ -79,7 +114,7 @@ router.get("/healthz", async (_req, res) => {
     const schemaRow = result.rows[0];
     const schemaReady =
       Boolean(schemaRow) &&
-      Object.values(schemaRow).length === 11 &&
+      Object.values(schemaRow).length === 15 &&
       Object.values(schemaRow).every((value) => value === true);
     if (!schemaReady) {
       res.status(503).json({ status: "unavailable", code: "DATABASE_SCHEMA_NOT_READY" });
