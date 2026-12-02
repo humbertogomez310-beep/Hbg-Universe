@@ -972,6 +972,7 @@ export function VibraModule() {
       if (typeof requested !== "number" || !Number.isFinite(requested) || requested < 0 || requested > 100) {
         return { success: false, error: "El volumen debe estar entre 0 y 100." };
       }
+      volumeRef.current = requested;
       setVolume(requested);
       return { success: true, data: { volume: requested } };
     });
