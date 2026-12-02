@@ -18,7 +18,10 @@ const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 function assertPrivateKeyOutsideRepository(filename) {
   const resolved = path.resolve(filename);
   const relative = path.relative(REPOSITORY_ROOT, resolved);
-  if (relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))) {
+  const isInsideRepository =
+    relative === "" ||
+    (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`));
+  if (isInsideRepository) {
     throw new Error("OWNER private key must be stored outside the repository.");
   }
 }
