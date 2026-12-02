@@ -502,8 +502,6 @@ export function VibraModule() {
     }
   }, [autoDjEnabled, currentId, currentTime, duration, isPlaying, plannedNextTrack?.id, plannedNextTrack?.title, plannedNextTrack?.duration]);
 
-  loadTrackRef.current = loadTrack;
-
   // Keep the primary player as deck A, add deck B, and route both through
   // the same EQ/visualizer chain. If Web Audio is unavailable, retain the
   // existing single-player path without blocking local playback.
@@ -1332,6 +1330,14 @@ export function VibraModule() {
           <span style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
             Objetivo: {musicDirection.goal || "sin fijar"} · Preferencia de energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
             {plannedNextTrack ? ` · Siguiente candidata: ${plannedNextTrack.title}` : ""}
+          </span>
+          <span
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: djMixReady ? "var(--neon-green)" : "var(--text-muted)" }}
+          >
+            {djMixStatus}
           </span>
         </div>
         <div style={{ marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
