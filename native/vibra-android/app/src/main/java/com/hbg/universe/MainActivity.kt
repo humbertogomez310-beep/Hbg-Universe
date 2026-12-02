@@ -423,6 +423,13 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
+        @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
+            if (!voiceWakeRequested) return
+            val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE
+            try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(action))
+            } catch (_: Exception) { }
+        }
         @JavascriptInterface fun speak(text: String): Boolean {
             val engine = textToSpeech ?: return false
             if (!deviceTtsReady || text.isBlank()) return false
