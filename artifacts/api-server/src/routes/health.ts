@@ -43,6 +43,12 @@ router.get("/healthz", async (_req, res) => {
         ) AS runtime_role_migration_applied,
         (
           SELECT EXISTS (
+            SELECT 1 FROM hbg_schema_migrations
+            WHERE version = '0004_hbg_runtime_role.sql'
+          )
+        ) AS runtime_role_migration_applied,
+        (
+          SELECT EXISTS (
             SELECT 1
             FROM pg_roles
             WHERE rolname = 'hbg_runtime'
@@ -146,7 +152,7 @@ router.get("/healthz", async (_req, res) => {
     const schemaRow = result.rows[0];
     const schemaReady =
       Boolean(schemaRow) &&
-      Object.values(schemaRow).length === 18 &&
+      Object.values(schemaRow).length === 19 &&
       Object.values(schemaRow).every((value) => value === true);
     let runtimeConnectionReady = true;
     if (process.env.HBG_DATABASE_URL) {
