@@ -373,8 +373,7 @@ class VoiceWakeService : Service() {
             .matches(value)
 
     private fun isCancelPhrase(value: String): Boolean =
-        Regex("^(?:cancela|cancelar|cancela la orden|cancela la tarea|cancela eso|cancela todo|detente|deten la orden|deten la tarea|deten eso|interrumpe la orden|interrumpe la tarea)(?: por favor)?$")
-            .matches(value)
+        VoiceCommandPolicy.isCancellationPhrase(value)
 
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
         val normalized = normalize(value)
