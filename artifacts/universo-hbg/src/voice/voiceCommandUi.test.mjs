@@ -63,9 +63,11 @@ test("native Android receives active-task boundaries for cancellation gating", (
   assert.match(source, /setVoiceTaskActive\?\.\(false\)/);
 });
 
-test("Android hands-free attenuates VIBRA output during the full listening session", () => {
+test("Android hands-free standby restores VIBRA volume outside active voice interactions", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /const voiceSessionActive = handsFreeEnabled \|\|/);
+  assert.match(source, /shouldDuckForVoiceInteraction\(\{/);
+  assert.doesNotMatch(source, /const voiceSessionActive = handsFreeEnabled \|\|/);
+  assert.match(source, /browserListening: browserVoice\.listening/);
 });
 
 test("voice commands retain browser capture and add native Android hands-free", () => {
