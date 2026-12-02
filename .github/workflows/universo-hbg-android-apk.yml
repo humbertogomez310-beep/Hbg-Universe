@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - deploy/pwa-render
-      - test/device-validation/**
+      - test/**
   pull_request:
     branches:
       - deploy/pwa-render
