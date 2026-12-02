@@ -1,6 +1,85 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEqualPowerCrossfadeCurves } from "./djMixEngine.ts";
+import {
+  createEqualPowerCrossfadeCurves,
+  normalizeCrossfadeDurationMs,
+  VibraDjMixEngine,
+} from "./djMixEngine.ts";
+
+class FakeAudioParam {
+  value = 1;
+  cancelScheduledValues() {}
+  setValueAtTime(value) { this.value = value; }
+  setValueCurveAtTime(curve) { this.value = curve[curve.length - 1]; }
+  setTargetAtTime(value) { this.value = value; }
+}
+
+class FakeNode {
+  gain = new FakeAudioParam();
+  connect() {}
+  disconnect() {}
+}
+
+class FakeAudio {
+  preload = "none";
+  src = "";
+  paused = true;
+  readyState = 4;
+  currentTime = 0;
+  duration = 60;
+  volume = 1;
+  listeners = new Map();
+
+  addEventListener(name, listener) {
+    const listeners = this.listeners.get(name) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(name, listeners);
+  }
+  removeEventListener(name, listener) {
+    this.listeners.get(name)?.delete(listener);
+  }
+  removeAttribute(name) {
+    if (name === "src") this.src = "";
+  }
+  load() {}
+  async play() {
+    this.paused = false;
+  }
+  pause() {
+    this.paused = true;
+  }
+}
+
+class FakeAudioContext {
+  currentTime = 10;
+  destination = new FakeNode();
+  createGain() { return new FakeNode(); }
+  createMediaElementSource() { return new FakeNode(); }
+  async resume() {}
+}
+
+function createHarness() {
+  const audio = [];
+  const timers = [];
+  const revoked = [];
+  const context = new FakeAudioContext();
+  const engine = new VibraDjMixEngine(context, {
+    audioFactory: () => {
+      const element = new FakeAudio();
+      audio.push(element);
+      return element;
+    },
+    createObjectURL: () => `blob:track-${audio.length}`,
+    revokeObjectURL: (url) => revoked.push(url),
+    setTimer: (callback, delayMs) => {
+      const timer = { callback, delayMs, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimer: (timer) => { timer.cleared = true; },
+  });
+  return { engine, audio, timers, revoked };
+}
 
 test("two-deck crossfade starts and ends on the correct deck", () => {
   const { outgoing, incoming } = createEqualPowerCrossfadeCurves(5);
@@ -22,4 +101,53 @@ test("crossfade curve supports a bounded minimum number of steps", () => {
   const curves = createEqualPowerCrossfadeCurves(0);
   assert.equal(curves.outgoing.length, 2);
   assert.equal(curves.incoming.length, 2);
+});
+
+test("crossfade duration is clamped once and shared by audio scheduling and cleanup", async () => {
+  assert.equal(normalizeCrossfadeDurationMs(60_000), 30_000);
+  assert.equal(normalizeCrossfadeDurationMs(1), 500);
+  assert.equal(normalizeCrossfadeDurationMs(Number.NaN), 8_000);
+
+  const { engine, audio, timers } = createHarness();
+  assert.equal(await engine.loadActive(new Blob(["current"])), true);
+  assert.equal(await engine.prepareNext(new Blob(["next"])), true);
+  assert.equal(await engine.crossfadeToNext(60_000), true);
+
+  assert.equal(engine.activeAudio, audio[1]);
+  assert.equal(engine.isTransitioning, true);
+  assert.equal(timers.at(-1).delayMs, 30_000);
+
+  timers.at(-1).callback();
+  assert.equal(engine.isTransitioning, false);
+  assert.equal(engine.activeAudio, audio[1]);
+  assert.equal(audio[0].paused, true);
+  assert.equal(audio[0].src, "");
+  engine.destroy();
+});
+
+test("manual interruption cancels a transition and restores the outgoing deck", async () => {
+  const { engine, audio, timers } = createHarness();
+  await engine.loadActive(new Blob(["current"]));
+  await engine.prepareNext(new Blob(["next"]));
+  assert.equal(await engine.crossfadeToNext(8_000), true);
+
+  assert.equal(engine.cancelTransition(false), true);
+  assert.equal(engine.activeAudio, audio[0]);
+  assert.equal(engine.isTransitioning, false);
+  assert.equal(audio[0].paused, false);
+  assert.equal(audio[1].paused, true);
+  assert.equal(audio[1].src, "");
+  assert.equal(timers.at(-1).cleared, true);
+  engine.destroy();
+});
+
+test("destroy releases both decks and their local object URLs", async () => {
+  const { engine, audio, revoked } = createHarness();
+  await engine.loadActive(new Blob(["current"]));
+  await engine.prepareNext(new Blob(["next"]));
+  engine.destroy();
+
+  assert.ok(audio.every((deck) => deck.paused));
+  assert.deepEqual(revoked.sort(), ["blob:track-1", "blob:track-2"]);
+  assert.equal(engine.isTransitioning, false);
 });
