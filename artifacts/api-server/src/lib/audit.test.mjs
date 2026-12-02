@@ -6,6 +6,15 @@ const isAppendOnlyViolation = (error) =>
   /append-only/i.test(error?.message ?? "") ||
   /append-only/i.test(error?.cause?.message ?? "");
 
+async function createMigrationPool() {
+  const { default: pg } = await import("pg");
+  return new pg.Pool({
+    connectionString:
+      process.env.HBG_MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL,
+    max: 1,
+  });
+}
+
 test(
   "audit metadata recursively removes sensitive keys in nested objects and arrays",
   { skip: !process.env.DATABASE_URL },
@@ -97,7 +106,8 @@ test(
   { skip: !process.env.DATABASE_URL },
   async () => {
     const { eq } = await import("drizzle-orm");
-    const { db, hbgAuditEvents, hbgUsers, pool } = await import("@workspace/db");
+    const { db, hbgAuditEvents, hbgUsers } = await import("@workspace/db");
+    const adminPool = await createMigrationPool();
     const username = `audit_append_only_${randomUUID().replaceAll("-", "")}`;
     const [user] = await db
       .insert(hbgUsers)
@@ -117,17 +127,25 @@ test(
       .returning({ id: hbgAuditEvents.id });
     assert.ok(event);
 
-    await assert.rejects(
-      db
-        .update(hbgAuditEvents)
-        .set({ resource: "tampered-resource" })
-        .where(eq(hbgAuditEvents.id, event.id)),
-      isAppendOnlyViolation,
-    );
-    await assert.rejects(
-      db.delete(hbgAuditEvents).where(eq(hbgAuditEvents.id, event.id)),
-      isAppendOnlyViolation,
-    );
+    const adminClient = await adminPool.connect();
+    try {
+      await assert.rejects(
+        adminClient.query(
+          "UPDATE public.hbg_audit_events SET resource = 'tampered-resource' WHERE id = $1",
+          [event.id],
+        ),
+        isAppendOnlyViolation,
+      );
+      await assert.rejects(
+        adminClient.query(
+          "DELETE FROM public.hbg_audit_events WHERE id = $1",
+          [event.id],
+        ),
+        isAppendOnlyViolation,
+      );
+    } finally {
+      adminClient.release();
+    }
 
     // Historical audit actor IDs must survive user deletion without rewriting
     // the immutable event row.
@@ -138,18 +156,19 @@ test(
       .where(eq(hbgAuditEvents.id, event.id));
     assert.equal(persisted?.actorUserId, user.id);
 
-    const client = await pool.connect();
+    const truncateClient = await adminPool.connect();
     try {
-      await client.query("BEGIN");
-      await client.query("SAVEPOINT before_audit_truncate");
+      await truncateClient.query("BEGIN");
+      await truncateClient.query("SAVEPOINT before_audit_truncate");
       await assert.rejects(
-        client.query("TRUNCATE TABLE public.hbg_audit_events"),
+        truncateClient.query("TRUNCATE TABLE public.hbg_audit_events"),
         /append-only/i,
       );
-      await client.query("ROLLBACK TO SAVEPOINT before_audit_truncate");
-      await client.query("ROLLBACK");
+      await truncateClient.query("ROLLBACK TO SAVEPOINT before_audit_truncate");
+      await truncateClient.query("ROLLBACK");
     } finally {
-      client.release();
+      truncateClient.release();
+      await adminPool.end();
     }
   },
 );
@@ -204,7 +223,8 @@ test(
   },
   async (t) => {
     const { eq } = await import("drizzle-orm");
-    const { db, hbgAuditEvents, pool } = await import("@workspace/db");
+    const { db, hbgAuditEvents } = await import("@workspace/db");
+    const adminPool = await createMigrationPool();
     const [event] = await db
       .insert(hbgAuditEvents)
       .values({
@@ -216,7 +236,7 @@ test(
       .returning({ id: hbgAuditEvents.id });
     assert.ok(event);
 
-    const client = await pool.connect();
+    const client = await adminPool.connect();
     try {
       const { rows } = await client.query(`
         SELECT
@@ -271,6 +291,7 @@ test(
       throw error;
     } finally {
       client.release();
+      await adminPool.end();
     }
   },
 );
