@@ -16,8 +16,9 @@ class FakeAudioParam {
 
 class FakeNode {
   gain = new FakeAudioParam();
-  connect() {}
-  disconnect() {}
+  connections = [];
+  connect(target) { this.connections.push(target); }
+  disconnect() { this.connections = []; }
 }
 
 class FakeAudio {
@@ -60,8 +61,18 @@ class FakeAudio {
 class FakeAudioContext {
   currentTime = 10;
   destination = new FakeNode();
-  createGain() { return new FakeNode(); }
-  createMediaElementSource() { return new FakeNode(); }
+  gains = [];
+  sources = [];
+  createGain() {
+    const gain = new FakeNode();
+    this.gains.push(gain);
+    return gain;
+  }
+  createMediaElementSource() {
+    const source = new FakeNode();
+    this.sources.push(source);
+    return source;
+  }
   async resume() {}
 }
 
@@ -109,6 +120,29 @@ test("crossfade curve supports a bounded minimum number of steps", () => {
   const curves = createEqualPowerCrossfadeCurves(0);
   assert.equal(curves.outgoing.length, 2);
   assert.equal(curves.incoming.length, 2);
+});
+
+test("the existing VIBRA player and incoming deck share the same EQ output", () => {
+  const context = new FakeAudioContext();
+  const primaryAudio = new FakeAudio();
+  const primarySource = new FakeNode();
+  const eqInput = new FakeNode();
+  const engine = new VibraDjMixEngine(context, {
+    primaryAudio,
+    primarySource,
+    outputNode: eqInput,
+    audioFactory: () => new FakeAudio(),
+  });
+
+  assert.equal(engine.activeAudio, primaryAudio);
+  assert.equal(engine.audioElements[0], primaryAudio);
+  assert.equal(context.sources.length, 1);
+  assert.equal(primarySource.connections[0], context.gains[4]);
+  assert.equal(context.sources[0].connections[0], context.gains[5]);
+  assert.equal(context.gains[4].connections[0], context.gains[1]);
+  assert.equal(context.gains[5].connections[0], context.gains[1]);
+  assert.equal(context.gains[1].connections[0], eqInput);
+  engine.destroy();
 });
 
 test("crossfade duration is clamped once and shared by audio scheduling and cleanup", async () => {
