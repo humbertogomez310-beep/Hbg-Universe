@@ -129,6 +129,7 @@ test("crossfade duration is clamped once and shared by audio scheduling and clea
 test("manual interruption cancels a transition and restores the outgoing deck", async () => {
   const { engine, audio, timers } = createHarness();
   await engine.loadActive(new Blob(["current"]));
+  await audio[0].play();
   await engine.prepareNext(new Blob(["next"]));
   assert.equal(await engine.crossfadeToNext(8_000), true);
 
