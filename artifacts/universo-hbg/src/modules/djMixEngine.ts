@@ -200,7 +200,6 @@ export class VibraDjMixEngine {
       objectUrl = this.createObjectURL(blob);
       deck.objectUrl = objectUrl;
       deck.audio.src = objectUrl;
-      deck.audio.load();
     } catch {
       this.clearDeck(deck);
       return false;
@@ -227,8 +226,13 @@ export class VibraDjMixEngine {
       timer = this.setTimer(() => finish(false), 12_000);
       deck.audio.addEventListener("canplay", onReady, { once: true });
       deck.audio.addEventListener("error", onError, { once: true });
-      // Cached/local blobs can become ready before listeners are attached.
-      if (deck.audio.readyState >= 3) queueMicrotask(onReady);
+      try {
+        deck.audio.load();
+        // Cached/local blobs can become ready before the browser emits canplay.
+        if (deck.audio.readyState >= 3) queueMicrotask(onReady);
+      } catch {
+        finish(false);
+      }
     });
   }
 
