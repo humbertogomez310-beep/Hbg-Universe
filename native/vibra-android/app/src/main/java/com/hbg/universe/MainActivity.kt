@@ -14,6 +14,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -40,6 +42,8 @@ class MainActivity : Activity() {
     @Volatile private var ttsLanguageTag: String? = null
     @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
+    @Volatile private var lastVoiceCommandAtMs = 0L
+    @Volatile private var ttsStartedAtMs = 0L
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
     private val microphonePermissionRequest = 4102
@@ -49,6 +53,8 @@ class MainActivity : Activity() {
             when (intent?.action) {
                 VoiceWakeService.ACTION_COMMAND -> {
                     val text = intent.getStringExtra(VoiceWakeService.EXTRA_TEXT) ?: return
+                    lastVoiceCommandAtMs = SystemClock.elapsedRealtime()
+                    Log.d("HBGVoiceTiming", "command_received")
                     dispatchEvent("hbg:voice-command", JSONObject().put("text", text))
                 }
                 VoiceWakeService.ACTION_STATUS -> {
@@ -197,8 +203,14 @@ class MainActivity : Activity() {
                 if (!deviceTtsReady) return@TextToSpeech
             }
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
+                override fun onStart(utteranceId: String?) {
+                    ttsStartedAtMs = SystemClock.elapsedRealtime()
+                    Log.d("HBGVoiceTiming", "tts_started")
+                }
                 override fun onDone(utteranceId: String?) {
+                    val finishedAt = SystemClock.elapsedRealtime()
+                    Log.d("HBGVoiceTiming", "tts_completed duration_ms=${if (ttsStartedAtMs > 0L) finishedAt - ttsStartedAtMs else -1L}")
+                    ttsStartedAtMs = 0L
                     resumeVoiceWakeAfterSpeech()
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
@@ -415,6 +427,7 @@ class MainActivity : Activity() {
             val engine = textToSpeech ?: return false
             if (!deviceTtsReady || text.isBlank()) return false
             pauseVoiceWakeForSpeech()
+            Log.d("HBGVoiceTiming", "tts_requested after_command_ms=${if (lastVoiceCommandAtMs > 0L) SystemClock.elapsedRealtime() - lastVoiceCommandAtMs else -1L}")
             val id = "hbg-${System.nanoTime()}"
             val accepted = engine.speak(text.take(500), TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
             if (!accepted) resumeVoiceWakeAfterSpeech()
