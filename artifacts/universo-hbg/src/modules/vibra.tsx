@@ -440,11 +440,11 @@ export function VibraModule() {
   useEffect(() => {
     const engine = djMixEngineRef.current;
     if (!autoDjEnabled) {
+      djFailedTrackIdRef.current = null;
       if (djPreparedTrackIdRef.current !== null || djPreparingRef.current) {
         djPreparationGenerationRef.current += 1;
         djPreparedTrackIdRef.current = null;
         djPreparingRef.current = false;
-        djFailedTrackIdRef.current = null;
         if (engine && !engine.isTransitioning) engine.clearPreparedNext();
       }
       return;
