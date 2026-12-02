@@ -149,8 +149,12 @@ class VoiceWakeService : Service() {
                 }
                 override fun onError(error: Int) {
                     listening = false
-                    Log.w(TAG, "recognition_error code=$error consecutive=${consecutiveErrors + 1}")
                     partialWakeActivated = false
+                    if (pausedForSpeech || stopping) {
+                        Log.d(TAG, "recognition_cancelled_for_speech_or_shutdown code=$error")
+                        return
+                    }
+                    Log.w(TAG, "recognition_error code=$error consecutive=${consecutiveErrors + 1}")
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                             sendStatus("microphone-permission-denied")
@@ -188,6 +192,10 @@ class VoiceWakeService : Service() {
                 }
                 override fun onResults(results: Bundle?) {
                     listening = false
+                    if (pausedForSpeech || stopping) {
+                        Log.d(TAG, "recognition_result_ignored_while_paused")
+                        return
+                    }
                     val finalAt = SystemClock.elapsedRealtime()
                     Log.d(TAG, "recognition_final total_ms=${if (listenRequestedAtMs > 0L) finalAt - listenRequestedAtMs else -1L} after_speech_end_ms=${if (speechStartedAtMs > 0L) finalAt - speechStartedAtMs else -1L}")
                     listenRequestedAtMs = 0L
@@ -229,6 +237,7 @@ class VoiceWakeService : Service() {
                     scheduleRestart()
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (pausedForSpeech || stopping) return
                     val candidate = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
