@@ -181,7 +181,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     async (text: string) => {
       processingRef.current = true;
       const nativeBridge = getAndroidBridge();
-      try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+      // Keep Android wake recognition available while an action is running so
+      // the user can interrupt it by voice. TTS pauses the microphone itself.
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
@@ -228,8 +229,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           hbgCore.setModule("instinto");
           setLastResponseText("Creando tu canción en INSTINTO…");
           await speak("Estoy creando tu canción en INSTINTO. Dame un momento.");
-          // Keep the native listener paused for the actual generation work too.
-          try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+          // The microphone resumes after TTS so the owner can say "cancela"
+          // while generation is still running.
         }
         let response: string;
         if (interpretation.wakePhrasePresent && !interpretation.normalizedText) {
@@ -255,10 +256,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
           }
           if (earlyAcknowledgement) {
+            // TTS has paused the microphone only for the acknowledgement.
+            // Keep listening after it finishes so a long action can be cancelled.
             await earlyAcknowledgement;
-            // Native TTS resumes the wake service on completion; keep it paused
-            // until the actual command result has been delivered.
-            try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
           }
         }
         // Command results (including an action failure) belong to the
@@ -282,6 +282,22 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   );
 
   const handleResult = useCallback((text: string) => {
+    const interpretation = interpretUtterance(text);
+    if (interpretation.action.type === "CANCEL") {
+      const queuedCommands = commandQueueRef.current.length;
+      commandQueueRef.current.length = 0;
+      const coreCancellationRequests = hbgCore.cancelPending();
+      const hasCancellationTarget = queuedCommands > 0 || coreCancellationRequests > 0;
+      const message = hasCancellationTarget
+        ? "Solicité detener la orden activa y cancelé las órdenes que aún estaban pendientes. Te confirmaré cuando la tarea activa se detenga."
+        : processingRef.current
+          ? "La tarea sigue en curso y todavía no ha confirmado que pueda detenerse. No voy a marcarla como cancelada."
+          : "No hay ninguna orden activa que cancelar.";
+      setLastResponseText(message);
+      showRecentInteraction(text, message);
+      if (!hasCancellationTarget && !processingRef.current) void speak(message);
+      return;
+    }
     if (commandQueueRef.current.length >= 20) {
       const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
       setLastResponseText(message);
@@ -301,7 +317,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult, showRecentInteraction]);
+  }, [processVoiceResult, showRecentInteraction, speak]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
