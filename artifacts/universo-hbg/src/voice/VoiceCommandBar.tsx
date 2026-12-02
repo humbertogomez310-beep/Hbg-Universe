@@ -288,11 +288,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       commandQueueRef.current.length = 0;
       const coreCancellationRequests = hbgCore.cancelPending();
       const hasCancellationTarget = queuedCommands > 0 || coreCancellationRequests > 0;
-      const message = hasCancellationTarget
-        ? "Solicité detener la orden activa y cancelé las órdenes que aún estaban pendientes. Te confirmaré cuando la tarea activa se detenga."
-        : processingRef.current
-          ? "La tarea sigue en curso y todavía no ha confirmado que pueda detenerse. No voy a marcarla como cancelada."
-          : "No hay ninguna orden activa que cancelar.";
+      const message = coreCancellationRequests > 0
+        ? "Envié la solicitud de cancelación a HBG Core y vacié las órdenes de voz pendientes. Te confirmaré cuando la tarea responda si se detuvo."
+        : queuedCommands > 0
+          ? "Cancelé las órdenes de voz que estaban esperando. La tarea actual todavía no ha confirmado que pueda detenerse."
+          : processingRef.current
+            ? "La tarea sigue en curso y todavía no ha confirmado que pueda detenerse. No voy a marcarla como cancelada."
+            : "No hay ninguna orden activa que cancelar.";
       setLastResponseText(message);
       showRecentInteraction(text, message);
       if (!hasCancellationTarget && !processingRef.current) void speak(message);
