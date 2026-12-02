@@ -236,6 +236,7 @@ export function VibraModule() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const volumeRef = useRef(volume);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
@@ -252,6 +253,7 @@ export function VibraModule() {
   const autoAdvanceRef = useRef<() => void>(() => undefined);
   tracksRef.current = tracks;
   currentIdRef.current = currentId;
+  volumeRef.current = volume;
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
@@ -832,7 +834,7 @@ export function VibraModule() {
         }
         setVoiceCaptureActive(payload.active);
         if (audioRef.current) {
-          audioRef.current.volume = (volume / 100) * (payload.active ? 0.25 : 1);
+          audioRef.current.volume = (volumeRef.current / 100) * (payload.active ? 0.25 : 1);
         }
         return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current) });
       }),
@@ -855,14 +857,6 @@ export function VibraModule() {
         return playing
           ? result(true, { track, isPlaying: true })
           : result(false, undefined, "No se pudo iniciar la canción");
-      }),
-      hbgCore.registerAction("music.volume", (payload) => {
-        const requested = Number(payload?.volume);
-        if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
-          return result(false, undefined, "El volumen debe estar entre 0 y 100");
-        }
-        setVolume(requested);
-        return result(true, { volume: requested });
       }),
       hbgCore.registerAction("music.favorite", (payload) => {
         const id = String(payload?.id ?? currentId ?? "");
@@ -966,7 +960,22 @@ export function VibraModule() {
       }),
     ];
     return () => unregister.forEach((off) => off());
-  }, [autoDjEnabled, currentId, favorites, isPlaying, musicDirection, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
+  }, [autoDjEnabled, currentId, favorites, isPlaying, musicDirection, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay]);
+
+  // Stable read/write bridge for voice volume commands; it does not re-register on slider renders.
+  useEffect(() => {
+    return hbgCore.registerAction("music.volume", (payload) => {
+      if (payload?.volume === undefined) {
+        return { success: true, data: { volume: volumeRef.current } };
+      }
+      const requested = payload.volume;
+      if (typeof requested !== "number" || !Number.isFinite(requested) || requested < 0 || requested > 100) {
+        return { success: false, error: "El volumen debe estar entre 0 y 100." };
+      }
+      setVolume(requested);
+      return { success: true, data: { volume: requested } };
+    });
+  }, []);
 
   const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
