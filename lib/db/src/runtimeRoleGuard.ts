@@ -26,11 +26,17 @@ const RUNTIME_ROLE_READINESS_SQL = `
         AND NOT runtime_role.rolreplication
         AND NOT runtime_role.rolbypassrls
         AND NOT EXISTS (
-          SELECT 1
-          FROM pg_class AS owned_object
-          JOIN pg_namespace AS owned_schema ON owned_schema.oid = owned_object.relnamespace
-          WHERE owned_schema.nspname = 'public'
-            AND owned_object.relowner = runtime_role.oid
+          SELECT 1 FROM pg_class AS owned_object
+          WHERE owned_object.relowner = runtime_role.oid
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_namespace AS owned_schema
+          WHERE owned_schema.nspowner = runtime_role.oid
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_database AS owned_database
+          WHERE owned_database.datname = current_database()
+            AND owned_database.datdba = runtime_role.oid
         )
     )
     AND EXISTS (
@@ -42,11 +48,17 @@ const RUNTIME_ROLE_READINESS_SQL = `
     AND pg_get_userbyid(audit_table.relowner) <> current_user
     AND NOT pg_has_role(current_user, pg_get_userbyid(audit_table.relowner), 'MEMBER')
     AND NOT EXISTS (
-      SELECT 1
-      FROM pg_class AS owned_object
-      JOIN pg_namespace AS owned_schema ON owned_schema.oid = owned_object.relnamespace
-      WHERE owned_schema.nspname = 'public'
-        AND owned_object.relowner = role_info.oid
+      SELECT 1 FROM pg_class AS owned_object
+      WHERE owned_object.relowner = role_info.oid
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_namespace AS owned_schema
+      WHERE owned_schema.nspowner = role_info.oid
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_database AS owned_database
+      WHERE owned_database.datname = current_database()
+        AND owned_database.datdba = role_info.oid
     )
     AND has_table_privilege(current_user, audit_table.oid, 'SELECT')
     AND has_table_privilege(current_user, audit_table.oid, 'INSERT')
