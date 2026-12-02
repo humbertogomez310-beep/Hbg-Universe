@@ -127,7 +127,7 @@ test("voice track search asks for clarification instead of playing an ambiguous 
       type: "PLAY_TRACK",
       query: "Coincidence",
     });
-    assert.match(response, /varias coincidencias/i);
+    assert.match(response, /coincidencia exacta y única/i);
     assert.deepEqual(calls, []);
   } finally {
     removeSearch();
