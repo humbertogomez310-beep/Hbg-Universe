@@ -157,7 +157,21 @@ router.get("/healthz", async (_req, res) => {
           AND NOT role_info.rolcreatedb
           AND NOT role_info.rolcreaterole
           AND NOT role_info.rolreplication
-          AND pg_get_userbyid(audit_table.relowner) <> current_user AS ready
+          AND NOT role_info.rolbypassrls
+          AND pg_get_userbyid(audit_table.relowner) <> current_user
+          AND NOT pg_has_role(current_user, pg_get_userbyid(audit_table.relowner), 'MEMBER')
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pg_roles AS privileged_role
+            WHERE (
+              privileged_role.rolsuper
+              OR privileged_role.rolcreatedb
+              OR privileged_role.rolcreaterole
+              OR privileged_role.rolreplication
+              OR privileged_role.rolbypassrls
+            )
+              AND pg_has_role(current_user, privileged_role.oid, 'MEMBER')
+          ) AS ready
         FROM pg_roles AS role_info
         CROSS JOIN pg_class AS audit_table
         WHERE role_info.rolname = current_user
