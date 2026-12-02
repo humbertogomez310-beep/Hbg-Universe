@@ -132,6 +132,9 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "SHUTDOWN_VOICE":
       return "De acuerdo. Entro en espera. Cuando me necesites, di «Oye HBG» para volver a activarme.";
 
+    case "CANCEL":
+      return "No hay una orden activa que cancelar.";
+
     case "PLAY":
     case "RESUME": {
       // Do not trust a potentially stale React context flag after browser audio-focus changes.
