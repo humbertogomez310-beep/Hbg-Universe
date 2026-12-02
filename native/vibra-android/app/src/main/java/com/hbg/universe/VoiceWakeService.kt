@@ -13,6 +13,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Log
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
@@ -34,13 +36,22 @@ class VoiceWakeService : Service() {
     private var listening = false
     private var stopping = false
     private var pausedForSpeech = false
+    private var taskActive = false
     private var consecutiveErrors = 0
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var recognitionLanguage = Locale.getDefault().toLanguageTag()
     private var partialWakeActivated = false
+    private var listenRequestedAtMs = 0L
+    private var speechStartedAtMs = 0L
+    private var restartScheduledAtMs = 0L
 
-    private val restartListening = Runnable { startListening() }
+    private val restartListening = Runnable {
+        val restartedAt = SystemClock.elapsedRealtime()
+        Log.d(TAG, "recognizer_restart_fired gap_ms=${if (restartScheduledAtMs > 0L) restartedAt - restartScheduledAtMs else -1L}")
+        restartScheduledAtMs = 0L
+        startListening()
+    }
     private val clearTarget = Runnable {
         target = null
         sendStatus("wake-timeout")
@@ -55,6 +66,14 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_TASK_ACTIVE) {
+            taskActive = true
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_TASK_IDLE) {
+            taskActive = false
+            return START_STICKY
         }
         if (intent?.action == ACTION_PAUSE_FOR_SPEECH) {
             pausedForSpeech = true
@@ -80,6 +99,7 @@ class VoiceWakeService : Service() {
             return START_STICKY
         }
         stopping = false
+        taskActive = false
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireScreenOffWakeLock()
         if (!isOnDeviceRecognitionAvailable(this)) {
@@ -120,17 +140,31 @@ class VoiceWakeService : Service() {
             recognizer?.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     listening = true
+                    val readyAt = SystemClock.elapsedRealtime()
+                    Log.d(TAG, "recognizer_ready startup_ms=${if (listenRequestedAtMs > 0L) readyAt - listenRequestedAtMs else -1L}")
                     consecutiveErrors = 0
                     partialWakeActivated = false
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
                 }
-                override fun onBeginningOfSpeech() = Unit
+                override fun onBeginningOfSpeech() {
+                    speechStartedAtMs = SystemClock.elapsedRealtime()
+                    Log.d(TAG, "speech_begin_ms=${if (listenRequestedAtMs > 0L) speechStartedAtMs - listenRequestedAtMs else -1L}")
+                }
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() { listening = false }
+                override fun onEndOfSpeech() {
+                    listening = false
+                    val endedAt = SystemClock.elapsedRealtime()
+                    Log.d(TAG, "speech_end duration_ms=${if (speechStartedAtMs > 0L) endedAt - speechStartedAtMs else -1L}")
+                }
                 override fun onError(error: Int) {
                     listening = false
                     partialWakeActivated = false
+                    if (pausedForSpeech || stopping) {
+                        Log.d(TAG, "recognition_cancelled_for_speech_or_shutdown code=$error")
+                        return
+                    }
+                    Log.w(TAG, "recognition_error code=$error consecutive=${consecutiveErrors + 1}")
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                             sendStatus("microphone-permission-denied")
@@ -142,7 +176,8 @@ class VoiceWakeService : Service() {
                             stopSelf()
                         }
                         SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> scheduleRestart()
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                            scheduleRestart(VoiceRestartPolicy.NO_SPEECH_RESTART_DELAY_MS)
                         else -> {
                             val reason = when (error) {
                                 SpeechRecognizer.ERROR_AUDIO -> "audio"
@@ -155,17 +190,26 @@ class VoiceWakeService : Service() {
                             }
                             sendStatus("recognition-error-$reason")
                             consecutiveErrors += 1
-                            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                            if (consecutiveErrors >= VoiceRestartPolicy.MAX_CONSECUTIVE_ERRORS) {
                                 sendStatus("recognition-failed-$reason")
                                 stopSelf()
                             } else {
-                                scheduleRestart()
+                                val busy = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                                scheduleRestart(VoiceRestartPolicy.errorDelayMs(consecutiveErrors, busy))
                             }
                         }
                     }
                 }
                 override fun onResults(results: Bundle?) {
                     listening = false
+                    if (pausedForSpeech || stopping) {
+                        Log.d(TAG, "recognition_result_ignored_while_paused")
+                        return
+                    }
+                    val finalAt = SystemClock.elapsedRealtime()
+                    Log.d(TAG, "recognition_final total_ms=${if (listenRequestedAtMs > 0L) finalAt - listenRequestedAtMs else -1L} after_speech_end_ms=${if (speechStartedAtMs > 0L) finalAt - speechStartedAtMs else -1L}")
+                    listenRequestedAtMs = 0L
+                    speechStartedAtMs = 0L
                     consecutiveErrors = 0
                     val candidates = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -178,11 +222,17 @@ class VoiceWakeService : Service() {
                     // it early caused valid full commands to be discarded as UNKNOWN.
                     val transcript = if (target != null) {
                         candidates.firstOrNull { hasWakeCommand(it) }
-                            ?: candidates.firstOrNull { !hasWakePrefix(it) }
-                            ?: if (partialWakeActivated) candidates.firstOrNull { hasWakePrefix(it) } else null
+                            ?: candidates.firstOrNull {
+                                !hasWakePrefix(it) && (!isCancelPhrase(normalize(it)) || VoiceCommandPolicy.isCancellationAllowed(normalize(it), taskActive))
+                            }
+                            // A final wake-only transcript is authoritative even
+                            // when Android did not deliver partial results.
+                            ?: candidates.firstOrNull { hasWakePrefix(it) }
                     } else {
                         candidates.firstOrNull {
-                            hasWakePrefix(it) || isShutdownPhrase(normalize(it))
+                            hasWakePrefix(it) ||
+                                isShutdownPhrase(normalize(it)) ||
+                                VoiceCommandPolicy.isCancellationAllowed(normalize(it), taskActive)
                         }
                     }
                     val completedWakeOnly = partialWakeActivated && transcript != null &&
@@ -199,6 +249,7 @@ class VoiceWakeService : Service() {
                     scheduleRestart()
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (pausedForSpeech || stopping) return
                     val candidate = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
@@ -284,22 +335,31 @@ class VoiceWakeService : Service() {
     private fun startListening() {
         if (stopping || pausedForSpeech || recognizer == null || listening) return
         try {
+            listenRequestedAtMs = SystemClock.elapsedRealtime()
+            speechStartedAtMs = 0L
+            Log.d(TAG, "recognizer_start language=$recognitionLanguage")
             recognizer?.startListening(buildRecognitionIntent())
             listening = true
         } catch (_: Exception) {
             listening = false
             consecutiveErrors += 1
-            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+            if (consecutiveErrors >= VoiceRestartPolicy.MAX_CONSECUTIVE_ERRORS) {
                 sendStatus("recognition-failed-start")
                 stopSelf()
             } else {
-                scheduleRestart()
+                scheduleRestart(VoiceRestartPolicy.errorDelayMs(consecutiveErrors))
             }
         }
     }
 
     private fun processTranscript(transcript: String) {
         val normalized = normalize(transcript)
+        // Cancellation is a global interrupt: it remains available even after
+        // the conversational wake target expires, but only for explicit phrases.
+        if (VoiceCommandPolicy.isCancellationAllowed(normalized, taskActive)) {
+            sendCommand("HBG $normalized")
+            return
+        }
         // In hands-free wake mode, allow a direct shutdown phrase without
         // requiring the user to say the wake word again.
         if (isShutdownPhrase(normalized)) {
@@ -341,6 +401,9 @@ class VoiceWakeService : Service() {
         Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
             .matches(value)
 
+    private fun isCancelPhrase(value: String): Boolean =
+        VoiceCommandPolicy.isCancellationPhrase(value)
+
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
         val normalized = normalize(value)
         val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b").find(normalized) ?: return
@@ -371,17 +434,20 @@ class VoiceWakeService : Service() {
             .replace(Regex("\\bh\\s+[bv]\\s+g\\b"), "hbg")
             .replace(Regex("\\bhvg\\b"), "hbg")
 
-    private fun scheduleRestart() {
+    private fun scheduleRestart(delayMs: Long = VoiceRestartPolicy.NORMAL_RESTART_DELAY_MS) {
         if (stopping || pausedForSpeech) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
             handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
         }
         handler.removeCallbacks(restartListening)
-        handler.postDelayed(restartListening, RESTART_DELAY_MS)
+        restartScheduledAtMs = SystemClock.elapsedRealtime()
+        Log.d(TAG, "recognizer_restart_scheduled delay_ms=$delayMs target=${target ?: "none"}")
+        handler.postDelayed(restartListening, delayMs)
     }
 
     private fun sendCommand(text: String) {
+        Log.d(TAG, "voice_command_dispatched")
         sendBroadcast(Intent(ACTION_COMMAND).setPackage(packageName).putExtra(EXTRA_TEXT, text))
         sendStatus("command-received")
     }
@@ -437,16 +503,17 @@ class VoiceWakeService : Service() {
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
         const val ACTION_PAUSE_FOR_SPEECH = "com.hbg.universe.voice.PAUSE_FOR_SPEECH"
         const val ACTION_RESUME_AFTER_SPEECH = "com.hbg.universe.voice.RESUME_AFTER_SPEECH"
+        const val ACTION_TASK_ACTIVE = "com.hbg.universe.voice.TASK_ACTIVE"
+        const val ACTION_TASK_IDLE = "com.hbg.universe.voice.TASK_IDLE"
         const val ACTION_COMMAND = "com.hbg.universe.voice.COMMAND"
         const val ACTION_STATUS = "com.hbg.universe.voice.STATUS"
         const val EXTRA_TEXT = "transcript"
         const val EXTRA_STATUS = "status"
+        private const val TAG = "HBGVoiceWake"
         private const val CHANNEL_ID = "hbg_hands_free"
         private const val NOTIFICATION_ID = 8102
-        private const val RESTART_DELAY_MS = 450L
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
-        private const val MAX_CONSECUTIVE_ERRORS = 5
 
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
             Build.VERSION.SDK_INT >= 31 &&

@@ -170,23 +170,28 @@ export class HBGRequestProcessor {
       };
       this.active.set(id, {
         cancel: () => {
-          controller.abort();
-          finish({
-            success: false,
-            error: "La acción fue cancelada durante su ejecución.",
-            code: "ACTION_CANCELLED",
-          });
+          // Signal cancellation to the handler. Keep the action active until
+          // it actually settles so callers cannot mistake an abort request for
+          // completed work when a handler ignores AbortSignal.
+          if (!controller.signal.aborted) controller.abort();
         },
       });
 
       if (executionTimeoutMs > 0) {
         timer = setTimeout(() => {
+          const cancellationWasRequested = controller.signal.aborted;
           controller.abort();
-          finish({
-            success: false,
-            error: "La acción excedió el tiempo máximo permitido para ejecutarse.",
-            code: "ACTION_EXECUTION_TIMEOUT",
-          });
+          finish(cancellationWasRequested
+            ? {
+                success: false,
+                error: "La acción no confirmó que se detuvo después de solicitar la cancelación.",
+                code: "ACTION_CANCELLATION_UNCONFIRMED",
+              }
+            : {
+                success: false,
+                error: "La acción excedió el tiempo máximo permitido para ejecutarse.",
+                code: "ACTION_EXECUTION_TIMEOUT",
+              });
         }, executionTimeoutMs);
       }
 
@@ -200,9 +205,20 @@ export class HBGRequestProcessor {
               "El handler devolvió un resultado inválido.",
             );
           }
+          // A cancellation request is not proof that work stopped. The handler
+          // must settle and explicitly report ACTION_CANCELLED, or reject with
+          // AbortError, before HBG Core confirms the cancellation.
           finish(result);
         })
-        .catch((error) => finish(toActionError(error, id)));
+        .catch((error) => finish(
+          controller.signal.aborted && error instanceof Error && error.name === "AbortError"
+            ? {
+                success: false,
+                error: "La acción se detuvo después de recibir la solicitud de cancelación.",
+                code: "ACTION_CANCELLED",
+              }
+            : toActionError(error, id),
+        ));
     });
   }
 

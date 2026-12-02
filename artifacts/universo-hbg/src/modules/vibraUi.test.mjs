@@ -25,8 +25,8 @@ test("Auto DJ and Fiesta PRO share one DJ console", () => {
 });
 
 test("voice and HBG Core activation open the shared DJ console", () => {
-  assert.match(source, /registerAction\("music\.autoDj"[\s\S]*?if \(enabled\) setView\("dj"\)/);
-  assert.match(source, /registerAction\("music\.party"[\s\S]*?setView\("dj"\)/);
+  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?if \(enabled\) setView\("dj"\)/);
+  assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
 });
 
 test("other VIBRA screens retain compact playback controls", () => {

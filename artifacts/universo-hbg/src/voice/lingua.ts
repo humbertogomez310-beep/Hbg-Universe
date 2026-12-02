@@ -59,6 +59,7 @@ export type VoiceAction =
   | { type: "PREVIOUS" }
   | { type: "STOP" }
   | { type: "SHUTDOWN_VOICE" }
+  | { type: "CANCEL" }
   | { type: "SET_SHUFFLE"; value: boolean }
   | { type: "SET_REPEAT"; value: boolean }
   | { type: "SET_MOOD"; mood: string }
@@ -172,6 +173,12 @@ export function parseIntent(text: string): VoiceAction {
   const raw = text;
   const n = normalizeUtterance(text);
   if (!n) return { type: "UNKNOWN", raw };
+
+  // Cancellation is a global, high-priority control and is deliberately
+  // distinct from pausing music or disabling hands-free listening.
+  if (/^(?:cancela|cancelar|cancela la orden|cancela la tarea|cancela eso|cancela todo|detente|deten la orden|deten la tarea|deten eso|interrumpe la orden|interrumpe la tarea)(?: por favor)?$/.test(n)) {
+    return { type: "CANCEL" };
+  }
 
   // Global voice shutdown is distinct from stopping music. This intent is
   // handled by the always-mounted voice controller in every application.

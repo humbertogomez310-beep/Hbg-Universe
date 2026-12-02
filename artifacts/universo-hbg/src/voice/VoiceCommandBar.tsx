@@ -181,7 +181,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     async (text: string) => {
       processingRef.current = true;
       const nativeBridge = getAndroidBridge();
-      try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+      // Tell Android when a real command is running. Bare "cancela" is
+      // accepted in wake standby only during this window, reducing music false positives.
+      try { nativeBridge?.setVoiceTaskActive?.(true); } catch { /* optional bridge on older APKs */ }
+      // Keep Android wake recognition available while an action is running so
+      // the user can interrupt it by voice. TTS pauses the microphone itself.
       setLastResponseText(null);
       setPersistentError(null);
       setDismissedError(false);
@@ -228,8 +232,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           hbgCore.setModule("instinto");
           setLastResponseText("Creando tu canción en INSTINTO…");
           await speak("Estoy creando tu canción en INSTINTO. Dame un momento.");
-          // Keep the native listener paused for the actual generation work too.
-          try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
+          // The microphone resumes after TTS so the owner can say "cancela"
+          // while generation is still running.
         }
         let response: string;
         if (interpretation.wakePhrasePresent && !interpretation.normalizedText) {
@@ -255,10 +259,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
           }
           if (earlyAcknowledgement) {
+            // TTS has paused the microphone only for the acknowledgement.
+            // Keep listening after it finishes so a long action can be cancelled.
             await earlyAcknowledgement;
-            // Native TTS resumes the wake service on completion; keep it paused
-            // until the actual command result has been delivered.
-            try { nativeBridge?.pauseVoiceWake?.(); } catch { /* optional native listener control */ }
           }
         }
         // Command results (including an action failure) belong to the
@@ -275,6 +278,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
+        try { nativeBridge?.setVoiceTaskActive?.(false); } catch { /* optional bridge on older APKs */ }
         try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
@@ -282,6 +286,23 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   );
 
   const handleResult = useCallback((text: string) => {
+    const interpretation = interpretUtterance(text);
+    if (interpretation.action.type === "CANCEL") {
+      const queuedCommands = commandQueueRef.current.length;
+      commandQueueRef.current.length = 0;
+      const coreCancellationRequests = hbgCore.cancelPending();
+      const message = coreCancellationRequests > 0
+        ? "Envié la solicitud de cancelación a HBG Core y vacié las órdenes de voz pendientes. Te confirmaré cuando la tarea responda si se detuvo."
+        : queuedCommands > 0
+          ? "Cancelé las órdenes de voz que estaban esperando. La tarea actual todavía no ha confirmado que pueda detenerse."
+          : processingRef.current
+            ? "La tarea sigue en curso y todavía no ha confirmado que pueda detenerse. No voy a marcarla como cancelada."
+            : "No hay ninguna orden activa que cancelar.";
+      setLastResponseText(message);
+      showRecentInteraction(text, message);
+      if (coreCancellationRequests === 0 && queuedCommands === 0 && !processingRef.current) void speak(message);
+      return;
+    }
     if (commandQueueRef.current.length >= 20) {
       const message = "La cola de voz alcanzó su límite. Espera a que termine una orden antes de enviar más.";
       setLastResponseText(message);
@@ -301,7 +322,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult, showRecentInteraction]);
+  }, [processVoiceResult, showRecentInteraction, speak]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -341,7 +362,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
       }
-      if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
+      if (status === "listening-wake-word" || status === "listening-command") {
+        setHandsFreeEnabled(true);
+        setPersistentError((current) => current?.startsWith("El motor local Android reportó: recognition-error") ? null : current);
+      }
       if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
@@ -415,7 +439,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
 
   // Keep the same session alive across capture, command execution and spoken response.
-  const voiceSessionActive = wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
+  // Keep in-app music attenuated for the full Android hands-free session,
+  // not only after a wake phrase, to reduce playback leaking back into the mic.
+  const voiceSessionActive = handsFreeEnabled || wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();

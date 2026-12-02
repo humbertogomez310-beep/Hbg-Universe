@@ -52,7 +52,7 @@ export class VibraDjMixEngine {
   private masterVolume = 1;
   private prepareGeneration = 0;
   private activeLoadGeneration = 0;
-  private cancelActiveLoad: (() => void) | null = null;
+  private cancelActiveLoadHandler: (() => void) | null = null;
   private cancelPrepare: (() => void) | null = null;
   private readonly context: AudioContext;
 
@@ -155,8 +155,8 @@ export class VibraDjMixEngine {
     this.cancelPrepare?.();
     this.cancelPrepare = null;
     this.activeLoadGeneration += 1;
-    this.cancelActiveLoad?.();
-    this.cancelActiveLoad = null;
+    this.cancelActiveLoadHandler?.();
+    this.cancelActiveLoadHandler = null;
     if (this.transitionTimer !== null) clearTimeout(this.transitionTimer);
     this.transitionTimer = null;
     const active = this.decks[this.activeIndex];
@@ -188,19 +188,22 @@ export class VibraDjMixEngine {
         clearTimeout(timeout);
         active.audio.removeEventListener("canplay", onReady);
         active.audio.removeEventListener("error", onError);
-        if (this.cancelActiveLoad === cancelLoad) this.cancelActiveLoad = null;
+        if (this.cancelActiveLoadHandler === cancelLoad) this.cancelActiveLoadHandler = null;
         resolve(success);
       };
       const onReady = () => finish(true);
       const onError = () => finish(false);
       const timeout = setTimeout(() => finish(false), 12000);
       const cancelLoad = () => finish(false);
-      this.cancelActiveLoad = cancelLoad;
+      this.cancelActiveLoadHandler = cancelLoad;
       active.audio.addEventListener("canplay", onReady, { once: true });
       active.audio.addEventListener("error", onError, { once: true });
       active.audio.load();
     });
-    if (generation !== this.activeLoadGeneration) return null;
+    if (generation !== this.activeLoadGeneration) {
+      if (active.objectUrl === objectUrl) this.releaseDeck(active);
+      return null;
+    }
     if (!ready) {
       this.releaseDeck(active);
       return null;
@@ -218,6 +221,15 @@ export class VibraDjMixEngine {
       }
     }
     return active.audio;
+  }
+
+  /** Cancel an active-deck load that is still waiting for media readiness. */
+  cancelPendingActiveLoad(): boolean {
+    if (this.destroyed || !this.cancelActiveLoadHandler) return false;
+    this.activeLoadGeneration += 1;
+    this.cancelActiveLoadHandler();
+    this.cancelActiveLoadHandler = null;
+    return true;
   }
 
   /** Cancel a prepared but not-yet-started incoming track. */
@@ -338,8 +350,8 @@ export class VibraDjMixEngine {
     this.activeLoadGeneration += 1;
     this.cancelPrepare?.();
     this.cancelPrepare = null;
-    this.cancelActiveLoad?.();
-    this.cancelActiveLoad = null;
+    this.cancelActiveLoadHandler?.();
+    this.cancelActiveLoadHandler = null;
     if (this.transitionTimer !== null) clearTimeout(this.transitionTimer);
     this.transitionTimer = null;
     for (const deck of this.decks) {

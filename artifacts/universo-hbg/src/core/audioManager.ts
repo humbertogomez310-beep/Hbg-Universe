@@ -10,7 +10,7 @@ export interface AudioSessionLifecycle {
   onUpdateCancelled?: () => void | Promise<void>;
 }
 
-const VOICE_DUCK_FACTOR = 0.55;
+const VOICE_DUCK_FACTOR = 0.2;
 const outputs = new Map<string, AudioDuckingTarget>();
 const sessionLifecycles = new Map<string, AudioSessionLifecycle>();
 const voiceSessions = new Set<symbol>();

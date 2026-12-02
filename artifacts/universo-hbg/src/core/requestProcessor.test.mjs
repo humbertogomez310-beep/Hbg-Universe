@@ -35,14 +35,48 @@ test("running actions receive an abort signal when cancelled", async () => {
   let receivedSignal;
   processor.registerAction("music.pause", (_payload, context) => {
     receivedSignal = context.signal;
-    return new Promise(() => undefined);
+    return new Promise((resolve) => {
+      context.signal.addEventListener("abort", () => {
+        resolve({ success: false, error: "Handler stopped after abort.", code: "ACTION_CANCELLED" });
+      }, { once: true });
+    });
   });
   const pending = processor.dispatchAction("music.pause", undefined, { executionTimeoutMs: 1000 });
   await Promise.resolve();
   assert.equal(processor.cancelPending(), 1);
+  assert.equal(receivedSignal.aborted, true);
   const result = await pending;
   assert.equal(result.code, "ACTION_CANCELLED");
+});
+
+test("a handler that finishes successfully is not falsely reported as cancelled", async () => {
+  const processor = new HBGRequestProcessor();
+  let resolveHandler;
+  processor.registerAction("music.play", () => new Promise((resolve) => {
+    resolveHandler = resolve;
+  }));
+  const pending = processor.dispatchAction("music.play", undefined, { executionTimeoutMs: 1000 });
+  await Promise.resolve();
+  assert.equal(processor.cancelPending(), 1);
+  resolveHandler({ success: true, data: { completed: true } });
+  const result = await pending;
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data, { completed: true });
+});
+
+test("unresponsive handlers are not reported as cancelled before they settle", async () => {
+  const processor = new HBGRequestProcessor();
+  let receivedSignal;
+  processor.registerAction("music.play", (_payload, context) => {
+    receivedSignal = context.signal;
+    return new Promise(() => undefined);
+  });
+  const pending = processor.dispatchAction("music.play", undefined, { executionTimeoutMs: 20 });
+  await Promise.resolve();
+  assert.equal(processor.cancelPending(), 1);
   assert.equal(receivedSignal.aborted, true);
+  const result = await pending;
+  assert.equal(result.code, "ACTION_CANCELLATION_UNCONFIRMED");
 });
 
 test("one slow pending handler does not block another ready handler", async () => {

@@ -39,6 +39,7 @@ class FakeGainNode {
 }
 
 class FakeAudioElement {
+  static holdLoad = false;
   preload = "none";
   src = "";
   currentTime = 0;
@@ -58,7 +59,7 @@ class FakeAudioElement {
     for (const callback of this.listeners.get(name) ?? []) callback();
   }
   load() {
-    if (this.src) queueMicrotask(() => this.dispatch("canplay"));
+    if (this.src && !FakeAudioElement.holdLoad) queueMicrotask(() => this.dispatch("canplay"));
   }
   async play() {
     this.paused = false;
@@ -156,6 +157,26 @@ test("cancelling a pending preload resolves it and leaves the active deck untouc
     assert.equal(engine.incomingAudio.src, "");
   } finally {
     engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
+
+test("cancelling a pending active-deck load settles it without starting playback", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  FakeAudioElement.holdLoad = true;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const pending = engine.loadActive(new Blob(["cancel this load"]), 0, true);
+    assert.equal(engine.cancelPendingActiveLoad(), true);
+    assert.equal(await pending, null);
+    assert.equal(engine.activeAudio.src, "");
+    assert.equal(engine.activeAudio.paused, true);
+    assert.equal(engine.cancelPendingActiveLoad(), false);
+  } finally {
+    engine.destroy();
+    FakeAudioElement.holdLoad = false;
     globalThis.Audio = previousAudio;
   }
 });

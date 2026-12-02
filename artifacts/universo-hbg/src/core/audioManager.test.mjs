@@ -17,10 +17,10 @@ test("HBG audio manager ducks registered outputs and restores their prior level"
   try {
     assert.equal(getCurrentAudioDuckingFactor(), 1);
     const release = beginVoiceAudioSession();
-    assert.equal(getCurrentAudioDuckingFactor(), 0.55);
+    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
     release();
     assert.equal(getCurrentAudioDuckingFactor(), 1);
-    assert.deepEqual(factors, [1, 0.55, 1]);
+    assert.deepEqual(factors, [1, 0.2, 1]);
   } finally {
     unregister();
   }
@@ -33,17 +33,17 @@ test("overlapping voice sessions keep audio ducked until the final session ends"
     const releaseFirst = beginVoiceAudioSession();
     const releaseSecond = beginVoiceAudioSession();
     releaseFirst();
-    assert.equal(getCurrentAudioDuckingFactor(), 0.55);
+    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
     releaseSecond();
     assert.equal(getCurrentAudioDuckingFactor(), 1);
-    assert.deepEqual(factors, [1, 0.55, 1]);
+    assert.deepEqual(factors, [1, 0.2, 1]);
   } finally {
     unregister();
   }
 });
 
 test("effective output volume combines the persistent level and temporary ducking safely", () => {
-  assert.ok(Math.abs(calculateEffectiveAudioVolume(0.8, 0.55) - 0.44) < 1e-12);
+  assert.ok(Math.abs(calculateEffectiveAudioVolume(0.8, 0.2) - 0.16) < 1e-12);
   assert.equal(calculateEffectiveAudioVolume(0.8, 1), 0.8);
   assert.equal(calculateEffectiveAudioVolume(2, 0.5), 0.5);
   assert.equal(calculateEffectiveAudioVolume(-1, 0.5), 0);
@@ -55,11 +55,11 @@ test("voice session release is idempotent and a late output receives current duc
   const factors = [];
   const unregister = registerAudioOutput("late-output", (factor) => factors.push(factor));
   try {
-    assert.equal(getCurrentAudioDuckingFactor(), 0.55);
-    assert.deepEqual(factors, [0.55]);
+    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
+    assert.deepEqual(factors, [0.2]);
     release();
     release();
-    assert.deepEqual(factors, [0.55, 1]);
+    assert.deepEqual(factors, [0.2, 1]);
   } finally {
     unregister();
   }

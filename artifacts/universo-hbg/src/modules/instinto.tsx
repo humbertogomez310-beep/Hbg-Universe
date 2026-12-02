@@ -312,7 +312,7 @@ export function InstintoModule() {
 
   const generateSong = async (
     override?: { title?: string; concept?: string; genre?: string; signal?: AbortSignal },
-  ): Promise<{ success: boolean; error?: string; data?: { title: string; saved: boolean; generatedWithAI: boolean; message: string } }> => {
+  ): Promise<{ success: boolean; error?: string; code?: string; data?: { title: string; saved: boolean; generatedWithAI: boolean; message: string } }> => {
     const concept = (override?.concept ?? songConcept).trim();
     if (concept.length < 8) {
       const error = "Describe la idea de la canción con al menos 8 caracteres.";
@@ -365,6 +365,10 @@ export function InstintoModule() {
         sections = generateInstintoLocalSongScaffold(request) as LyricSection[];
       }
 
+      if (override?.signal?.aborted) {
+        return { success: false, error: "La creación de la canción fue cancelada.", code: "ACTION_CANCELLED" };
+      }
+
       const now = new Date().toISOString();
       const title = request.title || concept.split(/[.!?\r\n]/)[0].slice(0, 60) || "Canción nueva";
       const lyric: Lyric = {
@@ -394,6 +398,11 @@ export function InstintoModule() {
         data: { title, saved: persisted, generatedWithAI, message },
       };
     } catch (error) {
+      if (override?.signal?.aborted) {
+        const message = "La creación de la canción fue cancelada antes de guardarse.";
+        setSongGenerationStatus(message);
+        return { success: false, error: message, code: "ACTION_CANCELLED" };
+      }
       const message = error instanceof Error ? error.message : "No se pudo crear la canción.";
       setSongGenerationStatus(message);
       return { success: false, error: message };
@@ -442,7 +451,11 @@ export function InstintoModule() {
         if (context?.signal.aborted) return { success: false, error: "La creación de la canción fue cancelada." };
         const result = await generateSong({ title, concept, genre: "pop", signal: context?.signal });
         if (!result.success || !result.data) {
-          return { success: false, error: result.error ?? "No se pudo generar la canción." };
+          return {
+            success: false,
+            error: result.error ?? "No se pudo generar la canción.",
+            ...(result.code ? { code: result.code } : {}),
+          };
         }
         return {
           success: true,
