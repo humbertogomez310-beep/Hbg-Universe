@@ -411,7 +411,7 @@ class VoiceWakeService : Service() {
             .replace(Regex("\\bh\\s+[bv]\\s+g\\b"), "hbg")
             .replace(Regex("\\bhvg\\b"), "hbg")
 
-    private fun scheduleRestart(delayMs: Long = NORMAL_RESTART_DELAY_MS) {
+    private fun scheduleRestart(delayMs: Long = VoiceRestartPolicy.NORMAL_RESTART_DELAY_MS) {
         if (stopping || pausedForSpeech) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
@@ -487,7 +487,6 @@ class VoiceWakeService : Service() {
         private const val TAG = "HBGVoiceWake"
         private const val CHANNEL_ID = "hbg_hands_free"
         private const val NOTIFICATION_ID = 8102
-        private const val NORMAL_RESTART_DELAY_MS = 450L
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
 
