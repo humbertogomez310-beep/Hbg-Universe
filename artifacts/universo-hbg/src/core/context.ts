@@ -40,6 +40,7 @@ export class HBGContextStore {
 
   private notify(key: string, value: unknown | undefined): void {
     for (const subscriber of [...this.subscribers]) {
+      if (!this.subscribers.has(subscriber)) continue;
       try {
         subscriber(key, value);
       } catch (error) {
