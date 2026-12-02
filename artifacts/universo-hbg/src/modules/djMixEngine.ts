@@ -76,8 +76,10 @@ export class VibraDjMixEngine {
   private readonly revokeObjectURL: (url: string) => void;
   private readonly setTimer: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>;
   private readonly clearTimer: (timer: ReturnType<typeof setTimeout>) => void;
+  private readonly context: AudioContext;
 
-  constructor(private readonly context: AudioContext, options: VibraDjMixEngineOptions = {}) {
+  constructor(context: AudioContext, options: VibraDjMixEngineOptions = {}) {
+    this.context = context;
     this.createObjectURL = options.createObjectURL ?? ((blob) => URL.createObjectURL(blob));
     this.revokeObjectURL = options.revokeObjectURL ?? ((url) => URL.revokeObjectURL(url));
     this.setTimer = options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
