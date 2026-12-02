@@ -55,6 +55,8 @@ export HBG_MIGRATION_DATABASE_URL='postgresql://hbg_migrator:...@localhost:5432/
 
 La aplicación no crea logins ni contraseñas. El migrador crea solo el grupo NOLOGIN `hbg_runtime`; el login local o de despliegue se provisiona por separado. El contenedor de ejemplo crea un usuario inicial elevado, usado solo para migraciones.
 
+**Regla adicional de producción:** la API no acepta el fallback a `DATABASE_URL`. Exige `HBG_DATABASE_URL` explícita y rechaza que coincida con `HBG_MIGRATION_DATABASE_URL` o con la URL compartida de migraciones. Antes de escuchar peticiones, consulta PostgreSQL y comprueba el login real, membresías, atributos privilegiados, propiedad de tablas, grants PUBLIC y permisos append-only. Si la conexión funciona pero el rol no cumple el mínimo privilegio, la API termina el arranque; si PostgreSQL está temporalmente inaccesible, el proceso puede iniciar sin capacidad de DB y health permanece 503.
+
 ## 2. Instalar y migrar
 
 ```sh
