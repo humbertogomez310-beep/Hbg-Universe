@@ -46,7 +46,12 @@ test("reclaims expired entries before rejecting a new client", () => {
 
   assert.equal(limiter.registerFailure("client-b", 2_000), true);
   assert.equal(limiter.trackedClients, 1);
-  assert.equal(limiter.status("client-a", 2_000).blocked, false);
+  assert.equal(limiter.status("client-b", 2_000).blocked, false);
+  assert.deepEqual(limiter.status("client-a", 2_000), {
+    blocked: true,
+    capacityExceeded: true,
+    retryAfterSeconds: 1,
+  });
 });
 
 test("rejects invalid limiter configuration", () => {
