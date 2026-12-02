@@ -36,6 +36,8 @@ class VoiceWakeModuleRegistryTest {
         assertNull(VoiceWakeModuleRegistry.match("ayer dije oye vibra"))
         assertNull(VoiceWakeModuleRegistry.match("estoy hablando de instinto"))
         assertNull(VoiceWakeModuleRegistry.match("abre qr"))
+        assertNull(VoiceWakeModuleRegistry.match("oye qr"))
+        assertNull(VoiceWakeModuleRegistry.match("oye chatgpt"))
     }
 
     @Test
