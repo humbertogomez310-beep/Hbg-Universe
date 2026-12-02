@@ -13,6 +13,15 @@ import { fileURLToPath } from "node:url";
 
 const FORMAT = "HBG-AUDIT-CHECKPOINT/2";
 const ZERO_HASH = "0".repeat(64);
+const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function assertPrivateKeyOutsideRepository(filename) {
+  const resolved = path.resolve(filename);
+  const relative = path.relative(REPOSITORY_ROOT, resolved);
+  if (relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))) {
+    throw new Error("OWNER private key must be stored outside the repository.");
+  }
+}
 
 function compareText(left, right) {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -144,6 +153,7 @@ async function readSnapshot(filename) {
 }
 
 async function createKeyPair(privatePath, publicPath) {
+  assertPrivateKeyOutsideRepository(privatePath);
   if (path.resolve(privatePath) === path.resolve(publicPath)) {
     throw new Error("Private and public key paths must be different.");
   }
@@ -185,6 +195,7 @@ async function main() {
         : "Set HBG_AUDIT_PUBLIC_KEY_FILE to the Ed25519 public key path.",
     );
   }
+  if (mode === "create") assertPrivateKeyOutsideRepository(keyPath);
   const keyPem = await readFile(keyPath, "utf8");
   const events = await readSnapshot(snapshotPath);
   if (!Array.isArray(events)) throw new Error("Snapshot JSON must be an event array or an object with an events array.");
