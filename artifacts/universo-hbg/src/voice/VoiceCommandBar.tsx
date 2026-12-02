@@ -287,7 +287,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       const queuedCommands = commandQueueRef.current.length;
       commandQueueRef.current.length = 0;
       const coreCancellationRequests = hbgCore.cancelPending();
-      const hasCancellationTarget = queuedCommands > 0 || coreCancellationRequests > 0;
       const message = coreCancellationRequests > 0
         ? "Envié la solicitud de cancelación a HBG Core y vacié las órdenes de voz pendientes. Te confirmaré cuando la tarea responda si se detuvo."
         : queuedCommands > 0
