@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { hbgCore, type HBGActionResult } from "../core/hbgCore";
 import {
@@ -242,14 +242,7 @@ export function VibraModule() {
   const djPreparationGenerationRef = useRef(0);
   const djPreparingRef = useRef(false);
   const djTransitionRef = useRef(false);
-  const djSequenceSelectionRef = useRef<{
-    currentId: string | null;
-    sequenceKey: string;
-    recentKey: string;
-    shuffle: boolean;
-    repeat: RepeatMode;
-    id: string | null;
-  } | null>(null);
+  const djFailedTrackIdRef = useRef<string | null>(null);
   const volumeRef = useRef(volume);
   const voiceCaptureActiveRef = useRef(voiceCaptureActive);
   const [djMixReady, setDjMixReady] = useState(false);
@@ -277,31 +270,12 @@ export function VibraModule() {
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
   const plannedNextTrack = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
   const activeSequence = activeSequenceRef.current;
-  const sequenceKey = activeSequence ? JSON.stringify(activeSequence) : "";
-  const recentKey = JSON.stringify(recentTrackIds);
-  if (activeSequence) {
-    const cached = djSequenceSelectionRef.current;
-    if (
-      !cached ||
-      cached.currentId !== currentId ||
-      cached.sequenceKey !== sequenceKey ||
-      cached.recentKey !== recentKey ||
-      cached.shuffle !== shuffleEnabled ||
-      cached.repeat !== repeatMode
-    ) {
-      djSequenceSelectionRef.current = {
-        currentId,
-        sequenceKey,
-        recentKey,
-        shuffle: shuffleEnabled,
-        repeat: repeatMode,
-        id: selectNextPlaybackId(activeSequence, currentId, shuffleEnabled, repeatMode, recentTrackIds),
-      };
-    }
-  } else {
-    djSequenceSelectionRef.current = null;
-  }
-  const sequenceNextId = activeSequence ? djSequenceSelectionRef.current?.id ?? null : null;
+  const sequenceNextId = useMemo(
+    () => activeSequence
+      ? selectNextPlaybackId(activeSequence, currentId, shuffleEnabled, repeatMode, recentTrackIds)
+      : null,
+    [activeSequence, currentId, shuffleEnabled, repeatMode, recentTrackIds],
+  );
   const djNextTrack = (sequenceNextId ? tracks.find((track) => track.id === sequenceNextId) : null) ?? plannedNextTrack;
 
   useEffect(() => {
@@ -376,6 +350,7 @@ export function VibraModule() {
     djPreparedTrackIdRef.current = null;
     djPreparingRef.current = false;
     djTransitionRef.current = false;
+    djFailedTrackIdRef.current = null;
     cancelPendingLoadRef.current?.();
     djMixEngineRef.current?.cancelTransition(false);
     djMixEngineRef.current?.clearPreparedNext();
@@ -465,17 +440,20 @@ export function VibraModule() {
   useEffect(() => {
     const engine = djMixEngineRef.current;
     if (!autoDjEnabled) {
-      djPreparationGenerationRef.current += 1;
-      djPreparedTrackIdRef.current = null;
-      djPreparingRef.current = false;
-      if (engine && !engine.isTransitioning) engine.clearPreparedNext();
+      if (djPreparedTrackIdRef.current !== null || djPreparingRef.current) {
+        djPreparationGenerationRef.current += 1;
+        djPreparedTrackIdRef.current = null;
+        djPreparingRef.current = false;
+        djFailedTrackIdRef.current = null;
+        if (engine && !engine.isTransitioning) engine.clearPreparedNext();
+      }
       return;
     }
     if (!engine || !isPlaying || !currentId || !djNextTrack || duration <= 0) return;
 
     const remainingMs = Math.max(0, (duration - currentTime) * 1000);
     const next = djNextTrack;
-    if (remainingMs > 20_000) return;
+    if (remainingMs > 20_000 || djFailedTrackIdRef.current === next.id) return;
 
     if (djPreparedTrackIdRef.current !== next.id && !djPreparingRef.current) {
       const generation = ++djPreparationGenerationRef.current;
@@ -496,6 +474,7 @@ export function VibraModule() {
       })().catch((cause) => {
         if (generation === djPreparationGenerationRef.current) {
           djPreparedTrackIdRef.current = null;
+          djFailedTrackIdRef.current = next.id;
           setDjMixStatus(cause instanceof Error ? cause.message : "No se pudo preparar la mezcla.");
         }
       }).finally(() => {
@@ -515,6 +494,8 @@ export function VibraModule() {
       void engine.crossfadeToNext(Math.min(8_000, Math.floor(remainingMs))).then((started) => {
         if (!started) {
           djMixEngineRef.current?.clearPreparedNext();
+          djPreparedTrackIdRef.current = null;
+          djFailedTrackIdRef.current = next.id;
           setDjMixStatus("No se pudo iniciar el fundido; se conservará la reproducción actual.");
           return;
         }
@@ -529,7 +510,9 @@ export function VibraModule() {
         setProgress(0);
         setIsPlaying(true);
         djPreparedTrackIdRef.current = null;
+        djFailedTrackIdRef.current = null;
       }).catch((cause) => {
+        djFailedTrackIdRef.current = next.id;
         setDjMixStatus(cause instanceof Error ? cause.message : "Falló la transición entre reproductores.");
       }).finally(() => {
         djTransitionRef.current = false;
