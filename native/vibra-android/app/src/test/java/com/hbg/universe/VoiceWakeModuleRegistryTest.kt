@@ -11,9 +11,6 @@ class VoiceWakeModuleRegistryTest {
     @Test
     fun recognizesCurrentPublicWakePhrasesAndAliases() {
         val cases = listOf(
-            "oye chatgpt" to "chatgpt",
-            "chat gpt" to "chatgpt",
-            "oye chat ge pe te" to "chatgpt",
             "oye hbg" to "hbg",
             "oye vibra" to "vibra",
             "oye instinto" to "instinto",
@@ -32,7 +29,6 @@ class VoiceWakeModuleRegistryTest {
         assertNotNull(match)
         assertEquals("vibra", match?.module?.id)
         assertEquals("pon musica", match?.remainder)
-        assertEquals("HBG", VoiceWakeModuleRegistry.findById("chatgpt")?.commandPrefix)
     }
 
     @Test
@@ -44,6 +40,7 @@ class VoiceWakeModuleRegistryTest {
 
     @Test
     fun privateOrUnimplementedModulesAreNotExposedByThePublicWakeRegistry() {
+        assertNull(VoiceWakeModuleRegistry.findById("chatgpt"))
         assertNull(VoiceWakeModuleRegistry.findById("terminador"))
         assertNull(VoiceWakeModuleRegistry.findById("qr"))
         assertFalse(VoiceWakeModuleRegistry.notificationPhrases().contains("Terminador"))
@@ -52,7 +49,6 @@ class VoiceWakeModuleRegistryTest {
     @Test
     fun notificationListsOnlyCurrentPublicWakeTargets() {
         val phrases = VoiceWakeModuleRegistry.notificationPhrases()
-        assertTrue(phrases.contains("Oye ChatGPT"))
         assertTrue(phrases.contains("Oye VIBRA"))
         assertTrue(phrases.contains("Oye INSTINTO"))
         assertFalse(phrases.contains("Oye QR"))
