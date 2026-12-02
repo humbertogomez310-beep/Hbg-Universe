@@ -358,7 +358,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
       }
-      if (status === "listening-wake-word" || status === "listening-command") setHandsFreeEnabled(true);
+      if (status === "listening-wake-word" || status === "listening-command") {
+        setHandsFreeEnabled(true);
+        setPersistentError((current) => current?.startsWith("El motor local Android reportó: recognition-error") ? null : current);
+      }
       if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
