@@ -293,7 +293,7 @@ async function main() {
     const anchorKeyPath = process.env.HBG_AUDIT_ANCHOR_KEY_FILE;
     if (anchorKeyPath) await assertPrivateKeyOutsideRepository(anchorKeyPath);
     verificationKey = process.env.HBG_AUDIT_ANCHOR_KEY ??
-      (anchorKeyPath ? await readFile(anchorKeyPath, "utf8") : undefined);
+      (anchorKeyPath ? (await readFile(anchorKeyPath, "utf8")).replace(/[\\r\\n]+$/, "") : undefined);
     if (!verificationKey) {
       throw new Error("Legacy HMAC checkpoint requires HBG_AUDIT_ANCHOR_KEY_FILE or HBG_AUDIT_ANCHOR_KEY.");
     }
