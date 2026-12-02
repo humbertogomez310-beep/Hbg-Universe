@@ -36,6 +36,7 @@ class VoiceWakeService : Service() {
     private var listening = false
     private var stopping = false
     private var pausedForSpeech = false
+    private var taskActive = false
     private var consecutiveErrors = 0
     private var target: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -66,6 +67,14 @@ class VoiceWakeService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_TASK_ACTIVE) {
+            taskActive = true
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_TASK_IDLE) {
+            taskActive = false
+            return START_STICKY
+        }
         if (intent?.action == ACTION_PAUSE_FOR_SPEECH) {
             pausedForSpeech = true
             handler.removeCallbacks(restartListening)
@@ -90,6 +99,7 @@ class VoiceWakeService : Service() {
             return START_STICKY
         }
         stopping = false
+        taskActive = false
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireScreenOffWakeLock()
         if (!isOnDeviceRecognitionAvailable(this)) {
@@ -212,7 +222,9 @@ class VoiceWakeService : Service() {
                     // it early caused valid full commands to be discarded as UNKNOWN.
                     val transcript = if (target != null) {
                         candidates.firstOrNull { hasWakeCommand(it) }
-                            ?: candidates.firstOrNull { !hasWakePrefix(it) }
+                            ?: candidates.firstOrNull {
+                                !hasWakePrefix(it) && (!isCancelPhrase(normalize(it)) || taskActive)
+                            }
                             // A final wake-only transcript is authoritative even
                             // when Android did not deliver partial results.
                             ?: candidates.firstOrNull { hasWakePrefix(it) }
@@ -220,7 +232,7 @@ class VoiceWakeService : Service() {
                         candidates.firstOrNull {
                             hasWakePrefix(it) ||
                                 isShutdownPhrase(normalize(it)) ||
-                                isCancelPhrase(normalize(it))
+                                (taskActive && isCancelPhrase(normalize(it)))
                         }
                     }
                     val completedWakeOnly = partialWakeActivated && transcript != null &&
@@ -344,7 +356,7 @@ class VoiceWakeService : Service() {
         val normalized = normalize(transcript)
         // Cancellation is a global interrupt: it remains available even after
         // the conversational wake target expires, but only for explicit phrases.
-        if (isCancelPhrase(normalized)) {
+        if (taskActive && isCancelPhrase(normalized)) {
             sendCommand("HBG $normalized")
             return
         }
@@ -491,6 +503,8 @@ class VoiceWakeService : Service() {
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
         const val ACTION_PAUSE_FOR_SPEECH = "com.hbg.universe.voice.PAUSE_FOR_SPEECH"
         const val ACTION_RESUME_AFTER_SPEECH = "com.hbg.universe.voice.RESUME_AFTER_SPEECH"
+        const val ACTION_TASK_ACTIVE = "com.hbg.universe.voice.TASK_ACTIVE"
+        const val ACTION_TASK_IDLE = "com.hbg.universe.voice.TASK_IDLE"
         const val ACTION_COMMAND = "com.hbg.universe.voice.COMMAND"
         const val ACTION_STATUS = "com.hbg.universe.voice.STATUS"
         const val EXTRA_TEXT = "transcript"
