@@ -9,6 +9,7 @@ import {
   registerAudioOutput,
   registerAudioSessionLifecycle,
   preventVoiceSessionPlaybackRestore,
+  shouldDuckForVoiceInteraction,
 } from "./audioManager.ts";
 
 test("HBG audio manager ducks registered outputs and restores their prior level", () => {
@@ -99,4 +100,23 @@ test("PWA update preparation pauses registered outputs and cancellation restores
   } finally {
     unregister();
   }
+});
+
+
+test("always-on Android wake standby does not keep music ducked", () => {
+  assert.equal(shouldDuckForVoiceInteraction({
+    wakePending: false,
+    browserWakeArmed: false,
+    processing: false,
+    isAndroidApp: true,
+    browserListening: false,
+  }), false);
+});
+
+test("active voice capture, wake follow-up, and response keep music ducked", () => {
+  const idle = { wakePending: false, browserWakeArmed: false, processing: false, isAndroidApp: true, browserListening: false };
+  assert.equal(shouldDuckForVoiceInteraction({ ...idle, wakePending: true }), true);
+  assert.equal(shouldDuckForVoiceInteraction({ ...idle, processing: true }), true);
+  assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: false, browserListening: true }), true);
+  assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: true, browserListening: true }), false);
 });
