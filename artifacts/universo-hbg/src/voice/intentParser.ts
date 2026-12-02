@@ -19,6 +19,7 @@ export type VoiceAction =
   | { type: "SET_PARTY"; enabled: boolean }
   | { type: "NOW_PLAYING" }
   | { type: "SET_VOLUME"; volume: number }
+  | { type: "ADJUST_VOLUME"; delta: number }
   | { type: "PLAYLIST_CREATE"; name: string; query?: string }
   | { type: "PLAYLIST_ADD"; name: string }
   | { type: "PLAYLIST_REMOVE"; name: string }
@@ -109,6 +110,13 @@ export function parseIntent(text: string): VoiceAction {
   if (/^(activa|activar|enciende) (el )?modo fiesta pro$/.test(n)) return { type: "SET_PARTY", enabled: true };
   if (/^(desactiva|desactivar|apaga) (el )?modo fiesta pro$/.test(n)) return { type: "SET_PARTY", enabled: false };
   if (/^que cancion (esta )?sonando$/.test(n) || /^que suena$/.test(n)) return { type: "NOW_PLAYING" };
+
+  const relativeVolumeMatch = n.match(/^(sube|subir|aumenta|aumentar|baja|bajar|reduce|reducir) (?:el )?volumen(?: (?:en )?(\d{1,3})%?)?$/);
+  if (relativeVolumeMatch) {
+    const amount = Math.min(100, Number(relativeVolumeMatch[2] ?? 10));
+    const decreases = /^(baja|bajar|reduce|reducir)$/.test(relativeVolumeMatch[1]);
+    return { type: "ADJUST_VOLUME", delta: decreases ? -amount : amount };
+  }
 
   const volumeMatch = n.match(/^(?:pon|ajusta|cambia) (?:el )?volumen (?:a )?(\d{1,3})%?$/);
   if (volumeMatch) return { type: "SET_VOLUME", volume: Number(volumeMatch[1]) };
