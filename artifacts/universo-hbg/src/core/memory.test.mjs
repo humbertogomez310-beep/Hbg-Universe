@@ -75,3 +75,45 @@ test("HBG memory does not crash on malformed persisted JSON and can recover on n
     assert.equal(memory.isPersistenceAvailable(), true);
   });
 });
+
+test("a failing memory subscriber does not interrupt writes or later subscribers", () => {
+  const memory = new HBGMemoryStore();
+  let received;
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args);
+  try {
+    memory.subscribe(() => {
+      throw new Error("memory observer failure");
+    });
+    memory.subscribe((key, value) => {
+      received = { key, value };
+    });
+
+    assert.doesNotThrow(() => memory.remember("session.note", "saved"));
+    assert.equal(memory.recall("session.note"), "saved");
+    assert.deepEqual(received, { key: "session.note", value: "saved" });
+    assert.equal(errors.length, 1);
+  } finally {
+    console.error = originalError;
+  }
+});
+
+test("memory unsubscribe takes effect immediately during a notification snapshot", () => {
+  const memory = new HBGMemoryStore();
+  const received = [];
+  let unsubscribeSecond;
+  memory.subscribe(() => {
+    received.push("first");
+    unsubscribeSecond();
+  });
+  unsubscribeSecond = memory.subscribe(() => received.push("second"));
+  memory.subscribe(() => received.push("third"));
+
+  memory.remember("lifecycle", 1);
+  unsubscribeSecond();
+  unsubscribeSecond();
+  memory.remember("lifecycle", 2);
+
+  assert.deepEqual(received, ["first", "third", "first", "third"]);
+});
