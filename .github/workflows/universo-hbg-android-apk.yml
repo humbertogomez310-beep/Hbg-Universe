@@ -4,9 +4,15 @@ on:
   push:
     branches:
       - deploy/pwa-render
+      - test/device-validation/**
   pull_request:
     branches:
       - deploy/pwa-render
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
 
 permissions:
@@ -22,8 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout integration source
+      - name: Checkout exact integration source commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -78,8 +86,8 @@ jobs:
           sha256sum build-artifacts/android/Universo-HBG-debug.apk > build-artifacts/android/SHA256SUMS.txt
           {
             echo "Repository: ${GITHUB_REPOSITORY}"
-            echo "Commit: ${GITHUB_SHA}"
-            echo "Branch/ref: ${GITHUB_REF}"
+            echo "Commit: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "Branch/ref: ${{ github.head_ref || github.ref_name }}"
             echo "Build type: debug (installable test APK)"
             echo "Java: 17 (Temurin)"
             echo "Gradle: 8.9"
