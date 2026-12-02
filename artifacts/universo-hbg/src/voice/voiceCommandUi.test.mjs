@@ -47,6 +47,21 @@ test("voice interaction history is not persisted and legacy chat data is cleared
   assert.doesNotMatch(source, /fetch\([^)]*conversation/i);
 });
 
+test("voice cancellation bypasses the normal queue and requests HBG Core abort", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const cancelIndex = source.indexOf('if (interpretation.action.type === "CANCEL")');
+  const queueIndex = source.indexOf("commandQueueRef.current.push(text)");
+  assert.ok(cancelIndex >= 0 && queueIndex > cancelIndex, "cancellation is handled before queue insertion");
+  assert.match(source, /commandQueueRef\.current\.length = 0/);
+  assert.match(source, /hbgCore\.cancelPending\(\)/);
+  assert.match(source, /La tarea sigue en curso y todavía no ha confirmado/);
+});
+
+test("Android hands-free attenuates VIBRA output during the full listening session", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /const voiceSessionActive = handsFreeEnabled \|\|/);
+});
+
 test("voice commands retain browser capture and add native Android hands-free", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /useVoiceCapture/);
