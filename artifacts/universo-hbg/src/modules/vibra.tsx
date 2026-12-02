@@ -358,6 +358,7 @@ export function VibraModule() {
   const progressRafRef = useRef<number | null>(null);
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
+  const voiceActionGenerationRef = useRef(0);
   const cancelPendingLoadRef = useRef<(() => void) | null>(null);
   const autoAdvanceInProgressRef = useRef(false);
   const activeSequenceRef = useRef<string[] | null>(null);
@@ -1382,11 +1383,15 @@ export function VibraModule() {
   const playSequenceFrom = async (sequence: string[], startIndex: number, automatic = false) => {
     activeSequenceRef.current = null;
     const selectionGeneration = manualSelectionGenerationRef.current;
+    const voiceActionGeneration = voiceActionGenerationRef.current;
     for (let index = startIndex; index < sequence.length; index += 1) {
+      if (voiceActionGeneration !== voiceActionGenerationRef.current) return false;
       if (automatic && selectionGeneration !== manualSelectionGenerationRef.current) return false;
       const id = sequence[index];
       if (!tracksRef.current.some((track) => track.id === id)) continue;
-      if (await playTrack(id, true, automatic)) {
+      const started = await playTrack(id, true, automatic);
+      if (voiceActionGeneration !== voiceActionGenerationRef.current) return false;
+      if (started) {
         if (automatic && selectionGeneration !== manualSelectionGenerationRef.current) return false;
         activeSequenceRef.current = sequence;
         return true;
@@ -1704,8 +1709,32 @@ export function VibraModule() {
       ...(error ? { error } : {}),
     });
 
+    const registerCancellableAction = (
+      name: Parameters<typeof hbgCore.registerAction>[0],
+      actionHandler: Parameters<typeof hbgCore.registerAction>[1],
+    ) => hbgCore.registerAction(name, (payload, context) => {
+      const onAbort = () => {
+        // Invalidate an in-flight local audio load and stop any remaining
+        // sequence items. Do not pause or rewind a track that already finished
+        // loading before the cancellation arrived.
+        voiceActionGenerationRef.current += 1;
+        manualSelectionGenerationRef.current += 1;
+        loadGenerationRef.current += 1;
+        activeSequenceRef.current = null;
+        cancelPendingLoadRef.current?.();
+      };
+      context?.signal.addEventListener("abort", onAbort, { once: true });
+      const cleanup = () => context?.signal.removeEventListener("abort", onAbort);
+      try {
+        return Promise.resolve(actionHandler(payload, context)).finally(cleanup);
+      } catch (error) {
+        cleanup();
+        throw error;
+      }
+    });
+
     const unregister = [
-      hbgCore.registerAction("music.play", async () => {
+      registerCancellableAction("music.play", async () => {
         const alreadyPlaying = audioRef.current?.paused === false;
         let started = alreadyPlaying;
         if (!started) {
@@ -1751,13 +1780,13 @@ export function VibraModule() {
         const paused = audioRef.current?.paused !== false;
         return result(paused, { isPlaying: !paused }, paused ? undefined : "No se pudo pausar");
       }),
-      hbgCore.registerAction("music.next", async () => {
+      registerCancellableAction("music.next", async () => {
         const started = await nextTrack();
         return started
           ? result(true)
           : result(false, undefined, "No hay una siguiente canción disponible");
       }),
-      hbgCore.registerAction("music.previous", async () => {
+      registerCancellableAction("music.previous", async () => {
         const started = await prevTrack();
         return started
           ? result(true)
@@ -1778,13 +1807,13 @@ export function VibraModule() {
         setRepeatMode(mode);
         return result(true, { mode });
       }),
-      hbgCore.registerAction("music.mood", async (payload) => {
+      registerCancellableAction("music.mood", async (payload) => {
         const mood = MOODS.find(({ mode }) => mode === payload?.mode);
         if (!mood) return result(false, undefined, "El modo de ánimo no es válido");
         const activated = await activateMood(mood.mode);
         return result(activated.success, activated.data, activated.error);
       }),
-      hbgCore.registerAction("music.direct", async (payload) => {
+      registerCancellableAction("music.direct", async (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
@@ -1802,7 +1831,7 @@ export function VibraModule() {
         }
         return result(true, { ...nextDirection });
       }),
-      hbgCore.registerAction("music.autoDj", async (payload) => {
+      registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
           return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
         }
@@ -1827,7 +1856,7 @@ export function VibraModule() {
         }
         return result(true, { enabled });
       }),
-      hbgCore.registerAction("music.party", async (payload) => {
+      registerCancellableAction("music.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
           return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
         }
@@ -1851,7 +1880,7 @@ export function VibraModule() {
         hbgCore.setContext("music.searchResults", matches);
         return result(true, { query, results: matches });
       }),
-      hbgCore.registerAction("music.playTrack", async (payload) => {
+      registerCancellableAction("music.playTrack", async (payload) => {
         const requested = String(payload?.id ?? "");
         const index = Number(payload?.index);
         const context = hbgCore.getContext<TrackMeta[]>("music.searchResults") ?? [];
@@ -1885,7 +1914,7 @@ export function VibraModule() {
         if (nextFavorite !== currentlyFavorite) toggleFav(id);
         return result(true, { id, favorite: nextFavorite });
       }),
-      hbgCore.registerAction("music.playlist", async (payload) => {
+      registerCancellableAction("music.playlist", async (payload) => {
         const mode = String(payload?.mode ?? "play");
         const requestedName = String(payload?.name ?? "").trim();
 
