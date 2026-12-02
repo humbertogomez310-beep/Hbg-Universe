@@ -37,7 +37,7 @@ test("running actions receive an abort signal when cancelled", async () => {
     receivedSignal = context.signal;
     return new Promise((resolve) => {
       context.signal.addEventListener("abort", () => {
-        resolve({ success: false, error: "Handler stopped after abort." });
+        resolve({ success: false, error: "Handler stopped after abort.", code: "ACTION_CANCELLED" });
       }, { once: true });
     });
   });
@@ -47,6 +47,21 @@ test("running actions receive an abort signal when cancelled", async () => {
   assert.equal(receivedSignal.aborted, true);
   const result = await pending;
   assert.equal(result.code, "ACTION_CANCELLED");
+});
+
+test("a handler that finishes successfully is not falsely reported as cancelled", async () => {
+  const processor = new HBGRequestProcessor();
+  let resolveHandler;
+  processor.registerAction("music.play", () => new Promise((resolve) => {
+    resolveHandler = resolve;
+  }));
+  const pending = processor.dispatchAction("music.play", undefined, { executionTimeoutMs: 1000 });
+  await Promise.resolve();
+  assert.equal(processor.cancelPending(), 1);
+  resolveHandler({ success: true, data: { completed: true } });
+  const result = await pending;
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data, { completed: true });
 });
 
 test("unresponsive handlers are not reported as cancelled before they settle", async () => {
