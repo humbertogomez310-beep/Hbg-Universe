@@ -220,11 +220,11 @@ test(
     try {
       const { rows } = await client.query(`
         SELECT
-          current_role.rolsuper AS is_superuser,
+          role_info.rolsuper AS is_superuser,
           pg_get_userbyid(audit_table.relowner) = current_user AS is_table_owner
-        FROM pg_roles AS current_role
+        FROM pg_roles AS role_info
         CROSS JOIN pg_class AS audit_table
-        WHERE current_role.rolname = current_user
+        WHERE role_info.rolname = current_user
           AND audit_table.oid = 'public.hbg_audit_events'::regclass
       `);
       assert.equal(rows.length, 1);
