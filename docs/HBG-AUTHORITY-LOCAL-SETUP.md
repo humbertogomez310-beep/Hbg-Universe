@@ -49,7 +49,7 @@ El usuario migrator conserva privilegios DDL y se usa solo para migraciones; nun
 Si el administrador ya provisionó esos dos roles, la configuración queda así (sustituye los valores localmente; no los guardes en Git):
 
 ```sh
-export HBG_DATABASE_URL='postgresql://hbg_runtime:...@localhost:5432/hbg_universe'
+export HBG_DATABASE_URL='postgresql://hbg_runtime_login:...@localhost:5432/hbg_universe'
 export HBG_MIGRATION_DATABASE_URL='postgresql://hbg_migrator:...@localhost:5432/hbg_universe'
 ```
 
