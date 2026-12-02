@@ -47,7 +47,6 @@ function selectVerifiedTrack(
       typeof value.title === "string" &&
       value.title.trim().length > 0,
   );
-  if (candidates.length === 1) return candidates[0];
   const normalizedQuery = normalizeTrackQuery(query);
   const exactMatches = candidates.filter(
     (track) => normalizeTrackQuery(track.title) === normalizedQuery,
@@ -171,9 +170,26 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SET_VOLUME": {
       const res = await hbgCore.dispatchAction("music.volume", { volume: action.volume });
-      return res.success
-        ? `Volumen ajustado al ${action.volume}%.`
-        : res.error ?? "No se pudo cambiar el volumen.";
+      if (!res.success) return res.error ?? "No se pudo cambiar el volumen.";
+      hbgCore.setContext("music.volume", action.volume);
+      return `Volumen ajustado al ${action.volume}%.`;
+    }
+
+    case "ADJUST_VOLUME": {
+      if (!Number.isFinite(action.delta)) return "El ajuste de volumen no es válido.";
+      const volumeState = await hbgCore.dispatchAction("music.volume", {});
+      if (!volumeState.success) {
+        return volumeState.error ?? "No pude consultar el volumen actual; no hice ningún cambio.";
+      }
+      const currentVolume = (volumeState.data as { volume?: unknown } | undefined)?.volume;
+      if (typeof currentVolume !== "number" || !Number.isFinite(currentVolume) || currentVolume < 0 || currentVolume > 100) {
+        return "No pude confirmar el volumen actual; no hice ningún cambio.";
+      }
+      const nextVolume = Math.max(0, Math.min(100, currentVolume + action.delta));
+      const res = await hbgCore.dispatchAction("music.volume", { volume: nextVolume });
+      if (!res.success) return res.error ?? "No se pudo ajustar el volumen.";
+      hbgCore.setContext("music.volume", nextVolume);
+      return `Volumen ajustado al ${nextVolume}%.`;
     }
 
     case "PLAYLIST_CREATE": {
@@ -215,13 +231,19 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         { query: action.query },
         { timeoutMs: 5_000 },
       );
-      const results = (searchRes.data as { results?: unknown[] } | undefined)?.results ?? [];
-      if (!searchRes.success || results.length === 0) {
+      if (!searchRes.success) {
+        return searchRes.error ?? `No se pudo buscar "${action.query}" en VIBRA.`;
+      }
+      const rawResults = (searchRes.data as { results?: unknown } | undefined)?.results;
+      if (!Array.isArray(rawResults)) {
+        return "VIBRA devolvió una respuesta de búsqueda no válida; no reproduje ninguna pista.";
+      }
+      if (rawResults.length === 0) {
         return `No encontré ninguna canción que coincida con ${action.query}.`;
       }
-      const selected = selectVerifiedTrack(results, action.query);
+      const selected = selectVerifiedTrack(rawResults, action.query);
       if (!selected) {
-        return "Encontré varias coincidencias o resultados incompletos. Indica el título exacto de la canción para evitar reproducir una pista equivocada.";
+        return `No encontré una coincidencia exacta y única para "${action.query}". Indica el título exacto para evitar reproducir una canción equivocada.`;
       }
       const playRes = await hbgCore.dispatchAction(
         "music.playTrack",
