@@ -14,6 +14,7 @@ on:
       - main
       - replit-agent
       - deploy/pwa-render
+      - test/**
     types:
       - opened
       - synchronize
