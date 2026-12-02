@@ -205,21 +205,20 @@ export class HBGRequestProcessor {
               "El handler devolvió un resultado inválido.",
             );
           }
-          finish(controller.signal.aborted
+          // A cancellation request is not proof that work stopped. The handler
+          // must settle and explicitly report ACTION_CANCELLED, or reject with
+          // AbortError, before HBG Core confirms the cancellation.
+          finish(result);
+        })
+        .catch((error) => finish(
+          controller.signal.aborted && error instanceof Error && error.name === "AbortError"
             ? {
                 success: false,
                 error: "La acción se detuvo después de recibir la solicitud de cancelación.",
                 code: "ACTION_CANCELLED",
               }
-            : result);
-        })
-        .catch((error) => finish(controller.signal.aborted
-          ? {
-              success: false,
-              error: "La acción se detuvo después de recibir la solicitud de cancelación.",
-              code: "ACTION_CANCELLED",
-            }
-          : toActionError(error, id)));
+            : toActionError(error, id),
+        ));
     });
   }
 
