@@ -64,11 +64,18 @@ const RUNTIME_ROLE_READINESS_SQL = `
   WHERE role_info.rolname = current_user
 `;
 
+export class RuntimeRoleViolationError extends Error {
+  constructor() {
+    super(
+      "HBG API startup blocked: PostgreSQL login must be a non-owner, non-privileged member of hbg_runtime with append-only audit access.",
+    );
+    this.name = "RuntimeRoleViolationError";
+  }
+}
+
 export async function assertLeastPrivilegeRuntimeRole(database: RuntimeRoleQueryable): Promise<void> {
   const result = await database.query(RUNTIME_ROLE_READINESS_SQL);
   if (result.rows?.[0]?.ready !== true) {
-    throw new Error(
-      "HBG API startup blocked: PostgreSQL login must be a non-owner, non-privileged member of hbg_runtime with append-only audit access.",
-    );
+    throw new RuntimeRoleViolationError();
   }
 }
