@@ -156,7 +156,8 @@ class VoiceWakeService : Service() {
                             stopSelf()
                         }
                         SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> scheduleRestart()
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                            scheduleRestart(VoiceRestartPolicy.NO_SPEECH_RESTART_DELAY_MS)
                         else -> {
                             val reason = when (error) {
                                 SpeechRecognizer.ERROR_AUDIO -> "audio"
@@ -169,11 +170,12 @@ class VoiceWakeService : Service() {
                             }
                             sendStatus("recognition-error-$reason")
                             consecutiveErrors += 1
-                            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+                            if (consecutiveErrors >= VoiceRestartPolicy.MAX_CONSECUTIVE_ERRORS) {
                                 sendStatus("recognition-failed-$reason")
                                 stopSelf()
                             } else {
-                                scheduleRestart()
+                                val busy = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                                scheduleRestart(VoiceRestartPolicy.errorDelayMs(consecutiveErrors, busy))
                             }
                         }
                     }
@@ -310,11 +312,11 @@ class VoiceWakeService : Service() {
         } catch (_: Exception) {
             listening = false
             consecutiveErrors += 1
-            if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+            if (consecutiveErrors >= VoiceRestartPolicy.MAX_CONSECUTIVE_ERRORS) {
                 sendStatus("recognition-failed-start")
                 stopSelf()
             } else {
-                scheduleRestart()
+                scheduleRestart(VoiceRestartPolicy.errorDelayMs(consecutiveErrors))
             }
         }
     }
@@ -392,15 +394,15 @@ class VoiceWakeService : Service() {
             .replace(Regex("\\bh\\s+[bv]\\s+g\\b"), "hbg")
             .replace(Regex("\\bhvg\\b"), "hbg")
 
-    private fun scheduleRestart() {
+    private fun scheduleRestart(delayMs: Long = NORMAL_RESTART_DELAY_MS) {
         if (stopping || pausedForSpeech) return
         if (target != null) {
             handler.removeCallbacks(clearTarget)
             handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
         }
         handler.removeCallbacks(restartListening)
-        Log.d(TAG, "recognizer_restart_scheduled delay_ms=$RESTART_DELAY_MS target=${target ?: "none"}")
-        handler.postDelayed(restartListening, RESTART_DELAY_MS)
+        Log.d(TAG, "recognizer_restart_scheduled delay_ms=$delayMs target=${target ?: "none"}")
+        handler.postDelayed(restartListening, delayMs)
     }
 
     private fun sendCommand(text: String) {
@@ -466,10 +468,9 @@ class VoiceWakeService : Service() {
         private const val TAG = "HBGVoiceWake"
         private const val CHANNEL_ID = "hbg_hands_free"
         private const val NOTIFICATION_ID = 8102
-        private const val RESTART_DELAY_MS = 450L
+        private const val NORMAL_RESTART_DELAY_MS = 450L
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
-        private const val MAX_CONSECUTIVE_ERRORS = 5
 
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
             Build.VERSION.SDK_INT >= 31 &&
