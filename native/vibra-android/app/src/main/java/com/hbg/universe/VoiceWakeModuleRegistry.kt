@@ -55,10 +55,10 @@ internal object VoiceWakeModuleRegistry {
     /** Matches only a phrase at the beginning, never a name mentioned mid-sentence. */
     fun match(normalized: String): Match? {
         val value = normalized.trim()
-        val withoutIntro = value.replace(
-            Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?"),
-            "",
-        )
+        // Only the explicitly approved "oye <module>" form may activate a target.
+        // A module name mentioned alone or inside ordinary speech is not a wake phrase.
+        if (!value.startsWith("oye ")) return null
+        val withoutIntro = value.removePrefix("oye ").trim()
         for ((alias, module) in orderedAliases) {
             if (withoutIntro == alias) return Match(module, "")
             if (withoutIntro.startsWith("$alias ")) {
