@@ -4,14 +4,17 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
+const runtimeConnectionString =
+  process.env.HBG_DATABASE_URL ?? process.env.DATABASE_URL;
+
+if (!runtimeConnectionString) {
   throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
+    "HBG_DATABASE_URL or DATABASE_URL must be set for the HBG runtime database connection.",
   );
 }
 
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: runtimeConnectionString,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
   max: 10,
