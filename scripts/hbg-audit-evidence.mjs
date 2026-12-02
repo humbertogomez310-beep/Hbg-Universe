@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const FORMAT = "HBG-AUDIT-CHECKPOINT/1";
 const ZERO_HASH = "0".repeat(64);
@@ -145,7 +147,7 @@ async function main() {
   process.stdout.write(`AUDIT CHECKPOINT VERIFIED: ${checkpoint.eventCount} anchored events; later appended events are allowed.\n`);
 }
 
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main().catch((error) => {
     process.stderr.write(`Audit evidence error: ${error.message}\n`);
     process.exitCode = 1;
