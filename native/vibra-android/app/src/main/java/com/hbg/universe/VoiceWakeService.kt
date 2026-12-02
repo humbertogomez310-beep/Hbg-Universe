@@ -43,8 +43,14 @@ class VoiceWakeService : Service() {
     private var partialWakeActivated = false
     private var listenRequestedAtMs = 0L
     private var speechStartedAtMs = 0L
+    private var restartScheduledAtMs = 0L
 
-    private val restartListening = Runnable { startListening() }
+    private val restartListening = Runnable {
+        val restartedAt = SystemClock.elapsedRealtime()
+        Log.d(TAG, "recognizer_restart_fired gap_ms=${if (restartScheduledAtMs > 0L) restartedAt - restartScheduledAtMs else -1L}")
+        restartScheduledAtMs = 0L
+        startListening()
+    }
     private val clearTarget = Runnable {
         target = null
         sendStatus("wake-timeout")
@@ -412,11 +418,13 @@ class VoiceWakeService : Service() {
             handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
         }
         handler.removeCallbacks(restartListening)
+        restartScheduledAtMs = SystemClock.elapsedRealtime()
         Log.d(TAG, "recognizer_restart_scheduled delay_ms=$delayMs target=${target ?: "none"}")
         handler.postDelayed(restartListening, delayMs)
     }
 
     private fun sendCommand(text: String) {
+        Log.d(TAG, "voice_command_dispatched")
         sendBroadcast(Intent(ACTION_COMMAND).setPackage(packageName).putExtra(EXTRA_TEXT, text))
         sendStatus("command-received")
     }
