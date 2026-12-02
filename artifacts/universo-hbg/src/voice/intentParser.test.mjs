@@ -22,6 +22,14 @@ test("HBG Core routes music commands to concrete actions", () => {
   assert.deepEqual(parseIntent("desactiva la repetición"), { type: "SET_REPEAT", value: false });
 });
 
+test("HBG Core parses relative volume commands with bounded deltas", () => {
+  assert.deepEqual(parseIntent("sube el volumen 15"), { type: "ADJUST_VOLUME", delta: 15 });
+  assert.deepEqual(parseIntent("baja el volumen en 20%"), { type: "ADJUST_VOLUME", delta: -20 });
+  assert.deepEqual(parseIntent("aumenta volumen"), { type: "ADJUST_VOLUME", delta: 10 });
+  assert.deepEqual(parseIntent("reduce el volumen"), { type: "ADJUST_VOLUME", delta: -10 });
+  assert.deepEqual(parseIntent("sube el volumen 150"), { type: "ADJUST_VOLUME", delta: 100 });
+});
+
 test("HBG Core refuses development and deployment instructions in use mode", () => {
   assert.deepEqual(parseIntent("modifica el código y despliega"), { type: "BLOCKED_DEVELOPMENT" });
 });
