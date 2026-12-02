@@ -223,7 +223,7 @@ class VoiceWakeService : Service() {
                     val transcript = if (target != null) {
                         candidates.firstOrNull { hasWakeCommand(it) }
                             ?: candidates.firstOrNull {
-                                !hasWakePrefix(it) && (!isCancelPhrase(normalize(it)) || taskActive)
+                                !hasWakePrefix(it) && (!isCancelPhrase(normalize(it)) || VoiceCommandPolicy.isCancellationAllowed(normalize(it), taskActive))
                             }
                             // A final wake-only transcript is authoritative even
                             // when Android did not deliver partial results.
@@ -232,7 +232,7 @@ class VoiceWakeService : Service() {
                         candidates.firstOrNull {
                             hasWakePrefix(it) ||
                                 isShutdownPhrase(normalize(it)) ||
-                                (taskActive && isCancelPhrase(normalize(it)))
+                                VoiceCommandPolicy.isCancellationAllowed(normalize(it), taskActive)
                         }
                     }
                     val completedWakeOnly = partialWakeActivated && transcript != null &&
@@ -356,7 +356,7 @@ class VoiceWakeService : Service() {
         val normalized = normalize(transcript)
         // Cancellation is a global interrupt: it remains available even after
         // the conversational wake target expires, but only for explicit phrases.
-        if (taskActive && isCancelPhrase(normalized)) {
+        if (VoiceCommandPolicy.isCancellationAllowed(normalized, taskActive)) {
             sendCommand("HBG $normalized")
             return
         }
