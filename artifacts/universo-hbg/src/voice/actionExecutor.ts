@@ -56,7 +56,6 @@ function selectVerifiedTrack(
       typeof value.title === "string" &&
       value.title.trim().length > 0,
   );
-  if (candidates.length === 1) return candidates[0];
   const normalizedQuery = normalizeTrackQuery(query);
   const exactMatches = candidates.filter(
     (track) => normalizeTrackQuery(track.title) === normalizedQuery,
@@ -240,15 +239,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       // Ask VIBRA for its live state instead of relying on a potentially empty
       // or stale HBG cache when the command arrives from another module.
       const volumeState = await hbgCore.dispatchAction("music.volume", {});
+      if (!volumeState.success) {
+        return volumeState.error ?? "No pude consultar el volumen actual de VIBRA.";
+      }
       const reportedVolume = (volumeState.data as { volume?: unknown } | undefined)?.volume;
-      const cachedVolume = hbgCore.getContext<number>("music.volume");
-      const current = typeof reportedVolume === "number" && Number.isFinite(reportedVolume)
-        ? reportedVolume
-        : cachedVolume;
-      if (typeof current !== "number" || !Number.isFinite(current)) {
+      if (typeof reportedVolume !== "number" || !Number.isFinite(reportedVolume)) {
         return "No pude consultar el volumen actual de VIBRA. Dime un nivel concreto, por ejemplo: déjalo al 50%.";
       }
-      const currentVolume = Math.max(0, Math.min(100, current));
+      const currentVolume = Math.max(0, Math.min(100, reportedVolume));
       const volume = Math.max(0, Math.min(100, currentVolume + action.delta));
       const res = await hbgCore.dispatchAction("music.volume", { volume });
       if (res.success) hbgCore.setContext("music.volume", volume);
@@ -296,8 +294,12 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         { query: action.query },
         { timeoutMs: 5_000 },
       );
-      const results = (searchRes.data as { results?: unknown[] } | undefined)?.results ?? [];
-      if (!searchRes.success || results.length === 0) {
+      if (!searchRes.success) {
+        return searchRes.error ?? "No pude buscar canciones en VIBRA en este momento.";
+      }
+      const rawResults = (searchRes.data as { results?: unknown } | undefined)?.results;
+      const results = Array.isArray(rawResults) ? rawResults : [];
+      if (results.length === 0) {
         return `No encontré ninguna canción que coincida con ${action.query}.`;
       }
       const selected = selectVerifiedTrack(results, action.query);
