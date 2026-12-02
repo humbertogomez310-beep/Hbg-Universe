@@ -49,6 +49,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
+      HBG_MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
+      HBG_DATABASE_URL: postgres://hbg_runtime_ci:hbg-runtime-ci-only@localhost:5432/hbg_universe_test
       NODE_ENV: test
     steps:
       - name: Checkout repository
@@ -71,6 +73,11 @@ jobs:
       - name: Provision isolated test schema
         run: |
           pnpm --filter @workspace/db migrate
+
+      - name: Create restricted CI runtime login
+        run: |
+          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE hbg_runtime_ci LOGIN PASSWORD 'hbg-runtime-ci-only'"
+          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "GRANT hbg_runtime TO hbg_runtime_ci"
 
       - name: Validate deployment and PWA scripts
         run: |
