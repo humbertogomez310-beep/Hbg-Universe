@@ -296,7 +296,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             : "No hay ninguna orden activa que cancelar.";
       setLastResponseText(message);
       showRecentInteraction(text, message);
-      if (!hasCancellationTarget && !processingRef.current) void speak(message);
+      if (coreCancellationRequests === 0 && queuedCommands === 0 && !processingRef.current) void speak(message);
       return;
     }
     if (commandQueueRef.current.length >= 20) {
