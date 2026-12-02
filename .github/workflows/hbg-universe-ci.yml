@@ -7,7 +7,7 @@ on:
       - local-first/**
       - deploy/pwa-render
       - security/**
-      - test/device-validation/**
+      - test/**
   pull_request:
     branches:
       - main
