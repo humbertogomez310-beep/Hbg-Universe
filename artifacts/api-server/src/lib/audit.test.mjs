@@ -153,3 +153,44 @@ test(
     }
   },
 );
+
+test(
+  "audit mutation guards are ALWAYS enabled and PUBLIC has no mutation or trigger privileges",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const { pool } = await import("@workspace/db");
+    const { rows } = await pool.query(`
+      SELECT
+        c.relacl::text AS acl,
+        ARRAY(
+          SELECT t.tgenabled
+          FROM pg_trigger AS t
+          WHERE t.tgrelid = c.oid
+            AND NOT t.tgisinternal
+          ORDER BY t.tgname
+        ) AS trigger_states,
+        (
+          SELECT count(*)::int
+          FROM pg_class AS sequence
+          JOIN pg_depend AS dependency
+            ON dependency.objid = sequence.oid
+          WHERE sequence.relkind = 'S'
+            AND dependency.refobjid = c.oid
+        ) AS owned_sequence_count,
+        EXISTS (
+          SELECT 1
+          FROM aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) AS privilege
+          WHERE privilege.grantee = 0
+            AND privilege.privilege_type IN ('UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER')
+        ) AS public_has_mutation_privilege
+      FROM pg_class AS c
+      WHERE c.oid = 'public.hbg_audit_events'::regclass
+    `);
+
+    assert.equal(rows.length, 1);
+    assert.deepEqual(rows[0].trigger_states, ["A", "A"]);
+    assert.equal(rows[0].public_has_mutation_privilege, false);
+    // UUID defaults use gen_random_uuid(); the audit table has no owned sequence.
+    assert.equal(rows[0].owned_sequence_count, 0);
+  },
+);
