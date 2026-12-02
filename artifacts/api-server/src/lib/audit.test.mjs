@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 test(
@@ -84,5 +85,67 @@ test(
       ),
       /audit test storage failure/,
     );
+  },
+);
+
+test(
+  "audit events reject update, delete and truncate while preserving historical actor IDs",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const { eq } = await import("drizzle-orm");
+    const { db, hbgAuditEvents, hbgUsers, pool } = await import("@workspace/db");
+    const username = `audit_append_only_${randomUUID().replaceAll("-", "")}`;
+    const [user] = await db
+      .insert(hbgUsers)
+      .values({ username, role: "user" })
+      .returning({ id: hbgUsers.id });
+    assert.ok(user);
+
+    const [event] = await db
+      .insert(hbgAuditEvents)
+      .values({
+        actorUserId: user.id,
+        action: "authority.audit.append_only.test",
+        resource: "audit-fixture",
+        result: "success",
+        metadata: { fixture: true },
+      })
+      .returning({ id: hbgAuditEvents.id });
+    assert.ok(event);
+
+    await assert.rejects(
+      db
+        .update(hbgAuditEvents)
+        .set({ resource: "tampered-resource" })
+        .where(eq(hbgAuditEvents.id, event.id)),
+      /append-only/i,
+    );
+    await assert.rejects(
+      db.delete(hbgAuditEvents).where(eq(hbgAuditEvents.id, event.id)),
+      /append-only/i,
+    );
+
+    // Historical audit actor IDs must survive user deletion without rewriting
+    // the immutable event row.
+    await db.delete(hbgUsers).where(eq(hbgUsers.id, user.id));
+    const [persisted] = await db
+      .select({ actorUserId: hbgAuditEvents.actorUserId })
+      .from(hbgAuditEvents)
+      .where(eq(hbgAuditEvents.id, event.id));
+    assert.equal(persisted?.actorUserId, user.id);
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SAVEPOINT before_audit_truncate");
+      await assert.rejects(
+        client.query("TRUNCATE TABLE public.hbg_audit_events"),
+        /append-only/i,
+      );
+      await client.query("ROLLBACK TO SAVEPOINT before_audit_truncate");
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
+    }
   },
 );
