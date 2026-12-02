@@ -26,15 +26,20 @@ const RUNTIME_ROLE_READINESS_SQL = `
         AND NOT runtime_role.rolreplication
         AND NOT runtime_role.rolbypassrls
     )
-    AND pg_has_role(current_user, 'hbg_runtime', 'MEMBER')
+    AND EXISTS (
+      SELECT 1
+      FROM pg_roles AS runtime_membership
+      WHERE runtime_membership.rolname = 'hbg_runtime'
+        AND pg_has_role(current_user, runtime_membership.oid, 'MEMBER')
+    )
     AND pg_get_userbyid(audit_table.relowner) <> current_user
     AND NOT pg_has_role(current_user, pg_get_userbyid(audit_table.relowner), 'MEMBER')
-    AND has_table_privilege(current_user, 'public.hbg_audit_events', 'SELECT')
-    AND has_table_privilege(current_user, 'public.hbg_audit_events', 'INSERT')
-    AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'UPDATE')
-    AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'DELETE')
-    AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'TRUNCATE')
-    AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'TRIGGER')
+    AND has_table_privilege(current_user, audit_table.oid, 'SELECT')
+    AND has_table_privilege(current_user, audit_table.oid, 'INSERT')
+    AND NOT has_table_privilege(current_user, audit_table.oid, 'UPDATE')
+    AND NOT has_table_privilege(current_user, audit_table.oid, 'DELETE')
+    AND NOT has_table_privilege(current_user, audit_table.oid, 'TRUNCATE')
+    AND NOT has_table_privilege(current_user, audit_table.oid, 'TRIGGER')
     AND NOT EXISTS (
       SELECT 1
       FROM aclexplode(COALESCE(
@@ -43,20 +48,23 @@ const RUNTIME_ROLE_READINESS_SQL = `
       )) AS audit_acl
       WHERE audit_acl.grantee = 0
     )
-    AND has_table_privilege(current_user, 'public.hbg_schema_migrations', 'SELECT')
-    AND NOT EXISTS (
+    AND EXISTS (
       SELECT 1
-      FROM pg_class AS migration_table,
-           LATERAL aclexplode(COALESCE(
-             migration_table.relacl,
-             acldefault('r', migration_table.relowner)
-           )) AS migration_acl
+      FROM pg_class AS migration_table
       WHERE migration_table.oid = to_regclass('public.hbg_schema_migrations')
-        AND migration_acl.grantee = 0
+        AND has_table_privilege(current_user, migration_table.oid, 'SELECT')
+        AND NOT has_table_privilege(current_user, migration_table.oid, 'INSERT')
+        AND NOT has_table_privilege(current_user, migration_table.oid, 'UPDATE')
+        AND NOT has_table_privilege(current_user, migration_table.oid, 'DELETE')
+        AND NOT EXISTS (
+          SELECT 1
+          FROM aclexplode(COALESCE(
+            migration_table.relacl,
+            acldefault('r', migration_table.relowner)
+          )) AS migration_acl
+          WHERE migration_acl.grantee = 0
+        )
     )
-    AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'INSERT')
-    AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'UPDATE')
-    AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'DELETE')
     AND NOT has_schema_privilege(current_user, 'public', 'CREATE')
     AND NOT EXISTS (
       SELECT 1
