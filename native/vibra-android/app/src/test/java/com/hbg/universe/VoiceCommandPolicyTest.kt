@@ -23,6 +23,13 @@ class VoiceCommandPolicyTest {
     }
 
     @Test
+    fun bareCancellationIsAcceptedOnlyWhileATaskIsActive() {
+        assertTrue(VoiceCommandPolicy.isCancellationAllowed("Cancela", taskActive = true))
+        assertTrue(VoiceCommandPolicy.isCancellationAllowed("Detén la orden", taskActive = true))
+        assertFalse(VoiceCommandPolicy.isCancellationAllowed("Cancela", taskActive = false))
+    }
+
+    @Test
     fun doesNotConfusePauseOrShutdownWithCancellation() {
         listOf("Pausa", "Detén la música", "Apágate", "Sube el volumen", "Oye HBG").forEach {
             assertFalse("Must not classify as cancellation: $it", VoiceCommandPolicy.isCancellationPhrase(it))
