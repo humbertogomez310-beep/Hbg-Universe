@@ -52,9 +52,9 @@ export const hbgDevelopmentSessions = pgTable("hbg_development_sessions", {
 
 export const hbgAuditEvents = pgTable("hbg_audit_events", {
   id: uuid("id").defaultRandom().primaryKey(),
-  actorUserId: uuid("actor_user_id").references(() => hbgUsers.id, {
-    onDelete: "set null",
-  }),
+  // Preserve the original actor identifier even if that user is later removed.
+  // Audit events are immutable and deliberately do not cascade with user records.
+  actorUserId: uuid("actor_user_id"),
   action: text("action").notNull(),
   resource: text("resource").notNull(),
   result: text("result").notNull(),

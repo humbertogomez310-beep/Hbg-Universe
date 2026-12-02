@@ -327,7 +327,7 @@ test(
       );
     } finally {
       await db.delete(hbgTerminadorAuthorizations).where(eq(hbgTerminadorAuthorizations.ownerUserId, user.id));
-      await db.delete(hbgAuditEvents).where(eq(hbgAuditEvents.actorUserId, user.id));
+      // Audit rows are append-only and intentionally survive their actor record.
       await db.delete(hbgSessions).where(eq(hbgSessions.userId, user.id));
       await db.delete(hbgDevelopmentSessions).where(eq(hbgDevelopmentSessions.userId, user.id));
       await db.delete(hbgApplications).where(and(...appIds.map((id) => eq(hbgApplications.id, id))));
