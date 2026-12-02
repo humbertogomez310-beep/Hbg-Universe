@@ -181,6 +181,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     async (text: string) => {
       processingRef.current = true;
       const nativeBridge = getAndroidBridge();
+      // Tell Android when a real command is running. Bare "cancela" is
+      // accepted in wake standby only during this window, reducing music false positives.
+      try { nativeBridge?.setVoiceTaskActive?.(true); } catch { /* optional bridge on older APKs */ }
       // Keep Android wake recognition available while an action is running so
       // the user can interrupt it by voice. TTS pauses the microphone itself.
       setLastResponseText(null);
@@ -275,6 +278,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } finally {
         processingRef.current = false;
         setProcessing(false);
+        try { nativeBridge?.setVoiceTaskActive?.(false); } catch { /* optional bridge on older APKs */ }
         try { nativeBridge?.resumeVoiceWake?.(); } catch { /* optional native listener control */ }
       }
     },
