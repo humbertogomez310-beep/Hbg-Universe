@@ -15,10 +15,11 @@ Configurar desde el panel de Secrets de Replit, nunca en archivos versionados:
 
 - `DATABASE_URL`: conexión PostgreSQL de producción.
 - `HBG_OWNER_SECRET`: secreto bootstrap del OWNER existente, con al menos 16 caracteres.
-- `OPENAI_API_KEY`: opcional; habilita conversación remota de HBG Core.
+- `OPENAI_API_KEY`: opcional; secreto del servidor. Su presencia no habilita el proveedor remoto.
+- `HBG_AI_REMOTE_ENABLED`: solo el valor exacto `true` habilita la IA remota. Debe permanecer sin configurar o en `false` hasta que el OWNER autorice expresamente el uso y apruebe un límite de gasto.
 - `OPENAI_MODEL`: opcional; si no se define, la aplicación usa el modelo predeterminado configurado en el servidor.
 
-No imprimir, copiar a logs, incluir en capturas ni compartir valores secretos. Si no se configura `OPENAI_API_KEY`, HBG Core debe continuar en modo local y comunicar que la IA remota no está configurada.
+No imprimir, copiar a logs, incluir en capturas ni compartir valores secretos. Sin `HBG_AI_REMOTE_ENABLED=true`, HBG Core permanece en modo local incluso si existe `OPENAI_API_KEY`. No configurar esta variable durante una liberación normal ni usarla para activar consumo sin autorización del OWNER.
 
 ## 3. Incorporar y preparar el código
 
