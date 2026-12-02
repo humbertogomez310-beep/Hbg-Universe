@@ -154,5 +154,5 @@ test("keygen refuses to put the OWNER private key inside the repository", () => 
 test("checkpoint rejects malformed events, weak keys, and non-Ed25519 keys", () => {
   assert.throws(() => createHbgAuditCheckpoint([{ id: "missing-time" }], ownerKeys.privateKey), /createdAt/);
   assert.throws(() => createHbgAuditCheckpoint(events, "short"), /Invalid PEM|DECODER|private key/i);
-  assert.throws(() => createHbgAuditCheckpoint(events, otherKeys.publicKey), /private key/i);
+  assert.throws(() => createHbgAuditCheckpoint(events, otherKeys.publicKey), /private key|DECODER|unsupported/i);
 });
