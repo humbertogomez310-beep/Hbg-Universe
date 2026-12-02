@@ -130,6 +130,15 @@ export class HBGMemoryStore {
   }
 
   private notify(key: string, value: unknown | undefined): void {
-    this.subscribers.forEach((subscriber) => subscriber(key, value));
+    // Snapshot avoids mutation-during-iteration surprises; membership checks
+    // make unsubscribe effective immediately for the current notification.
+    for (const subscriber of [...this.subscribers]) {
+      if (!this.subscribers.has(subscriber)) continue;
+      try {
+        subscriber(key, value);
+      } catch (error) {
+        console.error("[HBGMemoryStore] Subscriber failed:", error);
+      }
+    }
   }
 }
