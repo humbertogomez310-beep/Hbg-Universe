@@ -176,6 +176,26 @@ test("HBG LINGUA routes direct mood requests to real Mood Engine categories", ()
   assert.deepEqual(interpretUtterance("Pon música para cantar").action, { type: "SET_MOOD", mood: "sing" });
 });
 
+test("HBG LINGUA recognizes global cancellation separately from pause and shutdown", () => {
+  for (const phrase of [
+    "Cancela",
+    "Cancelar",
+    "Cancela la orden",
+    "Cancela la tarea",
+    "Cancela eso",
+    "Cancela todo",
+    "Detente",
+    "Detén la orden",
+    "Interrumpe la tarea",
+    "Oye HBG, cancela",
+    "Cancela por favor",
+  ]) {
+    assert.equal(interpretUtterance(phrase).action.type, "CANCEL", phrase);
+  }
+  assert.equal(interpretUtterance("Pausa").action.type, "PAUSE");
+  assert.equal(interpretUtterance("Apágate").action.type, "SHUTDOWN_VOICE");
+});
+
 test("HBG LINGUA recognizes voice shutdown independently from music stop", () => {
   for (const phrase of [
     "Apágate",
