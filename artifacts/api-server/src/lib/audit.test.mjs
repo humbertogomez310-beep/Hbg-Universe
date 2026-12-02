@@ -203,6 +203,7 @@ test(
       !/localhost|127\\.0\\.0\\.1/.test(process.env.DATABASE_URL),
   },
   async (t) => {
+    const { eq } = await import("drizzle-orm");
     const { db, hbgAuditEvents, pool } = await import("@workspace/db");
     const [event] = await db
       .insert(hbgAuditEvents)
@@ -259,7 +260,7 @@ test(
       const [restored] = await db
         .select({ resource: hbgAuditEvents.resource })
         .from(hbgAuditEvents)
-        .where((await import("drizzle-orm")).eq(hbgAuditEvents.id, event.id));
+        .where(eq(hbgAuditEvents.id, event.id));
       assert.equal(restored?.resource, "original-resource");
     } catch (error) {
       try {
