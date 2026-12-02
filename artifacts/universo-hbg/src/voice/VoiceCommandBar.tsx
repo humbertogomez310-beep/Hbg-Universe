@@ -431,7 +431,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
 
   // Keep the same session alive across capture, command execution and spoken response.
-  const voiceSessionActive = wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
+  // Keep in-app music attenuated for the full Android hands-free session,
+  // not only after a wake phrase, to reduce playback leaking back into the mic.
+  const voiceSessionActive = handsFreeEnabled || wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
