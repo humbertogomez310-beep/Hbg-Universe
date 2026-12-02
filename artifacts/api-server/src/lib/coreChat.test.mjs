@@ -52,12 +52,32 @@ test("HBG Core extracts text only from Responses API message output", () => {
   assert.equal(extractCoreResponseText({ output: [] }), null);
 });
 
+test("HBG Core never calls paid remote AI just because an API key exists", async () => {
+  let called = false;
+  await assert.rejects(
+    generateCoreReply(
+      [{ role: "user", content: "Hola" }],
+      {
+        apiKey: "configured-secret",
+        remoteEnabled: false,
+        fetcher: async () => {
+          called = true;
+          throw new Error("No se debe llamar al proveedor.");
+        },
+      },
+    ),
+    (error) => error instanceof CoreChatError && error.code === "AI_REMOTE_DISABLED",
+  );
+  assert.equal(called, false);
+});
+
 test("HBG Core calls the Responses API server-side without enabling tools or response storage", async () => {
   let request;
   const reply = await generateCoreReply(
     [{ role: "user", content: "Explícame qué hace HBG Core." }],
     {
       apiKey: "test-secret",
+      remoteEnabled: true,
       model: "test-model",
       fetcher: async (url, init) => {
         request = { url, init, body: JSON.parse(init.body) };
@@ -86,7 +106,7 @@ test("HBG Core calls the Responses API server-side without enabling tools or res
 
 test("HBG Core reports missing and unavailable remote providers without exposing credentials", async () => {
   await assert.rejects(
-    generateCoreReply([{ role: "user", content: "Hola" }], { apiKey: "" }),
+    generateCoreReply([{ role: "user", content: "Hola" }], { apiKey: "", remoteEnabled: true }),
     (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_NOT_CONFIGURED",
   );
 
@@ -100,6 +120,14 @@ test("HBG Core reports missing and unavailable remote providers without exposing
 
   assert.deepEqual(
     coreAIStatus({ OPENAI_API_KEY: "configured", OPENAI_MODEL: "test-model" }),
+    { available: false, provider: "openai", model: "test-model" },
+  );
+  assert.deepEqual(
+    coreAIStatus({
+      HBG_AI_REMOTE_ENABLED: "true",
+      OPENAI_API_KEY: "configured",
+      OPENAI_MODEL: "test-model",
+    }),
     { available: true, provider: "openai", model: "test-model" },
   );
 });
@@ -126,6 +154,7 @@ test("HBG Core applies task-specific songwriter instructions and expanded output
     [{ role: "user", content: "Crea una canción sobre empezar de nuevo." }],
     {
       apiKey: "test-secret",
+      remoteEnabled: true,
       additionalInstructions: SONGWRITER_INSTRUCTIONS,
       maxOutputTokens: 2_400,
       fetcher: async (_url, init) => {
