@@ -25,12 +25,6 @@ internal object VoiceWakeModuleRegistry {
     // Keep this list explicit: an unimplemented or private module is not wakeable.
     private val modules = listOf(
         Module(
-            id = "chatgpt",
-            spokenName = "ChatGPT",
-            aliases = listOf("chatgpt", "chat gpt", "chat ge pe te"),
-            commandPrefix = "HBG",
-        ),
-        Module(
             id = "hbg",
             spokenName = "HBG",
             aliases = listOf("hbg"),
