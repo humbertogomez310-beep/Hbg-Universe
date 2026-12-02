@@ -4,7 +4,7 @@ Este procedimiento solo se ejecuta después de que GitHub tenga un HEAD final co
 
 ## 1. Identificar y proteger el release
 
-1. Registrar el SHA exacto de `replit-agent` que pasó CI.
+1. Registrar el SHA exacto de la rama autorizada para el release. En el estado inspeccionado el 2 de diciembre de 2026, Render/PWA despliega `deploy/pwa-render`; `replit-agent` conserva dos commits propios del mezclador de VIBRA que no deben perderse ni integrarse automáticamente.
 2. Conservar el deployment de Replit que está activo antes de cambiarlo; debe seguir disponible para rollback.
 3. Crear un respaldo verificable de PostgreSQL antes de cualquier migración.
 4. Registrar el estado actual de las tablas, columnas, constraints e identidad OWNER. No recrear, sustituir ni desactivar la identidad OWNER existente.
