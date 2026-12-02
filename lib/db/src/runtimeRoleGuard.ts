@@ -25,6 +25,13 @@ const RUNTIME_ROLE_READINESS_SQL = `
         AND NOT runtime_role.rolcreaterole
         AND NOT runtime_role.rolreplication
         AND NOT runtime_role.rolbypassrls
+        AND NOT EXISTS (
+          SELECT 1
+          FROM pg_class AS owned_object
+          JOIN pg_namespace AS owned_schema ON owned_schema.oid = owned_object.relnamespace
+          WHERE owned_schema.nspname = 'public'
+            AND owned_object.relowner = runtime_role.oid
+        )
     )
     AND EXISTS (
       SELECT 1
@@ -34,6 +41,13 @@ const RUNTIME_ROLE_READINESS_SQL = `
     )
     AND pg_get_userbyid(audit_table.relowner) <> current_user
     AND NOT pg_has_role(current_user, pg_get_userbyid(audit_table.relowner), 'MEMBER')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_class AS owned_object
+      JOIN pg_namespace AS owned_schema ON owned_schema.oid = owned_object.relnamespace
+      WHERE owned_schema.nspname = 'public'
+        AND owned_object.relowner = role_info.oid
+    )
     AND has_table_privilege(current_user, audit_table.oid, 'SELECT')
     AND has_table_privilege(current_user, audit_table.oid, 'INSERT')
     AND NOT has_table_privilege(current_user, audit_table.oid, 'UPDATE')
