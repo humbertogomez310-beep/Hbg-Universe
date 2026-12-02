@@ -7,11 +7,17 @@ on:
       - local-first/**
       - deploy/pwa-render
       - security/**
+      - test/device-validation/**
   pull_request:
     branches:
       - main
       - replit-agent
       - deploy/pwa-render
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
 
 permissions:
   contents: read
