@@ -25,7 +25,7 @@ Requisitos: Node.js 24, pnpm 10 y PostgreSQL cuando se ejecuta la API.
 - `artifacts/universo-hbg/src/voice`: interpretación local y ejecución de comandos compatibles.
 - `.github/workflows/hbg-universe-ci.yml`: pruebas, typecheck y build de integración continua.
 
-La rama de trabajo oficial es `replit-agent`. GitHub es la fuente de desarrollo; Replit se utiliza después para incorporar, publicar y verificar el deployment.
+La rama activa de despliegue de Render/PWA es `deploy/pwa-render`, que contiene los cambios integrados hasta el checkpoint del 2 de diciembre de 2026. La rama `replit-agent` conserva dos commits propios del mezclador de dos pistas de VIBRA que todavía no están integrados; deben preservarse y compararse antes de decidir su incorporación. No sobrescribir ni fusionar ramas automáticamente. GitHub es la fuente de desarrollo.
 
 ## Autoridad y seguridad
 
