@@ -3,7 +3,7 @@ import type { HBGActionName, HBGModuleCapability, ModuleId } from "./types";
 const MODULE_CAPABILITIES: HBGModuleCapability[] = [
   ...([
     "music.play", "music.pause", "music.next", "music.previous", "music.shuffle",
-    "music.repeat", "music.search", "music.mood", "music.playTrack", "music.volume",
+    "music.repeat", "music.search", "music.mood", "music.playTrack", "music.volume", "music.voiceCapture",
     "music.direct", "music.autoDj", "music.party", "music.favorite", "music.playlist",
   ] as HBGActionName[]).map((action) => ({
     name: action,
