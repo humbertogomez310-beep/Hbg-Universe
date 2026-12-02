@@ -7,7 +7,7 @@ import {
   sign,
   verify,
 } from "node:crypto";
-import { readFile, unlink, writeFile } from "node:fs/promises";
+import { readFile, realpath, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,9 +15,17 @@ const FORMAT = "HBG-AUDIT-CHECKPOINT/2";
 const ZERO_HASH = "0".repeat(64);
 const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function assertPrivateKeyOutsideRepository(filename) {
+async function assertPrivateKeyOutsideRepository(filename) {
+  const repositoryRoot = await realpath(REPOSITORY_ROOT);
   const resolved = path.resolve(filename);
-  const relative = path.relative(REPOSITORY_ROOT, resolved);
+  const resolvedParent = await realpath(path.dirname(resolved));
+  let canonicalPath = path.join(resolvedParent, path.basename(resolved));
+  try {
+    canonicalPath = await realpath(resolved);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  const relative = path.relative(repositoryRoot, canonicalPath);
   const isInsideRepository =
     relative === "" ||
     (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`));
@@ -156,7 +164,7 @@ async function readSnapshot(filename) {
 }
 
 async function createKeyPair(privatePath, publicPath) {
-  assertPrivateKeyOutsideRepository(privatePath);
+  await assertPrivateKeyOutsideRepository(privatePath);
   if (path.resolve(privatePath) === path.resolve(publicPath)) {
     throw new Error("Private and public key paths must be different.");
   }
@@ -198,7 +206,7 @@ async function main() {
         : "Set HBG_AUDIT_PUBLIC_KEY_FILE to the Ed25519 public key path.",
     );
   }
-  if (mode === "create") assertPrivateKeyOutsideRepository(keyPath);
+  if (mode === "create") await assertPrivateKeyOutsideRepository(keyPath);
   const keyPem = await readFile(keyPath, "utf8");
   const events = await readSnapshot(snapshotPath);
   if (!Array.isArray(events)) throw new Error("Snapshot JSON must be an event array or an object with an events array.");
