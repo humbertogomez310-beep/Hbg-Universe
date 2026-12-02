@@ -539,7 +539,7 @@ export function VibraModule() {
         else filter.connect(analyser!);
       });
       analyser.connect(engine.outputBus);
-      engineRef.current = engine;
+      djMixEngineRef.current = engine;
       audioRef.current = engine.activeAudio;
       audioContextRef.current = context;
       equalizerFiltersRef.current = filters;
@@ -550,7 +550,7 @@ export function VibraModule() {
       setDjMixStatus("Mezclador de dos reproductores listo");
     } catch {
       if (engine) engine.destroy();
-      engineRef.current = null;
+      djMixEngineRef.current = null;
       if (primarySource && context) {
         try {
           primarySource.disconnect();
@@ -620,7 +620,7 @@ export function VibraModule() {
       removeListeners.forEach((remove) => remove());
       if (engine) {
         engine.destroy();
-        if (engineRef.current === engine) engineRef.current = null;
+        if (djMixEngineRef.current === engine) djMixEngineRef.current = null;
       } else {
         primaryAudio.pause();
       }
