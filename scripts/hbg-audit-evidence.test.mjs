@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -120,6 +120,23 @@ test("keygen writes a protected private key outside the repository and refuses o
 
     const overwrite = spawnSync(process.execPath, [scriptPath, "keygen", privatePath, publicPath], { encoding: "utf8" });
     assert.notEqual(overwrite.status, 0);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("keygen also rejects an external symlink that resolves into the repository", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "hbg-audit-symlink-"));
+  const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const repositoryLink = path.join(directory, "repository-link");
+  const privatePath = path.join(repositoryLink, "unsafe-owner-key.pem");
+  const publicPath = path.join(directory, "public-key.pem");
+  const scriptPath = fileURLToPath(new URL("./hbg-audit-evidence.mjs", import.meta.url));
+  try {
+    await symlink(repositoryRoot, repositoryLink, "dir");
+    const result = spawnSync(process.execPath, [scriptPath, "keygen", privatePath, publicPath], { encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /outside the repository/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
