@@ -25,6 +25,7 @@ import {
   selectPreviousPlaybackId,
   type RepeatMode,
 } from "./vibraPlayback";
+import { VibraDjMixEngine } from "./djMixEngine";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "normal";
 type ViewMode = "player" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
@@ -236,6 +237,15 @@ export function VibraModule() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const djMixEngineRef = useRef<VibraDjMixEngine | null>(null);
+  const djPreparedTrackIdRef = useRef<string | null>(null);
+  const djPreparationGenerationRef = useRef(0);
+  const djPreparingRef = useRef(false);
+  const djTransitionRef = useRef(false);
+  const volumeRef = useRef(volume);
+  const voiceCaptureActiveRef = useRef(voiceCaptureActive);
+  const [djMixReady, setDjMixReady] = useState(false);
+  const [djMixStatus, setDjMixStatus] = useState("Motor DJ iniciando…");
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
@@ -252,6 +262,8 @@ export function VibraModule() {
   const autoAdvanceRef = useRef<() => void>(() => undefined);
   tracksRef.current = tracks;
   currentIdRef.current = currentId;
+  volumeRef.current = volume;
+  voiceCaptureActiveRef.current = voiceCaptureActive;
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
@@ -281,7 +293,14 @@ export function VibraModule() {
     if (!writeStoredValue(STORAGE_KEYS.mood, activeMode)) setError("No se pudo guardar el modo musical en este dispositivo.");
   }, [activeMode]);
   useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = (volume / 100) * (voiceCaptureActive ? 0.25 : 1);
+    const engine = djMixEngineRef.current;
+    if (engine) {
+      engine.setMasterVolume(volume / 100);
+      engine.setInteractionActive(voiceCaptureActive);
+      if (audioRef.current) audioRef.current.volume = 1;
+    } else if (audioRef.current) {
+      audioRef.current.volume = (volume / 100) * (voiceCaptureActive ? 0.25 : 1);
+    }
     if (!writeStoredValue(STORAGE_KEYS.volume, String(volume))) setError("No se pudo guardar el volumen en este dispositivo.");
   }, [volume, voiceCaptureActive]);
   useEffect(() => {
@@ -315,10 +334,16 @@ export function VibraModule() {
     });
   }, [eqValues]);
 
-  // Load audio from IndexedDB and play
+  // Load a track through the two-deck engine when Web Audio is available.
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
     const requestId = ++loadGenerationRef.current;
+    djPreparationGenerationRef.current += 1;
+    djPreparedTrackIdRef.current = null;
+    djPreparingRef.current = false;
+    djTransitionRef.current = false;
     cancelPendingLoadRef.current?.();
+    djMixEngineRef.current?.cancelTransition(false);
+    djMixEngineRef.current?.clearPreparedNext();
     setError(null);
     setLoading(true);
     setProgress(0);
@@ -330,42 +355,56 @@ export function VibraModule() {
       if (requestId !== loadGenerationRef.current) return false;
       if (!blob) throw new Error("Archivo no encontrado en la biblioteca");
 
-      // Revoke previous URL
-      if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
-      const url = URL.createObjectURL(blob);
-      currentUrlRef.current = url;
+      let audio: HTMLAudioElement;
+      const engine = djMixEngineRef.current;
+      if (engine) {
+        if (currentUrlRef.current) {
+          URL.revokeObjectURL(currentUrlRef.current);
+          currentUrlRef.current = null;
+        }
+        const loaded = await engine.loadActive(blob);
+        if (!loaded) throw new Error("No se pudo preparar la pista en el motor DJ.");
+        audio = engine.activeAudio;
+        audioRef.current = audio;
+        engine.setMasterVolume(volume / 100);
+        engine.setInteractionActive(voiceCaptureActive);
+      } else {
+        if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
+        const url = URL.createObjectURL(blob);
+        currentUrlRef.current = url;
+        audio = audioRef.current!;
+        if (!audio) throw new Error("El reproductor de audio no está disponible");
+        audio.src = url;
+        audio.volume = (volume / 100) * (voiceCaptureActive ? 0.25 : 1);
 
-      const audio = audioRef.current!;
-      if (!audio) throw new Error("El reproductor de audio no está disponible");
-      audio.src = url;
-      audio.volume = (volume / 100) * (voiceCaptureActive ? 0.25 : 1);
-
-      await new Promise<void>((resolve, reject) => {
-        let settled = false;
-        const cleanup = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timeout);
-          audio.removeEventListener("canplay", onReady);
-          audio.removeEventListener("error", onErr);
-          if (cancelPendingLoadRef.current === cancelLoad) cancelPendingLoadRef.current = null;
-        };
-        const timeout = setTimeout(() => {
-          cleanup();
-          reject(new Error("La canción tardó demasiado en cargar"));
-        }, 12000);
-        const onReady = () => { cleanup(); resolve(); };
-        const onErr = () => { cleanup(); reject(new Error("Error al cargar el audio")); };
-        const cancelLoad = () => { cleanup(); resolve(); };
-        cancelPendingLoadRef.current = cancelLoad;
-        audio.addEventListener("canplay", onReady);
-        audio.addEventListener("error", onErr);
-        audio.load();
-      });
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const cleanup = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            audio.removeEventListener("canplay", onReady);
+            audio.removeEventListener("error", onErr);
+            if (cancelPendingLoadRef.current === cancelLoad) cancelPendingLoadRef.current = null;
+          };
+          const timeout = setTimeout(() => {
+            cleanup();
+            reject(new Error("La canción tardó demasiado en cargar"));
+          }, 12000);
+          const onReady = () => { cleanup(); resolve(); };
+          const onErr = () => { cleanup(); reject(new Error("Error al cargar el audio")); };
+          const cancelLoad = () => { cleanup(); resolve(); };
+          cancelPendingLoadRef.current = cancelLoad;
+          audio.addEventListener("canplay", onReady);
+          audio.addEventListener("error", onErr);
+          audio.load();
+          if (audio.readyState >= 3) queueMicrotask(onReady);
+        });
+      }
       if (requestId !== loadGenerationRef.current) return false;
 
       setDuration(audio.duration || 0);
-      if (startTime > 0 && isFinite(startTime)) audio.currentTime = startTime;
+      if (startTime > 0 && Number.isFinite(startTime)) audio.currentTime = startTime;
 
       if (autoPlay) {
         await audioContextRef.current?.resume();
@@ -374,10 +413,10 @@ export function VibraModule() {
         setIsPlaying(true);
       }
       return true;
-    } catch (e) {
+    } catch (cause) {
       if (requestId !== loadGenerationRef.current) return false;
-      const msg = e instanceof Error ? e.message : "Error desconocido";
-      setError(msg);
+      const message = cause instanceof Error ? cause.message : "Error desconocido";
+      setError(message);
       setIsPlaying(audioRef.current?.paused === false);
       return false;
     } finally {
@@ -386,18 +425,103 @@ export function VibraModule() {
   }, [volume, voiceCaptureActive]);
   loadTrackRef.current = loadTrack;
 
-  // Setup one persistent Web Audio graph for playback, EQ, and the real frequency visualizer.
+  // Auto DJ prepares the next local track early, then crossfades before the
+  // current deck ends. Manual track loads invalidate any stale preparation.
   useEffect(() => {
-    const audio = new Audio();
-    audio.preload = "auto";
-    audioRef.current = audio;
+    const engine = djMixEngineRef.current;
+    if (!autoDjEnabled) {
+      djPreparationGenerationRef.current += 1;
+      djPreparedTrackIdRef.current = null;
+      djPreparingRef.current = false;
+      if (engine && !engine.isTransitioning) engine.clearPreparedNext();
+      return;
+    }
+    if (!engine || !isPlaying || !currentId || !plannedNextTrack || duration <= 0) return;
+
+    const remainingMs = Math.max(0, (duration - currentTime) * 1000);
+    const next = plannedNextTrack;
+    if (remainingMs > 20_000) return;
+
+    if (djPreparedTrackIdRef.current !== next.id && !djPreparingRef.current) {
+      const generation = ++djPreparationGenerationRef.current;
+      djPreparingRef.current = true;
+      setDjMixStatus(`Preparando: ${next.title}`);
+      void (async () => {
+        const blob = await getAudioBlob(next.id);
+        if (!blob) throw new Error("La siguiente canción ya no está disponible en la biblioteca.");
+        if (generation !== djPreparationGenerationRef.current || currentIdRef.current !== currentId) return;
+        const prepared = await engine.prepareNext(blob);
+        if (!prepared) throw new Error("El segundo reproductor no pudo preparar la siguiente canción.");
+        if (generation !== djPreparationGenerationRef.current || currentIdRef.current !== currentId) {
+          engine.clearPreparedNext();
+          return;
+        }
+        djPreparedTrackIdRef.current = next.id;
+        setDjMixStatus(`Lista para mezclar: ${next.title}`);
+      })().catch((cause) => {
+        if (generation === djPreparationGenerationRef.current) {
+          djPreparedTrackIdRef.current = null;
+          setDjMixStatus(cause instanceof Error ? cause.message : "No se pudo preparar la mezcla.");
+        }
+      }).finally(() => {
+        if (generation === djPreparationGenerationRef.current) djPreparingRef.current = false;
+      });
+    }
+
+    if (
+      remainingMs <= 8_000 &&
+      remainingMs >= 500 &&
+      djPreparedTrackIdRef.current === next.id &&
+      !djTransitionRef.current &&
+      !engine.isTransitioning
+    ) {
+      djTransitionRef.current = true;
+      setDjMixStatus(`Fundido en curso: ${next.title}`);
+      void engine.crossfadeToNext(Math.min(8_000, Math.floor(remainingMs))).then((started) => {
+        if (!started) {
+          djMixEngineRef.current?.clearPreparedNext();
+          setDjMixStatus("No se pudo iniciar el fundido; se conservará la reproducción actual.");
+          return;
+        }
+        const incomingAudio = engine.activeAudio;
+        audioRef.current = incomingAudio;
+        currentIdRef.current = next.id;
+        setCurrentId(next.id);
+        setRecentTrackIds((previous) => [next.id, ...previous.filter((id) => id !== next.id)].slice(0, 20));
+        hbgCore.setContext("music.currentTrack", next);
+        setDuration(Number.isFinite(incomingAudio.duration) ? incomingAudio.duration : next.duration);
+        setCurrentTime(incomingAudio.currentTime || 0);
+        setProgress(0);
+        setIsPlaying(true);
+        djPreparedTrackIdRef.current = null;
+      }).catch((cause) => {
+        setDjMixStatus(cause instanceof Error ? cause.message : "Falló la transición entre reproductores.");
+      }).finally(() => {
+        djTransitionRef.current = false;
+      });
+    }
+  }, [autoDjEnabled, currentId, currentTime, duration, isPlaying, plannedNextTrack?.id, plannedNextTrack?.title, plannedNextTrack?.duration]);
+
+  loadTrackRef.current = loadTrack;
+
+  // Keep the primary player as deck A, add deck B, and route both through
+  // the same EQ/visualizer chain. If Web Audio is unavailable, retain the
+  // existing single-player path without blocking local playback.
+  useEffect(() => {
+    const primaryAudio = new Audio();
+    primaryAudio.preload = "auto";
+    audioRef.current = primaryAudio;
 
     let context: AudioContext | null = null;
-    let source: MediaElementAudioSourceNode | null = null;
+    let primarySource: MediaElementAudioSourceNode | null = null;
+    let engine: VibraDjMixEngine | null = null;
+    let analyser: AnalyserNode | null = null;
+    let filters: BiquadFilterNode[] = [];
+
     try {
       context = new AudioContext();
-      source = context.createMediaElementSource(audio);
-      const filters = EQ_BANDS.map((band, index) => {
+      primarySource = context.createMediaElementSource(primaryAudio);
+      filters = EQ_BANDS.map((band, index) => {
         const filter = context!.createBiquadFilter();
         filter.frequency.value = EQ_FREQUENCIES[index];
         filter.type = index === 0 ? "lowshelf" : index === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
@@ -405,26 +529,34 @@ export function VibraModule() {
         filter.gain.value = ((eqValues[band] - 50) / 50) * 12;
         return filter;
       });
-      const analyser = context.createAnalyser();
+      analyser = context.createAnalyser();
       analyser.fftSize = 64;
-      source.connect(filters[0]);
+      engine = new VibraDjMixEngine(context, {
+        primaryAudio,
+        primarySource,
+        outputNode: filters[0],
+      });
       filters.forEach((filter, index) => {
         if (index < filters.length - 1) filter.connect(filters[index + 1]);
-        else filter.connect(analyser);
+        else filter.connect(analyser!);
       });
-      analyser.connect(context.destination);
+      analyser.connect(engine.outputBus);
+      engineRef.current = engine;
+      audioRef.current = engine.activeAudio;
       audioContextRef.current = context;
       equalizerFiltersRef.current = filters;
+      engine.setMasterVolume(volumeRef.current / 100);
+      engine.setInteractionActive(voiceCaptureActiveRef.current);
       setAudioAnalyser(analyser);
+      setDjMixReady(true);
+      setDjMixStatus("Mezclador de dos reproductores listo");
     } catch {
-      // If graph construction fails after creating the media source, reconnect it
-      // directly so the browser can still play audio without EQ or spectrum.
-      equalizerFiltersRef.current = [];
-      setAudioAnalyser(null);
-      if (context && source) {
+      if (engine) engine.destroy();
+      engineRef.current = null;
+      if (primarySource && context) {
         try {
-          source.disconnect();
-          source.connect(context.destination);
+          primarySource.disconnect();
+          primarySource.connect(context.destination);
           audioContextRef.current = context;
         } catch {
           audioContextRef.current = null;
@@ -434,50 +566,74 @@ export function VibraModule() {
         audioContextRef.current = null;
         if (context) void context.close().catch(() => undefined);
       }
+      audioRef.current = primaryAudio;
+      equalizerFiltersRef.current = [];
+      setAudioAnalyser(null);
+      setDjMixReady(false);
+      setDjMixStatus("Mezcla DJ no disponible; reproducción local simple activa");
     }
 
-    const onTimeUpdate = () => {
-      if (audio.duration && isFinite(audio.duration)) {
-        setCurrentTime(audio.currentTime);
-        setProgress(audio.currentTime / audio.duration);
-      }
-    };
-    const onDurationChange = () => { if (isFinite(audio.duration)) setDuration(audio.duration); };
-    const onEnded = () => {
-      setIsPlaying(false);
-      setProgress(0);
-      setCurrentTime(0);
-      autoAdvanceRef.current();
-    };
-    const onError = () => {
-      setError("Error de reproducción — intenta reimportar el archivo");
-      setIsPlaying(false);
-    };
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
+    const deckElements = engine ? engine.audioElements : [primaryAudio];
+    const removeListeners: Array<() => void> = [];
+    for (const audio of deckElements) {
+      const isActiveDeck = () => audioRef.current === audio;
+      const onTimeUpdate = () => {
+        if (!isActiveDeck()) return;
+        if (audio.duration && Number.isFinite(audio.duration)) {
+          setCurrentTime(audio.currentTime);
+          setProgress(audio.currentTime / audio.duration);
+        }
+      };
+      const onDurationChange = () => {
+        if (isActiveDeck() && Number.isFinite(audio.duration)) setDuration(audio.duration);
+      };
+      const onEnded = () => {
+        if (!isActiveDeck()) return;
+        setIsPlaying(false);
+        setProgress(0);
+        setCurrentTime(0);
+        autoAdvanceRef.current();
+      };
+      const onError = () => {
+        if (!isActiveDeck()) return;
+        setError("Error de reproducción — intenta reimportar el archivo");
+        setIsPlaying(false);
+      };
+      const onPlay = () => { if (isActiveDeck()) setIsPlaying(true); };
+      const onPause = () => { if (isActiveDeck()) setIsPlaying(false); };
 
-    audio.addEventListener("timeupdate", onTimeUpdate);
-    audio.addEventListener("durationchange", onDurationChange);
-    audio.addEventListener("ended", onEnded);
-    audio.addEventListener("error", onError);
-    audio.addEventListener("play", onPlay);
-    audio.addEventListener("pause", onPause);
+      audio.addEventListener("timeupdate", onTimeUpdate);
+      audio.addEventListener("durationchange", onDurationChange);
+      audio.addEventListener("ended", onEnded);
+      audio.addEventListener("error", onError);
+      audio.addEventListener("play", onPlay);
+      audio.addEventListener("pause", onPause);
+      removeListeners.push(() => {
+        audio.removeEventListener("timeupdate", onTimeUpdate);
+        audio.removeEventListener("durationchange", onDurationChange);
+        audio.removeEventListener("ended", onEnded);
+        audio.removeEventListener("error", onError);
+        audio.removeEventListener("play", onPlay);
+        audio.removeEventListener("pause", onPause);
+      });
+    }
 
     return () => {
-      audio.pause();
-      audio.removeEventListener("timeupdate", onTimeUpdate);
-      audio.removeEventListener("durationchange", onDurationChange);
-      audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("error", onError);
-      audio.removeEventListener("play", onPlay);
-      audio.removeEventListener("pause", onPause);
+      removeListeners.forEach((remove) => remove());
+      if (engine) {
+        engine.destroy();
+        if (engineRef.current === engine) engineRef.current = null;
+      } else {
+        primaryAudio.pause();
+      }
       if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
+      currentUrlRef.current = null;
       audioRef.current = null;
       equalizerFiltersRef.current = [];
       setAudioAnalyser(null);
-      const context = audioContextRef.current;
+      const audioContext = audioContextRef.current;
       audioContextRef.current = null;
-      if (context) void context.close().catch(() => undefined);
+      if (audioContext) void audioContext.close().catch(() => undefined);
     };
   }, []);
 
@@ -826,16 +982,6 @@ export function VibraModule() {
         }
         return result(true, { enabled, autoDj: enabled || autoDjEnabled });
       }),
-      hbgCore.registerAction("music.voiceCapture", (payload) => {
-        if (typeof payload?.active !== "boolean") {
-          return result(false, undefined, "El estado de captura de voz no es válido.");
-        }
-        setVoiceCaptureActive(payload.active);
-        if (audioRef.current) {
-          audioRef.current.volume = (volume / 100) * (payload.active ? 0.25 : 1);
-        }
-        return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current) });
-      }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
         if (!query) return result(false, undefined, "Escribe el nombre de una canción, artista o álbum.");
@@ -967,6 +1113,31 @@ export function VibraModule() {
     ];
     return () => unregister.forEach((off) => off());
   }, [autoDjEnabled, currentId, favorites, isPlaying, musicDirection, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
+
+  // Voice ducking is registered once for the lifetime of VIBRA. It must not
+  // churn with player state, playlists, or newly-created callback identities.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("music.voiceCapture", (payload) => {
+      if (typeof payload?.active !== "boolean") {
+        return { success: false, error: "El estado de captura de voz no es válido." };
+      }
+      const active = payload.active;
+      voiceCaptureActiveRef.current = active;
+      setVoiceCaptureActive(active);
+      const engine = djMixEngineRef.current;
+      if (engine) {
+        engine.setInteractionActive(active);
+        if (audioRef.current) audioRef.current.volume = 1;
+      } else if (audioRef.current) {
+        audioRef.current.volume = (volumeRef.current / 100) * (active ? 0.25 : 1);
+      }
+      return {
+        success: true,
+        data: { active, duckingApplied: Boolean(audioRef.current) },
+      };
+    });
+    return unregister;
+  }, []);
 
   const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
