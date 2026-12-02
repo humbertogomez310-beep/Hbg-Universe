@@ -113,6 +113,7 @@ test("HBG Core reports missing and unavailable remote providers without exposing
   await assert.rejects(
     generateCoreReply([{ role: "user", content: "Hola" }], {
       apiKey: "test-secret",
+      remoteEnabled: true,
       fetcher: async () => new Response("{}", { status: 429 }),
     }),
     (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_BUSY",
