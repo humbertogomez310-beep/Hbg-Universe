@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import {
   createHbgAuditCheckpoint,
   verifyHbgAuditCheckpoint,
 } from "./hbg-audit-evidence.mjs";
 
-const key = "owner-held-offline-anchor-key-0123456789";
+function createKeyPair() {
+  const pair = generateKeyPairSync("ed25519", {
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+    publicKeyEncoding: { type: "spki", format: "pem" },
+  });
+  return pair;
+}
+
+const ownerKeys = createKeyPair();
+const otherKeys = createKeyPair();
 const events = [
   {
     id: "event-b",
@@ -27,24 +37,42 @@ const events = [
   },
 ];
 
-test("offline audit checkpoint is deterministic across export row ordering", () => {
-  const checkpoint = createHbgAuditCheckpoint(events, key, "2026-12-02T11:00:00.000Z");
+test("Ed25519 audit checkpoint is deterministic across export row and object key ordering", () => {
+  const checkpoint = createHbgAuditCheckpoint(events, ownerKeys.privateKey, "2026-12-02T11:00:00.000Z");
+  const reordered = [
+    {
+      createdAt: events[0].createdAt,
+      metadata: { permission: "universe.code.modify" },
+      result: "success",
+      resource: "src/example.ts",
+      action: "authority.permission.granted",
+      actorUserId: "owner-1",
+      id: "event-b",
+    },
+    events[1],
+  ];
   assert.equal(
-    verifyHbgAuditCheckpoint([...events].reverse(), checkpoint, key),
+    verifyHbgAuditCheckpoint([...reordered].reverse(), checkpoint, ownerKeys.publicKey),
     true,
   );
 });
 
+test("public key verifies the checkpoint without exposing the OWNER private key", () => {
+  const checkpoint = createHbgAuditCheckpoint(events, ownerKeys.privateKey, "2026-12-02T11:00:00.000Z");
+  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, ownerKeys.publicKey), true);
+  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, otherKeys.publicKey), false);
+});
+
 test("offline audit checkpoint detects edits to an anchored event", () => {
-  const checkpoint = createHbgAuditCheckpoint(events, key, "2026-12-02T11:00:00.000Z");
+  const checkpoint = createHbgAuditCheckpoint(events, ownerKeys.privateKey, "2026-12-02T11:00:00.000Z");
   const tampered = events.map((event) =>
     event.id === "event-a" ? { ...event, result: "denied" } : event,
   );
-  assert.equal(verifyHbgAuditCheckpoint(tampered, checkpoint, key), false);
+  assert.equal(verifyHbgAuditCheckpoint(tampered, checkpoint, ownerKeys.publicKey), false);
 });
 
 test("offline audit checkpoint allows new events appended after the anchored prefix", () => {
-  const checkpoint = createHbgAuditCheckpoint(events, key, "2026-12-02T11:00:00.000Z");
+  const checkpoint = createHbgAuditCheckpoint(events, ownerKeys.privateKey, "2026-12-02T11:00:00.000Z");
   const appended = [
     ...events,
     {
@@ -57,20 +85,24 @@ test("offline audit checkpoint allows new events appended after the anchored pre
       createdAt: "2026-12-02T11:01:00.000Z",
     },
   ];
-  assert.equal(verifyHbgAuditCheckpoint(appended, checkpoint, key), true);
+  assert.equal(verifyHbgAuditCheckpoint(appended, checkpoint, ownerKeys.publicKey), true);
 });
 
-test("offline audit checkpoint rejects missing events, a wrong key, and a changed signature", () => {
-  const checkpoint = createHbgAuditCheckpoint(events, key, "2026-12-02T11:00:00.000Z");
-  assert.equal(verifyHbgAuditCheckpoint(events.slice(0, 1), checkpoint, key), false);
-  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, "another-owner-key-0123456789-with-extra-length"), false);
+test("checkpoint rejects missing events, a changed signature, and malformed checkpoints", () => {
+  const checkpoint = createHbgAuditCheckpoint(events, ownerKeys.privateKey, "2026-12-02T11:00:00.000Z");
+  assert.equal(verifyHbgAuditCheckpoint(events.slice(0, 1), checkpoint, ownerKeys.publicKey), false);
   assert.equal(
-    verifyHbgAuditCheckpoint(events, { ...checkpoint, signature: "0".repeat(64) }, key),
+    verifyHbgAuditCheckpoint(events, { ...checkpoint, signature: Buffer.alloc(64).toString("base64") }, ownerKeys.publicKey),
+    false,
+  );
+  assert.equal(
+    verifyHbgAuditCheckpoint(events, { ...checkpoint, createdAt: "not-a-date" }, ownerKeys.publicKey),
     false,
   );
 });
 
-test("offline audit checkpoint rejects malformed events and weak anchor keys", () => {
-  assert.throws(() => createHbgAuditCheckpoint([{ id: "missing-time" }], key), /createdAt/);
-  assert.throws(() => createHbgAuditCheckpoint(events, "short"), /at least 32 bytes/);
+test("checkpoint rejects malformed events, weak keys, and non-Ed25519 keys", () => {
+  assert.throws(() => createHbgAuditCheckpoint([{ id: "missing-time" }], ownerKeys.privateKey), /createdAt/);
+  assert.throws(() => createHbgAuditCheckpoint(events, "short"), /Invalid PEM|DECODER|private key/i);
+  assert.throws(() => createHbgAuditCheckpoint(events, otherKeys.publicKey), /private key/i);
 });
