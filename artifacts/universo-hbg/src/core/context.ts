@@ -39,6 +39,12 @@ export class HBGContextStore {
   }
 
   private notify(key: string, value: unknown | undefined): void {
-    this.subscribers.forEach((subscriber) => subscriber(key, value));
+    for (const subscriber of [...this.subscribers]) {
+      try {
+        subscriber(key, value);
+      } catch (error) {
+        console.error("[HBGContextStore] Subscriber failed:", error);
+      }
+    }
   }
 }

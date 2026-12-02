@@ -7,6 +7,7 @@ on:
       - local-first/**
       - deploy/pwa-render
       - security/**
+      - core/**
       - test/**
   pull_request:
     branches:
