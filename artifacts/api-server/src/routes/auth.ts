@@ -66,6 +66,17 @@ export function classifyLoginCredential(
 }
 
 router.get("/auth/me", (req, res) => {
+  if (req.hbgAuthUnavailable) {
+    res.status(503).json({
+      authenticated: false,
+      user: null,
+      isDevelopment: false,
+      success: false,
+      error: "HBG Authority no está disponible.",
+      code: "AUTH_UNAVAILABLE",
+    });
+    return;
+  }
   if (!req.hbgAuth) {
     res.json({ authenticated: false, user: null, isDevelopment: false });
     return;
