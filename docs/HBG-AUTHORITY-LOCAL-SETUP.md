@@ -45,7 +45,14 @@ Para un entorno endurecido, el OWNER/administrador de PostgreSQL debe provisiona
 - Un usuario runtime no propietario y sin privilegios DDL. Necesita permisos de aplicación en las tablas operativas, SELECT/INSERT en `hbg_audit_events`, y SELECT en `hbg_schema_migrations`; no debe tener UPDATE/DELETE/TRUNCATE/TRIGGER sobre auditoría.
 - Un usuario migrator con privilegios DDL, utilizado solo para ejecutar migraciones y nunca expuesto al proceso API.
 
-No se crean roles, contraseñas ni grants automáticamente desde la aplicación. El CI actual usa `DATABASE_URL` como compatibilidad y no certifica por sí solo la separación de roles.
+Si el administrador ya provisionó esos dos roles, la configuración queda así (sustituye los valores localmente; no los guardes en Git):
+
+```sh
+export HBG_DATABASE_URL='postgresql://hbg_runtime:...@localhost:5432/hbg_universe'
+export HBG_MIGRATION_DATABASE_URL='postgresql://hbg_migrator:...@localhost:5432/hbg_universe'
+```
+
+No se crean roles, contraseñas ni grants automáticamente desde la aplicación. El contenedor simple de la sección anterior crea un usuario inicial con privilegios elevados y sirve solo para pruebas locales; no demuestra separación de roles. El CI actual usa `DATABASE_URL` como compatibilidad y no certifica por sí solo la separación de roles.
 
 ## 2. Instalar y migrar
 
