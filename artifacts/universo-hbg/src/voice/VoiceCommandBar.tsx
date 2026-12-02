@@ -3,7 +3,7 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
-import { beginVoiceAudioSession } from "../core/audioManager";
+import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
@@ -438,10 +438,17 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     return () => window.clearTimeout(timeout);
   }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
 
-  // Keep the same session alive across capture, command execution and spoken response.
-  // Keep in-app music attenuated for the full Android hands-free session,
-  // not only after a wake phrase, to reduce playback leaking back into the mic.
-  const voiceSessionActive = handsFreeEnabled || wakePending || browserWakeArmed || processing || (!isAndroidApp && browserVoice.listening);
+  // Keep in-app music attenuated only during an actual interaction.
+  // Always-on Android wake-word standby stays at the user's normal volume.
+  // The session spans wake acknowledgement, command capture/execution and TTS;
+  // it is released when that interaction finishes or its wake window times out.
+  const voiceSessionActive = shouldDuckForVoiceInteraction({
+    wakePending,
+    browserWakeArmed,
+    processing,
+    isAndroidApp,
+    browserListening: browserVoice.listening,
+  });
   useEffect(() => {
     if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
