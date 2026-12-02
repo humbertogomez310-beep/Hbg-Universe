@@ -36,6 +36,38 @@ router.get("/healthz", async (_req, res) => {
           )
         ) AS audit_always_migration_applied,
         (
+          SELECT EXISTS (
+            SELECT 1 FROM hbg_schema_migrations
+            WHERE version = '0004_hbg_runtime_role.sql'
+          )
+        ) AS runtime_role_migration_applied,
+        (
+          SELECT EXISTS (
+            SELECT 1
+            FROM pg_roles
+            WHERE rolname = 'hbg_runtime'
+              AND NOT rolcanlogin
+              AND NOT rolsuper
+              AND NOT rolcreatedb
+              AND NOT rolcreaterole
+              AND NOT rolreplication
+              AND NOT rolbypassrls
+          )
+        ) AS runtime_role_ready,
+        (
+          has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'SELECT')
+          AND has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'INSERT')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'UPDATE')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'DELETE')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'TRUNCATE')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'TRIGGER')
+          AND has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'SELECT')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'INSERT')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'UPDATE')
+          AND NOT has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'DELETE')
+          AND NOT has_schema_privilege('hbg_runtime', 'public', 'CREATE')
+        ) AS runtime_privileges_ready,
+        (
           SELECT count(*) = 2
           FROM pg_trigger
           WHERE tgrelid = 'public.hbg_audit_events'::regclass
@@ -114,9 +146,26 @@ router.get("/healthz", async (_req, res) => {
     const schemaRow = result.rows[0];
     const schemaReady =
       Boolean(schemaRow) &&
-      Object.values(schemaRow).length === 15 &&
+      Object.values(schemaRow).length === 18 &&
       Object.values(schemaRow).every((value) => value === true);
-    if (!schemaReady) {
+    let runtimeConnectionReady = true;
+    if (process.env.HBG_DATABASE_URL) {
+      const runtimeCheck = await pool.query(`
+        SELECT
+          pg_has_role(current_user, 'hbg_runtime', 'MEMBER')
+          AND NOT role_info.rolsuper
+          AND NOT role_info.rolcreatedb
+          AND NOT role_info.rolcreaterole
+          AND NOT role_info.rolreplication
+          AND pg_get_userbyid(audit_table.relowner) <> current_user AS ready
+        FROM pg_roles AS role_info
+        CROSS JOIN pg_class AS audit_table
+        WHERE role_info.rolname = current_user
+          AND audit_table.oid = 'public.hbg_audit_events'::regclass
+      `);
+      runtimeConnectionReady = runtimeCheck.rows[0]?.ready === true;
+    }
+    if (!schemaReady || !runtimeConnectionReady) {
       res.status(503).json({ status: "unavailable", code: "DATABASE_SCHEMA_NOT_READY" });
       return;
     }
