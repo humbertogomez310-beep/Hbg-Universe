@@ -205,7 +205,9 @@ class VoiceWakeService : Service() {
                     val transcript = if (target != null) {
                         candidates.firstOrNull { hasWakeCommand(it) }
                             ?: candidates.firstOrNull { !hasWakePrefix(it) }
-                            ?: if (partialWakeActivated) candidates.firstOrNull { hasWakePrefix(it) } else null
+                            // A final wake-only transcript is authoritative even
+                            // when Android did not deliver partial results.
+                            ?: candidates.firstOrNull { hasWakePrefix(it) }
                     } else {
                         candidates.firstOrNull {
                             hasWakePrefix(it) ||
