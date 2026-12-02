@@ -61,6 +61,8 @@ unset HBG_AUDIT_PUBLIC_KEY_FILE
 
 The checkpoint contains format version, event count, SHA-256 chain head, creation time, and an Ed25519 signature. The verifier accepts later appended events but checks that the original anchored prefix still matches. A new checkpoint should be created periodically and stored separately from PostgreSQL.
 
+**Compatibility:** checkpoints created with the previous HMAC format `HBG-AUDIT-CHECKPOINT/1` remain verifiable. Set `HBG_AUDIT_ANCHOR_KEY_FILE` to the old OWNER-held key file (or use the legacy `HBG_AUDIT_ANCHOR_KEY` environment variable) when verifying a v1 checkpoint. New checkpoints are always Ed25519 v2; the HMAC mode is verification-only.
+
 The utility uses Node.js built-in cryptography only. It needs no hosted service, paid API, external package, or CI secret. CI runs its deterministic/tamper-detection tests with ephemeral keys; it never creates or stores OWNER keys.
 
 ## Operational limitations
