@@ -289,3 +289,72 @@ test("voice pause always dispatches explicit pause intent even when cached conte
     hbgCore.setContext("music.isPlaying", previous);
   }
 });
+
+test("voice track search refuses a single result whose title does not exactly match", async () => {
+  const calls = [];
+  const removeSearch = hbgCore.registerAction("music.search", () => ({
+    success: true,
+    data: { results: [{ id: "wrong-track", title: "A different song" }] },
+  }));
+  const removePlay = hbgCore.registerAction("music.playTrack", (payload) => {
+    calls.push(payload);
+    return { success: true };
+  });
+
+  try {
+    const response = await executeVoiceAction({
+      type: "PLAY_TRACK",
+      query: "Coincidence",
+    });
+    assert.match(response, /título exacto/i);
+    assert.deepEqual(calls, []);
+  } finally {
+    removeSearch();
+    removePlay();
+  }
+});
+
+test("voice track search reports provider failure instead of claiming no match", async () => {
+  let playCalls = 0;
+  const removeSearch = hbgCore.registerAction("music.search", () => ({
+    success: false,
+    error: "VIBRA no está disponible.",
+  }));
+  const removePlay = hbgCore.registerAction("music.playTrack", () => {
+    playCalls += 1;
+    return { success: true };
+  });
+
+  try {
+    assert.equal(
+      await executeVoiceAction({ type: "PLAY_TRACK", query: "Coincidence" }),
+      "VIBRA no está disponible.",
+    );
+    assert.equal(playCalls, 0);
+  } finally {
+    removeSearch();
+    removePlay();
+  }
+});
+
+test("relative voice volume refuses stale cached values when VIBRA cannot report live volume", async () => {
+  const previous = hbgCore.getContext("music.volume");
+  const calls = [];
+  hbgCore.setContext("music.volume", 45);
+  const unregister = hbgCore.registerAction("music.volume", (payload) => {
+    calls.push(payload);
+    return { success: false, error: "No se pudo consultar el volumen de VIBRA." };
+  });
+
+  try {
+    assert.equal(
+      await executeVoiceAction({ type: "ADJUST_VOLUME", delta: -5 }),
+      "No se pudo consultar el volumen de VIBRA.",
+    );
+    assert.deepEqual(calls, [{}]);
+    assert.equal(hbgCore.getContext("music.volume"), 45);
+  } finally {
+    unregister();
+    hbgCore.setContext("music.volume", typeof previous === "number" ? previous : undefined);
+  }
+});

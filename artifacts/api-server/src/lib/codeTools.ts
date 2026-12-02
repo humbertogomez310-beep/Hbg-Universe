@@ -32,7 +32,7 @@ const WORKSPACE_ROOT = findWorkspaceRoot(process.cwd());
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_WRITE_BYTES = 1024 * 1024;
 const PROTECTED_SEGMENTS = new Set([
-  ".git", "node_modules", ".ssh", ".aws", ".azure", ".docker", ".kube",
+  ".git", ".agents", "node_modules", ".ssh", ".aws", ".azure", ".docker", ".kube",
   ".gnupg", ".pki", ".terraform", ".config", ".npm",
 ]);
 const PROTECTED_FILE_NAMES = new Set([

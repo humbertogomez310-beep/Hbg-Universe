@@ -6,11 +6,20 @@ on:
       - replit-agent
       - local-first/**
       - deploy/pwa-render
+      - security/**
+      - core/**
+      - test/**
   pull_request:
     branches:
       - main
       - replit-agent
       - deploy/pwa-render
+      - test/**
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
 
 permissions:
   contents: read
@@ -68,6 +77,12 @@ jobs:
           node --check artifacts/universo-hbg/public/sw.js
           node -e "const fs=require('node:fs'); const root='artifacts/universo-hbg/public'; const manifest=JSON.parse(fs.readFileSync(root+'/manifest.webmanifest','utf8')); for (const icon of manifest.icons ?? []) { if (!fs.existsSync(root + icon.src)) throw new Error('Missing PWA icon: ' + icon.src); } if (!fs.existsSync(root+'/apple-touch-icon.png')) throw new Error('Missing iOS apple-touch-icon.png');"
           bash -n scripts/post-merge.sh
+
+      - name: Run offline HBG audit evidence tests
+        run: node --test scripts/hbg-audit-evidence.test.mjs
+
+      - name: Run database credential separation tests
+        run: node --test lib/db/connectionConfig.test.mjs
 
       - name: Run API server tests
         run: pnpm --filter @workspace/api-server test
