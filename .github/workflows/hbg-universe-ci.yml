@@ -81,6 +81,9 @@ jobs:
       - name: Run offline HBG audit evidence tests
         run: node --test scripts/hbg-audit-evidence.test.mjs
 
+      - name: Run database credential separation tests
+        run: node --test lib/db/connectionConfig.test.mjs
+
       - name: Run API server tests
         run: pnpm --filter @workspace/api-server test
 
