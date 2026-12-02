@@ -162,13 +162,12 @@ test(
     const { rows } = await pool.query(`
       SELECT
         c.relacl::text AS acl,
-        ARRAY(
-          SELECT t.tgenabled
+        COALESCE((
+          SELECT json_agg(t.tgenabled ORDER BY t.tgname)
           FROM pg_trigger AS t
           WHERE t.tgrelid = c.oid
             AND NOT t.tgisinternal
-          ORDER BY t.tgname
-        ) AS trigger_states,
+        ), '[]'::json) AS trigger_states,
         (
           SELECT count(*)::int
           FROM pg_class AS sequence
