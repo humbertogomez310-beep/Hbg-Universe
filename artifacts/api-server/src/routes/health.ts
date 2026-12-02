@@ -171,6 +171,12 @@ router.get("/healthz", async (_req, res) => {
               OR privileged_role.rolbypassrls
             )
               AND pg_has_role(current_user, privileged_role.oid, 'MEMBER')
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM pg_roles AS inherited_role
+            WHERE inherited_role.rolname NOT IN (current_user, 'hbg_runtime')
+              AND pg_has_role(current_user, inherited_role.oid, 'MEMBER')
           ) AS ready
         FROM pg_roles AS role_info
         CROSS JOIN pg_class AS audit_table
