@@ -5,7 +5,8 @@ import org.junit.Test
 
 class VoiceRestartPolicyTest {
     @Test
-    fun noSpeechRestartsQuicklyWithoutErrorBackoff() {
+    fun normalAndNoSpeechRestartsUseShortBoundedIntervals() {
+        assertEquals(300L, VoiceRestartPolicy.NORMAL_RESTART_DELAY_MS)
         assertEquals(350L, VoiceRestartPolicy.NO_SPEECH_RESTART_DELAY_MS)
     }
 
