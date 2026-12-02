@@ -1724,6 +1724,7 @@ export function VibraModule() {
         loadGenerationRef.current += 1;
         activeSequenceRef.current = null;
         cancelPendingLoadRef.current?.();
+        djMixEngineRef.current?.cancelPendingActiveLoad();
       };
       context?.signal.addEventListener("abort", onAbort, { once: true });
       const cleanup = () => context?.signal.removeEventListener("abort", onAbort);
