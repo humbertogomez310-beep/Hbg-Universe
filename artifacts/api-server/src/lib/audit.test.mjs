@@ -107,67 +107,69 @@ test(
   async () => {
     const { eq } = await import("drizzle-orm");
     const { db, hbgAuditEvents, hbgUsers } = await import("@workspace/db");
-    const username = `audit_append_only_${randomUUID().replaceAll("-", "")}`;
-    const [user] = await db
-      .insert(hbgUsers)
-      .values({ username, role: "user" })
-      .returning({ id: hbgUsers.id });
-    assert.ok(user);
-
-    const [event] = await db
-      .insert(hbgAuditEvents)
-      .values({
-        actorUserId: user.id,
-        action: "authority.audit.append_only.test",
-        resource: "audit-fixture",
-        result: "success",
-        metadata: { fixture: true },
-      })
-      .returning({ id: hbgAuditEvents.id });
-    assert.ok(event);
-
     const adminPool = await createMigrationPool();
-    const adminClient = await adminPool.connect();
     try {
-      await assert.rejects(
-        adminClient.query(
-          "UPDATE public.hbg_audit_events SET resource = 'tampered-resource' WHERE id = $1",
-          [event.id],
-        ),
-        isAppendOnlyViolation,
-      );
-      await assert.rejects(
-        adminClient.query(
-          "DELETE FROM public.hbg_audit_events WHERE id = $1",
-          [event.id],
-        ),
-        isAppendOnlyViolation,
-      );
-    } finally {
-      adminClient.release();
-    }
+      const username = `audit_append_only_${randomUUID().replaceAll("-", "")}`;
+      const [user] = await db
+        .insert(hbgUsers)
+        .values({ username, role: "user" })
+        .returning({ id: hbgUsers.id });
+      assert.ok(user);
 
-    // Historical audit actor IDs must survive user deletion without rewriting
-    // the immutable event row.
-    await db.delete(hbgUsers).where(eq(hbgUsers.id, user.id));
-    const [persisted] = await db
-      .select({ actorUserId: hbgAuditEvents.actorUserId })
-      .from(hbgAuditEvents)
-      .where(eq(hbgAuditEvents.id, event.id));
-    assert.equal(persisted?.actorUserId, user.id);
+      const [event] = await db
+        .insert(hbgAuditEvents)
+        .values({
+          actorUserId: user.id,
+          action: "authority.audit.append_only.test",
+          resource: "audit-fixture",
+          result: "success",
+          metadata: { fixture: true },
+        })
+        .returning({ id: hbgAuditEvents.id });
+      assert.ok(event);
 
-    const truncateClient = await adminPool.connect();
-    try {
-      await truncateClient.query("BEGIN");
-      await truncateClient.query("SAVEPOINT before_audit_truncate");
-      await assert.rejects(
-        truncateClient.query("TRUNCATE TABLE public.hbg_audit_events"),
-        /append-only/i,
-      );
-      await truncateClient.query("ROLLBACK TO SAVEPOINT before_audit_truncate");
-      await truncateClient.query("ROLLBACK");
+      const adminClient = await adminPool.connect();
+      try {
+        await assert.rejects(
+          adminClient.query(
+            "UPDATE public.hbg_audit_events SET resource = 'tampered-resource' WHERE id = $1",
+            [event.id],
+          ),
+          isAppendOnlyViolation,
+        );
+        await assert.rejects(
+          adminClient.query(
+            "DELETE FROM public.hbg_audit_events WHERE id = $1",
+            [event.id],
+          ),
+          isAppendOnlyViolation,
+        );
+      } finally {
+        adminClient.release();
+      }
+
+      // Historical actor IDs must survive user deletion without rewriting audit rows.
+      await db.delete(hbgUsers).where(eq(hbgUsers.id, user.id));
+      const [persisted] = await db
+        .select({ actorUserId: hbgAuditEvents.actorUserId })
+        .from(hbgAuditEvents)
+        .where(eq(hbgAuditEvents.id, event.id));
+      assert.equal(persisted?.actorUserId, user.id);
+
+      const truncateClient = await adminPool.connect();
+      try {
+        await truncateClient.query("BEGIN");
+        await truncateClient.query("SAVEPOINT before_audit_truncate");
+        await assert.rejects(
+          truncateClient.query("TRUNCATE TABLE public.hbg_audit_events"),
+          /append-only/i,
+        );
+        await truncateClient.query("ROLLBACK TO SAVEPOINT before_audit_truncate");
+        await truncateClient.query("ROLLBACK");
+      } finally {
+        truncateClient.release();
+      }
     } finally {
-      truncateClient.release();
       await adminPool.end();
     }
   },
