@@ -2,7 +2,7 @@
 
 ## Purpose and trust boundary
 
-Migration `0002_hbg_audit_append_only.sql` adds database triggers that reject ordinary `UPDATE`, `DELETE` and `TRUNCATE` statements and removes the user foreign key that previously could erase historical actor IDs. These controls protect against routine application-role mistakes and accidental SQL mutation.
+Migration `0002_hbg_audit_append_only.sql` adds database triggers that reject `UPDATE`, `DELETE` and `TRUNCATE` and removes the user foreign key that previously could erase historical actor IDs. Migration `0003_hbg_audit_always_triggers.sql` marks both triggers `ENABLE ALWAYS` and revokes the `TRIGGER` privilege from `PUBLIC`, in addition to mutation privileges. These controls protect against routine application-role mistakes and replication-role bypasses.
 
 They are **not absolute immutability**. A table owner can alter or drop triggers and a PostgreSQL superuser can bypass them (for example by changing replication settings or rebuilding the table). A database administrator who controls both the database and the checkpoint key can also forge replacement evidence.
 
