@@ -202,7 +202,9 @@ class VoiceWakeService : Service() {
                             ?: if (partialWakeActivated) candidates.firstOrNull { hasWakePrefix(it) } else null
                     } else {
                         candidates.firstOrNull {
-                            hasWakePrefix(it) || isShutdownPhrase(normalize(it))
+                            hasWakePrefix(it) ||
+                                isShutdownPhrase(normalize(it)) ||
+                                isCancelPhrase(normalize(it))
                         }
                     }
                     val completedWakeOnly = partialWakeActivated && transcript != null &&
@@ -323,6 +325,12 @@ class VoiceWakeService : Service() {
 
     private fun processTranscript(transcript: String) {
         val normalized = normalize(transcript)
+        // Cancellation is a global interrupt: it remains available even after
+        // the conversational wake target expires, but only for explicit phrases.
+        if (isCancelPhrase(normalized)) {
+            sendCommand("HBG $normalized")
+            return
+        }
         // In hands-free wake mode, allow a direct shutdown phrase without
         // requiring the user to say the wake word again.
         if (isShutdownPhrase(normalized)) {
@@ -362,6 +370,10 @@ class VoiceWakeService : Service() {
 
     private fun isShutdownPhrase(value: String): Boolean =
         Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
+            .matches(value)
+
+    private fun isCancelPhrase(value: String): Boolean =
+        Regex("^(?:cancela|cancelar|cancela la orden|cancela la tarea|cancela eso|cancela todo|detente|deten la orden|deten la tarea|deten eso|interrumpe la orden|interrumpe la tarea)(?: por favor)?$")
             .matches(value)
 
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
