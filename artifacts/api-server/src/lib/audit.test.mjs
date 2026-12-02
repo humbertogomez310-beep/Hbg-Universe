@@ -266,7 +266,13 @@ test(
             OR privileged_role.rolbypassrls
           )
             AND pg_has_role(current_user, privileged_role.oid, 'MEMBER')
-        ) AS no_privileged_memberships
+        ) AS no_privileged_memberships,
+        NOT EXISTS (
+          SELECT 1
+          FROM pg_roles AS inherited_role
+          WHERE inherited_role.rolname NOT IN (current_user, 'hbg_runtime')
+            AND pg_has_role(current_user, inherited_role.oid, 'MEMBER')
+        ) AS no_unexpected_role_memberships
     `);
     assert.equal(rows.length, 1);
     const row = rows[0];
@@ -289,6 +295,7 @@ test(
       assert.equal(row.current_owns_audit, false);
       assert.equal(row.not_audit_owner_member, true);
       assert.equal(row.no_privileged_memberships, true);
+      assert.equal(row.no_unexpected_role_memberships, true);
     }
   },
 );
