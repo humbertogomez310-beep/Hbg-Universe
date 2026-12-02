@@ -75,3 +75,26 @@ test("HBG memory does not crash on malformed persisted JSON and can recover on n
     assert.equal(memory.isPersistenceAvailable(), true);
   });
 });
+
+test("a failing memory subscriber does not interrupt writes or later subscribers", () => {
+  const memory = new HBGMemoryStore();
+  let received;
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args);
+  try {
+    memory.subscribe(() => {
+      throw new Error("memory observer failure");
+    });
+    memory.subscribe((key, value) => {
+      received = { key, value };
+    });
+
+    assert.doesNotThrow(() => memory.remember("session.note", "saved"));
+    assert.equal(memory.recall("session.note"), "saved");
+    assert.deepEqual(received, { key: "session.note", value: "saved" });
+    assert.equal(errors.length, 1);
+  } finally {
+    console.error = originalError;
+  }
+});
