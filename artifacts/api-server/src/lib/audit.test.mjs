@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
+const isAppendOnlyViolation = (error) =>
+  /append-only/i.test(error?.message ?? "") ||
+  /append-only/i.test(error?.cause?.message ?? "");
+
 test(
   "audit metadata recursively removes sensitive keys in nested objects and arrays",
   { skip: !process.env.DATABASE_URL },
@@ -118,11 +122,11 @@ test(
         .update(hbgAuditEvents)
         .set({ resource: "tampered-resource" })
         .where(eq(hbgAuditEvents.id, event.id)),
-      /append-only/i,
+      isAppendOnlyViolation,
     );
     await assert.rejects(
       db.delete(hbgAuditEvents).where(eq(hbgAuditEvents.id, event.id)),
-      /append-only/i,
+      isAppendOnlyViolation,
     );
 
     // Historical audit actor IDs must survive user deletion without rewriting
