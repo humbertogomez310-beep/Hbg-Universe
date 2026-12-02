@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   createHbgAuditCheckpoint,
   verifyHbgAuditCheckpoint,
@@ -99,6 +104,34 @@ test("checkpoint rejects missing events, a changed signature, and malformed chec
     verifyHbgAuditCheckpoint(events, { ...checkpoint, createdAt: "not-a-date" }, ownerKeys.publicKey),
     false,
   );
+});
+
+test("keygen writes a protected private key outside the repository and refuses overwrite", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "hbg-audit-keygen-"));
+  const privatePath = path.join(directory, "owner-private.pem");
+  const publicPath = path.join(directory, "audit-public.pem");
+  const scriptPath = fileURLToPath(new URL("./hbg-audit-evidence.mjs", import.meta.url));
+  try {
+    const generated = spawnSync(process.execPath, [scriptPath, "keygen", privatePath, publicPath], { encoding: "utf8" });
+    assert.equal(generated.status, 0, generated.stderr);
+    assert.equal((await stat(privatePath)).mode & 0o777, 0o600);
+    assert.match(await readFile(privatePath, "utf8"), /BEGIN PRIVATE KEY/);
+    assert.match(await readFile(publicPath, "utf8"), /BEGIN PUBLIC KEY/);
+
+    const overwrite = spawnSync(process.execPath, [scriptPath, "keygen", privatePath, publicPath], { encoding: "utf8" });
+    assert.notEqual(overwrite.status, 0);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("keygen refuses to put the OWNER private key inside the repository", () => {
+  const repositoryPrivatePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "unsafe-owner-key.pem");
+  const publicPath = path.join(os.tmpdir(), "hbg-audit-public-key-not-created.pem");
+  const scriptPath = fileURLToPath(new URL("./hbg-audit-evidence.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [scriptPath, "keygen", repositoryPrivatePath, publicPath], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /outside the repository/);
 });
 
 test("checkpoint rejects malformed events, weak keys, and non-Ed25519 keys", () => {
