@@ -350,8 +350,8 @@ export class VibraDjMixEngine {
     this.activeLoadGeneration += 1;
     this.cancelPrepare?.();
     this.cancelPrepare = null;
-    this.cancelActiveLoad?.();
-    this.cancelActiveLoad = null;
+    this.cancelActiveLoadHandler?.();
+    this.cancelActiveLoadHandler = null;
     if (this.transitionTimer !== null) clearTimeout(this.transitionTimer);
     this.transitionTimer = null;
     for (const deck of this.decks) {
