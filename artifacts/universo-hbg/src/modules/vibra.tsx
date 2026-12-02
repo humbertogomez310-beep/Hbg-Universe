@@ -1713,7 +1713,9 @@ export function VibraModule() {
       name: Parameters<typeof hbgCore.registerAction>[0],
       actionHandler: Parameters<typeof hbgCore.registerAction>[1],
     ) => hbgCore.registerAction(name, (payload, context) => {
+      let cancellationRequested = false;
       const onAbort = () => {
+        cancellationRequested = true;
         // Invalidate an in-flight local audio load and stop any remaining
         // sequence items. Do not pause or rewind a track that already finished
         // loading before the cancellation arrived.
@@ -1726,7 +1728,15 @@ export function VibraModule() {
       context?.signal.addEventListener("abort", onAbort, { once: true });
       const cleanup = () => context?.signal.removeEventListener("abort", onAbort);
       try {
-        return Promise.resolve(actionHandler(payload, context)).finally(cleanup);
+        return Promise.resolve(actionHandler(payload, context))
+          .then((outcome) => cancellationRequested && !outcome.success
+            ? {
+                success: false,
+                error: "La tarea musical se detuvo antes de completar la operación.",
+                code: "ACTION_CANCELLED",
+              }
+            : outcome)
+          .finally(cleanup);
       } catch (error) {
         cleanup();
         throw error;
