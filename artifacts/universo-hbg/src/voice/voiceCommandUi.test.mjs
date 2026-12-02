@@ -57,6 +57,12 @@ test("voice cancellation bypasses the normal queue and requests HBG Core abort",
   assert.match(source, /La tarea sigue en curso y todavía no ha confirmado/);
 });
 
+test("native Android receives active-task boundaries for cancellation gating", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /setVoiceTaskActive\?\.\(true\)/);
+  assert.match(source, /setVoiceTaskActive\?\.\(false\)/);
+});
+
 test("Android hands-free attenuates VIBRA output during the full listening session", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /const voiceSessionActive = handsFreeEnabled \|\|/);
