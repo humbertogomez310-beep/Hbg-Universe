@@ -27,7 +27,7 @@ function createLegacyCheckpoint(events, key, createdAt) {
   for (const event of ordered) {
     headHash = createHash("sha256")
       .update(headHash, "utf8")
-      .update("\\n", "utf8")
+      .update("\n", "utf8")
       .update(legacyCanonicalJson(event), "utf8")
       .digest("hex");
   }
