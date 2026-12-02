@@ -376,10 +376,11 @@ class VoiceWakeService : Service() {
             return
         }
         val currentTarget = target
-        if (currentTarget != null) {
+        val currentModule = currentTarget?.let(VoiceWakeModuleRegistry::findById)
+        if (currentModule != null) {
             handler.removeCallbacks(clearTarget)
-            sendCommand("Oye ${currentTarget.uppercase(Locale.ROOT)} $normalized")
-            // Keep the selected app as conversational context until idle timeout.
+            sendCommand("Oye ${currentModule.commandPrefix} $normalized")
+            // Keep the selected public app as conversational context until idle timeout.
             handler.postDelayed(clearTarget, CONVERSATION_IDLE_TIMEOUT_MS)
             return
         }
@@ -387,15 +388,10 @@ class VoiceWakeService : Service() {
     }
 
     private fun hasWakePrefix(value: String): Boolean =
-        Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b")
-            .containsMatchIn(normalize(value))
+        VoiceWakeModuleRegistry.match(normalize(value)) != null
 
-    private fun hasWakeCommand(value: String): Boolean {
-        val normalized = normalize(value)
-        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b")
-            .find(normalized) ?: return false
-        return normalized.substring(match.range.last + 1).isNotBlank()
-    }
+    private fun hasWakeCommand(value: String): Boolean =
+        VoiceWakeModuleRegistry.match(normalize(value))?.remainder?.isNotBlank() == true
 
     private fun isShutdownPhrase(value: String): Boolean =
         Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
@@ -405,12 +401,11 @@ class VoiceWakeService : Service() {
         VoiceCommandPolicy.isCancellationPhrase(value)
 
     private fun detectWakePhrase(value: String, dispatchCommand: Boolean) {
-        val normalized = normalize(value)
-        val match = Regex("^(?:(?:oye|hey|hola)\\s+)?(?:(?:por|para)\\s+)?(vibra|instinto|hbg)\\b").find(normalized) ?: return
-        val selectedTarget = match.groupValues[1]
-        val remainder = normalized.substring(match.range.last + 1).trim()
+        val match = VoiceWakeModuleRegistry.match(normalize(value)) ?: return
+        val selectedTarget = match.module.id
+        val remainder = match.remainder
         if (remainder.isNotEmpty() && dispatchCommand) {
-            sendCommand("Oye ${selectedTarget.uppercase(Locale.ROOT)} $remainder")
+            sendCommand("Oye ${match.module.commandPrefix} $remainder")
             target = null
             return
         }
@@ -418,9 +413,8 @@ class VoiceWakeService : Service() {
         handler.removeCallbacks(clearTarget)
         handler.postDelayed(clearTarget, COMMAND_WINDOW_MS)
         sendStatus("wake-$selectedTarget")
-        // If the final utterance contained only the wake phrase, let the UI
-        // answer immediately. Partial results never trigger speech, so a
-        // combined "Oye HBG, pon música" is not interrupted.
+        // A wake-only utterance is acknowledged immediately; a combined
+        // wake phrase and command remains a single uninterrupted request.
         if (dispatchCommand) sendStatus("wake-ack-$selectedTarget")
     }
 
@@ -474,7 +468,7 @@ class VoiceWakeService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Manos Libres HBG activo")
-            .setContentText("Escucha local «Oye VIBRA», «Oye INSTINTO» y «Oye HBG».")
+            .setContentText("Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}».")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_media_pause, "Detener", stopPendingIntent)
