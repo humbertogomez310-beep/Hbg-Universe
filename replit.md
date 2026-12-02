@@ -25,7 +25,7 @@ Requisitos: Node.js 24, pnpm 10 y PostgreSQL cuando se ejecuta la API.
 - `artifacts/universo-hbg/src/voice`: interpretación local y ejecución de comandos compatibles.
 - `.github/workflows/hbg-universe-ci.yml`: pruebas, typecheck y build de integración continua.
 
-La rama de trabajo oficial es `replit-agent`. GitHub es la fuente de desarrollo; Replit se utiliza después para incorporar, publicar y verificar el deployment.
+La rama activa de despliegue de Render/PWA es `deploy/pwa-render`, que contiene los cambios integrados hasta el checkpoint del 2 de diciembre de 2026. La rama `replit-agent` conserva dos commits propios del mezclador de dos pistas de VIBRA que todavía no están integrados; deben preservarse y compararse antes de decidir su incorporación. No sobrescribir ni fusionar ramas automáticamente. GitHub es la fuente de desarrollo.
 
 ## Autoridad y seguridad
 
@@ -42,7 +42,7 @@ No modificar las protecciones de HBG Authority para facilitar una función. La I
 
 ## Capacidades actuales
 
-- HBG CORE: navegación de módulos, comandos locales compatibles, despacho de acciones registradas, memoria local y respaldo JSON. Puede usar opcionalmente OpenAI Responses API desde el servidor cuando `OPENAI_API_KEY` esté configurada. Solo las consultas conversacionales no reconocidas se envían al proveedor; los comandos locales siguen su ruta de acciones y HBG Authority. Sin clave, permanece en modo local.
+- HBG CORE: navegación de módulos, comandos locales compatibles, despacho de acciones registradas, memoria local y respaldo JSON. El proveedor remoto de OpenAI permanece desactivado por defecto. Solo puede utilizarse cuando `HBG_AI_REMOTE_ENABLED=true` y `OPENAI_API_KEY` está configurada. La clave por sí sola nunca activa llamadas remotas. No habilitarlo sin autorización expresa del OWNER y un límite de gasto aprobado; los comandos locales siguen su ruta de acciones y HBG Authority.
 - INSTINTO: notas, letras y proyectos con persistencia local del navegador.
 - VIBRA PRO: biblioteca local, reproducción de audio, playlists, controles de reproducción, aleatorio, repetición, volumen y preferencias persistidas.
 - TERMINADOR IA: interpretación local, planificación, memoria local, lectura del registro, propuestas y ejecución autorizada de cambios del registro.
@@ -55,7 +55,8 @@ No modificar las protecciones de HBG Authority para facilitar una función. La I
 - El login recupera únicamente el registro OWNER existente; no crea ni sustituye identidades OWNER automáticamente.
 - `PORT`: puerto de la API o del frontend según el servicio.
 - `BASE_PATH`: ruta base del frontend; en el deployment actual es `/`.
-- `OPENAI_API_KEY`: opcional; secreto solo del servidor para habilitar conversación remota de HBG CORE. Nunca debe exponerse al frontend.
+- `OPENAI_API_KEY`: opcional; secreto solo del servidor. Su presencia no habilita llamadas remotas y nunca debe exponerse al frontend.
+- `HBG_AI_REMOTE_ENABLED`: solo el valor exacto `true` habilita el proveedor remoto; debe permanecer sin configurar o en `false` hasta autorización expresa del OWNER y aprobación de un límite de gasto.
 - `OPENAI_MODEL`: opcional; modelo de Responses API. Por defecto `gpt-6.2-astra`.
 
 La comprobación `/api/healthz` valida conectividad y existencia de las tablas esenciales de HBG. Si falta alguna, devuelve HTTP 503.
