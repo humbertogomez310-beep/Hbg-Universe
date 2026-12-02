@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { ensureDefaultApplications } from "./lib/registry";
+import { assertRuntimeDatabaseRole, RuntimeRoleViolationError } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -17,6 +18,21 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 async function startServer(): Promise<void> {
+  if (process.env.NODE_ENV === "production") {
+    try {
+      await assertRuntimeDatabaseRole();
+    } catch (error) {
+      if (error instanceof RuntimeRoleViolationError) {
+        logger.error({ err: error }, "Refusing to start HBG API with an over-privileged PostgreSQL login");
+        process.exit(1);
+        return;
+      }
+      // A temporary database outage keeps the API unavailable through healthz;
+      // a connected but over-privileged runtime role is a hard startup failure.
+      logger.error({ err: error }, "Unable to verify HBG runtime database role during startup");
+    }
+  }
+
   try {
     const seeded = await ensureDefaultApplications();
     if (seeded.length > 0) {
