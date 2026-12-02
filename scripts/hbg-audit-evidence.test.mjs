@@ -63,7 +63,7 @@ test("offline audit checkpoint allows new events appended after the anchored pre
 test("offline audit checkpoint rejects missing events, a wrong key, and a changed signature", () => {
   const checkpoint = createHbgAuditCheckpoint(events, key, "2026-12-02T11:00:00.000Z");
   assert.equal(verifyHbgAuditCheckpoint(events.slice(0, 1), checkpoint, key), false);
-  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, "another-owner-key-0123456789"), false);
+  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, "another-owner-key-0123456789-with-extra-length"), false);
   assert.equal(
     verifyHbgAuditCheckpoint(events, { ...checkpoint, signature: "0".repeat(64) }, key),
     false,
