@@ -143,11 +143,24 @@ export async function generateCoreReply(
   options: {
     apiKey?: string;
     model?: string;
+    remoteEnabled?: boolean;
     fetcher?: typeof fetch;
     additionalInstructions?: string;
     maxOutputTokens?: number;
   } = {},
 ): Promise<CoreChatReply> {
+  // A configured API key must never activate paid remote AI by itself.
+  // The owner must explicitly enable the provider in the server environment.
+  const remoteEnabled =
+    options.remoteEnabled ?? process.env.HBG_AI_REMOTE_ENABLED === "true";
+  if (!remoteEnabled) {
+    throw new CoreChatError(
+      "La IA remota está desactivada. HBG CORE continúa en modo local.",
+      503,
+      "AI_REMOTE_DISABLED",
+    );
+  }
+
   const apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new CoreChatError(
@@ -221,7 +234,7 @@ export function coreAIStatus(
   env: NodeJS.ProcessEnv = process.env,
 ): { available: boolean; provider: "openai"; model: string } {
   return {
-    available: Boolean(env.OPENAI_API_KEY),
+    available: env.HBG_AI_REMOTE_ENABLED === "true" && Boolean(env.OPENAI_API_KEY),
     provider: "openai",
     model: env.OPENAI_MODEL || DEFAULT_MODEL,
   };
