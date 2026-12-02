@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, stat, symlink } from "node:fs/promises";
@@ -10,6 +10,38 @@ import {
   createHbgAuditCheckpoint,
   verifyHbgAuditCheckpoint,
 } from "./hbg-audit-evidence.mjs";
+
+function legacyCanonicalJson(value) {
+  if (value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "number") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(legacyCanonicalJson).join(",")}]`;
+  return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, nested]) => `${JSON.stringify(key)}:${legacyCanonicalJson(nested)}`).join(",")}}`;
+}
+
+function createLegacyCheckpoint(events, key, createdAt) {
+  const ordered = [...events].sort((left, right) =>
+    Date.parse(left.createdAt) - Date.parse(right.createdAt) || left.id.localeCompare(right.id),
+  );
+  let headHash = "0".repeat(64);
+  for (const event of ordered) {
+    headHash = createHash("sha256")
+      .update(headHash, "utf8")
+      .update("\\n", "utf8")
+      .update(legacyCanonicalJson(event), "utf8")
+      .digest("hex");
+  }
+  const payload = {
+    format: "HBG-AUDIT-CHECKPOINT/1",
+    eventCount: ordered.length,
+    headHash,
+    createdAt,
+  };
+  const signature = createHmac("sha256", key)
+    .update(legacyCanonicalJson(payload), "utf8")
+    .digest("hex");
+  return { ...payload, signature };
+}
 
 function createKeyPair() {
   const pair = generateKeyPairSync("ed25519", {
@@ -60,6 +92,13 @@ test("Ed25519 audit checkpoint is deterministic across export row and object key
     verifyHbgAuditCheckpoint([...reordered].reverse(), checkpoint, ownerKeys.publicKey),
     true,
   );
+});
+
+test("previously created HMAC v1 checkpoints remain verifiable", () => {
+  const legacyKey = "owner-held-offline-anchor-key-0123456789";
+  const checkpoint = createLegacyCheckpoint(events, legacyKey, "2026-12-02T11:00:00.000Z");
+  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, legacyKey), true);
+  assert.equal(verifyHbgAuditCheckpoint(events, checkpoint, "wrong-key-that-is-long-enough-for-hmac"), false);
 });
 
 test("public key verifies the checkpoint without exposing the OWNER private key", () => {
