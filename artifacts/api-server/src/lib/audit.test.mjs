@@ -193,3 +193,84 @@ test(
     assert.equal(rows[0].owned_sequence_count, 0);
   },
 );
+
+test(
+  "privileged table owner or superuser can bypass triggers, while ALWAYS survives replica mode",
+  {
+    skip:
+      !process.env.DATABASE_URL ||
+      process.env.NODE_ENV !== "test" ||
+      !/localhost|127\\.0\\.0\\.1/.test(process.env.DATABASE_URL),
+  },
+  async (t) => {
+    const { eq } = await import("drizzle-orm");
+    const { db, hbgAuditEvents, pool } = await import("@workspace/db");
+    const [event] = await db
+      .insert(hbgAuditEvents)
+      .values({
+        action: "authority.audit.privileged_boundary.test",
+        resource: "original-resource",
+        result: "success",
+        metadata: { fixture: true },
+      })
+      .returning({ id: hbgAuditEvents.id });
+    assert.ok(event);
+
+    const client = await pool.connect();
+    try {
+      const { rows } = await client.query(`
+        SELECT
+          role_info.rolsuper AS is_superuser,
+          pg_get_userbyid(audit_table.relowner) = current_user AS is_table_owner
+        FROM pg_roles AS role_info
+        CROSS JOIN pg_class AS audit_table
+        WHERE role_info.rolname = current_user
+          AND audit_table.oid = 'public.hbg_audit_events'::regclass
+      `);
+      assert.equal(rows.length, 1);
+      if (!rows[0].is_superuser && !rows[0].is_table_owner) {
+        t.skip("The test database role is neither table owner nor superuser.");
+        return;
+      }
+
+      await client.query("BEGIN");
+      await client.query("SAVEPOINT before_replica_mode");
+      if (rows[0].is_superuser) {
+        await client.query("SET LOCAL session_replication_role = 'replica'");
+        await assert.rejects(
+          client.query(
+            "UPDATE public.hbg_audit_events SET resource = 'replica-bypass' WHERE id = $1",
+            [event.id],
+          ),
+          isAppendOnlyViolation,
+        );
+        await client.query("ROLLBACK TO SAVEPOINT before_replica_mode");
+      }
+
+      // This deliberately demonstrates the remaining privileged boundary.
+      // The transaction rollback restores both the trigger and the event row.
+      await client.query("ALTER TABLE public.hbg_audit_events DISABLE TRIGGER ALL");
+      const bypass = await client.query(
+        "UPDATE public.hbg_audit_events SET resource = 'privileged-bypass' WHERE id = $1 RETURNING resource",
+        [event.id],
+      );
+      assert.equal(bypass.rows[0]?.resource, "privileged-bypass");
+      await client.query("ROLLBACK");
+
+      const [restored] = await db
+        .select({ resource: hbgAuditEvents.resource })
+        .from(hbgAuditEvents)
+        .where(eq(hbgAuditEvents.id, event.id));
+      assert.equal(restored?.resource, "original-resource");
+    } catch (error) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Preserve the original test failure if the transaction already ended.
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+);
