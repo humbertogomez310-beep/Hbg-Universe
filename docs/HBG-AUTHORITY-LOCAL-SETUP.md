@@ -94,6 +94,6 @@ Esto elimina únicamente el contenedor de ejemplo. No ejecutes comandos de limpi
 ## Límites que siguen abiertos
 
 - La migración protege frente a UPDATE/DELETE/TRUNCATE normales y a bypasses ordinarios de replication-role; el propietario de la tabla y un superusuario aún pueden deshabilitar o reconstruir los triggers.
-- La verificación criptográfica independiente requiere que el OWNER cree y conserve fuera de PostgreSQL el checkpoint y la clave descritos en [HBG-AUDIT-CHECKPOINTS.md](../HBG-AUDIT-CHECKPOINTS.md).
+- La verificación criptográfica independiente requiere que el OWNER cree y conserve fuera de PostgreSQL el checkpoint y la clave descritos en [HBG-AUDIT-CHECKPOINTS.md](HBG-AUDIT-CHECKPOINTS.md).
 - El API y PostgreSQL siguen sin estar desplegados en producción. Esta guía no autoriza ni ejecuta despliegue.
 - El filesystem del host y procesos externos privilegiados quedan fuera de los guards de Code Tools; no habilitar ejecución de comandos hasta contar con aislamiento real del proceso y de filesystem.
