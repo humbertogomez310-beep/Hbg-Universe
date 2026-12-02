@@ -245,3 +245,49 @@ test(
     }
   },
 );
+
+test(
+  "Authority guards distinguish database outages from unauthenticated requests",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const {
+      requireAuth,
+      requirePermission,
+      requireDevelopment,
+      requireDevelopmentPermission,
+    } = await import("./hbgAuth.ts");
+    const guards = [
+      requireAuth,
+      requirePermission("universe.audit.read"),
+      requireDevelopment,
+      requireDevelopmentPermission("universe.code.inspect"),
+    ];
+
+    for (const guard of guards) {
+      const response = {
+        statusCode: 200,
+        body: undefined,
+        status(code) {
+          this.statusCode = code;
+          return this;
+        },
+        json(body) {
+          this.body = body;
+          return this;
+        },
+      };
+      let nextCalled = false;
+      await guard(
+        { hbgAuthUnavailable: true, log: { error() {} } },
+        response,
+        () => {
+          nextCalled = true;
+        },
+      );
+
+      assert.equal(response.statusCode, 503);
+      assert.equal(response.body.code, "AUTH_UNAVAILABLE");
+      assert.equal(nextCalled, false);
+    }
+  },
+);
