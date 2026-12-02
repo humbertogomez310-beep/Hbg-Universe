@@ -30,3 +30,22 @@ test("a failing context subscriber does not interrupt updates or later subscribe
     console.error = originalError;
   }
 });
+
+test("context unsubscribe takes effect immediately during a notification snapshot", () => {
+  const context = new HBGContextStore();
+  const received = [];
+  let unsubscribeSecond;
+  context.subscribe(() => {
+    received.push("first");
+    unsubscribeSecond();
+  });
+  unsubscribeSecond = context.subscribe(() => received.push("second"));
+  context.subscribe(() => received.push("third"));
+
+  context.set("lifecycle", 1);
+  unsubscribeSecond();
+  unsubscribeSecond();
+  context.set("lifecycle", 2);
+
+  assert.deepEqual(received, ["first", "third", "first", "third"]);
+});

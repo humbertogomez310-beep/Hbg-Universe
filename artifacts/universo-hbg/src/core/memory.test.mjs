@@ -98,3 +98,22 @@ test("a failing memory subscriber does not interrupt writes or later subscribers
     console.error = originalError;
   }
 });
+
+test("memory unsubscribe takes effect immediately during a notification snapshot", () => {
+  const memory = new HBGMemoryStore();
+  const received = [];
+  let unsubscribeSecond;
+  memory.subscribe(() => {
+    received.push("first");
+    unsubscribeSecond();
+  });
+  unsubscribeSecond = memory.subscribe(() => received.push("second"));
+  memory.subscribe(() => received.push("third"));
+
+  memory.remember("lifecycle", 1);
+  unsubscribeSecond();
+  unsubscribeSecond();
+  memory.remember("lifecycle", 2);
+
+  assert.deepEqual(received, ["first", "third", "first", "third"]);
+});
