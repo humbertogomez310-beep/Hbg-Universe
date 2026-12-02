@@ -11,6 +11,19 @@ export interface AudioSessionLifecycle {
 }
 
 const VOICE_DUCK_FACTOR = 0.2;
+export interface VoiceInteractionAudioState {
+  wakePending: boolean;
+  browserWakeArmed: boolean;
+  processing: boolean;
+  isAndroidApp: boolean;
+  browserListening: boolean;
+}
+
+/** Always-on wake-word standby is not an active interaction and must not duck music. */
+export function shouldDuckForVoiceInteraction(state: VoiceInteractionAudioState): boolean {
+  return state.wakePending || state.browserWakeArmed || state.processing || (!state.isAndroidApp && state.browserListening);
+}
+
 const outputs = new Map<string, AudioDuckingTarget>();
 const sessionLifecycles = new Map<string, AudioSessionLifecycle>();
 const voiceSessions = new Set<symbol>();
