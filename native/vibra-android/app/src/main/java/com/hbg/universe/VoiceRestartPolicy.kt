@@ -2,6 +2,7 @@ package com.hbg.universe
 
 /** Bounded retry delays for transient Android speech-recognizer failures. */
 internal object VoiceRestartPolicy {
+    const val NORMAL_RESTART_DELAY_MS = 300L
     const val NO_SPEECH_RESTART_DELAY_MS = 350L
     const val MAX_CONSECUTIVE_ERRORS = 8
 
