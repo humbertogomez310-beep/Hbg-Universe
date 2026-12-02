@@ -107,7 +107,6 @@ test(
   async () => {
     const { eq } = await import("drizzle-orm");
     const { db, hbgAuditEvents, hbgUsers } = await import("@workspace/db");
-    const adminPool = await createMigrationPool();
     const username = `audit_append_only_${randomUUID().replaceAll("-", "")}`;
     const [user] = await db
       .insert(hbgUsers)
@@ -127,6 +126,7 @@ test(
       .returning({ id: hbgAuditEvents.id });
     assert.ok(event);
 
+    const adminPool = await createMigrationPool();
     const adminClient = await adminPool.connect();
     try {
       await assert.rejects(
@@ -210,6 +210,64 @@ test(
     assert.equal(rows[0].public_has_mutation_privilege, false);
     // UUID defaults use gen_random_uuid(); the audit table has no owned sequence.
     assert.equal(rows[0].owned_sequence_count, 0);
+  },
+);
+
+test(
+  "HBG runtime role is non-login and audit grants are append-only",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const { pool } = await import("@workspace/db");
+    const { rows } = await pool.query(`
+      SELECT
+        EXISTS (
+          SELECT 1 FROM pg_roles
+          WHERE rolname = 'hbg_runtime'
+            AND NOT rolcanlogin
+            AND NOT rolsuper
+            AND NOT rolcreatedb
+            AND NOT rolcreaterole
+            AND NOT rolreplication
+            AND NOT rolbypassrls
+        ) AS runtime_role_ready,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'SELECT') AS audit_select,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'INSERT') AS audit_insert,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'UPDATE') AS audit_update,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'DELETE') AS audit_delete,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'TRUNCATE') AS audit_truncate,
+        has_table_privilege('hbg_runtime', 'public.hbg_audit_events', 'TRIGGER') AS audit_trigger,
+        has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'SELECT') AS migrations_select,
+        has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'INSERT') AS migrations_insert,
+        has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'UPDATE') AS migrations_update,
+        has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'DELETE') AS migrations_delete,
+        has_schema_privilege('hbg_runtime', 'public', 'CREATE') AS schema_create,
+        pg_has_role(current_user, 'hbg_runtime', 'MEMBER') AS runtime_member,
+        (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS current_is_superuser,
+        (
+          SELECT pg_get_userbyid(relowner) = current_user
+          FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass
+        ) AS current_owns_audit
+    `);
+    assert.equal(rows.length, 1);
+    const row = rows[0];
+    assert.equal(row.runtime_role_ready, true);
+    assert.equal(row.audit_select, true);
+    assert.equal(row.audit_insert, true);
+    assert.equal(row.audit_update, false);
+    assert.equal(row.audit_delete, false);
+    assert.equal(row.audit_truncate, false);
+    assert.equal(row.audit_trigger, false);
+    assert.equal(row.migrations_select, true);
+    assert.equal(row.migrations_insert, false);
+    assert.equal(row.migrations_update, false);
+    assert.equal(row.migrations_delete, false);
+    assert.equal(row.schema_create, false);
+
+    if (process.env.HBG_DATABASE_URL) {
+      assert.equal(row.runtime_member, true);
+      assert.equal(row.current_is_superuser, false);
+      assert.equal(row.current_owns_audit, false);
+    }
   },
 );
 
