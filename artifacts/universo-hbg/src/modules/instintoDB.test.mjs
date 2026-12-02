@@ -7,6 +7,7 @@ import {
   readInstintoFallbackData,
   readLegacyInstintoData,
   shouldApplyInstintoFallback,
+  loadInstintoLearningProfile,
 } from "./instintoDB.ts";
 
 function createStorage(values = {}) {
@@ -169,4 +170,29 @@ test("versioned per-record fallback remains readable if the journal write fails"
   };
   assert.equal(persistInstintoFallbackRecord("lyrics", [{ id: "l2" }], storage), true);
   assert.deepEqual(readInstintoFallbackData(storage).lyrics, [{ id: "l2" }]);
+});
+
+test("learning profile read reports IndexedDB failures instead of returning an empty profile", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  const failure = new Error("indexeddb unavailable");
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value: {
+      open() {
+        const request = {};
+        queueMicrotask(() => {
+          request.error = failure;
+          request.onerror?.();
+        });
+        return request;
+      },
+    },
+  });
+
+  try {
+    await assert.rejects(loadInstintoLearningProfile(), /indexeddb unavailable/);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+    else delete globalThis.indexedDB;
+  }
 });
