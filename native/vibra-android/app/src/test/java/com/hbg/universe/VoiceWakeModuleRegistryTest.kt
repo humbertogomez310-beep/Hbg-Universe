@@ -41,6 +41,14 @@ class VoiceWakeModuleRegistryTest {
     }
 
     @Test
+    fun requiresTheExplicitApprovedOyePrefix() {
+        assertNull(VoiceWakeModuleRegistry.match("vibra pon musica"))
+        assertNull(VoiceWakeModuleRegistry.match("hola vibra"))
+        assertNull(VoiceWakeModuleRegistry.match("para instinto"))
+        assertNull(VoiceWakeModuleRegistry.match("hey hbg"))
+    }
+
+    @Test
     fun privateOrUnimplementedModulesAreNotExposedByThePublicWakeRegistry() {
         assertNull(VoiceWakeModuleRegistry.findById("chatgpt"))
         assertNull(VoiceWakeModuleRegistry.findById("terminador"))
