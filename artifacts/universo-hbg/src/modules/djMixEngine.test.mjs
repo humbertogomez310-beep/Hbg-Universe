@@ -62,6 +62,7 @@ function createHarness() {
   const audio = [];
   const timers = [];
   const revoked = [];
+  let objectUrlSequence = 0;
   const context = new FakeAudioContext();
   const engine = new VibraDjMixEngine(context, {
     audioFactory: () => {
@@ -69,7 +70,7 @@ function createHarness() {
       audio.push(element);
       return element;
     },
-    createObjectURL: () => `blob:track-${audio.length}`,
+    createObjectURL: () => `blob:track-${++objectUrlSequence}`,
     revokeObjectURL: (url) => revoked.push(url),
     setTimer: (callback, delayMs) => {
       const timer = { callback, delayMs, cleared: false };
