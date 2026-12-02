@@ -242,6 +242,14 @@ export function VibraModule() {
   const djPreparationGenerationRef = useRef(0);
   const djPreparingRef = useRef(false);
   const djTransitionRef = useRef(false);
+  const djSequenceSelectionRef = useRef<{
+    currentId: string | null;
+    sequenceKey: string;
+    recentKey: string;
+    shuffle: boolean;
+    repeat: RepeatMode;
+    id: string | null;
+  } | null>(null);
   const volumeRef = useRef(volume);
   const voiceCaptureActiveRef = useRef(voiceCaptureActive);
   const [djMixReady, setDjMixReady] = useState(false);
@@ -268,6 +276,33 @@ export function VibraModule() {
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
   const plannedNextTrack = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
+  const activeSequence = activeSequenceRef.current;
+  const sequenceKey = activeSequence ? JSON.stringify(activeSequence) : "";
+  const recentKey = JSON.stringify(recentTrackIds);
+  if (activeSequence) {
+    const cached = djSequenceSelectionRef.current;
+    if (
+      !cached ||
+      cached.currentId !== currentId ||
+      cached.sequenceKey !== sequenceKey ||
+      cached.recentKey !== recentKey ||
+      cached.shuffle !== shuffleEnabled ||
+      cached.repeat !== repeatMode
+    ) {
+      djSequenceSelectionRef.current = {
+        currentId,
+        sequenceKey,
+        recentKey,
+        shuffle: shuffleEnabled,
+        repeat: repeatMode,
+        id: selectNextPlaybackId(activeSequence, currentId, shuffleEnabled, repeatMode, recentTrackIds),
+      };
+    }
+  } else {
+    djSequenceSelectionRef.current = null;
+  }
+  const sequenceNextId = activeSequence ? djSequenceSelectionRef.current?.id ?? null : null;
+  const djNextTrack = (sequenceNextId ? tracks.find((track) => track.id === sequenceNextId) : null) ?? plannedNextTrack;
 
   useEffect(() => {
     hbgCore.setContext("music.currentTrack", currentTrack);
@@ -436,10 +471,10 @@ export function VibraModule() {
       if (engine && !engine.isTransitioning) engine.clearPreparedNext();
       return;
     }
-    if (!engine || !isPlaying || !currentId || !plannedNextTrack || duration <= 0) return;
+    if (!engine || !isPlaying || !currentId || !djNextTrack || duration <= 0) return;
 
     const remainingMs = Math.max(0, (duration - currentTime) * 1000);
-    const next = plannedNextTrack;
+    const next = djNextTrack;
     if (remainingMs > 20_000) return;
 
     if (djPreparedTrackIdRef.current !== next.id && !djPreparingRef.current) {
@@ -500,7 +535,7 @@ export function VibraModule() {
         djTransitionRef.current = false;
       });
     }
-  }, [autoDjEnabled, currentId, currentTime, duration, isPlaying, plannedNextTrack?.id, plannedNextTrack?.title, plannedNextTrack?.duration]);
+  }, [autoDjEnabled, currentId, currentTime, duration, isPlaying, djNextTrack?.id, djNextTrack?.title, djNextTrack?.duration]);
 
   // Keep the primary player as deck A, add deck B, and route both through
   // the same EQ/visualizer chain. If Web Audio is unavailable, retain the
@@ -1329,7 +1364,7 @@ export function VibraModule() {
           </button>
           <span style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
             Objetivo: {musicDirection.goal || "sin fijar"} · Preferencia de energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
-            {plannedNextTrack ? ` · Siguiente candidata: ${plannedNextTrack.title}` : ""}
+            {djNextTrack ? ` · Siguiente candidata: ${djNextTrack.title}` : ""}
           </span>
           <span
             role="status"
