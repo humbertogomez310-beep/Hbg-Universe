@@ -246,7 +246,27 @@ test(
         (
           SELECT pg_get_userbyid(relowner) = current_user
           FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass
-        ) AS current_owns_audit
+        ) AS current_owns_audit,
+        (
+          SELECT NOT pg_has_role(
+            current_user,
+            pg_get_userbyid(relowner),
+            'MEMBER'
+          )
+          FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass
+        ) AS not_audit_owner_member,
+        NOT EXISTS (
+          SELECT 1
+          FROM pg_roles AS privileged_role
+          WHERE (
+            privileged_role.rolsuper
+            OR privileged_role.rolcreatedb
+            OR privileged_role.rolcreaterole
+            OR privileged_role.rolreplication
+            OR privileged_role.rolbypassrls
+          )
+            AND pg_has_role(current_user, privileged_role.oid, 'MEMBER')
+        ) AS no_privileged_memberships
     `);
     assert.equal(rows.length, 1);
     const row = rows[0];
@@ -267,6 +287,8 @@ test(
       assert.equal(row.runtime_member, true);
       assert.equal(row.current_is_superuser, false);
       assert.equal(row.current_owns_audit, false);
+      assert.equal(row.not_audit_owner_member, true);
+      assert.equal(row.no_privileged_memberships, true);
     }
   },
 );
