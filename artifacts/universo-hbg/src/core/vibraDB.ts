@@ -37,6 +37,7 @@ export interface TrackMeta {
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
+    let blocked = false;
     req.onupgradeneeded = (e) => {
       const db = (e.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(STORE_AUDIO)) {
@@ -49,8 +50,23 @@ function openDB(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_STATE); // key = application state name
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const database = req.result;
+      // A blocked request may still succeed after another tab closes its connection.
+      // Do not leak that late connection after the caller has already been rejected.
+      if (blocked) {
+        database.close();
+        return;
+      }
+      // Allow future schema upgrades to proceed when another tab still has this DB open.
+      database.onversionchange = () => database.close();
+      resolve(database);
+    };
     req.onerror = () => reject(req.error);
+    req.onblocked = () => {
+      blocked = true;
+      reject(new Error("La apertura de IndexedDB está bloqueada por otra pestaña."));
+    };
   });
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAudioDuration } from "./vibraDB.ts";
+import { getAudioDuration, saveAudioBlob } from "./vibraDB.ts";
 
 function installAudioMock({ emitMetadata = true, duration = 123 } = {}) {
   const originalAudio = globalThis.Audio;
@@ -47,6 +47,18 @@ function installAudioMock({ emitMetadata = true, duration = 123 } = {}) {
   };
 }
 
+function replaceIndexedDB(value) {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value,
+  });
+  return () => {
+    if (descriptor) Object.defineProperty(globalThis, "indexedDB", descriptor);
+    else delete globalThis.indexedDB;
+  };
+}
+
 test("audio metadata probe is muted and releases the media element and Blob URL", async () => {
   const mock = installAudioMock();
   try {
@@ -73,5 +85,66 @@ test("audio metadata probe rejects after its deadline and still cleans up", asyn
     assert.deepEqual(mock.revoked, ["blob:vibra-scan-test"]);
   } finally {
     mock.restore();
+  }
+});
+
+test("VIBRA IndexedDB rejects a blocked upgrade and closes a late connection", async () => {
+  let openRequest;
+  let closed = false;
+  const restore = replaceIndexedDB({
+    open() {
+      openRequest = {};
+      return openRequest;
+    },
+  });
+  try {
+    const pending = saveAudioBlob("track-1", new Blob(["audio"]));
+    openRequest.onblocked?.();
+    openRequest.result = { close() { closed = true; } };
+    openRequest.onsuccess?.();
+    await assert.rejects(pending, /bloqueada por otra pestaña/i);
+    assert.equal(closed, true);
+  } finally {
+    restore();
+  }
+});
+
+test("VIBRA IndexedDB closes its connection on versionchange", async () => {
+  let openRequest;
+  let operationRequest;
+  let transaction;
+  let closeCount = 0;
+  const database = {
+    close() { closeCount += 1; },
+    transaction() {
+      operationRequest = {};
+      transaction = {
+        objectStore() {
+          return { put() { return operationRequest; } };
+        },
+      };
+      return transaction;
+    },
+  };
+  const restore = replaceIndexedDB({
+    open() {
+      openRequest = {};
+      return openRequest;
+    },
+  });
+  try {
+    const pending = saveAudioBlob("track-2", new Blob(["audio"]));
+    openRequest.result = database;
+    openRequest.onsuccess?.();
+    await Promise.resolve();
+    operationRequest.onsuccess?.();
+    transaction.oncomplete?.();
+    await pending;
+
+    assert.equal(closeCount, 1);
+    database.onversionchange?.();
+    assert.equal(closeCount, 2);
+  } finally {
+    restore();
   }
 });
