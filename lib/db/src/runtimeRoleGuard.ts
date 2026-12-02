@@ -35,7 +35,25 @@ const RUNTIME_ROLE_READINESS_SQL = `
     AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'DELETE')
     AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'TRUNCATE')
     AND NOT has_table_privilege(current_user, 'public.hbg_audit_events', 'TRIGGER')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM aclexplode(COALESCE(
+        audit_table.relacl,
+        acldefault('r', audit_table.relowner)
+      )) AS audit_acl
+      WHERE audit_acl.grantee = 0
+    )
     AND has_table_privilege(current_user, 'public.hbg_schema_migrations', 'SELECT')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_class AS migration_table,
+           LATERAL aclexplode(COALESCE(
+             migration_table.relacl,
+             acldefault('r', migration_table.relowner)
+           )) AS migration_acl
+      WHERE migration_table.oid = to_regclass('public.hbg_schema_migrations')
+        AND migration_acl.grantee = 0
+    )
     AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'INSERT')
     AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'UPDATE')
     AND NOT has_table_privilege(current_user, 'public.hbg_schema_migrations', 'DELETE')
