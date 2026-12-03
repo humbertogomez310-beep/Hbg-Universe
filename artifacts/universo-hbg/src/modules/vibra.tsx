@@ -500,10 +500,12 @@ export function VibraModule() {
     if (audio.src && audio.src !== window.location.href) {
       if (isPlaying) {
         audio.pause();
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
       } else {
         try {
           await audioContextRef.current?.resume();
           await audio.play();
+          hbgCore.setContext("music.playbackOwner", "normal");
         } catch {
           setError("No se pudo reproducir — revisa el formato del audio o los permisos del navegador.");
         }
@@ -530,6 +532,7 @@ export function VibraModule() {
     setCurrentId(id);
     setRecentTrackIds((prev) => [id, ...prev.filter((trackId) => trackId !== id)].slice(0, 20));
     hbgCore.setContext("music.currentTrack", tracksRef.current.find((track) => track.id === id) ?? null);
+    hbgCore.setContext("music.playbackOwner", "normal");
     return true;
   };
 
@@ -570,6 +573,7 @@ export function VibraModule() {
     if (!nextId) {
       activeSequenceRef.current = null;
       setIsPlaying(false);
+      if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
       return;
     }
 
@@ -654,27 +658,44 @@ export function VibraModule() {
 
     const unregister = [
       hbgCore.registerAction("music.play", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.play");
+        }
         const before = isPlaying;
         await togglePlay();
         const playing = audioRef.current?.paused === false;
         return result(!before ? playing : !playing, { isPlaying: playing }, playing === !before ? undefined : "No se pudo cambiar la reproducción");
       }),
-      hbgCore.registerAction("music.pause", () => {
+      hbgCore.registerAction("music.pause", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.pause");
+        }
+        return hbgCore.dispatchAction("music.normal.pause");
+      }),
+      hbgCore.registerAction("music.normal.pause", () => {
         manualSelectionGenerationRef.current += 1;
         loadGenerationRef.current += 1;
         cancelPendingLoadRef.current?.();
         setLoading(false);
         audioRef.current?.pause();
+        setIsPlaying(false);
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
         const paused = audioRef.current?.paused !== false;
         return result(paused, { isPlaying: !paused }, paused ? undefined : "No se pudo pausar");
       }),
       hbgCore.registerAction("music.next", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.next");
+        }
         const started = await nextTrack();
         return started
           ? result(true)
           : result(false, undefined, "No hay una siguiente canción disponible");
       }),
       hbgCore.registerAction("music.previous", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.previous");
+        }
         const started = await prevTrack();
         return started
           ? result(true)
@@ -684,6 +705,9 @@ export function VibraModule() {
         if (typeof payload?.enabled !== "boolean") {
           return result(false, undefined, "El estado de reproducción aleatoria no es válido.");
         }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.shuffle", { enabled: payload.enabled }) as unknown as HBGActionResult;
+        }
         setShuffleEnabled(payload.enabled);
         return result(true, { enabled: payload.enabled });
       }),
@@ -691,6 +715,10 @@ export function VibraModule() {
         const mode = payload?.mode;
         if (mode !== "off" && mode !== "all" && mode !== "one") {
           return result(false, undefined, "El modo de repetición no es válido.");
+        }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          if (mode === "one") return result(false, undefined, "Auto DJ admite repetir la cola completa, no una sola pista.");
+          return hbgCore.dispatchAction("music.dj.repeat", { mode }) as unknown as HBGActionResult;
         }
         setRepeatMode(mode);
         return result(true, { mode });
@@ -732,10 +760,13 @@ export function VibraModule() {
           ? result(true, { track, isPlaying: true })
           : result(false, undefined, "No se pudo iniciar la canción");
       }),
-      hbgCore.registerAction("music.volume", (payload) => {
+      hbgCore.registerAction("music.volume", async (payload) => {
         const requested = Number(payload?.volume);
         if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
           return result(false, undefined, "El volumen debe estar entre 0 y 100");
+        }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.volume", { volume: requested });
         }
         setVolume(requested);
         return result(true, { volume: requested });
