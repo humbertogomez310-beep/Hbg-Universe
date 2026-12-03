@@ -7,6 +7,7 @@ import {
   saveTrackMeta,
   getAllTrackMeta,
   deleteAudioBlob,
+  deleteTrackLyrics,
   deleteTrackMeta,
   getAudioDuration,
   parseFilename,
@@ -951,6 +952,7 @@ export function VibraModule() {
       }
       await deleteAudioBlob(id);
       await deleteTrackMeta(id);
+      await deleteTrackLyrics(id);
       setTracks((prev) => prev.filter((t) => t.id !== id));
       setFavorites((prev) => { const n = new Set(prev); n.delete(id); return n; });
       setPlaylists((prev) => prev.map((playlist) => ({
