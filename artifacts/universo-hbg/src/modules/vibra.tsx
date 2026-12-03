@@ -17,6 +17,8 @@ import {
 import { normalizeMusicText } from "./musicDirector";
 import { VibraDjModule } from "./VibraDjModule";
 import {
+  chooseNextPlaybackCandidate,
+  getNextPlaybackCandidates,
   selectNextPlaybackId,
   selectPreviousPlaybackId,
   type RepeatMode,
@@ -565,37 +567,48 @@ export function VibraModule() {
   };
 
   // Normal player queue: sequential playback only, with no DJ decks or crossfade.
+  // If a local file cannot be decoded, skip it and continue through the remaining queue.
   autoAdvanceRef.current = () => {
     if (autoAdvanceInProgressRef.current) return;
     const availableTracks = tracksRef.current;
     const currentTrackId = currentIdRef.current;
     const activeSequence = activeSequenceRef.current;
-
-    if (repeatMode === "one" && currentTrackId) {
-      autoAdvanceInProgressRef.current = true;
-      void playTrack(currentTrackId, true, true).finally(() => {
-        autoAdvanceInProgressRef.current = false;
-      });
-      return;
-    }
-
     const queue = activeSequence ?? availableTracks.map((track) => track.id);
-    const nextId = selectNextPlaybackId(queue, currentTrackId, shuffleEnabled, repeatMode, recentTrackIds);
-    if (!nextId) {
-      activeSequenceRef.current = null;
-      setIsPlaying(false);
-      if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
-      return;
-    }
+    const selectionGeneration = manualSelectionGenerationRef.current;
 
     autoAdvanceInProgressRef.current = true;
     void (async () => {
+      const failedIds = new Set<string>();
+      let cursorId = currentTrackId;
+      let effectiveRepeatMode = repeatMode;
       try {
-        if (activeSequence) {
-          const started = await playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true);
-          if (!started) activeSequenceRef.current = null;
-        } else {
-          await playTrack(nextId, false, true);
+        if (repeatMode === "one" && currentTrackId) {
+          const repeated = await playTrack(currentTrackId, true, true);
+          if (repeated) return;
+          failedIds.add(currentTrackId);
+          effectiveRepeatMode = "off";
+        }
+
+        for (let attempt = 0; attempt < queue.length; attempt += 1) {
+          if (selectionGeneration !== manualSelectionGenerationRef.current) return;
+          const candidates = getNextPlaybackCandidates(queue, cursorId, effectiveRepeatMode, failedIds);
+          const nextId = chooseNextPlaybackCandidate(candidates, shuffleEnabled, recentTrackIds);
+          if (!nextId) break;
+
+          const started = await playTrack(nextId, Boolean(activeSequence), true);
+          if (started) return;
+
+          failedIds.add(nextId);
+          cursorId = nextId;
+        }
+
+        activeSequenceRef.current = null;
+        setIsPlaying(false);
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") {
+          hbgCore.setContext("music.playbackOwner", null);
+        }
+        if (failedIds.size > 0) {
+          setError(`No se pudieron reproducir ${failedIds.size} archivo(s) de la cola. Se omitieron sin bloquear el reproductor.`);
         }
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudo continuar la cola del reproductor normal.");
