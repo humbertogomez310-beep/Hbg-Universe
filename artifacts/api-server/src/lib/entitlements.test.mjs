@@ -39,11 +39,11 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       const grant = await createEntitlement(ownerContext, {
         userId: user.id, capability: VIBRA_PARTY_MODE_PRO,
         reason: "Prueba de concesión explícita",
-        expiresAt: new Date(Date.now() + 300000).toISOString(),
+        expiresAt: new Date(Date.now() + 2000).toISOString(),
       });
       assert.equal(grant.userId, user.id);
       assert.equal((await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO)).granted, true);
-      await db.update(hbgEntitlements).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(hbgEntitlements.id, grant.id));
+      await new Promise((resolve) => setTimeout(resolve, 2100));
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
       const second = await createEntitlement(ownerContext, {
         userId: user.id, capability: VIBRA_PARTY_MODE_PRO,
