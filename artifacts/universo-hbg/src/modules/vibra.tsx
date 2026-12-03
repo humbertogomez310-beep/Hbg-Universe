@@ -13,13 +13,8 @@ import {
   formatDuration,
   type TrackMeta,
 } from "../core/vibraDB";
-import {
-  interpretMusicDirection,
-  normalizeMusicText,
-  readMusicDirection,
-  selectNextTrack,
-  type MusicDirection,
-} from "./musicDirector";
+import { normalizeMusicText } from "./musicDirector";
+import { VibraDjModule } from "./VibraDjModule";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -27,7 +22,7 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "normal";
-type ViewMode = "player" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
 
 interface Playlist {
   id: string;
@@ -44,8 +39,6 @@ const STORAGE_KEYS = {
   playlists: "hbg_vibra_playlists",
   favorites: "hbg_vibra_favorites",
   recentTrackIds: "hbg_vibra_recent_tracks",
-  autoDj: "hbg_vibra_auto_dj",
-  partyMode: "hbg_vibra_party_mode",
   equalizer: "hbg_vibra_equalizer_v1",
   shuffle: "hbg_vibra_shuffle",
   repeat: "hbg_vibra_repeat",
@@ -127,11 +120,6 @@ function readStoredRecentTracks(): string[] {
   }
 }
 
-function readStoredDirection(): MusicDirection {
-  const storage = browserStorage();
-  return storage ? readMusicDirection(storage) : { goal: "", energy: "steady" };
-}
-
 function readStoredTrackId(): string | null {
   const value = readStoredValue(STORAGE_KEYS.trackId);
   return value && value.length <= 200 ? value : null;
@@ -193,9 +181,6 @@ export function VibraModule() {
   const [volume, setVolume] = useState<number>(readStoredVolume);
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
-  const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
-  const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
-  const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -232,7 +217,6 @@ export function VibraModule() {
   });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [filterFavs, setFilterFavs] = useState(false);
-  const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -255,13 +239,11 @@ export function VibraModule() {
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
-  const plannedNextTrack = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
 
   useEffect(() => {
     hbgCore.setContext("music.currentTrack", currentTrack);
     hbgCore.setContext("music.isPlaying", isPlaying);
   }, [currentTrack, isPlaying]);
-  useEffect(() => setDirectionInput(musicDirection.goal), [musicDirection.goal]);
 
   // Load all tracks from IndexedDB on mount
   useEffect(() => {
@@ -295,14 +277,11 @@ export function VibraModule() {
   }, [currentId]);
   useEffect(() => {
     const saved =
-      writeStoredValue("hbg_vibra_music_direction", JSON.stringify(musicDirection)) &&
-      writeStoredValue(STORAGE_KEYS.autoDj, String(autoDjEnabled)) &&
-      writeStoredValue(STORAGE_KEYS.partyMode, String(partyMode)) &&
       writeStoredValue(STORAGE_KEYS.shuffle, String(shuffleEnabled)) &&
       writeStoredValue(STORAGE_KEYS.repeat, repeatMode) &&
       writeStoredValue(STORAGE_KEYS.recentTrackIds, JSON.stringify(recentTrackIds));
-    if (!saved) setError("No se pudieron guardar las preferencias de sesión musical.");
-  }, [autoDjEnabled, musicDirection, partyMode, recentTrackIds, repeatMode, shuffleEnabled]);
+    if (!saved) setError("No se pudieron guardar las preferencias del reproductor normal.");
+  }, [recentTrackIds, repeatMode, shuffleEnabled]);
 
   useEffect(() => {
     if (!writeStoredValue(STORAGE_KEYS.equalizer, JSON.stringify(eqValues))) {
