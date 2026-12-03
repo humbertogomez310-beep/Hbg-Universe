@@ -911,22 +911,30 @@ export function VibraModule() {
     let imported = 0;
     let failed = 0;
 
-    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
+    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4", "video/mp4", "application/mp4"];
 
     for (const file of Array.from(files)) {
       try {
-        if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
+        const isMp4Container = ["audio/mp4", "video/mp4", "application/mp4"].includes(file.type) || /\.mp4$/i.test(file.name);
+        if (!supported.includes(file.type) && !isMp4Container && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
           failed++;
           continue;
         }
         const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const { title, artist } = parseFilename(file.name);
-        const blob = new Blob([await file.arrayBuffer()], { type: file.type || "audio/mpeg" });
+        // MP4 is a container: expose it as audio/mp4 to the audio-only decoder,
+        // then accept it only if the browser reaches canplay and reports duration.
+        const mimeType = isMp4Container ? "audio/mp4" : file.type || "audio/mpeg";
+        const blob = new Blob([await file.arrayBuffer()], { type: mimeType });
         const dur = await getAudioDuration(blob);
+        if (!Number.isFinite(dur) || dur <= 0) {
+          failed++;
+          continue;
+        }
 
         const meta: TrackMeta = {
           id, title, artist, album: "", duration: dur,
-          size: file.size, type: file.type || "audio/mpeg",
+          size: file.size, type: mimeType,
           importedAt: Date.now(),
         };
 
@@ -948,7 +956,7 @@ export function VibraModule() {
     setImportMsg(
       imported > 0
         ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-        : `✗ No se pudo importar — verifica el formato del archivo`
+        : `✗ No se pudo importar — el formato o códec no contiene audio reproducible`
     );
     setTimeout(() => setImportMsg(null), 5000);
     setImporting(false);
@@ -1056,7 +1064,7 @@ export function VibraModule() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,audio/*"
+        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,.mp4,audio/*"
         multiple
         style={{ display: "none" }}
         onChange={(e) => handleImport(e.target.files)}
@@ -1198,7 +1206,7 @@ export function VibraModule() {
             <div className="hbg-card" style={{ textAlign: "center", padding: "30px 20px" }}>
               <div style={{ fontSize: 36, marginBottom: 12 }}>◉</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>BIBLIOTECA VACÍA</div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG o FLAC</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG, FLAC, AAC, M4A o MP4 con audio compatible</div>
               <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()}>↑ IMPORTAR MÚSICA</button>
             </div>
           ) : (
