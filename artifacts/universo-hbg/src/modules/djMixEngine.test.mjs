@@ -165,6 +165,38 @@ test("failed deck load releases its object URL without changing the active deck"
   engine.destroy();
 });
 
+test("failed active-track replacement preserves the currently playing deck", async () => {
+  const { engine, audio, revoked } = createHarness();
+  assert.equal(await engine.loadActive(new Blob(["current"])), true);
+  await audio[0].play();
+  audio[1].load = () => {
+    for (const listener of audio[1].listeners.get("error") ?? []) listener();
+  };
+
+  assert.equal(await engine.loadActive(new Blob(["unsupported"])), false);
+  assert.equal(engine.activeDeck, "A");
+  assert.equal(engine.activeAudio, audio[0]);
+  assert.equal(audio[0].paused, false);
+  assert.equal(audio[0].src, "blob:dj-track-1");
+  assert.deepEqual(revoked, ["blob:dj-track-2"]);
+  engine.destroy();
+});
+
+test("successful active-track replacement swaps decks only after preparation", async () => {
+  const { engine, audio, revoked } = createHarness();
+  assert.equal(await engine.loadActive(new Blob(["current"])), true);
+  await audio[0].play();
+
+  assert.equal(await engine.loadActive(new Blob(["replacement"])), true);
+  assert.equal(engine.activeDeck, "B");
+  assert.equal(engine.activeAudio, audio[1]);
+  assert.equal(audio[1].paused, true);
+  assert.equal(audio[0].paused, true);
+  assert.equal(audio[0].src, "");
+  assert.deepEqual(revoked, ["blob:dj-track-1"]);
+  engine.destroy();
+});
+
 test("a failed incoming play does not switch the active deck", async () => {
   const { engine, audio } = createHarness();
   await engine.loadActive(new Blob(["current"]));
