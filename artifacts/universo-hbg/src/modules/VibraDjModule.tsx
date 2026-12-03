@@ -307,21 +307,24 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       setError("La canción seleccionada ya no está en la biblioteca.");
       return false;
     }
-    const engine = await ensureEngine();
     const generation = ++prepareGenerationRef.current;
     preparingRef.current = false;
     preparedTrackRef.current = null;
     setPreparedTrackId(null);
-    engine.cancelTransition(false);
-    engine.clearPreparedNext();
     setError(null);
-    setStatus("Cargando Deck " + engine.activeDeck + " · " + track.title);
+    setStatus("Preparando motor DJ · " + track.title);
+    let engine: VibraDjMixEngine | null = null;
     try {
+      engine = await ensureEngine();
+      if (generation !== prepareGenerationRef.current) return false;
+      engine.cancelTransition(false);
+      engine.clearPreparedNext();
+      setStatus("Cargando Deck " + engine.activeDeck + " · " + track.title);
       const blob = await getAudioBlob(id);
       if (!blob) throw new Error("No se encontró el archivo de audio en IndexedDB.");
       if (generation !== prepareGenerationRef.current) return false;
       const loaded = await engine.loadActive(blob);
-      if (!loaded) throw new Error("No se pudo preparar el archivo en el deck DJ.");
+      if (!loaded) throw new Error("No se pudo preparar el archivo en el deck DJ. El deck anterior se conserva si ya había una pista cargada.");
       if (generation !== prepareGenerationRef.current) return false;
       activeTrackRef.current = id;
       setActiveTrackId(id);
@@ -343,7 +346,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return true;
     } catch (cause) {
       if (generation === prepareGenerationRef.current) {
-        setIsPlaying(engine.activeAudio.paused === false);
+        setIsPlaying(engine?.activeAudio.paused === false);
         setError(cause instanceof Error ? cause.message : "Error al cargar la canción en el deck.");
         setStatus("La reproducción DJ no pudo preparar el archivo");
       }
