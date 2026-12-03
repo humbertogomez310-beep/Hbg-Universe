@@ -12,6 +12,10 @@ import { VibraDjMixEngine } from "./djMixEngine";
 
 type DjRepeatMode = "off" | "all";
 
+function readDjFlag(key: string): boolean {
+  try { return localStorage.getItem(key) === "true"; } catch { return false; }
+}
+
 function readDjVolume(): number {
   try {
     const value = Number(localStorage.getItem("hbg_vibra_dj_volume"));
@@ -39,7 +43,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(readDjVolume);
   const [fadeDurationMs, setFadeDurationMs] = useState(4_000);
-  const [autoDjEnabled, setAutoDjEnabled] = useState(false);
+  const [autoDjEnabled, setAutoDjEnabled] = useState(() => readDjFlag("hbg_vibra_auto_dj"));
+  const [partyMode, setPartyMode] = useState(() => readDjFlag("hbg_vibra_party_mode"));
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");
   const [direction, setDirection] = useState<MusicDirection>(readDirection);
@@ -95,8 +100,22 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     });
     if (!selectedNextId && tracks.length > 1) {
       setSelectedNextId(tracks.find((track) => track.id !== activeTrackRef.current)?.id ?? "");
+    } else if (selectedNextId && !tracks.some((track) => track.id === selectedNextId)) {
+      setSelectedNextId("");
     }
   }, [tracks, selectedNextId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("hbg_vibra_auto_dj", String(autoDjEnabled));
+      localStorage.setItem("hbg_vibra_party_mode", String(partyMode));
+      localStorage.setItem("hbg_vibra_music_direction", JSON.stringify(direction));
+      localStorage.setItem("hbg_vibra_dj_shuffle", String(shuffleEnabled));
+      localStorage.setItem("hbg_vibra_dj_repeat", repeatMode);
+    } catch {
+      setStatus("Preferencias DJ solo disponibles durante esta sesión");
+    }
+  }, [autoDjEnabled, direction, partyMode, repeatMode, shuffleEnabled]);
 
   const nextTrackId = useCallback((): string | null => {
     const available = tracksRef.current;
@@ -528,13 +547,16 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         }
         autoDjRef.current = payload.enabled;
         setAutoDjEnabled(payload.enabled);
+        setPartyMode(payload.enabled);
         if (payload.enabled) {
+          autoDjRef.current = true;
+          setAutoDjEnabled(true);
           const nextDirection = { ...directionRef.current, energy: "up" as const };
           directionRef.current = nextDirection;
           setDirection(nextDirection);
           setDirectionInput(nextDirection.goal);
         }
-        return { success: true, data: { enabled: payload.enabled, autoDj: payload.enabled } };
+        return { success: true, data: { enabled: payload.enabled, autoDj: payload.enabled || autoDjRef.current } };
       }),
       hbgCore.registerAction("music.direct", (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
@@ -628,6 +650,18 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((value) => !value)}>ALEATORIO {shuffleEnabled ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} onClick={() => {
+              const enabled = !partyMode;
+              setPartyMode(enabled);
+              if (enabled) {
+                autoDjRef.current = true;
+                setAutoDjEnabled(true);
+                const nextDirection = { ...directionRef.current, energy: "up" as const };
+                directionRef.current = nextDirection;
+                setDirection(nextDirection);
+                setDirectionInput(nextDirection.goal);
+              }
+            }}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
           </div>
         </div>
       </div>
