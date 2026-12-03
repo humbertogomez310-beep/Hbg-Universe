@@ -4,7 +4,11 @@ export type HBGErrorCode =
   | "ACTION_HANDLER_FAILED"
   | "ACTION_TIMEOUT"
   | "ACTION_CANCELLED"
-  | "MEMORY_SERIALIZATION_FAILED";
+  | "MEMORY_SERIALIZATION_FAILED"
+  | "INVALID_CAPABILITY"
+  | "DUPLICATE_CAPABILITY"
+  | "CAPABILITY_NOT_REGISTERED"
+  | "CAPABILITY_DISABLED";
 
 export class HBGError extends Error {
   readonly code: HBGErrorCode;
@@ -13,9 +17,7 @@ export class HBGError extends Error {
     super(message);
     this.name = "HBGError";
     this.code = code;
-    if (options && "cause" in options) {
-      this.cause = options.cause;
-    }
+    if (options && "cause" in options) this.cause = options.cause;
   }
 }
 
@@ -24,10 +26,9 @@ export function errorMessage(error: unknown): string {
 }
 
 export function toActionError(error: unknown, requestId: string) {
-  const message = errorMessage(error);
   return {
     success: false as const,
-    error: message,
+    error: errorMessage(error),
     code: "ACTION_HANDLER_FAILED",
     requestId,
   };
