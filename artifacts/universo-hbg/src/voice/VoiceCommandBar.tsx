@@ -60,11 +60,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const { supported, listening, error, start, cancel } = useVoiceCapture(handleResult);
 
   const setVoiceDucking = useCallback((active: boolean) => {
-    return hbgCore.dispatchAction(
-      "music.voiceCapture",
-      { active },
-      { timeoutMs: 1000 }
-    );
+    // HBG Core queues this action until VIBRA's stable handler is registered.
+    return hbgCore.dispatchAction("music.voiceCapture", { active });
   }, []);
 
   useEffect(() => {
@@ -98,7 +95,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   return (
     <div style={{ position: "fixed", right: 16, bottom: 90, zIndex: 50, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
       {statusText && (
-        <div style={{ maxWidth: 220, background: "var(--bg-card)", border: `1px solid ${accentColor}40`, borderRadius: 4, padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 10 }}>
+        <div role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"} aria-atomic="true" style={{ maxWidth: 220, background: "var(--bg-card)", border: `1px solid ${accentColor}40`, borderRadius: 4, padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 10 }}>
           {lastRecognizedText && <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>&ldquo;{lastRecognizedText}&rdquo;</div>}
           <div style={{ color: error ? "var(--neon-pink)" : "var(--text-primary)" }}>{statusText}</div>
         </div>
@@ -131,6 +128,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             fontSize: 20,
           }}
           aria-label={listening ? "Detener escucha" : "Activar comando de voz"}
+          aria-pressed={listening}
+          aria-busy={processing}
         >
           🎙
         </button>
