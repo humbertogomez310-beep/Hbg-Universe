@@ -3,7 +3,7 @@ import { rejectClientAuthorityFields, requireAuth, requireDevelopmentPermission 
 import { recordAudit } from "../lib/audit";
 import {
   checkEntitlement, createEntitlement, EntitlementError, listEntitlements,
-  listMyEntitlements, revokeEntitlement, VIBRA_PARTY_MODE_PRO,
+  listEligibleEntitlementUsers, listMyEntitlements, revokeEntitlement, VIBRA_PARTY_MODE_PRO,
 } from "../lib/entitlements";
 
 const router: IRouter = Router();
