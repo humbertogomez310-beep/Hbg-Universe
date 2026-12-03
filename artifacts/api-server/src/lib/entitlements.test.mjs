@@ -71,6 +71,11 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
         headers: { cookie: ownerCookie },
       });
       assert.equal(adminRevoke.status, 200);
+      const ownerList = await fetch("http://127.0.0.1:" + address.port + "/api/authority/entitlements", {
+        headers: { cookie: ownerCookie },
+      });
+      assert.equal(ownerList.status, 200);
+      assert.ok(Array.isArray((await ownerList.json()).entitlements));
 
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
       const anonymous = await fetch(authorizeUrl, { method: "POST" });
@@ -90,6 +95,12 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       });
       assert.equal(grant.userId, user.id);
       assert.equal((await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO)).granted, true);
+      const mine = await fetch("http://127.0.0.1:" + address.port + "/api/authority/entitlements/me", {
+        headers: { cookie: "hbg_session=" + userSessionToken },
+      });
+      assert.equal(mine.status, 200);
+      const mineBody = await mine.json();
+      assert.ok(mineBody.entitlements.some((item) => item.capability === VIBRA_PARTY_MODE_PRO));
       const authorized = await fetch(authorizeUrl, { method: "POST", headers: { cookie: "hbg_session=" + userSessionToken } });
       assert.equal(authorized.status, 200);
       await new Promise((resolve) => setTimeout(resolve, 2100));
