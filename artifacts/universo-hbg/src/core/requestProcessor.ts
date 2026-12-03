@@ -1,4 +1,4 @@
-import { HBGError, toActionError } from "./errors.ts";
+import { HBGError, notifySubscribersSafely, toActionError } from "./errors.ts";
 import type {
   HBGActionHandler,
   HBGActionName,
@@ -98,7 +98,7 @@ export class HBGRequestProcessor {
 
   subscribeActions(subscriber: (actions: HBGActionName[]) => void): () => void {
     this.actionSubscribers.add(subscriber);
-    subscriber(this.getRegisteredActions());
+    notifySubscribersSafely("action", [subscriber], this.getRegisteredActions());
     return () => this.actionSubscribers.delete(subscriber);
   }
 
@@ -182,6 +182,6 @@ export class HBGRequestProcessor {
 
   private notifyActionSubscribers(): void {
     const actions = this.getRegisteredActions();
-    this.actionSubscribers.forEach((subscriber) => subscriber(actions));
+    notifySubscribersSafely("action", this.actionSubscribers, actions);
   }
 }
