@@ -5,9 +5,8 @@ export interface EqualPowerCurves {
   incoming: Float32Array;
 }
 
-/** Equal-power curves keep perceived loudness steadier through a two-deck fade. */
 export function createEqualPowerCrossfadeCurves(steps = 128): EqualPowerCurves {
-  const count = Math.max(2, Math.floor(steps));
+  const count = Math.max(2, Math.floor(Number.isFinite(steps) ? steps : 128));
   const outgoing = new Float32Array(count);
   const incoming = new Float32Array(count);
   for (let index = 0; index < count; index += 1) {
@@ -18,12 +17,34 @@ export function createEqualPowerCrossfadeCurves(steps = 128): EqualPowerCurves {
   return { outgoing, incoming };
 }
 
+export function normalizeCrossfadeDurationMs(durationMs: number): number {
+  const requested = Number.isFinite(durationMs) ? Math.round(durationMs) : 8_000;
+  return Math.max(500, Math.min(30_000, requested));
+}
+
+type TimerHandle = ReturnType<typeof setTimeout>;
+
 interface Deck {
   name: DjDeckName;
   audio: HTMLAudioElement;
   source: MediaElementAudioSourceNode;
   gain: GainNode;
   objectUrl: string | null;
+  loadGeneration: number;
+}
+
+export interface VibraDjMixEngineOptions {
+  audioFactory?: () => HTMLAudioElement;
+  createObjectURL?: (blob: Blob) => string;
+  revokeObjectURL?: (url: string) => void;
+  setTimer?: (callback: () => void, delayMs: number) => TimerHandle;
+  clearTimer?: (timer: TimerHandle) => void;
+}
+
+interface ActiveTransition {
+  timer: TimerHandle;
+  outgoingIndex: number;
+  incomingIndex: number;
 }
 
 const CURVES = createEqualPowerCrossfadeCurves();
@@ -35,10 +56,8 @@ function scheduleGainCurve(param: AudioParam, curve: Float32Array, now: number, 
 }
 
 /**
- * Browser-side two-deck mixer. It owns two independent media elements and
- * routes both through a shared music bus, with separate DJ voice and FX buses.
- * The host application remains responsible for loading library metadata and
- * deciding when to prepare/crossfade the next track.
+ * Independent two-deck DJ engine. It creates and owns both audio elements;
+ * it cannot accept or reuse the normal VIBRA player's audio element.
  */
 export class VibraDjMixEngine {
   private readonly decks: [Deck, Deck];
@@ -46,18 +65,27 @@ export class VibraDjMixEngine {
   private readonly musicBus: GainNode;
   private readonly voiceBus: GainNode;
   private readonly fxBus: GainNode;
+  private readonly context: AudioContext;
+  private readonly createObjectURL: (blob: Blob) => string;
+  private readonly revokeObjectURL: (url: string) => void;
+  private readonly setTimer: (callback: () => void, delayMs: number) => TimerHandle;
+  private readonly clearTimer: (timer: TimerHandle) => void;
   private activeIndex = 0;
-  private transitionTimer: ReturnType<typeof setTimeout> | null = null;
+  private transition: ActiveTransition | null = null;
   private destroyed = false;
   private masterVolume = 1;
-  private interactionActive = false;
 
-  constructor(private readonly context: AudioContext) {
+  constructor(context: AudioContext, options: VibraDjMixEngineOptions = {}) {
+    this.context = context;
+    this.createObjectURL = options.createObjectURL ?? ((blob) => URL.createObjectURL(blob));
+    this.revokeObjectURL = options.revokeObjectURL ?? ((url) => URL.revokeObjectURL(url));
+    this.setTimer = options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
+    this.clearTimer = options.clearTimer ?? ((timer) => clearTimeout(timer));
+
     this.masterBus = context.createGain();
     this.musicBus = context.createGain();
     this.voiceBus = context.createGain();
     this.fxBus = context.createGain();
-    this.masterBus.gain.value = 1;
     this.musicBus.gain.value = 1;
     this.voiceBus.gain.value = 1;
     this.fxBus.gain.value = 1;
@@ -67,14 +95,14 @@ export class VibraDjMixEngine {
     this.masterBus.connect(context.destination);
 
     const createDeck = (name: DjDeckName, initialGain: number): Deck => {
-      const audio = new Audio();
+      const audio = options.audioFactory?.() ?? new Audio();
       audio.preload = "auto";
       const source = context.createMediaElementSource(audio);
       const gain = context.createGain();
       gain.gain.value = initialGain;
       source.connect(gain);
       gain.connect(this.musicBus);
-      return { name, audio, source, gain, objectUrl: null };
+      return { name, audio, source, gain, objectUrl: null, loadGeneration: 0 };
     };
     this.decks = [createDeck("A", 1), createDeck("B", 0)];
   }
@@ -83,34 +111,37 @@ export class VibraDjMixEngine {
     return this.decks[this.activeIndex].name;
   }
 
-  get activeAudio(): HTMLAudioElement {
-    return this.decks[this.activeIndex].audio;
-  }
-
   get incomingDeck(): DjDeckName {
     return this.decks[1 - this.activeIndex].name;
+  }
+
+  get activeAudio(): HTMLAudioElement {
+    return this.decks[this.activeIndex].audio;
   }
 
   get incomingAudio(): HTMLAudioElement {
     return this.decks[1 - this.activeIndex].audio;
   }
 
+  get audioElements(): readonly [HTMLAudioElement, HTMLAudioElement] {
+    return [this.decks[0].audio, this.decks[1].audio];
+  }
+
   get isTransitioning(): boolean {
-    return this.transitionTimer !== null;
+    return this.transition !== null;
   }
 
   setMasterVolume(volume: number): void {
     this.masterVolume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0));
-    this.applyMasterVolume();
+    const now = this.context.currentTime;
+    this.masterBus.gain.cancelScheduledValues(now);
+    this.masterBus.gain.setTargetAtTime(this.masterVolume, now, 0.04);
   }
 
   setInteractionActive(active: boolean): void {
-    this.interactionActive = active;
     const now = this.context.currentTime;
-    const target = active ? 0.55 : 1;
     this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setTargetAtTime(target, now, active ? 0.06 : 0.35);
-    // DJ voice and effects yield completely while the user is speaking.
+    this.musicBus.gain.setTargetAtTime(active ? 0.25 : 1, now, active ? 0.06 : 0.35);
     this.voiceBus.gain.cancelScheduledValues(now);
     this.voiceBus.gain.setTargetAtTime(active ? 0 : 1, now, active ? 0.025 : 0.12);
     this.fxBus.gain.cancelScheduledValues(now);
@@ -125,87 +156,144 @@ export class VibraDjMixEngine {
     source.connect(this.fxBus);
   }
 
-  /** Load the inactive deck while the active deck continues playing. */
-  async prepareNext(blob: Blob): Promise<boolean> {
-    if (this.destroyed || this.transitionTimer !== null) return false;
-    const deck = this.decks[1 - this.activeIndex];
-    deck.audio.pause();
-    if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
-    const objectUrl = URL.createObjectURL(blob);
-    deck.objectUrl = objectUrl;
-    deck.audio.src = objectUrl;
-    deck.audio.load();
+  async loadActive(blob: Blob): Promise<boolean> {
+    if (this.destroyed) return false;
+    this.cancelTransition(false);
+    this.clearDeck(this.decks[1 - this.activeIndex]);
+    return this.loadBlobIntoDeck(this.decks[this.activeIndex], blob);
+  }
 
-    return new Promise((resolve) => {
+  async prepareNext(blob: Blob): Promise<boolean> {
+    if (this.destroyed || this.transition) return false;
+    return this.loadBlobIntoDeck(this.decks[1 - this.activeIndex], blob);
+  }
+
+  clearPreparedNext(): void {
+    if (this.destroyed || this.transition) return;
+    this.clearDeck(this.decks[1 - this.activeIndex]);
+  }
+
+  private async loadBlobIntoDeck(deck: Deck, blob: Blob): Promise<boolean> {
+    this.clearDeck(deck);
+    const generation = deck.loadGeneration;
+    try {
+      deck.objectUrl = this.createObjectURL(blob);
+      deck.audio.src = deck.objectUrl;
+    } catch {
+      this.clearDeck(deck);
+      return false;
+    }
+
+    return new Promise<boolean>((resolve) => {
       let settled = false;
+      let timer: TimerHandle | null = null;
       const finish = (success: boolean) => {
         if (settled) return;
         settled = true;
-        clearTimeout(timeout);
+        if (timer !== null) this.clearTimer(timer);
         deck.audio.removeEventListener("canplay", onReady);
         deck.audio.removeEventListener("error", onError);
+        if (generation !== deck.loadGeneration) {
+          resolve(false);
+          return;
+        }
+        if (!success) this.clearDeck(deck);
         resolve(success);
       };
       const onReady = () => finish(true);
       const onError = () => finish(false);
-      const timeout = setTimeout(() => finish(false), 12000);
+      timer = this.setTimer(() => finish(false), 12_000);
       deck.audio.addEventListener("canplay", onReady, { once: true });
       deck.audio.addEventListener("error", onError, { once: true });
+      try {
+        deck.audio.load();
+        if (deck.audio.readyState >= 3) queueMicrotask(onReady);
+      } catch {
+        finish(false);
+      }
     });
   }
 
-  /** Start the incoming deck, then crossfade without stopping either track early. */
-  async crossfadeToNext(durationMs = 8000): Promise<boolean> {
-    if (this.destroyed || this.transitionTimer !== null) return false;
-    const outgoing = this.decks[this.activeIndex];
-    const incoming = this.decks[1 - this.activeIndex];
+  async crossfadeToNext(durationMs = 8_000): Promise<boolean> {
+    if (this.destroyed || this.transition) return false;
+    const outgoingIndex = this.activeIndex;
+    const incomingIndex = 1 - outgoingIndex;
+    const outgoing = this.decks[outgoingIndex];
+    const incoming = this.decks[incomingIndex];
     if (!incoming.audio.src) return false;
 
     try {
       await this.context.resume();
       await incoming.audio.play();
     } catch {
+      incoming.audio.pause();
+      incoming.gain.gain.cancelScheduledValues(this.context.currentTime);
+      incoming.gain.gain.setValueAtTime(0, this.context.currentTime);
       return false;
     }
 
+    const effectiveDurationMs = normalizeCrossfadeDurationMs(durationMs);
     const now = this.context.currentTime;
-    const duration = Math.max(0.5, Math.min(30, durationMs / 1000));
-    scheduleGainCurve(outgoing.gain.gain, CURVES.outgoing, now, duration);
-    scheduleGainCurve(incoming.gain.gain, CURVES.incoming, now, duration);
-    this.activeIndex = 1 - this.activeIndex;
-
-    this.transitionTimer = setTimeout(() => {
-      this.transitionTimer = null;
-      outgoing.audio.pause();
-      outgoing.audio.removeAttribute("src");
-      outgoing.audio.load();
-      if (outgoing.objectUrl) URL.revokeObjectURL(outgoing.objectUrl);
-      outgoing.objectUrl = null;
-      outgoing.gain.gain.cancelScheduledValues(this.context.currentTime);
-      outgoing.gain.gain.setValueAtTime(0, this.context.currentTime);
-      incoming.gain.gain.cancelScheduledValues(this.context.currentTime);
-      incoming.gain.gain.setValueAtTime(1, this.context.currentTime);
-    }, durationMs);
+    scheduleGainCurve(outgoing.gain.gain, CURVES.outgoing, now, effectiveDurationMs / 1000);
+    scheduleGainCurve(incoming.gain.gain, CURVES.incoming, now, effectiveDurationMs / 1000);
+    this.activeIndex = incomingIndex;
+    const timer = this.setTimer(() => this.finishTransition(outgoingIndex, incomingIndex), effectiveDurationMs);
+    this.transition = { timer, outgoingIndex, incomingIndex };
     return true;
   }
 
-  private applyMasterVolume(): void {
+  cancelTransition(keepIncoming = false): boolean {
+    const transition = this.transition;
+    if (!transition) return false;
+    this.clearTimer(transition.timer);
+    this.transition = null;
+    const winnerIndex = keepIncoming ? transition.incomingIndex : transition.outgoingIndex;
+    const loserIndex = keepIncoming ? transition.outgoingIndex : transition.incomingIndex;
     const now = this.context.currentTime;
-    this.masterBus.gain.cancelScheduledValues(now);
-    this.masterBus.gain.setTargetAtTime(this.masterVolume, now, 0.04);
+    this.activeIndex = winnerIndex;
+    const winner = this.decks[winnerIndex];
+    const loser = this.decks[loserIndex];
+    winner.gain.gain.cancelScheduledValues(now);
+    winner.gain.gain.setValueAtTime(1, now);
+    loser.gain.gain.cancelScheduledValues(now);
+    loser.gain.gain.setValueAtTime(0, now);
+    this.clearDeck(loser);
+    return true;
+  }
+
+  private finishTransition(outgoingIndex: number, incomingIndex: number): void {
+    const transition = this.transition;
+    if (!transition || transition.outgoingIndex !== outgoingIndex || transition.incomingIndex !== incomingIndex) return;
+    this.transition = null;
+    const outgoing = this.decks[outgoingIndex];
+    const incoming = this.decks[incomingIndex];
+    this.clearDeck(outgoing);
+    const now = this.context.currentTime;
+    outgoing.gain.gain.cancelScheduledValues(now);
+    outgoing.gain.gain.setValueAtTime(0, now);
+    incoming.gain.gain.cancelScheduledValues(now);
+    incoming.gain.gain.setValueAtTime(1, now);
+  }
+
+  private clearDeck(deck: Deck): void {
+    deck.loadGeneration += 1;
+    deck.audio.pause();
+    deck.audio.removeAttribute("src");
+    deck.audio.load();
+    if (deck.objectUrl) this.revokeObjectURL(deck.objectUrl);
+    deck.objectUrl = null;
+  }
+
+  pauseAll(): void {
+    for (const deck of this.decks) deck.audio.pause();
   }
 
   destroy(): void {
     if (this.destroyed) return;
+    if (this.transition) this.cancelTransition(false);
     this.destroyed = true;
-    if (this.transitionTimer !== null) clearTimeout(this.transitionTimer);
-    this.transitionTimer = null;
     for (const deck of this.decks) {
-      deck.audio.pause();
-      deck.audio.removeAttribute("src");
-      deck.audio.load();
-      if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
-      deck.objectUrl = null;
+      this.clearDeck(deck);
       deck.source.disconnect();
       deck.gain.disconnect();
     }
