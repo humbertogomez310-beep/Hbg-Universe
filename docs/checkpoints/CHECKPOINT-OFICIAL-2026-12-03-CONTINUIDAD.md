@@ -275,3 +275,32 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 4. **Capacidades DJ avanzadas:** conversación generativa, análisis de ambiente, BPM real, beatmatching y pitch sync siguen pendientes. Los anuncios actuales son plantillas habladas, no IA conversacional.
 
 **Cierre actual:** los cambios de código descritos tienen CI automatizada aprobada. VIBRA todavía no puede declararse completamente validada ni lista para comercialización PRO hasta resolver los bloqueos anteriores. No fusionar, desplegar ni publicar sin autorización expresa del OWNER.
+
+
+## Etapa HBG Authority — derechos PRO iniciales para VIBRA
+
+**Punto de partida:** HEAD anterior `41f0b3ce1e00b6837014e65bf95b082f93325da4`; PR #105 abierto, sin fusionar, base histórica `replit-agent`. La rama se conserva. No hay despliegue ni publicación.
+
+### Arquitectura reutilizada
+- Identidad `owner/user/system`, sesiones PostgreSQL, sesión de desarrollo OWNER, permisos de rol deny-by-default, guards server-side y auditoría ya existían.
+- Se mantiene la separación entre identidad, permisos operativos y derechos funcionales.
+- No se crea un login paralelo ni se infieren derechos por rol o estado de navegador.
+
+### Implementación añadida
+- Migración aditiva `0002_hbg_entitlements.sql` y tabla `hbg_entitlements`, con usuario destino, capacidad, grantor, motivo, fecha de creación, expiración y revocación.
+- Servicio HBG Authority para conceder, listar, comprobar, expirar y revocar `vibra.party_mode.pro`.
+- Concesión limitada a usuarios activos; solo OWNER con sesión de desarrollo y permiso administrativo puede conceder o revocar. Motivo obligatorio, expiración UTC obligatoria y máximo 365 días.
+- Rutas `/api/authority/entitlements`, `/api/authority/entitlements/me` y `/api/vibra/party-mode/authorize`. Las comprobaciones requieren sesión viva y se auditan; una caída de auditoría/backend bloquea la autorización.
+- UI VIBRA y acción HBG Core `music.party` llaman a la autorización del backend antes de activar Fiesta. La UI muestra si hay concesión y vuelve a validar cada 60 segundos y al recuperar primer plano. Si falla, detiene Fiesta.
+- Healthz comprueba la tabla, columnas y versión de migración para no informar disponibilidad antes de que el esquema esté aplicado.
+- Test de ciclo de vida añadido: denegación sin concesión, concesión válida, expiración, revocación, intento de concesión por user y sesión inválida.
+
+### Comportamiento offline y límite del cliente
+- Modo Fiesta PRO deniega inicio offline y se detiene cuando no puede revalidar el derecho. No se usa caché local manipulable.
+- La API y los flujos oficiales están protegidos server-side. La reproducción de audio local sigue siendo ejecutada por el navegador; un cliente alterado puede saltarse lógica frontend y llamar directamente a Web Audio. No se declara DRM ni protección absoluta de un cliente hostil.
+
+### Validación pendiente
+- CI de esta implementación y pruebas con PostgreSQL después de aplicar la migración en entorno de pruebas.
+- No aplicar migración ni modificar base de producción desde este ciclo.
+- PR #105 no se fusiona ni cambia de base. No desplegar ni publicar.
+
