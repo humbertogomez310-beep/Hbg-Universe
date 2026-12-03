@@ -217,3 +217,13 @@ test("destroy releases both decks and their local object URLs", async () => {
   assert.deepEqual(revoked.sort(), ["blob:dj-track-1", "blob:dj-track-2"]);
   assert.equal(engine.isTransitioning, false);
 });
+
+
+test("DJ recovery only skips after playback has actually started", async () => {
+  const { shouldRecoverDjPlaybackError } = await import("./djMixEngine.ts");
+  assert.equal(shouldRecoverDjPlaybackError(false, 0), false);
+  assert.equal(shouldRecoverDjPlaybackError(false, 0.1), false);
+  assert.equal(shouldRecoverDjPlaybackError(false, 0.26), true);
+  assert.equal(shouldRecoverDjPlaybackError(true, 0), true);
+  assert.equal(shouldRecoverDjPlaybackError(false, Number.NaN), false);
+});

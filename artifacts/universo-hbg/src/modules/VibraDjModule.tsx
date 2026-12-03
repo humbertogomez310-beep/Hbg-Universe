@@ -9,7 +9,7 @@ import {
   type MusicDirection,
 } from "./musicDirector";
 import { selectNextPlaybackId, selectPreviousPlaybackId } from "./vibraPlayback";
-import { DJ_EQ_BANDS, VibraDjMixEngine } from "./djMixEngine";
+import { DJ_EQ_BANDS, shouldRecoverDjPlaybackError, VibraDjMixEngine } from "./djMixEngine";
 import { createDjAnnouncement } from "./djVoice";
 
 type DjRepeatMode = "off" | "all";
@@ -95,6 +95,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const volumeRef = useRef(volume);
   const fadeDurationRef = useRef(fadeDurationMs);
   const voiceCaptureRef = useRef(false);
+  const djPlaybackStartedRef = useRef(false);
+  const djRecoveryInProgressRef = useRef(false);
   const preparingRef = useRef(false);
   const prepareGenerationRef = useRef(0);
   const transitionFromIdRef = useRef<string | null>(null);
@@ -301,18 +303,35 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
           }
         };
         const onPlay = () => {
-          if (audio === engine.activeAudio) setIsPlaying(true);
+          if (audio === engine.activeAudio) {
+            djPlaybackStartedRef.current = true;
+            setIsPlaying(true);
+          }
         };
         const onPause = () => {
-          if (audio === engine.activeAudio && !engine.isTransitioning) setIsPlaying(false);
+          if (audio === engine.activeAudio && !engine.isTransitioning) {
+            djPlaybackStartedRef.current = false;
+            setIsPlaying(false);
+          }
         };
         const onEnded = () => {
-          if (audio === engine.activeAudio && !engine.isTransitioning) autoEndRef.current();
+          if (audio === engine.activeAudio && !engine.isTransitioning) {
+            djPlaybackStartedRef.current = false;
+            autoEndRef.current();
+          }
         };
         const onError = () => {
-          if (audio === engine.activeAudio) {
-            setIsPlaying(false);
-            setError("El archivo no se pudo decodificar en el deck DJ. Comprueba el formato y el códec.");
+          if (audio !== engine.activeAudio) return;
+          const shouldRecover = shouldRecoverDjPlaybackError(
+            djPlaybackStartedRef.current,
+            audio.currentTime,
+          );
+          djPlaybackStartedRef.current = false;
+          setIsPlaying(false);
+          setError("El archivo no se pudo decodificar en el deck DJ. Comprueba el formato y el códec.");
+          if (autoDjRef.current && shouldRecover) {
+            setStatus("Auto DJ intenta recuperar la sesión tras un error de audio…");
+            autoEndRef.current();
           }
         };
         audio.addEventListener("timeupdate", onTimeUpdate);
@@ -399,6 +418,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     activeTrackRef.current = id;
+    djPlaybackStartedRef.current = true;
     preparedTrackRef.current = null;
     hbgCore.setContext("music.playbackOwner", "dj");
     setActiveTrackId(id);
@@ -437,6 +457,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       if (!loaded) throw new Error("No se pudo preparar el archivo en el deck DJ. El deck anterior se conserva si ya había una pista cargada.");
       if (generation !== prepareGenerationRef.current) return false;
       activeTrackRef.current = id;
+      djPlaybackStartedRef.current = false;
       setActiveTrackId(id);
       setCurrentTime(0);
       setDuration(Number.isFinite(engine.activeAudio.duration) ? engine.activeAudio.duration : track.duration);
@@ -490,7 +511,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   autoTickRef.current = autoTick;
 
   const autoEnd = useCallback(() => {
+    if (djRecoveryInProgressRef.current) return;
+    djRecoveryInProgressRef.current = true;
     if (!autoDjRef.current) {
+      djRecoveryInProgressRef.current = false;
       setIsPlaying(false);
       if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Deck terminado · prepara otra canción para continuar");
@@ -498,19 +522,24 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     }
     const nextId = nextTrackId();
     if (!nextId) {
+      djRecoveryInProgressRef.current = false;
       setIsPlaying(false);
       if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Auto DJ terminó: no hay más canciones disponibles");
       return;
     }
     void (async () => {
-      const ready = await prepareNextRef.current(nextId);
-      if (ready) {
-        const started = await transitionRef.current(nextId, 500);
-        if (started) return;
+      try {
+        const ready = await prepareNextRef.current(nextId);
+        if (ready) {
+          const started = await transitionRef.current(nextId, 500);
+          if (started) return;
+        }
+        const recovered = await loadTrackRef.current(nextId, true);
+        if (recovered) setStatus("Continuidad recuperada sin fundido");
+      } finally {
+        djRecoveryInProgressRef.current = false;
       }
-      const recovered = await loadTrackRef.current(nextId, true);
-      if (recovered) setStatus("Continuidad recuperada sin fundido");
     })();
   }, [nextTrackId]);
   autoEndRef.current = autoEnd;
@@ -531,6 +560,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       if (!(await pauseNormalPlayer())) return false;
       await contextRef.current?.resume();
       await engine.activeAudio.play();
+      djPlaybackStartedRef.current = true;
       setIsPlaying(true);
       hbgCore.setContext("music.playbackOwner", "dj");
       setError(null);
@@ -558,6 +588,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       setPreparedTrackId(null);
     }
     cancelDjVoice();
+    djPlaybackStartedRef.current = false;
     engine.pauseAll();
     setIsPlaying(false);
     if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
@@ -569,6 +600,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     if (!engine) return;
     if (engine.isTransitioning) engine.cancelTransition(false);
     cancelDjVoice();
+    djPlaybackStartedRef.current = false;
     engine.pauseAll();
     try { engine.activeAudio.currentTime = 0; } catch { /* metadata may not be ready */ }
     setCurrentTime(0);

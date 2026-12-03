@@ -208,3 +208,12 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - La preferencia opcional `VOZ DJ` sí continúa guardándose, ya que no inicia audio por sí misma.
 - Esta corrección se incluye en el siguiente commit de continuidad y se validará con CI antes de cerrar.
 
+
+
+## Continuidad adicional — recuperación de errores Auto DJ — 2026-12-03
+
+- Se incorpora una comprobación para distinguir errores de decodificación durante la carga inicial de errores después de comenzar la reproducción.
+- Cuando Auto DJ está activo y falla la pista que ya estaba reproduciéndose, intenta recuperar la sesión con la siguiente pista disponible; se evita ejecutar dos recuperaciones simultáneas.
+- Se agregan pruebas de la condición de recuperación, incluido el caso de archivo que falla antes de iniciar.
+- La validación CI de esta revisión queda pendiente hasta completar el workflow del nuevo commit.
+

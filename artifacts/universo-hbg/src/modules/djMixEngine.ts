@@ -25,6 +25,10 @@ export function normalizeCrossfadeDurationMs(durationMs: number): number {
   return Math.max(500, Math.min(30_000, requested));
 }
 
+export function shouldRecoverDjPlaybackError(playbackStarted: boolean, currentTime: number): boolean {
+  return playbackStarted || (Number.isFinite(currentTime) && currentTime > 0.25);
+}
+
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface Deck {
