@@ -58,3 +58,21 @@ export function selectPreviousPlaybackId(
   if (currentIndex > 0) return trackIds[currentIndex - 1] ?? null;
   return repeat === "all" ? trackIds[trackIds.length - 1] ?? null : null;
 }
+
+/**
+ * Returns the remaining queue in playback order, excluding tracks that failed
+ * during the current automatic-advance attempt. Used to skip unreadable files
+ * without mutating the user's saved queue.
+ */
+export function getNextPlaybackCandidates(
+  trackIds: readonly string[],
+  currentId: string | null,
+  repeat: RepeatMode,
+  excludedIds: ReadonlySet<string> = new Set(),
+): string[] {
+  if (!trackIds.length) return [];
+  const currentIndex = currentId ? trackIds.indexOf(currentId) : -1;
+  const forward = currentIndex >= 0 ? trackIds.slice(currentIndex + 1) : [...trackIds];
+  const wrapped = repeat === "all" && currentIndex >= 0 ? trackIds.slice(0, currentIndex + 1) : [];
+  return [...forward, ...wrapped].filter((id) => !excludedIds.has(id));
+}
