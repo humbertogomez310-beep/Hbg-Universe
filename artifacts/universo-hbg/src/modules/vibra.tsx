@@ -482,6 +482,13 @@ export function VibraModule() {
     cancelPendingLoadRef.current?.();
     const audio = audioRef.current;
     if (!audio) return;
+    if (!isPlaying) {
+      const djPause = await hbgCore.dispatchAction("music.dj.pause");
+      if (!djPause.success) {
+        setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
+        return;
+      }
+    }
     if (!currentId && tracks.length > 0) {
       const id = tracks[0].id;
       if (await loadTrack(id, true)) {
@@ -511,6 +518,11 @@ export function VibraModule() {
     if (!preserveSequence) activeSequenceRef.current = null;
     if (!tracksRef.current.some((track) => track.id === id)) {
       setError("La canción ya no está disponible en la biblioteca.");
+      return false;
+    }
+    const djPause = await hbgCore.dispatchAction("music.dj.pause");
+    if (!djPause.success) {
+      setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
       return false;
     }
     const playing = await loadTrackRef.current(id, true);
