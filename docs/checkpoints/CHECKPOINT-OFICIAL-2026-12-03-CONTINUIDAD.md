@@ -102,3 +102,33 @@ Pendiente: perfilar carga de pantallas, renders, temporizadores, listeners, blob
 8. Mantener el ciclo: INSPECCIONAR LO NECESARIO → IMPLEMENTAR → PROBAR → CORREGIR → CERRAR → AVANZAR.
 
 **Estado general del checkpoint:** rama y trabajo musical preservados; separación de módulos y mejoras de biblioteca implementadas en PR abierto; CI reciente aprobada; pruebas físicas de audio y mediciones de rendimiento pendientes; PR no fusionado; producción sin cambios.
+
+## Actualización de continuidad — optimización inicial (2026-12-03)
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`
+
+**Commits posteriores al checkpoint inicial:**
+- `ece7e032c8dd53a0c916f8a85b2c96e0f02a7ea9` — reduce el trabajo de callbacks del visualizador móvil usando actualización programada a ~15 FPS, sin modificar el reloj ni la ruta de audio; retira del árbol activo tres inventarios/inspecciones obsoletos.
+- `03ce8b54f998ae0ea9d59271fbddd5433ec6cdf8` — actualiza `DJ-VIBRA.md` para reflejar la arquitectura separada y distinguir capacidades implementadas de validaciones pendientes.
+
+**Archivos retirados del árbol activo:**
+- `HBG_FILE_MAP.txt`
+- `HBG_INSPECTION_01.txt`
+- `HBG_UNIVERSE_INSPECTION_20260916_052521.txt` (era un puntero Git LFS a un volcado de inspección histórico de 64 MB; quitarlo del árbol actual no elimina el objeto LFS del historial).
+
+No se eliminaron `.agents`, código funcional, bibliotecas, respaldos de usuario ni configuraciones sin confirmar su irrelevancia.
+
+**Validación:** GitHub Actions completó con éxito el typecheck, tests y builds para el commit de código `ece7e032c8dd53a0c916f8a85b2c96e0f02a7ea9`. El commit posterior solo actualizó documentación. Esto no sustituye la prueba física de audio en Android.
+
+**Estado PR #105:** abierto, sin fusionar; base `replit-agent` (nombre de rama histórica). No publicar ni fusionar sin autorización.
+
+**Siguiente secuencia obligatoria:**
+1. Continuar optimización segura del proyecto y de la experiencia móvil sin quitar funciones.
+2. Investigar cortes del reproductor normal y el error de preparación del deck.
+3. Corregir y ejecutar regresión automatizada.
+4. Probar reproducción real en Android, en segundo plano y tras handoff.
+5. Medir CPU/RAM/batería antes y después; no inventar métricas.
+6. Continuar el cierre de VIBRA y después el cierre general de Universo HBG.
+
+Se mantiene el ciclo de trabajo del OWNER: INSPECCIONAR LO NECESARIO → IMPLEMENTAR → PROBAR → CORREGIR → CERRAR → AVANZAR. Coste cero; no fusionar, desplegar ni publicar sin autorización.
+
