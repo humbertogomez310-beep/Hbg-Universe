@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { once } from "node:events";
 
 test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements using live sessions",
   { skip: !process.env.DATABASE_URL },
@@ -9,6 +10,7 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
     const { db, hbgDevelopmentSessions, hbgEntitlements, hbgSessions, hbgUsers, pool } = await import("@workspace/db");
     const { checkEntitlement, createEntitlement, EntitlementError, revokeEntitlement, VIBRA_PARTY_MODE_PRO } = await import("./entitlements.ts");
     const { hashSecret } = await import("./hbgAuth.ts");
+    const app = (await import("../app.ts")).default;
     const suffix = randomUUID().replaceAll("-", "");
     const [owner] = await db.insert(hbgUsers).values({ username: "ent_owner_" + suffix, role: "owner", active: true }).returning();
     const [user] = await db.insert(hbgUsers).values({ username: "ent_user_" + suffix, role: "user", active: true }).returning();
@@ -34,8 +36,23 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       user, role: "user", permissions: new Set(["universe.read"]),
       isDevelopment: false, sessionTokenHash: userHash, sessionExpiresAt: new Date(now + 600000),
     };
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const authorizeUrl = "http://127.0.0.1:" + address.port + "/api/vibra/party-mode/authorize";
     try {
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
+      const anonymous = await fetch(authorizeUrl, { method: "POST" });
+      assert.equal(anonymous.status, 401);
+      const forged = await fetch(authorizeUrl, {
+        method: "POST",
+        headers: { cookie: "hbg_session=" + userSessionToken, "content-type": "application/json" },
+        body: JSON.stringify({ role: "owner", permissions: ["vibra.party_mode.pro"], authorized: true }),
+      });
+      assert.equal(forged.status, 400);
+      const denied = await fetch(authorizeUrl, { method: "POST", headers: { cookie: "hbg_session=" + userSessionToken } });
+      assert.equal(denied.status, 403);
       const grant = await createEntitlement(ownerContext, {
         userId: user.id, capability: VIBRA_PARTY_MODE_PRO,
         reason: "Prueba de concesión explícita",
@@ -43,8 +60,12 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       });
       assert.equal(grant.userId, user.id);
       assert.equal((await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO)).granted, true);
+      const authorized = await fetch(authorizeUrl, { method: "POST", headers: { cookie: "hbg_session=" + userSessionToken } });
+      assert.equal(authorized.status, 200);
       await new Promise((resolve) => setTimeout(resolve, 2100));
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
+      const expiredResponse = await fetch(authorizeUrl, { method: "POST", headers: { cookie: "hbg_session=" + userSessionToken } });
+      assert.equal(expiredResponse.status, 403);
       const second = await createEntitlement(ownerContext, {
         userId: user.id, capability: VIBRA_PARTY_MODE_PRO,
         reason: "Prueba de revocación explícita",
@@ -52,6 +73,8 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       });
       assert.ok((await revokeEntitlement(ownerContext, second.id)).revokedAt);
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
+      const revokedResponse = await fetch(authorizeUrl, { method: "POST", headers: { cookie: "hbg_session=" + userSessionToken } });
+      assert.equal(revokedResponse.status, 403);
       await assert.rejects(createEntitlement(userContext, {
         userId: user.id, capability: VIBRA_PARTY_MODE_PRO,
         reason: "Intento no autorizado",
@@ -60,6 +83,7 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
       await assert.rejects(checkEntitlement({ ...userContext, sessionTokenHash: "invalid-session-hash" }, VIBRA_PARTY_MODE_PRO),
         (error) => error instanceof EntitlementError && error.status === 401);
     } finally {
+      await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       await db.delete(hbgEntitlements).where(eq(hbgEntitlements.userId, user.id));
       await db.delete(hbgDevelopmentSessions).where(eq(hbgDevelopmentSessions.userId, owner.id));
       await db.delete(hbgSessions).where(eq(hbgSessions.userId, owner.id));
