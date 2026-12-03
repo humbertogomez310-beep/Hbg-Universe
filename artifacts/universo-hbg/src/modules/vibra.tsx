@@ -538,16 +538,7 @@ export function VibraModule() {
     return false;
   };
 
-  const applyMusicDirection = () => {
-    const nextDirection = interpretMusicDirection(directionInput, musicDirection);
-    if (!nextDirection) {
-      setError("Indica un objetivo musical para la sesión.");
-      return;
-    }
-    setMusicDirection(nextDirection);
-    setError(null);
-  };
-
+  // Normal player queue: sequential playback only, with no DJ decks or crossfade.
   autoAdvanceRef.current = () => {
     if (autoAdvanceInProgressRef.current) return;
     const availableTracks = tracksRef.current;
@@ -562,99 +553,29 @@ export function VibraModule() {
       return;
     }
 
-    if (activeSequence) {
-      const nextId = selectNextPlaybackId(
-        activeSequence,
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
-      if (nextId) {
-        autoAdvanceInProgressRef.current = true;
-        void (async () => {
-          let started = false;
-          try {
-            started = await playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true);
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "No se pudo continuar la playlist.");
-          }
-          autoAdvanceInProgressRef.current = false;
-          if (!started && autoDjEnabled) {
-            activeSequenceRef.current = null;
-            autoAdvanceRef.current();
-          }
-        })();
-        return;
-      }
-      if (!autoDjEnabled) {
-        activeSequenceRef.current = null;
-        return;
-      }
+    const queue = activeSequence ?? availableTracks.map((track) => track.id);
+    const nextId = selectNextPlaybackId(queue, currentTrackId, shuffleEnabled, repeatMode, recentTrackIds);
+    if (!nextId) {
       activeSequenceRef.current = null;
-    }
-
-    if (!autoDjEnabled) {
-      const nextId = selectNextPlaybackId(
-        availableTracks.map((track) => track.id),
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
-      if (nextId) {
-        autoAdvanceInProgressRef.current = true;
-        void playTrack(nextId, false, true).finally(() => {
-          autoAdvanceInProgressRef.current = false;
-        });
-      }
+      setIsPlaying(false);
       return;
     }
 
     autoAdvanceInProgressRef.current = true;
-    const selectionGeneration = manualSelectionGenerationRef.current;
-    const failedIds = new Set<string>();
-    const attemptNext = async () => {
+    void (async () => {
       try {
-        while (true) {
-          if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-          const candidates = availableTracks.filter((track) => !failedIds.has(track.id));
-          const next = shuffleEnabled
-            ? candidates.find((track) =>
-                track.id === selectNextPlaybackId(
-                  candidates.map((candidate) => candidate.id),
-                  currentTrackId,
-                  true,
-                  repeatMode === "all" ? "all" : "off",
-                  recentTrackIds,
-                ),
-              )
-            : selectNextTrack(candidates, currentTrackId, recentTrackIds, musicDirection);
-          if (!next) {
-            setError(
-              musicDirection.goal
-                ? `Auto DJ no encontró canciones de "${musicDirection.goal}" en los metadatos de la biblioteca.`
-                : "Auto DJ no encontró otra canción disponible en la biblioteca."
-            );
-            return;
-          }
-          if (await loadTrackRef.current(next.id, true)) {
-            if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-            setCurrentId(next.id);
-            setRecentTrackIds((prev) => [
-              next.id,
-              ...prev.filter((id) => id !== next.id),
-            ].slice(0, 20));
-            hbgCore.setContext("music.currentTrack", next);
-            return;
-          }
-          failedIds.add(next.id);
+        if (activeSequence) {
+          const started = await playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true);
+          if (!started) activeSequenceRef.current = null;
+        } else {
+          await playTrack(nextId, false, true);
         }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "No se pudo continuar la cola del reproductor normal.");
       } finally {
         autoAdvanceInProgressRef.current = false;
       }
-    };
-    void attemptNext();
+    })();
   };
 
   const nextTrack = async (): Promise<boolean> => {
