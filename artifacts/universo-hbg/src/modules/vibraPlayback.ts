@@ -76,3 +76,15 @@ export function getNextPlaybackCandidates(
   const wrapped = repeat === "all" && currentIndex >= 0 ? trackIds.slice(0, currentIndex + 1) : [];
   return [...forward, ...wrapped].filter((id) => !excludedIds.has(id));
 }
+
+export function chooseNextPlaybackCandidate(
+  candidates: readonly string[],
+  shuffle: boolean,
+  recentIds: readonly string[] = [],
+  random: () => number = Math.random,
+): string | null {
+  if (!candidates.length) return null;
+  if (!shuffle) return candidates[0] ?? null;
+  const fresh = candidates.filter((id) => !recentIds.includes(id));
+  return chooseRandom(fresh.length ? fresh : candidates, random);
+}
