@@ -30,3 +30,51 @@ test("pending HBG actions can be cancelled explicitly", async () => {
   assert.equal(result.success, false);
   assert.equal(result.code, "ACTION_CANCELLED");
 });
+
+
+test("a queued action that times out while another handler runs is never executed later", async () => {
+  const processor = new HBGRequestProcessor(1000);
+  let secondExecuted = false;
+  const first = processor.dispatchAction("music.play", undefined, { timeoutMs: 0 });
+  const second = processor.dispatchAction("music.pause", undefined, { timeoutMs: 15 });
+  processor.registerAction("music.play", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    processor.registerAction("music.pause", async () => {
+      secondExecuted = true;
+      return { success: true };
+    });
+    return { success: true };
+  });
+  const secondResult = await second;
+  assert.equal(secondResult.code, "ACTION_TIMEOUT");
+  await first;
+  assert.equal(secondExecuted, false);
+  assert.equal(processor.getPendingRequests().length, 0);
+});
+
+test("a queued action remains cancellable while an earlier handler is running", async () => {
+  const processor = new HBGRequestProcessor(1000);
+  let releaseFirst;
+  const firstGate = new Promise((resolve) => { releaseFirst = resolve; });
+  const first = processor.dispatchAction("music.play", undefined, { timeoutMs: 0 });
+  const second = processor.dispatchAction("music.pause", undefined, { timeoutMs: 0 });
+  processor.registerAction("music.play", async () => {
+    await firstGate;
+    return { success: true };
+  });
+  const [queued] = processor.getPendingRequests();
+  assert.equal(queued?.name, "music.pause");
+  assert.equal(processor.cancelPending(queued.requestId), 1);
+  releaseFirst();
+  await first;
+  const secondResult = await second;
+  assert.equal(secondResult.code, "ACTION_CANCELLED");
+  assert.equal(processor.getPendingRequests().length, 0);
+});
+
+test("dispatch rejects invalid pending timeouts instead of silently waiting forever", async () => {
+  const processor = new HBGRequestProcessor();
+  const result = await processor.dispatchAction("music.play", undefined, { timeoutMs: -1 });
+  assert.equal(result.success, false);
+  assert.equal(result.code, "INVALID_TIMEOUT");
+});
