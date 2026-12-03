@@ -22,7 +22,7 @@
 - Limpieza de Object URLs y recursos de audio al liberar o sustituir pistas.
 - Sustitución transaccional del deck activo: la nueva pista se prepara en el deck libre y solo reemplaza la anterior cuando se puede decodificar; si falla, la pista activa se conserva.
 - El reproductor normal intenta continuar la cola si el archivo actual emite un error de decodificación durante la reproducción.
-- Auto DJ intenta preparar y pasar a la siguiente pista cuando el deck activo falla después de que la reproducción realmente comenzó; un error durante la carga inicial no provoca saltos falsos. Si el usuario pausa, detiene o selecciona otra pista, la recuperación pendiente se cancela para no reanudar audio contra su intención.
+- Auto DJ intenta preparar y pasar a la siguiente pista cuando el deck activo falla después de que la reproducción realmente comenzó; un error durante la carga inicial no provoca saltos falsos. Si el usuario pausa, detiene o selecciona otra pista, la recuperación pendiente se invalida por generación; la carga de recuperación comprueba esa generación antes de iniciar audio para no reanudar contra su intención.
 - IndexedDB pasa de versión 1 a 2 creando el almacén `track_lyrics` sin eliminar los almacenes de audio ni metadatos; las operaciones de lectura/escritura esperan a que la transacción termine.
 - Importación con resolución MIME para formatos de audio compatibles y sondeo de duración con timeout.
 

@@ -224,5 +224,14 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - Se vincula cada intento de recuperación automática a una generación. Pausar, detener, cambiar de pista, cambiar de modo o ejecutar un control manual invalida el intento pendiente.
 - La recuperación automática no debe reanudar una pista después de que el usuario haya pausado o elegido otra canción.
 - El fallback de recuperación marca explícitamente su origen para no cancelar a sí mismo.
+- CI del commit `9bebcc39797b6ed3f8b982c76a73ad402158cb30`: run **47188891668** (push), job **Typecheck, tests, and production builds**, conclusión `success`.
+
+
+
+## Continuidad adicional — cancelación de fallback de recuperación — 2026-12-03
+
+- El fallback de carga de la siguiente pista ahora recibe la generación de recuperación y la verifica después de cada operación asíncrona y antes de reproducir.
+- Si el usuario pausa o toma control mientras el fallback está preparando audio, el proceso no debe iniciar la pista después de quedar invalidado.
+- El control manual PLAY invalida preparaciones anteriores antes de iniciar su propia reproducción.
 - CI de esta actualización pendiente de ejecutar y confirmar.
 

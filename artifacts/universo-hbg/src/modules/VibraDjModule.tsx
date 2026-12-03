@@ -104,7 +104,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const transitionToIdRef = useRef<string | null>(null);
   const prepareNextRef = useRef<(id: string) => Promise<boolean>>(async () => false);
   const transitionRef = useRef<(id: string, durationMs: number) => Promise<boolean>>(async () => false);
-  const loadTrackRef = useRef<(id: string, autoplay: boolean, fromRecovery?: boolean) => Promise<boolean>>(async () => false);
+  const loadTrackRef = useRef<(id: string, autoplay: boolean, recoveryGeneration?: number) => Promise<boolean>>(async () => false);
   const autoTickRef = useRef<(audio: HTMLAudioElement) => void>(() => undefined);
   const autoEndRef = useRef<() => void>(() => undefined);
 
@@ -437,8 +437,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     return true;
   }, [prepareNext]);
 
-  const loadTrack = useCallback(async (id: string, autoplay: boolean, fromRecovery = false): Promise<boolean> => {
-    if (!fromRecovery) cancelDjRecovery();
+  const loadTrack = useCallback(async (id: string, autoplay: boolean, recoveryGeneration?: number): Promise<boolean> => {
+    const recoveryIsCurrent = () => recoveryGeneration === undefined || recoveryGeneration === djRecoveryGenerationRef.current;
+    if (recoveryGeneration === undefined) cancelDjRecovery();
+    if (!recoveryIsCurrent()) return false;
     const track = tracksRef.current.find((item) => item.id === id);
     if (!track) {
       setError("La canción seleccionada ya no está en la biblioteca.");
@@ -453,16 +455,16 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     let engine: VibraDjMixEngine | null = null;
     try {
       engine = await ensureEngine();
-      if (generation !== prepareGenerationRef.current) return false;
+      if (generation !== prepareGenerationRef.current || !recoveryIsCurrent()) return false;
       engine.cancelTransition(false);
       engine.clearPreparedNext();
       setStatus("Cargando Deck " + engine.activeDeck + " · " + track.title);
       const blob = await getAudioBlob(id);
       if (!blob) throw new Error("No se encontró el archivo de audio en IndexedDB.");
-      if (generation !== prepareGenerationRef.current) return false;
+      if (generation !== prepareGenerationRef.current || !recoveryIsCurrent()) return false;
       const loaded = await engine.loadActive(blob);
       if (!loaded) throw new Error("No se pudo preparar el archivo en el deck DJ. El deck anterior se conserva si ya había una pista cargada.");
-      if (generation !== prepareGenerationRef.current) return false;
+      if (generation !== prepareGenerationRef.current || !recoveryIsCurrent()) return false;
       activeTrackRef.current = id;
       djPlaybackStartedRef.current = false;
       setActiveTrackId(id);
@@ -471,9 +473,15 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       recentIdsRef.current = [id, ...recentIdsRef.current.filter((item) => item !== id)].slice(0, 30);
       if (autoplay) {
         const paused = await pauseNormalPlayer();
-        if (!paused) return false;
+        if (!paused || !recoveryIsCurrent()) return false;
         await contextRef.current?.resume();
+        if (!recoveryIsCurrent()) return false;
         await engine.activeAudio.play();
+        if (!recoveryIsCurrent()) {
+          if (generation === prepareGenerationRef.current) engine.activeAudio.pause();
+          return false;
+        }
+        djPlaybackStartedRef.current = true;
         setIsPlaying(true);
         hbgCore.setContext("music.playbackOwner", "dj");
         setStatus("Reproduciendo en Deck " + engine.activeDeck);
@@ -545,7 +553,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
           if (recoveryGeneration !== djRecoveryGenerationRef.current) return;
           if (started) return;
         }
-        const recovered = await loadTrackRef.current(nextId, true, true);
+        const recovered = await loadTrackRef.current(nextId, true, recoveryGeneration);
         if (recoveryGeneration !== djRecoveryGenerationRef.current) return;
         if (recovered) setStatus("Continuidad recuperada sin fundido");
       } finally {
@@ -557,6 +565,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
 
   const play = useCallback(async (): Promise<boolean> => {
     cancelDjRecovery();
+    prepareGenerationRef.current += 1;
+    preparingRef.current = false;
     try {
       let engine = engineRef.current;
       if (!activeTrackRef.current) {
