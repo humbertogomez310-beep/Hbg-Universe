@@ -1,3 +1,4 @@
+import { HGBCapabilityRegistry } from "./capabilities.ts";
 import { HBGContextStore } from "./context.ts";
 import { HBGError } from "./errors.ts";
 import { getHBGCoreIdentity } from "./identity.ts";
@@ -13,6 +14,7 @@ import type {
   HBGMemorySubscriber,
   HBGPendingRequest,
   HBGCoreIdentity,
+  HBGModuleCapability,
   ModuleConfig,
   ModuleId,
 } from "./types";
@@ -25,6 +27,7 @@ export type {
   HBGDispatchOptions,
   HBGPendingRequest,
   HBGCoreIdentity,
+  HBGModuleCapability,
   ModuleConfig,
   ModuleId,
 } from "./types";
@@ -99,6 +102,11 @@ export class HBGCore implements HBGActionRouter {
   private readonly context = new HBGContextStore();
   private readonly memory = new HBGMemoryStore();
   private readonly requestProcessor = new HBGRequestProcessor();
+  private readonly capabilities: HGBCapabilityRegistry;
+
+  constructor(capabilities = new HGBCapabilityRegistry()) {
+    this.capabilities = capabilities;
+  }
 
   init(): void {
     if (this.initialized) return;
@@ -138,16 +146,115 @@ export class HBGCore implements HBGActionRouter {
     return config;
   }
 
+  getCapabilities(): HBGModuleCapability[] {
+    return this.capabilities.getAll();
+  }
+
+  getModuleCapabilities(module: ModuleId): HBGModuleCapability[] {
+    return this.capabilities.getForModule(module);
+  }
+
+  getCapabilityForAction(action: HBGActionName): HBGModuleCapability | undefined {
+    return this.capabilities.getByAction(action);
+  }
+
+  registerCapability(capability: HBGModuleCapability): () => void {
+    return this.capabilities.register(capability);
+  }
+
   registerAction(name: HBGActionName, handler: HBGActionHandler): () => void {
+    const capability = this.capabilities.getByAction(name);
+    if (!capability) {
+      throw new HBGError("CAPABILITY_NOT_REGISTERED", "La acción no tiene una capacidad registrada: " + name);
+    }
+    if (!capability.enabled) {
+      throw new HBGError("CAPABILITY_DISABLED", "La capacidad está deshabilitada: " + capability.name);
+    }
     return this.requestProcessor.registerAction(name, handler);
   }
 
-  dispatchAction(
+  async dispatchAction(
     name: HBGActionName,
     payload?: Record<string, unknown>,
     options?: HBGDispatchOptions,
   ): Promise<HBGActionResult> {
+    const capability = this.capabilities.getByAction(name);
+    if (!capability) {
+      return { success: false, error: "La acción no tiene una capacidad registrada.", code: "CAPABILITY_NOT_REGISTERED" };
+    }
+    if (!capability.enabled) {
+      return { success: false, error: "La capacidad está deshabilitada.", code: "CAPABILITY_DISABLED" };
+    }
+    const authorizationFailure = await this.authorizeCapability(capability, payload);
+    if (authorizationFailure) return authorizationFailure;
     return this.requestProcessor.dispatchAction(name, payload, options);
+  }
+
+  private async authorizeCapability(
+    capability: HBGModuleCapability,
+    payload?: Record<string, unknown>,
+  ): Promise<HBGActionResult | undefined> {
+    if (capability.requiredEntitlement && payload?.enabled !== false) {
+      if (!capability.authorizationEndpoint) {
+        return { success: false, error: "La capacidad PRO no tiene endpoint de autorización.", code: "CAPABILITY_NOT_AUTHORIZED" };
+      }
+      try {
+        const response = await fetch(capability.authorizationEndpoint, {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+        });
+        const body = await response.json().catch(() => null) as {
+          success?: boolean;
+          capability?: string;
+          error?: string;
+        } | null;
+        if (!response.ok || body?.success !== true || body.capability !== capability.requiredEntitlement) {
+          return {
+            success: false,
+            error: body?.error ?? "HBG Authority no concedió esta capacidad.",
+            code: response.status >= 500 ? "AUTHORITY_UNAVAILABLE" : "CAPABILITY_NOT_AUTHORIZED",
+          };
+        }
+      } catch {
+        return {
+          success: false,
+          error: "HBG Authority no está disponible. Esta capacidad requiere autorización en línea.",
+          code: "AUTHORITY_UNAVAILABLE",
+        };
+      }
+    }
+
+    if (capability.requiresUserAuth || capability.requiredPermission) {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const auth = await response.json().catch(() => null) as {
+          authenticated?: boolean;
+          user?: { role?: string } | null;
+          isDevelopment?: boolean;
+          permissions?: string[];
+        } | null;
+        if (!response.ok || auth?.authenticated !== true) {
+          return { success: false, error: "Se requiere una sesión HBG válida.", code: "CAPABILITY_NOT_AUTHORIZED" };
+        }
+        if (capability.requiredPermission === "DEVELOP" &&
+            !(auth.isDevelopment === true && auth.user?.role === "owner")) {
+          return { success: false, error: "Esta capacidad requiere una sesión de desarrollo OWNER.", code: "CAPABILITY_NOT_AUTHORIZED" };
+        }
+        if (capability.requiredPermission === "SENSITIVE" &&
+            !(auth.isDevelopment === true && auth.user?.role === "owner" &&
+              capability.requiredPermissionName &&
+              auth.permissions?.includes(capability.requiredPermissionName))) {
+          return { success: false, error: "La sesión OWNER no tiene el permiso requerido para esta capacidad.", code: "CAPABILITY_NOT_AUTHORIZED" };
+        }
+      } catch {
+        return { success: false, error: "HBG Authority no está disponible para validar la sesión.", code: "AUTHORITY_UNAVAILABLE" };
+      }
+    }
+    return undefined;
   }
 
   getRegisteredActions(): HBGActionName[] {
@@ -167,7 +274,7 @@ export class HBGCore implements HBGActionRouter {
   }
 
   getActionRouter(): HBGActionRouter {
-    return this.requestProcessor;
+    return this;
   }
 
   setContext(key: string, value: unknown): void {
