@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  chooseNextPlaybackCandidate,
   getNextPlaybackCandidates,
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -43,4 +44,10 @@ test("normal queue can skip unreadable tracks without mutating the queue", () =>
 test("repeat-all candidate order wraps and excludes failed tracks", () => {
   assert.deepEqual(getNextPlaybackCandidates(ids, "c", "all", new Set(["a"])), ["b", "c"]);
   assert.deepEqual(getNextPlaybackCandidates(ids, null, "off", new Set(["a"])), ["b", "c"]);
+});
+
+test("failed-track candidate selection preserves order or shuffles fresh tracks", () => {
+  assert.equal(chooseNextPlaybackCandidate(["b", "c"], false), "b");
+  assert.equal(chooseNextPlaybackCandidate(["b", "c"], true, ["b"], () => 0), "c");
+  assert.equal(chooseNextPlaybackCandidate([], true), null);
 });
