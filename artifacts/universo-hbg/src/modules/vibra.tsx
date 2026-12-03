@@ -223,6 +223,8 @@ export function VibraModule() {
   const manualSelectionGenerationRef = useRef(0);
   const cancelPendingLoadRef = useRef<(() => void) | null>(null);
   const autoAdvanceInProgressRef = useRef(false);
+  const playbackStartedRef = useRef(false);
+  const loadingTrackRef = useRef(false);
   const activeSequenceRef = useRef<string[] | null>(null);
   const tracksRef = useRef(tracks);
   const currentIdRef = useRef(currentId);
@@ -282,6 +284,8 @@ export function VibraModule() {
   // Load audio from IndexedDB and play
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
     const requestId = ++loadGenerationRef.current;
+    loadingTrackRef.current = true;
+    playbackStartedRef.current = false;
     let requestUrl: string | null = null;
     let mediaReady = false;
     cancelPendingLoadRef.current?.();
@@ -356,7 +360,10 @@ export function VibraModule() {
       setIsPlaying(audioRef.current?.paused === false);
       return false;
     } finally {
-      if (requestId === loadGenerationRef.current) setLoading(false);
+      if (requestId === loadGenerationRef.current) {
+        loadingTrackRef.current = false;
+        setLoading(false);
+      }
     }
   }, [volume, voiceCaptureActive]);
   loadTrackRef.current = loadTrack;
@@ -404,17 +411,29 @@ export function VibraModule() {
     };
     const onDurationChange = () => { if (isFinite(audio.duration)) setDuration(audio.duration); };
     const onEnded = () => {
+      playbackStartedRef.current = false;
       setIsPlaying(false);
       setProgress(0);
       setCurrentTime(0);
       autoAdvanceRef.current();
     };
     const onError = () => {
-      setError("Error de reproducción — intenta reimportar el archivo");
+      const failedDuringLoad = loadingTrackRef.current;
+      const shouldContinueQueue = !failedDuringLoad &&
+        (playbackStartedRef.current || (Number.isFinite(audio.currentTime) && audio.currentTime > 0.25));
+      playbackStartedRef.current = false;
+      setError("Error de reproducción — se intentará continuar con la siguiente canción.");
+      setIsPlaying(false);
+      if (shouldContinueQueue) autoAdvanceRef.current();
+    };
+    const onPlay = () => {
+      playbackStartedRef.current = true;
+      setIsPlaying(true);
+    };
+    const onPause = () => {
+      playbackStartedRef.current = false;
       setIsPlaying(false);
     };
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
 
     audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("durationchange", onDurationChange);
@@ -459,6 +478,7 @@ export function VibraModule() {
   const togglePlay = async () => {
     manualSelectionGenerationRef.current += 1;
     loadGenerationRef.current += 1;
+    loadingTrackRef.current = false;
     cancelPendingLoadRef.current?.();
     const audio = audioRef.current;
     if (!audio) return;
@@ -667,6 +687,7 @@ export function VibraModule() {
       hbgCore.registerAction("music.normal.pause", () => {
         manualSelectionGenerationRef.current += 1;
         loadGenerationRef.current += 1;
+        loadingTrackRef.current = false;
         cancelPendingLoadRef.current?.();
         setLoading(false);
         audioRef.current?.pause();
