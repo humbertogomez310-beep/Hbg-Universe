@@ -61,6 +61,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [fadeDurationMs, setFadeDurationMs] = useState(4_000);
   const [autoDjEnabled, setAutoDjEnabled] = useState(false);
   const [partyMode, setPartyMode] = useState(false);
+  const [partyModeEntitled, setPartyModeEntitled] = useState(false);
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readDjFlag("hbg_vibra_dj_voice"));
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");
@@ -122,6 +123,48 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   djVoiceEnabledRef.current = djVoiceEnabled;
 
   const activeTrack = tracks.find((track) => track.id === activeTrackId) ?? null;
+  const refreshPartyModeEntitlement = useCallback(async (): Promise<boolean> => {
+    try {
+      const response = await fetch("/api/authority/entitlements/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const body = await response.json().catch(() => null) as {
+        entitlements?: Array<{ capability?: string }>;
+      } | null;
+      const granted = response.ok && Array.isArray(body?.entitlements) &&
+        body.entitlements.some((item) => item.capability === "vibra.party_mode.pro");
+      setPartyModeEntitled(granted);
+      return granted;
+    } catch {
+      setPartyModeEntitled(false);
+      return false;
+    }
+  }, []);
+
+  const authorizePartyMode = useCallback(async (): Promise<void> => {
+    let response: Response;
+    try {
+      response = await fetch("/api/vibra/party-mode/authorize", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+    } catch {
+      setPartyModeEntitled(false);
+      throw new Error("HBG Authority no está disponible. Modo Fiesta PRO requiere conexión y autorización en línea.");
+    }
+    const body = await response.json().catch(() => null) as {
+      success?: boolean;
+      error?: string;
+    } | null;
+    if (!response.ok || body?.success !== true) {
+      setPartyModeEntitled(false);
+      throw new Error(body?.error ?? "HBG Authority denegó Modo Fiesta PRO.");
+    }
+    setPartyModeEntitled(true);
+  }, []);
+
   const preparedTrack = tracks.find((track) => track.id === preparedTrackId) ?? null;
 
   const applyMasterVolume = useCallback(() => {
@@ -729,6 +772,17 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
 
+    try {
+      await authorizePartyMode();
+    } catch (cause) {
+      setPartyMode(false);
+      autoDjRef.current = false;
+      setAutoDjEnabled(false);
+      setError(cause instanceof Error ? cause.message : "HBG Authority denegó Modo Fiesta PRO.");
+      setStatus("Modo Fiesta bloqueado por HBG Authority");
+      return false;
+    }
+
     const nextDirection = { ...directionRef.current, energy: "up" as const };
     directionRef.current = nextDirection;
     setDirection(nextDirection);
@@ -751,7 +805,37 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     return true;
-  }, [cancelDjRecovery, cancelDjVoice, play]);
+  }, [authorizePartyMode, cancelDjRecovery, cancelDjVoice, play]);
+
+
+  useEffect(() => {
+    let cancelled = false;
+    const verifyEntitlement = async () => {
+      if (partyMode) {
+        try {
+          await authorizePartyMode();
+        } catch (cause) {
+          if (cancelled) return;
+          setError(cause instanceof Error ? cause.message : "La concesión PRO dejó de estar vigente.");
+          setStatus("Modo Fiesta detenido · autorización no vigente");
+          await setPartyModeEnabled(false);
+        }
+      } else {
+        await refreshPartyModeEntitlement();
+      }
+    };
+    void verifyEntitlement();
+    const interval = window.setInterval(() => { void verifyEntitlement(); }, 60_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void verifyEntitlement();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [authorizePartyMode, partyMode, refreshPartyModeEntitlement, setPartyModeEnabled]);
 
   const applyDirection = useCallback(() => {
     const nextDirection = interpretMusicDirection(directionInput, directionRef.current);
@@ -955,7 +1039,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((value) => !value)}>ALEATORIO {shuffleEnabled ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
-            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} onClick={() => void setPartyModeEnabled(!partyMode)}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} disabled={!partyMode && !partyModeEntitled} onClick={() => void setPartyModeEnabled(!partyMode)}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
+            <span role="status" aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: partyModeEntitled ? "var(--neon-cyan)" : "var(--text-muted)" }}>{partyMode ? "AUTORIZACIÓN VIGILADA" : partyModeEntitled ? "PRO CONCEDIDO" : "PRO SIN CONCESIÓN"}</span>
             <button
               className="hbg-btn hbg-btn-ghost"
               aria-pressed={djVoiceEnabled}
