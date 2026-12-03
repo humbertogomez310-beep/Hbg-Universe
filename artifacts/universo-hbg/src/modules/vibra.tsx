@@ -701,44 +701,7 @@ export function VibraModule() {
         setActiveMode(mood.mode);
         return result(true, { mode: mood.mode });
       }),
-      hbgCore.registerAction("music.direct", (payload) => {
-        const text = String(payload?.text ?? payload?.goal ?? "").trim();
-        const nextDirection = interpretMusicDirection(text, musicDirection);
-        if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
-        setMusicDirection(nextDirection);
-        return result(true, { ...nextDirection });
-      }),
-      hbgCore.registerAction("music.autoDj", async (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        setAutoDjEnabled(enabled);
-        if (enabled && audioRef.current?.paused !== false && tracks.length > 0) {
-          if (audioRef.current?.src) {
-            await togglePlay();
-            if (audioRef.current && !audioRef.current.paused) return result(true, { enabled, isPlaying: true });
-          }
-          const next = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
-          if (!next) return result(false, undefined, `No hay canciones disponibles para "${musicDirection.goal}".`);
-          const playing = await playTrack(next.id);
-          if (!playing) return result(false, undefined, "Auto DJ no pudo cargar la canción seleccionada.");
-        }
-        return result(true, { enabled });
-      }),
-      hbgCore.registerAction("music.party", (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        setPartyMode(enabled);
-        if (enabled) {
-          setAutoDjEnabled(true);
-          setMusicDirection((current) => ({ ...current, energy: "up" }));
-        }
-        return result(true, { enabled, autoDj: enabled || autoDjEnabled });
-      }),
-      hbgCore.registerAction("music.voiceCapture", (payload) => {
+      hbgCore.registerAction("music.voiceCapture", async (payload) => {
         if (typeof payload?.active !== "boolean") {
           return result(false, undefined, "El estado de captura de voz no es válido.");
         }
@@ -746,7 +709,8 @@ export function VibraModule() {
         if (audioRef.current) {
           audioRef.current.volume = (volume / 100) * (payload.active ? 0.25 : 1);
         }
-        return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current) });
+        const djDucking = await hbgCore.dispatchAction("music.dj.voiceCapture", { active: payload.active });
+        return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current), djDuckingApplied: djDucking.success });
       }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
@@ -878,7 +842,7 @@ export function VibraModule() {
       }),
     ];
     return () => unregister.forEach((off) => off());
-  }, [autoDjEnabled, currentId, favorites, isPlaying, musicDirection, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
+  }, [currentId, favorites, isPlaying, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
 
   const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
