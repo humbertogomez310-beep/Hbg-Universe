@@ -966,6 +966,7 @@ export function VibraModule() {
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
+    { id: "dj", label: "AUTO DJ / DJ" },
     { id: "library", label: "BIBLIOTECA" },
     { id: "playlists", label: "PLAYLISTS" },
     { id: "modes", label: "MODOS" },
@@ -989,60 +990,16 @@ export function VibraModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
         {NAV_ITEMS.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)}
-            style={{ flex: 1, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
+            style={{ flex: "1 1 86px", minWidth: 76, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
             {n.label}
           </button>
         ))}
       </div>
 
-      <section className="hbg-card" aria-label="Dirección musical" style={{ marginBottom: 14 }}>
-        <div className="section-title">// DJ VIBRA · DIRECCIÓN MUSICAL</div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="hbg-input"
-            style={{ flex: 1 }}
-            aria-label="Objetivo musical"
-            placeholder="Ej.: música romántica, canciones para cantar..."
-            value={directionInput}
-            onChange={(event) => setDirectionInput(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter") applyMusicDirection(); }}
-          />
-          <button className="hbg-btn hbg-btn-primary" onClick={applyMusicDirection}>APLICAR</button>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={autoDjEnabled}
-            onClick={() => setAutoDjEnabled((enabled) => !enabled)}
-          >
-            AUTO DJ: {autoDjEnabled ? "ACTIVO" : "INACTIVO"}
-          </button>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={partyMode}
-            onClick={() => {
-              const enabled = !partyMode;
-              setPartyMode(enabled);
-              if (enabled) {
-                setAutoDjEnabled(true);
-                setMusicDirection((current) => ({ ...current, energy: "up" }));
-              }
-            }}
-          >
-            FIESTA PRO: {partyMode ? "ACTIVA" : "INACTIVA"}
-          </button>
-          <span style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
-            Objetivo: {musicDirection.goal || "sin fijar"} · Preferencia de energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
-            {plannedNextTrack ? ` · Siguiente candidata: ${plannedNextTrack.title}` : ""}
-          </span>
-        </div>
-        <div style={{ marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-          Selección local por coincidencia con título, artista o álbum. No se infieren géneros ni BPM; energía, Karaoke y adaptación ambiental no están implementados.
-        </div>
-      </section>
+      <VibraDjModule tracks={tracks} active={view === "dj"} />
 
       {/* Hidden file input */}
       <input
