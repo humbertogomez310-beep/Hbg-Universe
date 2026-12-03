@@ -14,17 +14,21 @@
 - Reproductor normal con cola, controles y avance automático independiente.
 - DJ con dos decks, preparación de la siguiente pista, crossfade de potencia constante y EQ de diez bandas.
 - Auto DJ con selección local guiada por la dirección musical y exclusión de pistas recientes cuando existen alternativas.
-- Modo Fiesta PRO activa Auto DJ y conserva preferencias de energía/dirección localmente.
+- Modo Fiesta PRO activa Auto DJ, eleva la preferencia de energía e inicia DJ VIBRA cuando hay una pista local disponible. Al desactivarlo, la reproducción DJ puede continuar en modo manual.
+- Karaoke local sincronizado: permite importar letras `.LRC`, guardarlas por pista en IndexedDB y mostrar la línea activa con las siguientes líneas durante la reproducción. No consulta servicios externos ni descarga letras.
 - Handoff entre reproductor normal y DJ.
 - Captura de voz integrada con atenuación temporal de música en ambos motores.
 - Limpieza de Object URLs y recursos de audio al liberar o sustituir pistas.
+- Sustitución transaccional del deck activo: la nueva pista se prepara en el deck libre y solo reemplaza la anterior cuando se puede decodificar; si falla, la pista activa se conserva.
+- El reproductor normal intenta continuar la cola si el archivo actual emite un error de decodificación durante la reproducción.
+- IndexedDB pasa de versión 1 a 2 creando el almacén `track_lyrics` sin eliminar los almacenes de audio ni metadatos; las operaciones de lectura/escritura esperan a que la transacción termine.
 - Importación con resolución MIME para formatos de audio compatibles y sondeo de duración con timeout.
 
 ## Límites y validación pendiente
 
 - La biblioteca musical inicial es local; no hay fuente musical online conectada.
-- La dirección musical y las selecciones automáticas se basan en metadatos textuales disponibles. No se debe prometer análisis real de BPM, género o energía si esos datos no existen.
-- Karaoke todavía no está implementado.
+- La dirección musical y las selecciones automáticas se basan en metadatos textuales disponibles. Si no hay coincidencias locales con la dirección solicitada, Auto DJ continúa con otras pistas de la biblioteca para no detener la sesión. No se debe prometer análisis real de BPM, género o energía si esos datos no existen.
+- El Karaoke actual requiere que el usuario importe una letra sincronizada `.LRC` por pista. No incluye separación de voz, generación automática de letras ni catálogo online.
 - El análisis de ambiente, las intervenciones habladas del DJ y las transiciones profesionales adicionales siguen pendientes.
 - La compatibilidad de códecs, reproducción en segundo plano, interrupciones del sistema, controles de pantalla bloqueada y continuidad acústica requieren pruebas en dispositivos reales.
 - Las pruebas automatizadas y CI no sustituyen una prueba física en Android.
@@ -45,6 +49,6 @@ pnpm run build
 2. Verificar la separación de motores y corregir cortes del reproductor normal.
 3. Resolver el error de preparación de decks sin afectar el reproductor normal.
 4. Ejecutar pruebas automatizadas y de regresión.
-5. Probar audio real en Android y documentar códecs y comportamiento comprobados.
+5. Probar audio real en Android y documentar códecs, Karaoke sincronizado, reproducción en segundo plano, interrupciones del sistema y comportamiento comprobado.
 6. Medir CPU, memoria y batería antes/después en el dispositivo objetivo.
 7. Cerrar únicamente cuando la evidencia sea suficiente; no publicar ni fusionar sin autorización del OWNER.
