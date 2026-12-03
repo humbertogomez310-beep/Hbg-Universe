@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HBGCore } from "./hbgCore.ts";
+import { HBGCore, MODULES } from "./hbgCore.ts";
 import { HBGContextStore } from "./context.ts";
 
 function withoutConsoleErrors(run) {
@@ -32,4 +32,16 @@ test("a broken module subscriber cannot prevent navigation state from updating",
     assert.equal(core.getModule(), "vibra");
     assert.deepEqual(received, ["vibra"]);
   });
+});
+
+
+test("the core module registry is immutable and exposes defensive configuration copies", () => {
+  const core = new HBGCore();
+  assert.equal(Object.isFrozen(MODULES), true);
+  assert.equal(Object.isFrozen(MODULES[0]), true);
+  const modules = core.getModules();
+  modules[0].label = "CORRUPTED";
+  const config = core.getModuleConfig("universo");
+  config.label = "CORRUPTED";
+  assert.equal(core.getModuleConfig("universo").label, "UNIVERSO");
 });
