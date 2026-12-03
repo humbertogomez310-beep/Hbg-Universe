@@ -52,3 +52,11 @@ pnpm run build
 5. Probar audio real en Android y documentar códecs, Karaoke sincronizado, reproducción en segundo plano, interrupciones del sistema y comportamiento comprobado.
 6. Medir CPU, memoria y batería antes/después en el dispositivo objetivo.
 7. Cerrar únicamente cuando la evidencia sea suficiente; no publicar ni fusionar sin autorización del OWNER.
+
+
+## Integración de acciones y derechos PRO — 2026-12-03
+
+- Las acciones HBG Core de Auto DJ deben compartir el mismo ciclo de vida que los controles de pantalla: al activar, preparar/iniciar la reproducción y ejecutar el handoff; si el motor no inicia, devolver un error. Al desactivar, limpiar también el estado Modo Fiesta.
+- La acción registrada se vuelve a enlazar cuando cambia el estado de Fiesta para evitar cierres sobre estado React obsoleto.
+- **Bloqueo de lanzamiento PRO:** el registro actual de aplicaciones solo define capacidades generales de VIBRA (`audio`, `library`, `playlists`, `offline`). El esquema de usuarios/sesiones no contiene plan, suscripción ni entitlements individuales, y la ruta de registro no comprueba derechos de Modo Fiesta. Por tanto, el rótulo PRO no constituye control de acceso. No se debe vender ni liberar Fiesta como exclusivo PRO hasta integrar una comprobación autoritativa de HBG Authority/planes; no sustituirla por un flag local o un bloqueo de interfaz.
+- Siguen pendientes las intervenciones habladas/conversacionales del DJ, el análisis de ambiente y las transiciones profesionales basadas en BPM/beatmatching. No se simulan como capacidades existentes.

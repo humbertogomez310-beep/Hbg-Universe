@@ -173,3 +173,17 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 
 **Estado:** cierre de código y CI automatizada de los cambios descritos aprobado; validación física Android, mediciones y comprobación de planes permanecen pendientes. No fusionar ni desplegar sin autorización expresa del OWNER.
 
+
+
+## Continuidad adicional — acciones DJ y validación PRO — 2026-12-03
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**Commit:** `bd501dd692fa239bd57a7b1c31663b5445c9cdcc`
+
+- Se corrigió la acción HBG Core `music.autoDj`: ahora utiliza el mismo ciclo de activación/desactivación que el control visual, informa si el motor no logra iniciar y evita que Modo Fiesta quede activo cuando Auto DJ se apaga.
+- La acción registrada se vuelve a enlazar cuando cambian `toggleAutoDj` y `partyMode`, evitando que conserve cierres React obsoletos.
+- CI del commit: run **47187337388**, job **Typecheck, tests, and production builds**, conclusión `success`.
+- Se comprobó que el esquema HBG actual no contiene planes, suscripciones ni entitlements por usuario. El registro de VIBRA solo declara capacidades generales (`audio`, `library`, `playlists`, `offline`). La exclusividad PRO de Modo Fiesta aún no está respaldada por una autoridad de derechos; no debe considerarse cerrada ni venderse como control de acceso efectivo.
+- Las pruebas físicas Android, la medición de CPU/RAM/batería, las intervenciones habladas del DJ, el análisis de ambiente y el beatmatching/transiciones avanzadas siguen pendientes.
+- PR #105 continúa abierto y sin fusionar; no se despliega ni publica.
+

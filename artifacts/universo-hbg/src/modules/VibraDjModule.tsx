@@ -715,7 +715,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       }),
     ];
     return () => unregister.forEach((unregisterAction) => unregisterAction());
-  }, [pause, setPartyModeEnabled]);
+  }, [pause, setPartyModeEnabled, toggleAutoDj, partyMode]);
 
   useEffect(() => {
     return () => {
