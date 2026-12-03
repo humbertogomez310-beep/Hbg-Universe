@@ -74,3 +74,15 @@ pnpm run build
 - Las frases se generan localmente desde plantillas; no se envía audio ni metadatos a una API de IA. No es una conversación generativa ni análisis de ambiente.
 - Speech Synthesis es compartido con la barra de comandos de voz de HBG: VIBRA comprueba si hay voz hablando o en cola y omite su anuncio en ese caso. Nunca cancela la cola global. Si un anuncio DJ ya comenzó cuando se apaga Fiesta, se deja terminar para no interrumpir otro módulo.
 - La voz del sistema puede no estar disponible o depender del motor de voz instalado; no se garantiza funcionamiento offline en todos los dispositivos.
+
+
+## HBG Authority — concesión de Modo Fiesta PRO
+
+- Se reutilizan identidad, sesiones, roles, guards y auditoría existentes; no se crea un segundo sistema de autenticación.
+- Los derechos funcionales son independientes de los permisos operativos. La capacidad inicial `vibra.party_mode.pro` se almacena en PostgreSQL (`hbg_entitlements`) y se vincula a un usuario, grantor OWNER, motivo, expiración y revocación.
+- Solo OWNER autenticado, con sesión de desarrollo activa y permiso administrativo, puede conceder o revocar. Los destinos deben ser usuarios activos con rol `user`. La expiración es obligatoria y no supera 365 días.
+- La interfaz y la acción HBG Core `music.party` pasan por `POST /api/vibra/party-mode/authorize`; el servidor valida la sesión y el derecho y registra cada comprobación en auditoría. Un estado del navegador no concede acceso.
+- VIBRA consulta los derechos vigentes y revalida durante Fiesta y al volver a primer plano. Si sesión, concesión o conexión dejan de ser válidas, Fiesta se detiene. Reproductor normal y Auto DJ manual no dependen del derecho.
+- **Offline:** Modo Fiesta PRO no se inicia sin conexión. Si se pierde conectividad durante una sesión, se detiene en la siguiente comprobación (60 segundos nominales en primer plano; los navegadores pueden retrasar temporizadores en segundo plano). No existe caché local de concesiones.
+- **Límite de seguridad:** las rutas y acciones soportadas se validan en backend. La reproducción de archivos locales sigue ejecutándose en el navegador; un cliente deliberadamente modificado que omita el módulo y ejecute directamente los elementos de audio puede eludir un guard puramente frontend. Esto no es DRM ni una frontera inviolable del cliente. Una protección absoluta exigiría mover la ejecución a un componente confiable externo al navegador, incompatible con la reproducción local independiente actual.
+- La migración `0002_hbg_entitlements.sql` debe aplicarse en el entorno correspondiente; healthz falla cerrado si la tabla o la migración no están listas.
