@@ -1,6 +1,6 @@
 import { HGBCapabilityRegistry } from "./capabilities.ts";
 import { HBGContextStore } from "./context.ts";
-import { HBGError } from "./errors.ts";
+import { HBGError, notifySubscribersSafely } from "./errors.ts";
 import { getHBGCoreIdentity } from "./identity.ts";
 import { HBGMemoryStore } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
@@ -130,7 +130,7 @@ export class HBGCore implements HBGActionRouter {
     if (this.activeModule === module) return;
     this.activeModule = module;
     storeModule(module);
-    this.moduleSubscribers.forEach((subscriber) => subscriber(module));
+    notifySubscribersSafely("module", this.moduleSubscribers, module);
   }
 
   subscribe(subscriber: ModuleSubscriber): () => void {
