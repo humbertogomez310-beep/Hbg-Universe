@@ -38,3 +38,7 @@ export function createDjAnnouncement(
   const template = lines[safeSequence % lines.length];
   return template.replace("{title}", title).replace("{artist}", artist);
 }
+
+export function canStartDjAnnouncement(speaking: boolean, pending: boolean): boolean {
+  return !speaking && !pending;
+}

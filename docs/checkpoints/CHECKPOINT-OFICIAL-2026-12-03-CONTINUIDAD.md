@@ -235,3 +235,12 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - El control manual PLAY invalida preparaciones anteriores antes de iniciar su propia reproducción.
 - CI de esta actualización pendiente de ejecutar y confirmar.
 
+
+
+## Continuidad adicional — convivencia con voz HBG — 2026-12-03
+
+- Se elimina la cancelación global de `window.speechSynthesis` desde VIBRA, porque la misma cola del sistema también la utiliza `VoiceCommandBar`.
+- VIBRA omite un anuncio si el motor de voz ya está hablando o tiene una respuesta pendiente; no interrumpe órdenes habladas de HBG.
+- Un anuncio DJ ya iniciado termina de forma natural al desactivar Fiesta; la música recupera su volumen al finalizar. Se añade prueba unitaria para la política de no preempción.
+- CI de esta actualización pendiente de ejecutar y confirmar.
+

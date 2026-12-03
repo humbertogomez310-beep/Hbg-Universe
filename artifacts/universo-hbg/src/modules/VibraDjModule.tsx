@@ -10,7 +10,7 @@ import {
 } from "./musicDirector";
 import { selectNextPlaybackId, selectPreviousPlaybackId } from "./vibraPlayback";
 import { DJ_EQ_BANDS, shouldRecoverDjPlaybackError, VibraDjMixEngine } from "./djMixEngine";
-import { createDjAnnouncement } from "./djVoice";
+import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice";
 
 type DjRepeatMode = "off" | "all";
 
@@ -136,15 +136,9 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   }, []);
 
   const cancelDjVoice = useCallback(() => {
+    // Speech Synthesis is shared with HBG VoiceCommandBar; never cancel its global queue.
+    if (speechActiveRef.current) return;
     speechGenerationRef.current += 1;
-    try {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    } catch {
-      // Voice output is optional; cancellation must never interrupt music.
-    }
-    speechActiveRef.current = false;
     applyMasterVolume();
   }, [applyMasterVolume]);
 
@@ -153,7 +147,9 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       !djVoiceEnabledRef.current ||
       typeof window === "undefined" ||
       !("speechSynthesis" in window) ||
-      typeof SpeechSynthesisUtterance === "undefined"
+      typeof SpeechSynthesisUtterance === "undefined" ||
+      speechActiveRef.current ||
+      !canStartDjAnnouncement(window.speechSynthesis.speaking, window.speechSynthesis.pending)
     ) {
       return false;
     }
@@ -167,7 +163,6 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
 
     const generation = ++speechGenerationRef.current;
     try {
-      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(message);
       utterance.lang = "es-MX";
       utterance.rate = 1.04;

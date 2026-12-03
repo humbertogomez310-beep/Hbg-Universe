@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDjAnnouncement } from "./djVoice.ts";
+import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice.ts";
 
 test("high-energy DJ announcement includes the local track and artist", () => {
   const message = createDjAnnouncement({ title: "Noche Viva", artist: "Artista Local" }, "up", 0);
@@ -25,4 +25,11 @@ test("announcement rejects an empty title and safely bounds imported metadata", 
   assert.ok(message.length < 220);
   assert.ok(!message.includes("\n"));
   assert.ok(message.includes("un gran artista"));
+});
+
+
+test("DJ announcements never preempt another system speech utterance", () => {
+  assert.equal(canStartDjAnnouncement(true, false), false);
+  assert.equal(canStartDjAnnouncement(false, true), false);
+  assert.equal(canStartDjAnnouncement(false, false), true);
 });
