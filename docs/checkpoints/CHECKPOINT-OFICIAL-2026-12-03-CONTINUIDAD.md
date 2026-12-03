@@ -323,3 +323,21 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 
 **Estado de esta etapa:** implementación inicial y validación automatizada de la concesión PRO central completadas. Queda pendiente comprobar el flujo administrativo desde la experiencia OWNER y verificar la persistencia/recuperación en el entorno de ejecución autorizado; la validación de cliente hostil más allá de las rutas oficiales no puede garantizarse mientras la reproducción local permanezca en el navegador.
 
+
+
+### Cierre de integración administrativa OWNER — 2026-12-03
+
+- Se añadió `AuthorityEntitlementsSection` al espacio privado OWNER, protegido por el control de sesión existente en `Shell`.
+- El OWNER puede iniciar/cerrar sesión de desarrollo, consultar usuarios activos y concesiones, conceder `vibra.party_mode.pro` con motivo/expiración y revocar con confirmación explícita.
+- Las operaciones de administración continúan protegidas por `requireDevelopmentPermission("terminador.manage")` y la revalidación de sesión OWNER/desarrollo en el servicio. La UI no concede ni almacena derechos.
+- Se amplió el test integrado para cubrir listado de usuarios, listado de derechos, endpoint `/me`, grant/revoke OWNER, manipulación de campos, sesiones inválidas/expiradas y expiración de concesión.
+
+**Commit validado:** `16e110a31aad0f6d7a0dcca91963c4529d4dfd97`
+- Push CI run **47212979138**: `success`.
+- Pull Request CI run **47212994497**: `success`.
+- API server **19/19**; Universo HBG **77/77**; TypeScript y build de producción aprobados.
+- El workflow aplicó migraciones a PostgreSQL efímero. No se modificó producción.
+
+**Estado:** primera etapa de HBG Authority y primera integración VIBRA PRO implementadas y validadas automáticamente. Pendiente únicamente la prueba manual de la interfaz OWNER en un entorno autorizado y la aplicación de la migración al entorno que corresponda cuando exista autorización de despliegue. No se declara protección inviolable contra clientes deliberadamente modificados que omitan el reproductor web local.
+
+**Siguiente secuencia:** continuar con HBG Core: ciclo de vida/registro, router de acciones, contratos de capacidades, autorización y comunicación entre módulos; mantener la independencia funcional de las aplicaciones.
