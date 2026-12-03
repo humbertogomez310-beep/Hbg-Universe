@@ -32,6 +32,7 @@ export class HBGRequestProcessor {
 
   private readonly handlers = new Map<HBGActionName, HBGActionHandler>();
   private pending: PendingAction[] = [];
+  private flushingPending = false;
   private readonly actionSubscribers = new Set<(actions: HBGActionName[]) => void>();
 
   registerAction(name: HBGActionName, handler: HBGActionHandler): () => void {
@@ -53,6 +54,15 @@ export class HBGRequestProcessor {
     options?: HBGDispatchOptions,
   ): Promise<HBGActionResult> {
     const id = requestId();
+    const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 0) {
+      return {
+        success: false,
+        error: "El tiempo de espera de la acción no es válido.",
+        code: "INVALID_TIMEOUT",
+        requestId: id,
+      };
+    }
     const handler = this.handlers.get(name);
     if (!handler) {
       return new Promise((resolve) => {
@@ -64,7 +74,6 @@ export class HBGRequestProcessor {
           resolve,
         };
 
-        const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
         if (timeoutMs > 0) {
           pending.timer = setTimeout(() => {
             this.removePending(id);
@@ -139,21 +148,30 @@ export class HBGRequestProcessor {
   }
 
   private async flushPending(): Promise<void> {
-    if (!this.pending.length) return;
-    const pending = [...this.pending];
-    this.pending = [];
+    if (this.flushingPending) return;
+    this.flushingPending = true;
+    try {
+      while (true) {
+        const index = this.pending.findIndex((action) => this.handlers.has(action.name));
+        if (index < 0) break;
 
-    for (const action of pending) {
-      if (this.handlers.has(action.name)) {
+        // Keep queued work in the shared list until selected. Timeout/cancellation
+        // can then remove it while an earlier handler is still running.
+        const [action] = this.pending.splice(index, 1);
+        if (!action) continue;
+        const handler = this.handlers.get(action.name);
+        if (!handler) {
+          this.pending.splice(index, 0, action);
+          continue;
+        }
         if (action.timer) clearTimeout(action.timer);
-        const result = await this.invoke(
-          this.handlers.get(action.name)!,
-          action.payload,
-          action.requestId,
-        );
+        const result = await this.invoke(handler, action.payload, action.requestId);
         action.resolve(result);
-      } else {
-        this.pending.push(action);
+      }
+    } finally {
+      this.flushingPending = false;
+      if (this.pending.some((action) => this.handlers.has(action.name))) {
+        void this.flushPending();
       }
     }
   }
