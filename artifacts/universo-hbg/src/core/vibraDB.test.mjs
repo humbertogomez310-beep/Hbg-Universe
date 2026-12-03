@@ -1,3 +1,4 @@
+import { resolveAudioImportMimeType } from "./vibraDB.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getAudioDuration } from "./vibraDB.ts";
@@ -71,4 +72,13 @@ test("audio probe timeout is bounded and cleans up the media element", async () 
 test("non-finite or zero duration is rejected", async () => {
   const h = createHarness("ready", Number.NaN);
   assert.equal(await getAudioDuration(new Blob(["no duration"]), h.options), 0);
+});
+
+test("audio import MIME resolver accepts MP4 containers but rejects unsupported video", () => {
+  assert.equal(resolveAudioImportMimeType("concert.mp4", "video/mp4"), "audio/mp4");
+  assert.equal(resolveAudioImportMimeType("concert.mp4", "application/octet-stream"), "audio/mp4");
+  assert.equal(resolveAudioImportMimeType("track.mp4", ""), "audio/mp4");
+  assert.equal(resolveAudioImportMimeType("track.m4a", ""), "audio/x-m4a");
+  assert.equal(resolveAudioImportMimeType("track.mp3", ""), "audio/mpeg");
+  assert.equal(resolveAudioImportMimeType("clip.webm", "video/webm"), null);
 });
