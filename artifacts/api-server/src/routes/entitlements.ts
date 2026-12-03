@@ -19,6 +19,14 @@ function handleError(error: unknown, req: Request, res: Response): void {
   res.status(503).json({ success: false, error: "HBG Authority no pudo completar la operación.", code: "AUTHORITY_UNAVAILABLE" });
 }
 
+router.get("/authority/entitlements/users", requireDevelopmentPermission("terminador.manage"), async (req, res) => {
+  try {
+    const users = await listEligibleEntitlementUsers(req.hbgAuth!);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ success: true, users });
+  } catch (error) { handleError(error, req, res); }
+});
+
 router.get("/authority/entitlements/me", requireAuth, async (req, res) => {
   try {
     const entitlements = await listMyEntitlements(req.hbgAuth!);
