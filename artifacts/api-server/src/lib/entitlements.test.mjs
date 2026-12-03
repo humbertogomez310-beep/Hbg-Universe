@@ -15,8 +15,10 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
     const [owner] = await db.insert(hbgUsers).values({ username: "ent_owner_" + suffix, role: "owner", active: true }).returning();
     const [user] = await db.insert(hbgUsers).values({ username: "ent_user_" + suffix, role: "user", active: true }).returning();
     assert.ok(owner); assert.ok(user);
-    const ownerHash = hashSecret("owner-" + randomUUID());
-    const devHash = hashSecret("dev-" + randomUUID());
+    const ownerSessionToken = "owner-" + randomUUID();
+    const developmentToken = "dev-" + randomUUID();
+    const ownerHash = hashSecret(ownerSessionToken);
+    const devHash = hashSecret(developmentToken);
     const userSessionToken = "user-" + randomUUID();
     const userHash = hashSecret(userSessionToken);
     const now = Date.now();
@@ -42,7 +44,34 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
     const address = server.address();
     assert.ok(address && typeof address === "object");
     const authorizeUrl = "http://127.0.0.1:" + address.port + "/api/vibra/party-mode/authorize";
+    const ownerCookie = "hbg_session=" + ownerSessionToken + "; hbg_development_session=" + developmentToken;
     try {
+      const eligibleUsers = await fetch("http://127.0.0.1:" + address.port + "/api/authority/entitlements/users", {
+        headers: { cookie: ownerCookie },
+      });
+      assert.equal(eligibleUsers.status, 200);
+      const eligibleBody = await eligibleUsers.json();
+      assert.ok(eligibleBody.users.some((entry) => entry.id === user.id));
+
+      const adminGrant = await fetch("http://127.0.0.1:" + address.port + "/api/authority/entitlements", {
+        method: "POST",
+        headers: { cookie: ownerCookie, "content-type": "application/json" },
+        body: JSON.stringify({
+          userId: user.id,
+          capability: VIBRA_PARTY_MODE_PRO,
+          reason: "Prueba de endpoint OWNER",
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        }),
+      });
+      assert.equal(adminGrant.status, 201);
+      const adminGrantBody = await adminGrant.json();
+      const adminGrantId = adminGrantBody.entitlement.id;
+      const adminRevoke = await fetch("http://127.0.0.1:" + address.port + "/api/authority/entitlements/" + adminGrantId, {
+        method: "DELETE",
+        headers: { cookie: ownerCookie },
+      });
+      assert.equal(adminRevoke.status, 200);
+
       assert.deepEqual(await checkEntitlement(userContext, VIBRA_PARTY_MODE_PRO), { granted: false });
       const anonymous = await fetch(authorizeUrl, { method: "POST" });
       assert.equal(anonymous.status, 401);
