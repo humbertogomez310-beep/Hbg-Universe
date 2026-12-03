@@ -229,6 +229,7 @@ export class HBGCore implements HBGActionRouter {
       }
     }
 
+    // This is a client preflight for UX; protected server mutations must still enforce HBG Authority independently.
     if (capability.requiresUserAuth || capability.requiredPermission) {
       try {
         const response = await fetch("/api/auth/me", {
