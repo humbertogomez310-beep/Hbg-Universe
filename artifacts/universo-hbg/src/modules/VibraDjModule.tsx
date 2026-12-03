@@ -98,12 +98,13 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       const added = tracks.map((track) => track.id).filter((id) => !valid.includes(id));
       return [...valid, ...added];
     });
-    if (!selectedNextId && tracks.length > 1) {
-      setSelectedNextId(tracks.find((track) => track.id !== activeTrackRef.current)?.id ?? "");
-    } else if (selectedNextId && !tracks.some((track) => track.id === selectedNextId)) {
-      setSelectedNextId("");
+    if (
+      (!selectedNextId || selectedNextId === activeTrackId || !tracks.some((track) => track.id === selectedNextId)) &&
+      tracks.length > 1
+    ) {
+      setSelectedNextId(tracks.find((track) => track.id !== activeTrackId)?.id ?? "");
     }
-  }, [tracks, selectedNextId]);
+  }, [tracks, selectedNextId, activeTrackId]);
 
   useEffect(() => {
     try {
@@ -395,7 +396,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         engine = engineRef.current;
       }
       if (!engine) return false;
-      if (!(await pauseNormalPlayer())) return;
+      if (!(await pauseNormalPlayer())) return false;
       await contextRef.current?.resume();
       await engine.activeAudio.play();
       setIsPlaying(true);
