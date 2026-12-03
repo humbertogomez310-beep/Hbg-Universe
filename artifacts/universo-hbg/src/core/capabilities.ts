@@ -1,7 +1,7 @@
 import { HBGError } from "./errors.ts";
 import type { HBGActionName, HBGModuleCapability, ModuleId } from "./types";
 
-const definitions: Array<[HBGActionName, ModuleId, string, string?]> = [
+const definitions = ([
   ["music.play", "vibra", "Reproducir la pista actual"],
   ["music.pause", "vibra", "Pausar el reproductor normal"],
   ["music.normal.pause", "vibra", "Pausar exclusivamente el reproductor normal"],
@@ -29,7 +29,7 @@ const definitions: Array<[HBGActionName, ModuleId, string, string?]> = [
   ["music.playlist", "vibra", "Gestionar una playlist local"],
   ["universe.navigate", "universo", "Navegar entre módulos del ecosistema"],
   ["instinto.createLyricDraft", "instinto", "Crear un borrador lírico en INSTINTO"],
-].map(([action, module, description, entitlement]) => ({
+] as Array<[HBGActionName, ModuleId, string, string?]>).map(([action, module, description, entitlement]) => ({
   name: action === "music.party" ? "vibra.party_mode.pro" : "hbg.action." + action,
   action: action as HBGActionName,
   module: module as ModuleId,
