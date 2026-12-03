@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { HBGCore } from "./hbgCore.ts";
+import { DEFAULT_HBG_CAPABILITIES, HGBCapabilityRegistry } from "./capabilities.ts";
+
+function withFetch(mock, run) {
+  const previous = globalThis.fetch;
+  globalThis.fetch = mock;
+  return Promise.resolve()
+    .then(run)
+    .finally(() => {
+      if (previous === undefined) delete globalThis.fetch;
+      else globalThis.fetch = previous;
+    });
+}
+
+test("HBG capability registry describes every current action exactly once", () => {
+  const actions = DEFAULT_HBG_CAPABILITIES.map((capability) => capability.action);
+  assert.equal(new Set(actions).size, actions.length);
+  assert.ok(actions.includes("music.party"));
+  assert.ok(actions.includes("instinto.createLyricDraft"));
+  const party = DEFAULT_HBG_CAPABILITIES.find((capability) => capability.action === "music.party");
+  assert.equal(party?.name, "vibra.party_mode.pro");
+  assert.equal(party?.requiredEntitlement, "vibra.party_mode.pro");
+  assert.equal(party?.authorizationEndpoint, "/api/vibra/party-mode/authorize");
+});
+
+test("capability registry rejects duplicate actions and returns defensive copies", () => {
+  const registry = new HGBCapabilityRegistry([]);
+  const capability = {
+    name: "test.capability",
+    action: "music.play",
+    module: "vibra",
+    description: "Capability test",
+    enabled: true,
+  };
+  const unregister = registry.register(capability);
+  const returned = registry.getByAction("music.play");
+  assert.ok(returned);
+  returned.enabled = false;
+  assert.equal(registry.getByAction("music.play")?.enabled, true);
+  assert.throws(() => registry.register({ ...capability, name: "test.duplicate" }), /ya está registrada/);
+  unregister();
+  assert.equal(registry.getByAction("music.play"), undefined);
+});
+
+test("HBG Core denies PRO actions when HBG Authority denies the entitlement", async () => {
+  await withFetch(async () => ({
+    ok: false,
+    status: 403,
+    json: async () => ({ success: false, error: "Concesión requerida." }),
+  }), async () => {
+    const core = new HBGCore();
+    let invoked = false;
+    core.registerAction("music.party", async () => {
+      invoked = true;
+      return { success: true };
+    });
+    const result = await core.dispatchAction("music.party", { enabled: true });
+    assert.equal(result.success, false);
+    assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
+    assert.equal(invoked, false);
+  });
+});
+
+test("HBG Core authorizes PRO actions online before dispatching their handler", async () => {
+  let calls = 0;
+  await withFetch(async (url, init) => {
+    calls += 1;
+    assert.equal(url, "/api/vibra/party-mode/authorize");
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.credentials, "include");
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, capability: "vibra.party_mode.pro" }),
+    };
+  }, async () => {
+    const core = new HBGCore();
+    core.registerAction("music.party", async (payload) => ({
+      success: true,
+      data: { enabled: payload?.enabled },
+    }));
+    const result = await core.dispatchAction("music.party", { enabled: true });
+    assert.equal(result.success, true);
+    assert.deepEqual(result.data, { enabled: true });
+    assert.equal(calls, 1);
+  });
+});
+
+test("turning Modo Fiesta off does not require an online PRO check", async () => {
+  let calls = 0;
+  await withFetch(async () => {
+    calls += 1;
+    throw new Error("offline");
+  }, async () => {
+    const core = new HBGCore();
+    core.registerAction("music.party", async (payload) => ({
+      success: true,
+      data: { enabled: payload?.enabled },
+    }));
+    const result = await core.dispatchAction("music.party", { enabled: false });
+    assert.equal(result.success, true);
+    assert.equal(calls, 0);
+  });
+});
+
+test("getActionRouter cannot bypass HBG Core capability authorization", async () => {
+  await withFetch(async () => ({
+    ok: false,
+    status: 403,
+    json: async () => ({ success: false, error: "Concesión requerida." }),
+  }), async () => {
+    const core = new HBGCore();
+    let invoked = false;
+    core.registerAction("music.party", async () => {
+      invoked = true;
+      return { success: true };
+    });
+    assert.equal(core.getActionRouter(), core);
+    const result = await core.getActionRouter().dispatchAction("music.party", { enabled: true });
+    assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
+    assert.equal(invoked, false);
+  });
+});
+
+test("HBG Core rejects actions without a registered capability", async () => {
+  const core = new HBGCore(new HGBCapabilityRegistry([]));
+  const result = await core.dispatchAction("music.play");
+  assert.equal(result.success, false);
+  assert.equal(result.code, "CAPABILITY_NOT_REGISTERED");
+});
