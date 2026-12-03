@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hbgCore } from "../core/hbgCore";
-import { formatDuration, getAudioBlob, type TrackMeta } from "../core/vibraDB";
+import { deleteTrackLyrics, formatDuration, getAudioBlob, getTrackLyrics, saveTrackLyrics, type TrackMeta } from "../core/vibraDB";
+import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import {
   interpretMusicDirection,
   readMusicDirection,
@@ -67,6 +68,9 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [status, setStatus] = useState("Motor DJ independiente sin inicializar");
   const [error, setError] = useState<string | null>(null);
   const [engineReady, setEngineReady] = useState(false);
+  const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
+  const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
+  const lyricsInputRef = useRef<HTMLInputElement>(null);
 
   const engineRef = useRef<VibraDjMixEngine | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
@@ -122,6 +126,23 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       setSelectedNextId(tracks.find((track) => track.id !== activeTrackId)?.id ?? "");
     }
   }, [tracks, selectedNextId, activeTrackId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLyricLines([]);
+    setLyricsStatus(activeTrackId ? "Buscando letra guardada…" : "Carga una canción para asociar su letra.");
+    if (activeTrackId) {
+      void getTrackLyrics(activeTrackId).then((source) => {
+        if (cancelled) return;
+        const parsed = source ? parseLrcLyrics(source) : [];
+        setLyricLines(parsed);
+        setLyricsStatus(parsed.length ? `Letra local lista · ${parsed.length} líneas` : "No hay letra guardada para esta canción.");
+      }).catch(() => {
+        if (!cancelled) setLyricsStatus("No se pudo leer la letra guardada en este dispositivo.");
+      });
+    }
+    return () => { cancelled = true; };
+  }, [activeTrackId]);
 
   useEffect(() => {
     try {
@@ -519,6 +540,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     autoDjRef.current = enabled;
     setAutoDjEnabled(enabled);
     if (!enabled) {
+      if (partyMode) setPartyMode(false);
       setStatus("Auto DJ desactivado · los decks siguen bajo control manual");
       return;
     }
@@ -528,6 +550,45 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     } else if (engineRef.current?.activeAudio.paused) {
       await play();
     }
+  }, [partyMode, play]);
+
+  const setPartyModeEnabled = useCallback(async (enabled: boolean): Promise<boolean> => {
+    if (!enabled) {
+      setPartyMode(false);
+      autoDjRef.current = false;
+      setAutoDjEnabled(false);
+      setStatus("Modo Fiesta desactivado · DJ manual disponible");
+      return true;
+    }
+
+    const firstTrack = tracksRef.current[0];
+    if (!activeTrackRef.current && !firstTrack) {
+      setError("Importa música antes de activar Modo Fiesta.");
+      return false;
+    }
+
+    const nextDirection = { ...directionRef.current, energy: "up" as const };
+    directionRef.current = nextDirection;
+    setDirection(nextDirection);
+    setDirectionInput(nextDirection.goal);
+    setPartyMode(true);
+    autoDjRef.current = true;
+    setAutoDjEnabled(true);
+    setStatus("Modo Fiesta PRO activado · iniciando DJ VIBRA");
+
+    const started = !activeTrackRef.current && firstTrack
+      ? await loadTrackRef.current(firstTrack.id, true)
+      : engineRef.current?.activeAudio.paused
+        ? await play()
+        : true;
+
+    if (!started) {
+      setPartyMode(false);
+      autoDjRef.current = false;
+      setAutoDjEnabled(false);
+      return false;
+    }
+    return true;
   }, [play]);
 
   const applyDirection = useCallback(() => {
@@ -616,22 +677,14 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         setStatus(payload.enabled ? "Auto DJ activado · inicia Deck A para comenzar" : "Auto DJ desactivado");
         return { success: true, data: { enabled: payload.enabled, isolatedEngine: true } };
       }),
-      hbgCore.registerAction("music.party", (payload) => {
+      hbgCore.registerAction("music.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
           return { success: false, error: "Indica si Modo Fiesta PRO debe activarse o desactivarse." };
         }
-        autoDjRef.current = payload.enabled;
-        setAutoDjEnabled(payload.enabled);
-        setPartyMode(payload.enabled);
-        if (payload.enabled) {
-          autoDjRef.current = true;
-          setAutoDjEnabled(true);
-          const nextDirection = { ...directionRef.current, energy: "up" as const };
-          directionRef.current = nextDirection;
-          setDirection(nextDirection);
-          setDirectionInput(nextDirection.goal);
-        }
-        return { success: true, data: { enabled: payload.enabled, autoDj: payload.enabled || autoDjRef.current } };
+        const success = await setPartyModeEnabled(payload.enabled);
+        return success
+          ? { success: true, data: { enabled: payload.enabled, autoDj: payload.enabled } }
+          : { success: false, error: "No se pudo iniciar Modo Fiesta. Revisa la biblioteca y el estado del motor DJ." };
       }),
       hbgCore.registerAction("music.direct", (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
@@ -644,7 +697,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       }),
     ];
     return () => unregister.forEach((unregisterAction) => unregisterAction());
-  }, [pause]);
+  }, [pause, setPartyModeEnabled]);
 
   useEffect(() => {
     return () => {
@@ -734,18 +787,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((value) => !value)}>ALEATORIO {shuffleEnabled ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
-            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} onClick={() => {
-              const enabled = !partyMode;
-              setPartyMode(enabled);
-              if (enabled) {
-                autoDjRef.current = true;
-                setAutoDjEnabled(true);
-                const nextDirection = { ...directionRef.current, energy: "up" as const };
-                directionRef.current = nextDirection;
-                setDirection(nextDirection);
-                setDirectionInput(nextDirection.goal);
-              }
-            }}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} onClick={() => void setPartyModeEnabled(!partyMode)}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
           </div>
         </div>
       </div>
@@ -780,6 +822,74 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
           {direction.goal ? "Objetivo: " + direction.goal : "Sin filtro musical"} · {direction.energy === "up" ? "energía alta" : "energía estable"}
         </div>
       </div>
+
+      {partyMode && (
+        <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
+          <div className="section-title">// KARAOKE · MODO FIESTA PRO</div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+            <button className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!activeTrackId}>
+              IMPORTAR LETRA .LRC
+            </button>
+            <button className="hbg-btn hbg-btn-ghost" onClick={() => {
+              if (!activeTrackId) return;
+              void deleteTrackLyrics(activeTrackId).then(() => {
+                setLyricLines([]);
+                setLyricsStatus("Letra local eliminada para esta canción.");
+              }).catch(() => setLyricsStatus("No se pudo eliminar la letra local."));
+            }} disabled={!activeTrackId || lyricLines.length === 0}>
+              QUITAR LETRA
+            </button>
+            <input
+              ref={lyricsInputRef}
+              type="file"
+              accept=".lrc,text/plain"
+              style={{ display: "none" }}
+              onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file || !activeTrackId) return;
+                void (async () => {
+                  try {
+                    const source = await file.text();
+                    const parsed = parseLrcLyrics(source);
+                    if (!parsed.length) throw new Error("El archivo no contiene líneas LRC con marcas de tiempo válidas.");
+                    await saveTrackLyrics(activeTrackId, source);
+                    setLyricLines(parsed);
+                    setLyricsStatus(`Letra guardada sin conexión · ${parsed.length} líneas`);
+                  } catch (cause) {
+                    setLyricsStatus(cause instanceof Error ? cause.message : "No se pudo importar la letra.");
+                  } finally {
+                    if (lyricsInputRef.current) lyricsInputRef.current.value = "";
+                  }
+                })();
+              }}
+            />
+          </div>
+          <div style={{ minHeight: 116, borderRadius: 8, padding: "18px 12px", background: "rgba(0,0,0,0.18)", textAlign: "center" }} aria-live="off">
+            {lyricLines.length ? (() => {
+              const activeIndex = findActiveLyricIndex(lyricLines, currentTime);
+              const startIndex = activeIndex < 0 ? 0 : activeIndex;
+              return lyricLines.slice(startIndex, startIndex + 4).map((line, index) => (
+                <p key={`${line.timeMs}-${index}`} style={{
+                  margin: "7px 0",
+                  fontFamily: "var(--font-display)",
+                  fontSize: index === 0 && activeIndex >= 0 ? 18 : 13,
+                  fontWeight: index === 0 && activeIndex >= 0 ? 800 : 500,
+                  color: index === 0 && activeIndex >= 0 ? "var(--neon-cyan)" : "var(--text-muted)",
+                  opacity: index === 0 && activeIndex >= 0 ? 1 : 0.62,
+                }}>{line.text}</p>
+              ));
+            })() : (
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", padding: 16 }}>
+                Importa una letra LRC con tiempos para mostrar las líneas sincronizadas con la canción local.
+              </div>
+            )}
+          </div>
+          <div style={{ marginTop: 8, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
+            {activeTrack?.title ?? "Sin canción seleccionada"} · {lyricsStatus} · Las letras se guardan solo en este dispositivo.
+          </div>
+        </section>
+      )}
 
       <div role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"} aria-atomic="true" className="hbg-card" style={{ borderColor: error ? "rgba(255,64,129,0.45)" : "var(--border-dim)", color: error ? "var(--neon-pink)" : "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: 10 }}>
         {error ?? status}
