@@ -7,7 +7,7 @@ import {
   selectNextTrack,
   type MusicDirection,
 } from "./musicDirector";
-import { selectNextPlaybackId } from "./vibraPlayback";
+import { selectNextPlaybackId, selectPreviousPlaybackId } from "./vibraPlayback";
 import { VibraDjMixEngine } from "./djMixEngine";
 
 type DjRepeatMode = "off" | "all";
@@ -137,7 +137,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   }, []);
 
   const pauseNormalPlayer = useCallback(async (): Promise<boolean> => {
-    const result = await hbgCore.dispatchAction("music.pause");
+    const result = await hbgCore.dispatchAction("music.normal.pause");
     if (!result.success) {
       setError(result.error ?? "No se pudo pausar el reproductor normal.");
       return false;
@@ -313,6 +313,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         await contextRef.current?.resume();
         await engine.activeAudio.play();
         setIsPlaying(true);
+        hbgCore.setContext("music.playbackOwner", "dj");
         setStatus("Reproduciendo en Deck " + engine.activeDeck);
       } else {
         setIsPlaying(false);
@@ -378,27 +379,30 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   }, [nextTrackId]);
   autoEndRef.current = autoEnd;
 
-  const play = useCallback(async () => {
+  const play = useCallback(async (): Promise<boolean> => {
     try {
       let engine = engineRef.current;
       if (!activeTrackRef.current) {
         const first = tracksRef.current[0];
         if (!first) {
           setError("La biblioteca está vacía. Importa música desde el reproductor normal.");
-          return;
+          return false;
         }
-        if (!(await loadTrack(first.id, false))) return;
+        if (!(await loadTrack(first.id, false))) return false;
         engine = engineRef.current;
       }
-      if (!engine) return;
+      if (!engine) return false;
       if (!(await pauseNormalPlayer())) return;
       await contextRef.current?.resume();
       await engine.activeAudio.play();
       setIsPlaying(true);
+      hbgCore.setContext("music.playbackOwner", "dj");
       setError(null);
       setStatus("Reproduciendo en Deck " + engine.activeDeck);
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo iniciar el deck DJ.");
+      return false;
     }
   }, [loadTrack, pauseNormalPlayer]);
 
@@ -419,6 +423,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     }
     engine.pauseAll();
     setIsPlaying(false);
+    if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
     setStatus("Reproducción DJ pausada");
   }, []);
 
@@ -430,6 +435,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     try { engine.activeAudio.currentTime = 0; } catch { /* metadata may not be ready */ }
     setCurrentTime(0);
     setIsPlaying(false);
+    if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
     transitionFromIdRef.current = null;
     transitionToIdRef.current = null;
     setStatus("Deck DJ detenido");
@@ -468,18 +474,18 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     if (started) setError(null);
   }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
 
-  const next = useCallback(async () => {
+  const next = useCallback(async (): Promise<boolean> => {
     const id = selectedNextId || nextTrackId();
     if (!id) {
       setError("No hay una siguiente canción en la cola DJ.");
-      return;
+      return false;
     }
-    if (!(await pauseNormalPlayer())) return;
+    if (!(await pauseNormalPlayer())) return false;
     if (preparedTrackRef.current !== id) {
       const ready = await prepareNextRef.current(id);
-      if (!ready) return;
+      if (!ready) return false;
     }
-    await transitionRef.current(id, 1_500);
+    return transitionRef.current(id, 1_500);
   }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
 
   const toggleAutoDj = useCallback(async () => {
@@ -523,6 +529,49 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       hbgCore.registerAction("music.dj.pause", () => {
         pause();
         return { success: true, data: { isPlaying: false } };
+      }),
+      hbgCore.registerAction("music.dj.play", async () => {
+        const started = await play();
+        return started ? { success: true, data: { isPlaying: true, owner: "dj" } } : { success: false, error: "No se pudo iniciar Auto DJ." };
+      }),
+      hbgCore.registerAction("music.dj.next", async () => {
+        const started = await next();
+        return started ? { success: true } : { success: false, error: "No se pudo iniciar la siguiente pista DJ." };
+      }),
+      hbgCore.registerAction("music.dj.previous", async () => {
+        const previousId = selectPreviousPlaybackId(
+          queueIdsRef.current,
+          activeTrackRef.current,
+          shuffleRef.current,
+          repeatRef.current,
+          recentIdsRef.current,
+        );
+        if (!previousId) return { success: false, error: "No hay una pista anterior en la cola DJ." };
+        const started = await loadTrackRef.current(previousId, true);
+        return started ? { success: true, data: { trackId: previousId } } : { success: false, error: "No se pudo cargar la pista anterior." };
+      }),
+      hbgCore.registerAction("music.dj.volume", (payload) => {
+        const requested = Number(payload?.volume);
+        if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
+          return { success: false, error: "El volumen DJ debe estar entre 0 y 100." };
+        }
+        const safe = Math.round(requested);
+        volumeRef.current = safe;
+        setVolume(safe);
+        engineRef.current?.setMasterVolume(safe / 100);
+        return { success: true, data: { volume: safe } };
+      }),
+      hbgCore.registerAction("music.dj.shuffle", (payload) => {
+        if (typeof payload?.enabled !== "boolean") return { success: false, error: "El estado aleatorio DJ no es válido." };
+        shuffleRef.current = payload.enabled;
+        setShuffleEnabled(payload.enabled);
+        return { success: true, data: { enabled: payload.enabled } };
+      }),
+      hbgCore.registerAction("music.dj.repeat", (payload) => {
+        if (payload?.mode !== "off" && payload?.mode !== "all") return { success: false, error: "El modo de repetición DJ no es válido." };
+        repeatRef.current = payload.mode;
+        setRepeatMode(payload.mode);
+        return { success: true, data: { mode: payload.mode } };
       }),
       hbgCore.registerAction("music.dj.voiceCapture", (payload) => {
         if (typeof payload?.active !== "boolean") {
