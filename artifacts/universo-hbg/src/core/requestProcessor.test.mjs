@@ -78,3 +78,21 @@ test("dispatch rejects invalid pending timeouts instead of silently waiting fore
   assert.equal(result.success, false);
   assert.equal(result.code, "INVALID_TIMEOUT");
 });
+
+
+test("a failing action subscriber cannot block other subscribers or action registration", () => {
+  const previous = console.error;
+  console.error = () => {};
+  try {
+    const processor = new HBGRequestProcessor();
+    const received = [];
+    processor.subscribeActions(() => { throw new Error("action observer failed"); });
+    processor.subscribeActions((actions) => received.push(actions));
+    const unregister = processor.registerAction("music.play", async () => ({ success: true }));
+    assert.deepEqual(received, [[], ["music.play"]]);
+    unregister();
+    assert.deepEqual(received, [[], ["music.play"], []]);
+  } finally {
+    console.error = previous;
+  }
+});
