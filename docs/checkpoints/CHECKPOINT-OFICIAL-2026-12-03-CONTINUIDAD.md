@@ -300,7 +300,26 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - La API y los flujos oficiales están protegidos server-side. La reproducción de audio local sigue siendo ejecutada por el navegador; un cliente alterado puede saltarse lógica frontend y llamar directamente a Web Audio. No se declara DRM ni protección absoluta de un cliente hostil.
 
 ### Validación pendiente
-- CI de esta implementación y pruebas con PostgreSQL después de aplicar la migración en entorno de pruebas.
+- CI de esta implementación aprobada en entorno de pruebas PostgreSQL aislado; la migración 0002 se aplicó automáticamente al esquema efímero del workflow. No se aplicó a producción.
 - No aplicar migración ni modificar base de producción desde este ciclo.
 - PR #105 no se fusiona ni cambia de base. No desplegar ni publicar.
+
+
+
+### Resultado de verificación de HBG Authority + VIBRA — 2026-12-03
+
+**Commit validado:** `c0e81969c7097c0c41c10f09932d8ee95f7149a3`
+
+- Push CI run **47211191634**: `success`.
+- Pull Request CI run **47211203231**: `success`.
+- Job **Typecheck, tests, and production builds** completado.
+- API server: **19/19 pruebas aprobadas**, 0 fallos.
+- Universo HBG: **77/77 pruebas aprobadas**, 0 fallos.
+- Typecheck del workspace: `success`.
+- Build de producción: `success`.
+- El test integrado de derechos comprobó denegación sin concesión, rechazo de campos falsificados `role/permissions/authorized`, concesión válida, expiración real por reloj, revocación y sesión inválida.
+- El workflow provisionó una base PostgreSQL aislada y aplicó las migraciones versionadas; no se ejecutó ninguna migración en producción.
+- La rama sigue en PR #105 abierto, sin fusionar ni cambiar de base. Sin despliegue ni publicación.
+
+**Estado de esta etapa:** implementación inicial y validación automatizada de la concesión PRO central completadas. Queda pendiente comprobar el flujo administrativo desde la experiencia OWNER y verificar la persistencia/recuperación en el entorno de ejecución autorizado; la validación de cliente hostil más allá de las rutas oficiales no puede garantizarse mientras la reproducción local permanezca en el navegador.
 
