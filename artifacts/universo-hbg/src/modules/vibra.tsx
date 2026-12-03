@@ -25,7 +25,7 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "normal";
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "perfil" | "universo";
 
 interface Playlist {
   id: string;
@@ -42,7 +42,6 @@ const STORAGE_KEYS = {
   playlists: "hbg_vibra_playlists",
   favorites: "hbg_vibra_favorites",
   recentTrackIds: "hbg_vibra_recent_tracks",
-  equalizer: "hbg_vibra_equalizer_v1",
   shuffle: "hbg_vibra_shuffle",
   repeat: "hbg_vibra_repeat",
 };
@@ -139,9 +138,6 @@ const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, numbe
   { mode: "normal", label: "NORMAL", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
 ];
 
-const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
-const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
-
 function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
   const [heights, setHeights] = useState<number[]>(() => Array(24).fill(4));
   useEffect(() => {
@@ -209,20 +205,6 @@ export function VibraModule() {
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQ, setSearchQ] = useState("");
-  const [eqValues, setEqValues] = useState<Record<string, number>>(() => {
-    try {
-      const parsed: unknown = JSON.parse(readStoredValue(STORAGE_KEYS.equalizer) ?? "null");
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        return Object.fromEntries(EQ_BANDS.map((band) => {
-          const value = (parsed as Record<string, unknown>)[band];
-          return [band, typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
-        }));
-      }
-    } catch {
-      // Corrupt EQ preferences fall back to a flat response.
-    }
-    return Object.fromEntries(EQ_BANDS.map((band) => [band, 50]));
-  });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [filterFavs, setFilterFavs] = useState(false);
 
@@ -230,7 +212,6 @@ export function VibraModule() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const volumeRef = useRef(volume);
   const voiceCaptureActiveRef = useRef(voiceCaptureActive);
-  const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -294,17 +275,6 @@ export function VibraModule() {
       writeStoredValue(STORAGE_KEYS.recentTrackIds, JSON.stringify(recentTrackIds));
     if (!saved) setError("No se pudieron guardar las preferencias del reproductor normal.");
   }, [recentTrackIds, repeatMode, shuffleEnabled]);
-
-  useEffect(() => {
-    if (!writeStoredValue(STORAGE_KEYS.equalizer, JSON.stringify(eqValues))) {
-      setError("No se pudo guardar la configuración del ecualizador.");
-    }
-    equalizerFiltersRef.current.forEach((filter, index) => {
-      const band = EQ_BANDS[index];
-      const value = eqValues[band] ?? 50;
-      filter.gain.value = ((value - 50) / 50) * 12;
-    });
-  }, [eqValues]);
 
   // Load audio from IndexedDB and play
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
@@ -388,7 +358,7 @@ export function VibraModule() {
   }, [volume, voiceCaptureActive]);
   loadTrackRef.current = loadTrack;
 
-  // Setup one persistent Web Audio graph for playback, EQ, and the real frequency visualizer.
+  // The normal player uses an analysis-only graph; it never applies DJ EQ or crossfade.
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "auto";
@@ -399,29 +369,14 @@ export function VibraModule() {
     try {
       context = new AudioContext();
       source = context.createMediaElementSource(audio);
-      const filters = EQ_BANDS.map((band, index) => {
-        const filter = context!.createBiquadFilter();
-        filter.frequency.value = EQ_FREQUENCIES[index];
-        filter.type = index === 0 ? "lowshelf" : index === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
-        filter.Q.value = filter.type === "peaking" ? 1 : 0.7;
-        filter.gain.value = ((eqValues[band] - 50) / 50) * 12;
-        return filter;
-      });
       const analyser = context.createAnalyser();
       analyser.fftSize = 64;
-      source.connect(filters[0]);
-      filters.forEach((filter, index) => {
-        if (index < filters.length - 1) filter.connect(filters[index + 1]);
-        else filter.connect(analyser);
-      });
+      source.connect(analyser);
       analyser.connect(context.destination);
       audioContextRef.current = context;
-      equalizerFiltersRef.current = filters;
       setAudioAnalyser(analyser);
     } catch {
-      // If graph construction fails after creating the media source, reconnect it
-      // directly so the browser can still play audio without EQ or spectrum.
-      equalizerFiltersRef.current = [];
+      // If analysis graph creation fails, reconnect the original audio directly.
       setAudioAnalyser(null);
       if (context && source) {
         try {
@@ -475,7 +430,6 @@ export function VibraModule() {
       audio.removeEventListener("pause", onPause);
       if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
       audioRef.current = null;
-      equalizerFiltersRef.current = [];
       setAudioAnalyser(null);
       const context = audioContextRef.current;
       audioContextRef.current = null;
@@ -1051,7 +1005,6 @@ export function VibraModule() {
     { id: "library", label: "BIBLIOTECA" },
     { id: "playlists", label: "PLAYLISTS" },
     { id: "modes", label: "MODOS" },
-    { id: "eq", label: "EQ PRO" },
     { id: "perfil", label: "PERFIL" },
     { id: "universo", label: "UNIVERSO HBG" },
   ];
@@ -1389,40 +1342,6 @@ export function VibraModule() {
         </div>
       )}
 
-      {/* EQ PRO */}
-      {view === "eq" && (
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>// ecualizador de audio — 10 bandas</div>
-            <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => setEqValues(Object.fromEntries(EQ_BANDS.map((b) => [b, 50])))}>RESET</button>
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
-            {audioAnalyser ? "El ecualizador procesa el audio local mediante filtros Web Audio y conserva sus ajustes en este dispositivo." : "Este navegador no habilitó Web Audio; la reproducción sigue disponible, pero el ecualizador y el espectro no están activos."}
-          </div>
-          <div className="hbg-card" style={{ background: "var(--bg-deep)" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-end", height: 180, padding: "16px 8px 8px" }}>
-              {EQ_BANDS.map((band) => {
-                const val = eqValues[band];
-                const db = ((val - 50) / 50 * 12).toFixed(1);
-                return (
-                  <div key={band} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: val !== 50 ? mood.color : "var(--text-muted)" }}>
-                      {Number(db) > 0 ? "+" : ""}{db}
-                    </span>
-                    <div style={{ flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <input type="range" min={0} max={100} value={val}
-                        onChange={(e) => setEqValues((prev) => ({ ...prev, [band]: Number(e.target.value) }))}
-                        style={{ writingMode: "vertical-lr", direction: "rtl", width: "100%", height: "100%", accentColor: mood.color, cursor: "pointer" } as React.CSSProperties} />
-                    </div>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)" }}>{band}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* PERFIL */}
       {view === "perfil" && (
         <div>
@@ -1448,7 +1367,7 @@ export function VibraModule() {
             </div>
             <div className="hbg-card">
               <div className="section-title">// reproductores compatibles</div>
-              {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A"].map((fmt) => (
+              {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A", "MP4 (audio compatible)"].map((fmt) => (
                 <div key={fmt} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--neon-green)", display: "inline-block" }} />
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-secondary)" }}>{fmt}</span>
