@@ -187,9 +187,10 @@ export function Shell() {
       : activeModule
   );
 
+  const allModules = hbgCore.getModules();
   const visibleModules = isOwner
-    ? MODULES
-    : MODULES.filter((module) => module.id !== "terminador");
+    ? allModules
+    : allModules.filter((module) => module.id !== "terminador");
 
   return (
     <>
