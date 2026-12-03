@@ -75,3 +75,33 @@ test("HBG memory does not crash on malformed persisted JSON and can recover on n
     assert.equal(memory.isPersistenceAvailable(), true);
   });
 });
+
+
+test("a broken memory subscriber cannot block persistence or other observers", () => {
+  withWindow({
+    localStorage: (() => {
+      const values = new Map();
+      return {
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, value),
+        removeItem: (key) => values.delete(key),
+      };
+    })(),
+  }, () => {
+    const previous = console.error;
+    console.error = () => {};
+    try {
+      const memory = new HBGMemoryStore();
+      memory.init();
+      const received = [];
+      memory.subscribe(() => { throw new Error("memory observer failed"); });
+      memory.subscribe((key, value) => received.push([key, value]));
+      memory.remember("voice.preference", "calm");
+      memory.forget("voice.preference");
+      assert.deepEqual(received, [["voice.preference", "calm"], ["voice.preference", undefined]]);
+      assert.equal(memory.isPersistenceAvailable(), true);
+    } finally {
+      console.error = previous;
+    }
+  });
+});
