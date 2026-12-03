@@ -10,6 +10,7 @@ import {
   deleteTrackMeta,
   getAudioDuration,
   parseFilename,
+  resolveAudioImportMimeType,
   formatDuration,
   type TrackMeta,
 } from "../core/vibraDB";
@@ -911,20 +912,17 @@ export function VibraModule() {
     let imported = 0;
     let failed = 0;
 
-    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4", "video/mp4", "application/mp4"];
-
     for (const file of Array.from(files)) {
       try {
-        const isMp4Container = ["audio/mp4", "video/mp4", "application/mp4"].includes(file.type) || /\.mp4$/i.test(file.name);
-        if (!supported.includes(file.type) && !isMp4Container && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
+        // MP4 is treated as a container, not a codec. Actual compatibility is
+        // verified below by the browser's audio decoder before persisting.
+        const mimeType = resolveAudioImportMimeType(file.name, file.type);
+        if (!mimeType) {
           failed++;
           continue;
         }
         const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const { title, artist } = parseFilename(file.name);
-        // MP4 is a container: expose it as audio/mp4 to the audio-only decoder,
-        // then accept it only if the browser reaches canplay and reports duration.
-        const mimeType = isMp4Container ? "audio/mp4" : file.type || "audio/mpeg";
         const blob = new Blob([await file.arrayBuffer()], { type: mimeType });
         const dur = await getAudioDuration(blob);
         if (!Number.isFinite(dur) || dur <= 0) {
