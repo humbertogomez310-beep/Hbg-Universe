@@ -1,7 +1,7 @@
 import { HBGError } from "./errors.ts";
 import type { HBGActionName, HBGModuleCapability, ModuleId } from "./types";
 
-const definitions: HBGModuleCapability[] = [
+const definitions: Array<[HBGActionName, ModuleId, string, string?]> = [
   ["music.play", "vibra", "Reproducir la pista actual"],
   ["music.pause", "vibra", "Pausar el reproductor normal"],
   ["music.normal.pause", "vibra", "Pausar exclusivamente el reproductor normal"],
