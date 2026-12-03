@@ -44,12 +44,27 @@ async function tx(
 ): Promise<unknown> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, mode);
-    const store = transaction.objectStore(storeName);
-    const req = fn(store);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-    transaction.oncomplete = () => db.close();
+    let result: unknown;
+    let settled = false;
+    const finish = (error?: DOMException | Error) => {
+      if (settled) return;
+      settled = true;
+      db.close();
+      if (error) reject(error);
+      else resolve(result);
+    };
+
+    try {
+      const transaction = db.transaction(storeName, mode);
+      const request = fn(transaction.objectStore(storeName));
+      request.onsuccess = () => { result = request.result; };
+      request.onerror = () => finish(request.error ?? new Error("IndexedDB request failed."));
+      transaction.oncomplete = () => finish();
+      transaction.onerror = () => finish(transaction.error ?? request.error ?? new Error("IndexedDB transaction failed."));
+      transaction.onabort = () => finish(transaction.error ?? request.error ?? new Error("IndexedDB transaction aborted."));
+    } catch (cause) {
+      finish(cause instanceof Error ? cause : new Error("IndexedDB transaction could not start."));
+    }
   });
 }
 
@@ -73,12 +88,26 @@ export async function saveTrackMeta(meta: TrackMeta): Promise<void> {
 export async function getAllTrackMeta(): Promise<TrackMeta[]> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_META, "readonly");
-    const store = transaction.objectStore(STORE_META);
-    const req = store.getAll();
-    req.onsuccess = () => resolve(req.result as TrackMeta[]);
-    req.onerror = () => reject(req.error);
-    transaction.oncomplete = () => db.close();
+    let result: TrackMeta[] = [];
+    let settled = false;
+    const finish = (error?: DOMException | Error) => {
+      if (settled) return;
+      settled = true;
+      db.close();
+      if (error) reject(error);
+      else resolve(result);
+    };
+    try {
+      const transaction = db.transaction(STORE_META, "readonly");
+      const request = transaction.objectStore(STORE_META).getAll();
+      request.onsuccess = () => { result = request.result as TrackMeta[]; };
+      request.onerror = () => finish(request.error ?? new Error("Could not read VIBRA track metadata."));
+      transaction.oncomplete = () => finish();
+      transaction.onerror = () => finish(transaction.error ?? request.error ?? new Error("Could not complete VIBRA metadata read."));
+      transaction.onabort = () => finish(transaction.error ?? request.error ?? new Error("VIBRA metadata read was aborted."));
+    } catch (cause) {
+      finish(cause instanceof Error ? cause : new Error("VIBRA metadata read could not start."));
+    }
   });
 }
 
