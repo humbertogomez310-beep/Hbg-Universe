@@ -132,3 +132,44 @@ No se eliminaron `.agents`, código funcional, bibliotecas, respaldos de usuario
 
 Se mantiene el ciclo de trabajo del OWNER: INSPECCIONAR LO NECESARIO → IMPLEMENTAR → PROBAR → CORREGIR → CERRAR → AVANZAR. Coste cero; no fusionar, desplegar ni publicar sin autorización.
 
+## Cierre técnico adicional de VIBRA — 2026-12-03
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**Commit de código/documentación validado:** `19cbe9e0000d67be15a5eb4aaa4c13a2b6877ad8`  
+**PR #105:** sigue abierto y sin fusionar.  
+**Producción:** sin despliegue ni cambios.
+
+### Cambios aplicados
+
+- **Deck DJ transaccional:** al sustituir una pista ya cargada, el motor prepara primero el archivo en el deck libre. Solo cambia el deck activo cuando la nueva pista alcanza `canplay`; si falla, conserva la pista que ya estaba cargada/reproduciéndose.
+- **Regresión del motor:** pruebas nuevas para sustitución fallida y correcta del deck activo.
+- **Inicialización DJ:** los errores de creación de AudioContext/motor se capturan y muestran en la interfaz, en vez de dejar un rechazo sin manejar al cargar una pista.
+- **Reproductor normal:** si el archivo emite un error de decodificación después de haber comenzado la reproducción, intenta continuar con la cola. Los errores ocurridos durante la carga no provocan un salto automático duplicado.
+- **Auto DJ:** la dirección musical sigue teniendo prioridad cuando hay coincidencias en metadatos locales. Si no hay coincidencias, selecciona otra pista de la biblioteca en vez de detener la sesión.
+- **Modo Fiesta PRO:** activar el modo habilita Auto DJ, aumenta la preferencia de energía e inicia DJ VIBRA si hay música disponible. Al desactivarlo, el motor puede seguir en reproducción manual.
+- **Karaoke offline:** se incorpora importación de archivos LRC, análisis de marcas de tiempo, visualización sincronizada de la línea actual y siguientes, y almacenamiento por pista en IndexedDB. No se descarga contenido externo ni se simula separación vocal.
+- **Persistencia:** IndexedDB sube de versión 1 a 2 creando el almacén `track_lyrics` sin borrar los almacenes existentes. Las lecturas/escrituras esperan al fin de la transacción. Al eliminar una pista también se elimina su letra local.
+- **Pruebas:** se incorporan pruebas del parser LRC, marcas de tiempo múltiples, orden, límites de sincronización, fallback de Auto DJ y sustitución transaccional de decks.
+- **Documentación:** `DJ-VIBRA.md` actualizado para distinguir capacidades implementadas y límites reales.
+
+### Validación automatizada
+
+Para el commit `19cbe9e0000d67be15a5eb4aaa4c13a2b6877ad8`:
+
+- GitHub Actions Push run **47136345747**: `success`.
+- GitHub Actions Pull Request run **47136361326**: `success`.
+- Ambos ejecutaron el job **Typecheck, tests, and production builds**.
+- El script de pruebas de la aplicación incluye `karaokeLyrics.test.mjs`.
+
+Esto confirma typecheck, pruebas automatizadas y build de producción para ese commit. No acredita reproducción acústica en un teléfono físico.
+
+### Pendientes que no se deben declarar como PASS
+
+- Prueba real en Android: reproducción de varias pistas consecutivas, MP3/MP4 según códec, segundo plano, pantalla bloqueada, interrupciones del sistema y handoff entre motores.
+- Prueba manual del Karaoke sincronizado en navegador/dispositivo con archivos LRC reales.
+- Medición física comparativa de CPU, RAM y batería.
+- Confirmación de compatibilidad de códecs en dispositivos objetivo.
+- Verificación de la aplicación de derechos/entitlements PRO desde la autoridad central, si el sistema de planes ya está disponible; no confiar en un simple flag del frontend.
+
+**Estado:** cierre de código y CI automatizada de los cambios descritos aprobado; validación física Android, mediciones y comprobación de planes permanecen pendientes. No fusionar ni desplegar sin autorización expresa del OWNER.
+
