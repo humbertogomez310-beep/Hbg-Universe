@@ -82,6 +82,33 @@ export async function deleteTrackMeta(id: string): Promise<void> {
   await tx(STORE_META, "readwrite", (s) => s.delete(id));
 }
 
+const AUDIO_MIME_TYPES = new Set([
+  "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac",
+  "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4",
+]);
+
+const AUDIO_EXTENSION_TYPES: Record<string, string> = {
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  flac: "audio/flac",
+  aac: "audio/aac",
+  m4a: "audio/x-m4a",
+};
+
+/** Resolve a safe audio MIME type. MP4 containers are probed as audio/mp4;
+ * actual import is accepted only after getAudioDuration reaches canplay.
+ */
+export function resolveAudioImportMimeType(fileName: string, declaredType: string): string | null {
+  const mime = declaredType.trim().toLowerCase();
+  const extension = fileName.match(/\.([^.]+)$/)?.[1]?.toLowerCase() ?? "";
+  if (mime === "audio/mp4" || mime === "video/mp4" || mime === "application/mp4" || extension === "mp4") {
+    return "audio/mp4";
+  }
+  if (AUDIO_MIME_TYPES.has(mime)) return mime;
+  return AUDIO_EXTENSION_TYPES[extension] ?? null;
+}
+
 export interface AudioDurationOptions {
   createAudio?: () => HTMLAudioElement;
   createObjectURL?: (blob: Blob) => string;
