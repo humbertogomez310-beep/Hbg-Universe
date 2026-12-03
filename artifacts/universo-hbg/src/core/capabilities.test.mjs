@@ -188,3 +188,19 @@ test("a pending PRO action is authorized when its handler becomes available, not
     assert.equal(calls, 1);
   });
 });
+
+
+test("PRO actions fail closed when HBG Authority is offline", async () => {
+  await withFetch(async () => { throw new Error("network unavailable"); }, async () => {
+    const core = new HBGCore();
+    let invoked = false;
+    core.registerAction("music.party", async () => {
+      invoked = true;
+      return { success: true };
+    });
+    const result = await core.dispatchAction("music.party", { enabled: true });
+    assert.equal(result.success, false);
+    assert.equal(result.code, "AUTHORITY_UNAVAILABLE");
+    assert.equal(invoked, false);
+  });
+});
