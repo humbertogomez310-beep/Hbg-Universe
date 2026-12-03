@@ -45,7 +45,8 @@ export function notifySubscribersSafely<TArgs extends unknown[]>(
       subscriber(...args);
     } catch (error) {
       try {
-        console.error("[HBG CORE] " + scope + " subscriber failed", error);
+        const errorName = error instanceof Error ? error.name : "UnknownError";
+        console.error("[HBG CORE] " + scope + " subscriber failed (" + errorName + ")");
       } catch {
         // Diagnostics must never break the event pipeline.
       }
