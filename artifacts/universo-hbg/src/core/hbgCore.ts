@@ -32,7 +32,7 @@ export type {
   ModuleId,
 } from "./types";
 
-export const MODULES: ModuleConfig[] = [
+export const MODULES: readonly ModuleConfig[] = Object.freeze([
   {
     id: "universo",
     label: "UNIVERSO",
@@ -61,16 +61,11 @@ export const MODULES: ModuleConfig[] = [
     description: "Agente de automatización del sistema",
     color: "#69FF47",
   },
-];
+].map((module) => Object.freeze({ ...module })));
 
 type ModuleSubscriber = (module: ModuleId) => void;
 const STORAGE_KEY = "hbg_active_module";
-const VALID_MODULES = new Set<ModuleId>([
-  "universo",
-  "instinto",
-  "vibra",
-  "terminador",
-]);
+const VALID_MODULES = new Set<ModuleId>(MODULES.map((module) => module.id));
 
 function isModuleId(value: string): value is ModuleId {
   return VALID_MODULES.has(value as ModuleId);
@@ -138,12 +133,16 @@ export class HBGCore implements HBGActionRouter {
     return () => this.moduleSubscribers.delete(subscriber);
   }
 
+  getModules(): ModuleConfig[] {
+    return MODULES.map((module) => ({ ...module }));
+  }
+
   getModuleConfig(id: ModuleId): ModuleConfig {
     const config = MODULES.find((module) => module.id === id);
     if (!config) {
       throw new HBGError("INVALID_MODULE", `Módulo HBG no registrado: ${id}`);
     }
-    return config;
+    return { ...config };
   }
 
   getCapabilities(): HBGModuleCapability[] {
