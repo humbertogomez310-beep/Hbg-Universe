@@ -134,7 +134,9 @@ export function getAudioDuration(blob: Blob, options: AudioDurationOptions = {})
       timer = (options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs)))(() => finish(0), timeout);
       audio.src = url;
       audio.load();
-      if (audio.readyState >= 3) queueMicrotask(() => finish(audio?.duration ?? 0));
+      if (audio.readyState >= 3 && Number.isFinite(audio.duration) && audio.duration > 0) {
+        queueMicrotask(() => finish(audio?.duration ?? 0));
+      }
     } catch {
       finish(0);
     }
