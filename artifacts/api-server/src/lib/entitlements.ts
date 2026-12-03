@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { db, hbgDevelopmentSessions, hbgEntitlements, hbgSessions, hbgUsers } from "@workspace/db";
 import { hasPermission, type HBGAuthContext } from "./hbgAuth";
 import { recordAudit } from "./audit";
@@ -233,6 +233,15 @@ export async function listEntitlements(context: HBGAuthContext): Promise<Entitle
     createdAt: row.createdAt.toISOString(), expiresAt: row.expiresAt.toISOString(),
     revokedAt: row.revokedAt?.toISOString() ?? null,
   }));
+}
+
+export async function listEligibleEntitlementUsers(context: HBGAuthContext): Promise<Array<{ id: string; username: string }>> {
+  await assertLiveOwner(context);
+  return db.select({ id: hbgUsers.id, username: hbgUsers.username })
+    .from(hbgUsers)
+    .where(and(eq(hbgUsers.role, "user"), eq(hbgUsers.active, true)))
+    .orderBy(asc(hbgUsers.username))
+    .limit(200);
 }
 
 export async function listMyEntitlements(context: HBGAuthContext): Promise<Array<{ capability: string; expiresAt: string }>> {
