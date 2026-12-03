@@ -1,0 +1,675 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { hbgCore } from "../core/hbgCore";
+import { formatDuration, getAudioBlob, type TrackMeta } from "../core/vibraDB";
+import {
+  interpretMusicDirection,
+  readMusicDirection,
+  selectNextTrack,
+  type MusicDirection,
+} from "./musicDirector";
+import { selectNextPlaybackId } from "./vibraPlayback";
+import { VibraDjMixEngine } from "./djMixEngine";
+
+type DjRepeatMode = "off" | "all";
+
+function readDjVolume(): number {
+  try {
+    const value = Number(localStorage.getItem("hbg_vibra_dj_volume"));
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 80;
+  } catch {
+    return 80;
+  }
+}
+
+function readDirection(): MusicDirection {
+  try {
+    return readMusicDirection(localStorage);
+  } catch {
+    return { goal: "", energy: "steady" };
+  }
+}
+
+export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active: boolean }) {
+  const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
+  const [preparedTrackId, setPreparedTrackId] = useState<string | null>(null);
+  const [selectedNextId, setSelectedNextId] = useState("");
+  const [queueIds, setQueueIds] = useState<string[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(readDjVolume);
+  const [fadeDurationMs, setFadeDurationMs] = useState(4_000);
+  const [autoDjEnabled, setAutoDjEnabled] = useState(false);
+  const [shuffleEnabled, setShuffleEnabled] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");
+  const [direction, setDirection] = useState<MusicDirection>(readDirection);
+  const [directionInput, setDirectionInput] = useState(() => readDirection().goal);
+  const [status, setStatus] = useState("Motor DJ independiente sin inicializar");
+  const [error, setError] = useState<string | null>(null);
+  const [engineReady, setEngineReady] = useState(false);
+
+  const engineRef = useRef<VibraDjMixEngine | null>(null);
+  const contextRef = useRef<AudioContext | null>(null);
+  const listenerCleanupRef = useRef<(() => void) | null>(null);
+  const activeTrackRef = useRef<string | null>(null);
+  const preparedTrackRef = useRef<string | null>(null);
+  const queueIdsRef = useRef<string[]>([]);
+  const tracksRef = useRef(tracks);
+  const recentIdsRef = useRef<string[]>([]);
+  const autoDjRef = useRef(false);
+  const shuffleRef = useRef(false);
+  const repeatRef = useRef<DjRepeatMode>("off");
+  const directionRef = useRef(direction);
+  const volumeRef = useRef(volume);
+  const fadeDurationRef = useRef(fadeDurationMs);
+  const voiceCaptureRef = useRef(false);
+  const preparingRef = useRef(false);
+  const prepareGenerationRef = useRef(0);
+  const transitionFromIdRef = useRef<string | null>(null);
+  const transitionToIdRef = useRef<string | null>(null);
+  const prepareNextRef = useRef<(id: string) => Promise<boolean>>(async () => false);
+  const transitionRef = useRef<(id: string, durationMs: number) => Promise<boolean>>(async () => false);
+  const loadTrackRef = useRef<(id: string, autoplay: boolean) => Promise<boolean>>(async () => false);
+  const autoTickRef = useRef<(audio: HTMLAudioElement) => void>(() => undefined);
+  const autoEndRef = useRef<() => void>(() => undefined);
+
+  tracksRef.current = tracks;
+  queueIdsRef.current = queueIds;
+  activeTrackRef.current = activeTrackId;
+  preparedTrackRef.current = preparedTrackId;
+  autoDjRef.current = autoDjEnabled;
+  shuffleRef.current = shuffleEnabled;
+  repeatRef.current = repeatMode;
+  directionRef.current = direction;
+  volumeRef.current = volume;
+  fadeDurationRef.current = fadeDurationMs;
+
+  const activeTrack = tracks.find((track) => track.id === activeTrackId) ?? null;
+  const preparedTrack = tracks.find((track) => track.id === preparedTrackId) ?? null;
+
+  useEffect(() => {
+    setQueueIds((current) => {
+      const valid = current.filter((id) => tracks.some((track) => track.id === id));
+      const added = tracks.map((track) => track.id).filter((id) => !valid.includes(id));
+      return [...valid, ...added];
+    });
+    if (!selectedNextId && tracks.length > 1) {
+      setSelectedNextId(tracks.find((track) => track.id !== activeTrackRef.current)?.id ?? "");
+    }
+  }, [tracks, selectedNextId]);
+
+  const nextTrackId = useCallback((): string | null => {
+    const available = tracksRef.current;
+    if (autoDjRef.current) {
+      return selectNextTrack(
+        available,
+        activeTrackRef.current,
+        recentIdsRef.current,
+        directionRef.current,
+      )?.id ?? null;
+    }
+    return selectNextPlaybackId(
+      queueIdsRef.current,
+      activeTrackRef.current,
+      shuffleRef.current,
+      repeatRef.current,
+      recentIdsRef.current,
+    );
+  }, []);
+
+  const pauseNormalPlayer = useCallback(async (): Promise<boolean> => {
+    const result = await hbgCore.dispatchAction("music.pause");
+    if (!result.success) {
+      setError(result.error ?? "No se pudo pausar el reproductor normal.");
+      return false;
+    }
+    return true;
+  }, []);
+
+  const ensureEngine = useCallback(async (): Promise<VibraDjMixEngine> => {
+    if (engineRef.current) return engineRef.current;
+    if (typeof window === "undefined" || typeof window.AudioContext !== "function") {
+      throw new Error("Este navegador no ofrece Web Audio para ejecutar los dos decks de DJ.");
+    }
+
+    const context = new window.AudioContext();
+    try {
+      const engine = new VibraDjMixEngine(context);
+      engine.setMasterVolume(volumeRef.current / 100);
+      engine.setInteractionActive(voiceCaptureRef.current);
+
+      const cleanups: Array<() => void> = [];
+      for (const audio of engine.audioElements) {
+        const onTimeUpdate = () => {
+          if (audio !== engine.activeAudio) return;
+          setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+          setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+          autoTickRef.current(audio);
+        };
+        const onLoadedMetadata = () => {
+          if (audio === engine.activeAudio) {
+            setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+          }
+        };
+        const onPlay = () => {
+          if (audio === engine.activeAudio) setIsPlaying(true);
+        };
+        const onPause = () => {
+          if (audio === engine.activeAudio && !engine.isTransitioning) setIsPlaying(false);
+        };
+        const onEnded = () => {
+          if (audio === engine.activeAudio && !engine.isTransitioning) autoEndRef.current();
+        };
+        const onError = () => {
+          if (audio === engine.activeAudio) {
+            setIsPlaying(false);
+            setError("El archivo no se pudo decodificar en el deck DJ. Comprueba el formato y el códec.");
+          }
+        };
+        audio.addEventListener("timeupdate", onTimeUpdate);
+        audio.addEventListener("loadedmetadata", onLoadedMetadata);
+        audio.addEventListener("play", onPlay);
+        audio.addEventListener("pause", onPause);
+        audio.addEventListener("ended", onEnded);
+        audio.addEventListener("error", onError);
+        cleanups.push(() => {
+          audio.removeEventListener("timeupdate", onTimeUpdate);
+          audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+          audio.removeEventListener("play", onPlay);
+          audio.removeEventListener("pause", onPause);
+          audio.removeEventListener("ended", onEnded);
+          audio.removeEventListener("error", onError);
+        });
+      }
+
+      contextRef.current = context;
+      engineRef.current = engine;
+      listenerCleanupRef.current = () => cleanups.forEach((cleanup) => cleanup());
+      setEngineReady(true);
+      setStatus("Deck A y Deck B listos · salida DJ independiente");
+      return engine;
+    } catch (cause) {
+      await context.close().catch(() => undefined);
+      throw cause;
+    }
+  }, []);
+
+  const prepareNext = useCallback(async (id: string): Promise<boolean> => {
+    const engine = engineRef.current;
+    if (!engine || !id || engine.isTransitioning) return false;
+    if (preparedTrackRef.current === id) return true;
+    if (preparingRef.current) return false;
+
+    const generation = ++prepareGenerationRef.current;
+    const sourceTrackId = activeTrackRef.current;
+    preparingRef.current = true;
+    setError(null);
+    setStatus("Preparando Deck " + engine.incomingDeck + "…");
+    try {
+      const blob = await getAudioBlob(id);
+      if (!blob) throw new Error("El archivo no existe en la biblioteca local.");
+      if (generation !== prepareGenerationRef.current || sourceTrackId !== activeTrackRef.current) return false;
+      const loaded = await engine.prepareNext(blob);
+      if (!loaded) throw new Error("El segundo deck no pudo leer o decodificar el archivo.");
+      if (generation !== prepareGenerationRef.current || sourceTrackId !== activeTrackRef.current) {
+        engine.clearPreparedNext();
+        return false;
+      }
+      preparedTrackRef.current = id;
+      setPreparedTrackId(id);
+      const track = tracksRef.current.find((item) => item.id === id);
+      setStatus("Deck " + engine.incomingDeck + " preparado · " + (track?.title ?? "siguiente canción"));
+      return true;
+    } catch (cause) {
+      if (generation === prepareGenerationRef.current) {
+        preparedTrackRef.current = null;
+        setPreparedTrackId(null);
+        setError(cause instanceof Error ? cause.message : "No se pudo preparar el deck entrante.");
+        setStatus("El deck activo continúa sin cambios");
+      }
+      return false;
+    } finally {
+      if (generation === prepareGenerationRef.current) preparingRef.current = false;
+    }
+  }, []);
+
+  const transitionTo = useCallback(async (id: string, requestedDurationMs: number): Promise<boolean> => {
+    const engine = engineRef.current;
+    if (!engine || !id || engine.isTransitioning) return false;
+    if (preparedTrackRef.current !== id) {
+      const ready = await prepareNextRef.current(id);
+      if (!ready) return false;
+    }
+    transitionFromIdRef.current = activeTrackRef.current;
+    transitionToIdRef.current = id;
+    const started = await engine.crossfadeToNext(requestedDurationMs);
+    if (!started) {
+      transitionFromIdRef.current = null;
+      transitionToIdRef.current = null;
+      setError("No se pudo iniciar el fundido. El deck activo conserva la reproducción.");
+      return false;
+    }
+    activeTrackRef.current = id;
+    preparedTrackRef.current = null;
+    setActiveTrackId(id);
+    setPreparedTrackId(null);
+    recentIdsRef.current = [id, ...recentIdsRef.current.filter((item) => item !== id)].slice(0, 30);
+    setCurrentTime(engine.activeAudio.currentTime || 0);
+    setDuration(Number.isFinite(engine.activeAudio.duration) ? engine.activeAudio.duration : 0);
+    setIsPlaying(true);
+    setStatus("Transición en curso · " + (tracksRef.current.find((track) => track.id === id)?.title ?? "siguiente pista"));
+    return true;
+  }, [prepareNext]);
+
+  const loadTrack = useCallback(async (id: string, autoplay: boolean): Promise<boolean> => {
+    const track = tracksRef.current.find((item) => item.id === id);
+    if (!track) {
+      setError("La canción seleccionada ya no está en la biblioteca.");
+      return false;
+    }
+    const engine = await ensureEngine();
+    const generation = ++prepareGenerationRef.current;
+    preparingRef.current = false;
+    preparedTrackRef.current = null;
+    setPreparedTrackId(null);
+    engine.cancelTransition(false);
+    engine.clearPreparedNext();
+    setError(null);
+    setStatus("Cargando Deck " + engine.activeDeck + " · " + track.title);
+    try {
+      const blob = await getAudioBlob(id);
+      if (!blob) throw new Error("No se encontró el archivo de audio en IndexedDB.");
+      if (generation !== prepareGenerationRef.current) return false;
+      const loaded = await engine.loadActive(blob);
+      if (!loaded) throw new Error("No se pudo preparar el archivo en el deck DJ.");
+      if (generation !== prepareGenerationRef.current) return false;
+      activeTrackRef.current = id;
+      setActiveTrackId(id);
+      setCurrentTime(0);
+      setDuration(Number.isFinite(engine.activeAudio.duration) ? engine.activeAudio.duration : track.duration);
+      recentIdsRef.current = [id, ...recentIdsRef.current.filter((item) => item !== id)].slice(0, 30);
+      if (autoplay) {
+        const paused = await pauseNormalPlayer();
+        if (!paused) return false;
+        await contextRef.current?.resume();
+        await engine.activeAudio.play();
+        setIsPlaying(true);
+        setStatus("Reproduciendo en Deck " + engine.activeDeck);
+      } else {
+        setIsPlaying(false);
+        setStatus("Canción cargada en Deck " + engine.activeDeck);
+      }
+      return true;
+    } catch (cause) {
+      if (generation === prepareGenerationRef.current) {
+        setIsPlaying(engine.activeAudio.paused === false);
+        setError(cause instanceof Error ? cause.message : "Error al cargar la canción en el deck.");
+        setStatus("La reproducción DJ no pudo preparar el archivo");
+      }
+      return false;
+    }
+  }, [ensureEngine, pauseNormalPlayer]);
+
+  prepareNextRef.current = prepareNext;
+  transitionRef.current = transitionTo;
+  loadTrackRef.current = loadTrack;
+
+  const autoTick = useCallback((audio: HTMLAudioElement) => {
+    const engine = engineRef.current;
+    if (!engine || !autoDjRef.current || engine.isTransitioning || audio !== engine.activeAudio) return;
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const remainingMs = Math.max(0, (audio.duration - audio.currentTime) * 1000);
+    const nextId = nextTrackId();
+    if (!nextId) return;
+
+    if (remainingMs <= 20_000 && preparedTrackRef.current !== nextId && !preparingRef.current) {
+      void prepareNextRef.current(nextId);
+    }
+    if (
+      remainingMs <= fadeDurationRef.current &&
+      preparedTrackRef.current === nextId &&
+      !engine.isTransitioning
+    ) {
+      void transitionRef.current(nextId, Math.min(fadeDurationRef.current, Math.max(500, Math.floor(remainingMs))));
+    }
+  }, [nextTrackId]);
+  autoTickRef.current = autoTick;
+
+  const autoEnd = useCallback(() => {
+    if (!autoDjRef.current) {
+      setIsPlaying(false);
+      setStatus("Deck terminado · prepara otra canción para continuar");
+      return;
+    }
+    const nextId = nextTrackId();
+    if (!nextId) {
+      setIsPlaying(false);
+      setStatus("Auto DJ terminó: no hay más canciones disponibles");
+      return;
+    }
+    void (async () => {
+      const ready = await prepareNextRef.current(nextId);
+      if (ready) {
+        const started = await transitionRef.current(nextId, 500);
+        if (started) return;
+      }
+      const recovered = await loadTrackRef.current(nextId, true);
+      if (recovered) setStatus("Continuidad recuperada sin fundido");
+    })();
+  }, [nextTrackId]);
+  autoEndRef.current = autoEnd;
+
+  const play = useCallback(async () => {
+    try {
+      let engine = engineRef.current;
+      if (!activeTrackRef.current) {
+        const first = tracksRef.current[0];
+        if (!first) {
+          setError("La biblioteca está vacía. Importa música desde el reproductor normal.");
+          return;
+        }
+        if (!(await loadTrack(first.id, false))) return;
+        engine = engineRef.current;
+      }
+      if (!engine) return;
+      if (!(await pauseNormalPlayer())) return;
+      await contextRef.current?.resume();
+      await engine.activeAudio.play();
+      setIsPlaying(true);
+      setError(null);
+      setStatus("Reproduciendo en Deck " + engine.activeDeck);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo iniciar el deck DJ.");
+    }
+  }, [loadTrack, pauseNormalPlayer]);
+
+  const pause = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (engine.isTransitioning) {
+      engine.cancelTransition(false);
+      const restoredId = transitionFromIdRef.current;
+      if (restoredId) {
+        activeTrackRef.current = restoredId;
+        setActiveTrackId(restoredId);
+      }
+      transitionFromIdRef.current = null;
+      transitionToIdRef.current = null;
+      preparedTrackRef.current = null;
+      setPreparedTrackId(null);
+    }
+    engine.pauseAll();
+    setIsPlaying(false);
+    setStatus("Reproducción DJ pausada");
+  }, []);
+
+  const stop = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (engine.isTransitioning) engine.cancelTransition(false);
+    engine.pauseAll();
+    try { engine.activeAudio.currentTime = 0; } catch { /* metadata may not be ready */ }
+    setCurrentTime(0);
+    setIsPlaying(false);
+    transitionFromIdRef.current = null;
+    transitionToIdRef.current = null;
+    setStatus("Deck DJ detenido");
+  }, []);
+
+  const prepareSelectedNext = useCallback(async () => {
+    const id = selectedNextId || nextTrackId();
+    if (!id) {
+      setError("Selecciona una canción para preparar el Deck B.");
+      return;
+    }
+    if (!engineRef.current && activeTrackRef.current) await ensureEngine();
+    if (!engineRef.current) {
+      setError("Carga primero una canción en Deck A.");
+      return;
+    }
+    if (id === activeTrackRef.current) {
+      setError("Deck A y Deck B no pueden preparar la misma canción.");
+      return;
+    }
+    await prepareNextRef.current(id);
+  }, [ensureEngine, nextTrackId, selectedNextId]);
+
+  const crossfade = useCallback(async () => {
+    const id = preparedTrackRef.current ?? selectedNextId ?? nextTrackId();
+    if (!id) {
+      setError("No hay una siguiente canción para mezclar.");
+      return;
+    }
+    if (!engineRef.current?.activeAudio.src) {
+      setError("Carga primero una canción en Deck A.");
+      return;
+    }
+    if (!(await pauseNormalPlayer())) return;
+    const started = await transitionRef.current(id, fadeDurationRef.current);
+    if (started) setError(null);
+  }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
+
+  const next = useCallback(async () => {
+    const id = selectedNextId || nextTrackId();
+    if (!id) {
+      setError("No hay una siguiente canción en la cola DJ.");
+      return;
+    }
+    if (!(await pauseNormalPlayer())) return;
+    if (preparedTrackRef.current !== id) {
+      const ready = await prepareNextRef.current(id);
+      if (!ready) return;
+    }
+    await transitionRef.current(id, 1_500);
+  }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
+
+  const toggleAutoDj = useCallback(async () => {
+    const enabled = !autoDjRef.current;
+    autoDjRef.current = enabled;
+    setAutoDjEnabled(enabled);
+    if (!enabled) {
+      setStatus("Auto DJ desactivado · los decks siguen bajo control manual");
+      return;
+    }
+    setStatus("Auto DJ activado · preparando la siguiente pista");
+    if (!activeTrackRef.current && tracksRef.current[0]) {
+      await loadTrackRef.current(tracksRef.current[0].id, true);
+    } else if (engineRef.current?.activeAudio.paused) {
+      await play();
+    }
+  }, [play]);
+
+  const applyDirection = useCallback(() => {
+    const nextDirection = interpretMusicDirection(directionInput, directionRef.current);
+    if (!nextDirection) {
+      setError("Indica un artista, canción o estilo para orientar Auto DJ.");
+      return;
+    }
+    directionRef.current = nextDirection;
+    setDirection(nextDirection);
+    setError(null);
+    setStatus("Dirección musical actualizada");
+  }, [directionInput]);
+
+  const setDjVolume = (value: number) => {
+    const safe = Math.max(0, Math.min(100, value));
+    volumeRef.current = safe;
+    setVolume(safe);
+    engineRef.current?.setMasterVolume(safe / 100);
+    try { localStorage.setItem("hbg_vibra_dj_volume", String(safe)); } catch { /* storage is optional */ }
+  };
+
+  useEffect(() => {
+    const unregister = [
+      hbgCore.registerAction("music.dj.pause", () => {
+        pause();
+        return { success: true, data: { isPlaying: false } };
+      }),
+      hbgCore.registerAction("music.dj.voiceCapture", (payload) => {
+        if (typeof payload?.active !== "boolean") {
+          return { success: false, error: "El estado de captura de voz DJ no es válido." };
+        }
+        voiceCaptureRef.current = payload.active;
+        engineRef.current?.setInteractionActive(payload.active);
+        return { success: true, data: { active: payload.active, duckingApplied: Boolean(engineRef.current) } };
+      }),
+      hbgCore.registerAction("music.autoDj", (payload) => {
+        if (typeof payload?.enabled !== "boolean") {
+          return { success: false, error: "Indica si Auto DJ debe activarse o desactivarse." };
+        }
+        autoDjRef.current = payload.enabled;
+        setAutoDjEnabled(payload.enabled);
+        setStatus(payload.enabled ? "Auto DJ activado · inicia Deck A para comenzar" : "Auto DJ desactivado");
+        return { success: true, data: { enabled: payload.enabled, isolatedEngine: true } };
+      }),
+      hbgCore.registerAction("music.party", (payload) => {
+        if (typeof payload?.enabled !== "boolean") {
+          return { success: false, error: "Indica si Modo Fiesta PRO debe activarse o desactivarse." };
+        }
+        autoDjRef.current = payload.enabled;
+        setAutoDjEnabled(payload.enabled);
+        if (payload.enabled) {
+          const nextDirection = { ...directionRef.current, energy: "up" as const };
+          directionRef.current = nextDirection;
+          setDirection(nextDirection);
+          setDirectionInput(nextDirection.goal);
+        }
+        return { success: true, data: { enabled: payload.enabled, autoDj: payload.enabled } };
+      }),
+      hbgCore.registerAction("music.direct", (payload) => {
+        const text = String(payload?.text ?? payload?.goal ?? "").trim();
+        const nextDirection = interpretMusicDirection(text, directionRef.current);
+        if (!nextDirection) return { success: false, error: "No entendí la dirección musical solicitada." };
+        directionRef.current = nextDirection;
+        setDirection(nextDirection);
+        setDirectionInput(nextDirection.goal);
+        return { success: true, data: nextDirection };
+      }),
+    ];
+    return () => unregister.forEach((unregisterAction) => unregisterAction());
+  }, [pause]);
+
+  useEffect(() => {
+    return () => {
+      listenerCleanupRef.current?.();
+      listenerCleanupRef.current = null;
+      engineRef.current?.destroy();
+      engineRef.current = null;
+      const context = contextRef.current;
+      contextRef.current = null;
+      if (context && context.state !== "closed") void context.close().catch(() => undefined);
+    };
+  }, []);
+
+  const progress = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
+
+  return (
+    <div style={{ display: active ? "block" : "none" }} aria-hidden={!active}>
+      <div className="section-title">// AUTO DJ · MOTOR Y REPRODUCTORES INDEPENDIENTES</div>
+      <div className="hbg-grid hbg-grid-2" style={{ gap: 10, marginBottom: 12 }}>
+        <div className="hbg-card hbg-card-accent" style={{ "--card-color": "var(--neon-cyan)" } as React.CSSProperties}>
+          <div className="card-label">DECK A · ACTIVO</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--neon-cyan)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {activeTrack?.title ?? "Sin canción cargada"}
+          </div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 4 }}>
+            {activeTrack?.artist ?? "Selecciona una canción para iniciar"} · {engineReady ? (isPlaying ? "REPRODUCIENDO" : "PREPARADO") : "MOTOR INACTIVO"}
+          </div>
+        </div>
+        <div className="hbg-card hbg-card-accent" style={{ "--card-color": "var(--neon-purple)" } as React.CSSProperties}>
+          <div className="card-label">DECK B · ENTRANTE</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--neon-purple)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {preparedTrack?.title ?? "Sin preparar"}
+          </div>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 4 }}>
+            {preparedTrack?.artist ?? "Elige la siguiente canción"} · {preparedTrack ? "LISTO PARA FUNDIR" : "EN ESPERA"}
+          </div>
+        </div>
+      </div>
+
+      <div className="hbg-card" style={{ marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+          <strong style={{ fontFamily: "var(--font-display)", fontSize: 12 }}>CONSOLA DJ</strong>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>
+            {formatDuration(currentTime)} / {formatDuration(duration)}
+          </span>
+        </div>
+        <input aria-label="Progreso del Deck activo" type="range" min={0} max={100} value={progress} readOnly style={{ width: "100%", accentColor: "var(--neon-cyan)" }} />
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
+          <button className="hbg-btn hbg-btn-primary" onClick={() => { const id = activeTrackId ?? tracks[0]?.id; if (id) void loadTrack(id, false); }} disabled={!tracks.length}>CARGAR A</button>
+          <button className="hbg-btn hbg-btn-primary" onClick={() => void play()} disabled={!tracks.length}>▶ PLAY</button>
+          <button className="hbg-btn hbg-btn-ghost" onClick={pause} disabled={!engineReady}>Ⅱ PAUSA</button>
+          <button className="hbg-btn hbg-btn-ghost" onClick={stop} disabled={!engineReady}>■ STOP</button>
+          <button className="hbg-btn hbg-btn-ghost" onClick={() => void prepareSelectedNext()} disabled={!tracks.length || !activeTrackId}>PREPARAR B</button>
+          <button className="hbg-btn hbg-btn-ghost" onClick={() => void crossfade()} disabled={!preparedTrackId && !selectedNextId}>CROSSFADE</button>
+          <button className="hbg-btn hbg-btn-ghost" onClick={() => void next()} disabled={!tracks.length}>SIGUIENTE</button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 14 }}>
+          <label style={{ display: "grid", gap: 5, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>
+            PREPARAR SIGUIENTE
+            <select className="hbg-input" value={selectedNextId} onChange={(event) => setSelectedNextId(event.target.value)}>
+              <option value="">Selección automática de cola</option>
+              {tracks.filter((track) => track.id !== activeTrackId).map((track) => (
+                <option key={track.id} value={track.id}>{track.title} · {track.artist}</option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>
+            DURACIÓN DEL CROSSFADE · {fadeDurationMs / 1000}s
+            <input type="range" min={500} max={8000} step={500} value={fadeDurationMs} onChange={(event) => setFadeDurationMs(Number(event.target.value))} />
+          </label>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 10 }}>
+          <label style={{ display: "grid", gap: 5, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>
+            VOLUMEN DJ · {volume}%
+            <input aria-label="Volumen del motor DJ" type="range" min={0} max={100} value={volume} onChange={(event) => setDjVolume(Number(event.target.value))} />
+          </label>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((value) => !value)}>ALEATORIO {shuffleEnabled ? "ON" : "OFF"}</button>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
+            <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="hbg-card" style={{ marginBottom: 12 }}>
+        <div className="section-title">// DIRECCIÓN MUSICAL · SOLO AUTO DJ</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input className="hbg-input" aria-label="Dirección musical Auto DJ" style={{ flex: "1 1 220px" }} value={directionInput} onChange={(event) => setDirectionInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") applyDirection(); }} placeholder="Artista, canción o estilo…" />
+          <button className="hbg-btn hbg-btn-ghost" onClick={applyDirection}>APLICAR</button>
+        </div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 7 }}>
+          {direction.goal ? "Objetivo: " + direction.goal : "Sin filtro musical"} · {direction.energy === "up" ? "energía alta" : "energía estable"}
+        </div>
+      </div>
+
+      <div role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"} aria-atomic="true" className="hbg-card" style={{ borderColor: error ? "rgba(255,64,129,0.45)" : "var(--border-dim)", color: error ? "var(--neon-pink)" : "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: 10 }}>
+        {error ?? status}
+      </div>
+
+      <div className="section-title" style={{ marginTop: 16 }}>// BIBLIOTECA COMPARTIDA · CONTROL DJ INDEPENDIENTE</div>
+      {tracks.length === 0 ? (
+        <div className="hbg-card" style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 11, textAlign: "center" }}>
+          La biblioteca está vacía. Importa canciones desde la pantalla del reproductor normal.
+        </div>
+      ) : (
+        <div className="hbg-list">
+          {tracks.map((track, index) => (
+            <div key={track.id} className="hbg-list-item" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ minWidth: 20, color: track.id === activeTrackId ? "var(--neon-cyan)" : "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 10 }}>{index + 1}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12 }}>{track.title}</div>
+                <div style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>{track.artist} · {formatDuration(track.duration)}</div>
+              </div>
+              <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 8, padding: "4px 6px" }} onClick={() => void loadTrack(track.id, false)}>CARGAR A</button>
+              <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 8, padding: "4px 6px" }} onClick={() => { setSelectedNextId(track.id); void prepareNextRef.current(track.id); }} disabled={track.id === activeTrackId}>PREPARAR B</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 10 }}>
+        Motor DJ separado: sus dos decks y su salida de audio no reutilizan el reproductor normal. La sincronización BPM, beatmatching, pitch y efectos avanzados no se anuncian como disponibles hasta implementarlos y probarlos.
+      </div>
+    </div>
+  );
+}
