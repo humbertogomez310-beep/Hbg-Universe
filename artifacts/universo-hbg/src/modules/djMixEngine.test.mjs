@@ -15,6 +15,9 @@ class FakeAudioParam {
 }
 class FakeNode {
   gain = new FakeAudioParam();
+  frequency = { value: 0 };
+  Q = { value: 0 };
+  type = "peaking";
   connections = [];
   connect(target) { this.connections.push(target); }
   disconnect() { this.connections = []; }
@@ -42,8 +45,10 @@ class FakeAudioContext {
   currentTime = 10;
   destination = new FakeNode();
   gains = [];
+  filters = [];
   sources = [];
   createGain() { const node = new FakeNode(); this.gains.push(node); return node; }
+  createBiquadFilter() { const node = new FakeNode(); this.filters.push(node); return node; }
   createMediaElementSource(audio) { const node = new FakeNode(); node.audio = audio; this.sources.push(node); return node; }
   async resume() {}
 }
@@ -99,10 +104,18 @@ test("DJ engine owns two independent audio elements and separate output nodes", 
   assert.equal(context.sources.length, 2);
   assert.equal(context.sources[0].audio, audio[0]);
   assert.equal(context.sources[1].audio, audio[1]);
-  assert.equal(context.sources[0].connections[0], context.gains[4]);
-  assert.equal(context.sources[1].connections[0], context.gains[5]);
+  assert.equal(context.filters.length, 20);
+  assert.equal(context.sources[0].connections[0], context.filters[0]);
+  assert.equal(context.sources[1].connections[0], context.filters[10]);
+  assert.equal(context.filters[9].connections[0], context.gains[4]);
+  assert.equal(context.filters[19].connections[0], context.gains[5]);
   assert.equal(context.gains[4].connections[0], context.gains[1]);
   assert.equal(context.gains[5].connections[0], context.gains[1]);
+  engine.setEqualizer([100, 50, 50, 50, 50, 50, 50, 50, 50, 0]);
+  assert.equal(context.filters[0].gain.value, 12);
+  assert.equal(context.filters[10].gain.value, 12);
+  assert.equal(context.filters[9].gain.value, -12);
+  assert.equal(context.filters[19].gain.value, -12);
   engine.destroy();
 });
 
