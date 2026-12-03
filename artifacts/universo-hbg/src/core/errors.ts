@@ -33,3 +33,22 @@ export function toActionError(error: unknown, requestId: string) {
     requestId,
   };
 }
+
+/** Keep a failing observer from blocking other modules or corrupting shared state. */
+export function notifySubscribersSafely<TArgs extends unknown[]>(
+  scope: string,
+  subscribers: Iterable<(...args: TArgs) => void>,
+  ...args: TArgs
+): void {
+  for (const subscriber of [...subscribers]) {
+    try {
+      subscriber(...args);
+    } catch (error) {
+      try {
+        console.error("[HBG CORE] " + scope + " subscriber failed", error);
+      } catch {
+        // Diagnostics must never break the event pipeline.
+      }
+    }
+  }
+}
