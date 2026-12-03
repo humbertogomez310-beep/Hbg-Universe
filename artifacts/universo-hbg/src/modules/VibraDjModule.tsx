@@ -59,8 +59,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(readDjVolume);
   const [fadeDurationMs, setFadeDurationMs] = useState(4_000);
-  const [autoDjEnabled, setAutoDjEnabled] = useState(() => readDjFlag("hbg_vibra_auto_dj"));
-  const [partyMode, setPartyMode] = useState(() => readDjFlag("hbg_vibra_party_mode"));
+  const [autoDjEnabled, setAutoDjEnabled] = useState(false);
+  const [partyMode, setPartyMode] = useState(false);
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readDjFlag("hbg_vibra_dj_voice"));
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");

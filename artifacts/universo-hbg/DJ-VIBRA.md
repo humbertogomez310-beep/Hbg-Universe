@@ -69,5 +69,6 @@ pnpm run build
 - Control opcional **VOZ DJ**, desactivado por defecto.
 - Durante Modo Fiesta, anuncia el título y artista de cada pista con frases breves adaptadas a la preferencia de energía.
 - La voz usa Speech Synthesis del navegador/dispositivo; mientras habla, reduce temporalmente el volumen del bus DJ y luego restaura el nivel configurado.
+- El estado activo de Auto DJ y Modo Fiesta no se restaura tras recargar la página: ambos requieren una sesión de audio iniciada por el usuario. La preferencia de VOZ DJ sí se conserva.
 - Las frases se generan localmente desde plantillas; no se envía audio ni metadatos a una API de IA. No es una conversación generativa ni análisis de ambiente.
 - La voz del sistema puede no estar disponible o depender del motor de voz instalado; no se garantiza funcionamiento offline en todos los dispositivos.

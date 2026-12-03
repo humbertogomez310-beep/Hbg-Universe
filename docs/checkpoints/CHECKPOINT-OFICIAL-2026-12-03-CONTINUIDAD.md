@@ -192,10 +192,19 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 ## Continuidad adicional — anuncios hablados DJ — 2026-12-03
 
 **Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
-**Commit:** pendiente de CI de esta actualización.
+**Commit:** `89088ddc8418ca63272e111e13eaad9ef60d5d63`  
+**CI:** run **47188019897** (push), job **Typecheck, tests, and production builds**, `success`.
 
 - Se incorpora el control opcional VOZ DJ, desactivado por defecto, con anuncios breves de pista durante Modo Fiesta.
 - Las frases son plantillas locales según energía; se usa Speech Synthesis del sistema y ducking temporal del bus DJ. No hay llamadas a APIs ni generación conversacional.
 - Se añaden pruebas del generador de frases, sanitización y límites de metadatos.
 - Se mantienen pendientes la disponibilidad/offline de voces por dispositivo, el análisis de ambiente, conversación generativa, beatmatching/BPM real, entitlements PRO y pruebas físicas Android.
+
+
+
+## Continuidad adicional — estado de sesión DJ — 2026-12-03
+
+- Se evita restaurar `Auto DJ` y `Modo Fiesta` como activos tras recargar la aplicación. El motor de audio y los decks no se restauran automáticamente y los navegadores requieren una acción del usuario; mantener los flags persistidos producía una interfaz que podía indicar Fiesta activa sin reproducción real.
+- La preferencia opcional `VOZ DJ` sí continúa guardándose, ya que no inicia audio por sí misma.
+- Esta corrección se incluye en el siguiente commit de continuidad y se validará con CI antes de cerrar.
 
