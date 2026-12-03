@@ -171,3 +171,20 @@ test("sensitive HBG capabilities require a server-confirmed OWNER permission", a
     assert.equal(invoked, false);
   });
 });
+
+
+test("a pending PRO action is authorized when its handler becomes available, not before", async () => {
+  let calls = 0;
+  await withFetch(async () => {
+    calls += 1;
+    return { ok: true, status: 200, json: async () => ({ success: true, capability: "vibra.party_mode.pro" }) };
+  }, async () => {
+    const core = new HBGCore();
+    const pending = core.dispatchAction("music.party", { enabled: true }, { timeoutMs: 1000 });
+    assert.equal(calls, 0);
+    core.registerAction("music.party", async () => ({ success: true }));
+    const result = await pending;
+    assert.equal(result.success, true);
+    assert.equal(calls, 1);
+  });
+});
