@@ -32,7 +32,7 @@ export type {
   ModuleId,
 } from "./types";
 
-export const MODULES: readonly ModuleConfig[] = Object.freeze([
+const moduleDefinitions: ModuleConfig[] = [
   {
     id: "universo",
     label: "UNIVERSO",
@@ -61,8 +61,10 @@ export const MODULES: readonly ModuleConfig[] = Object.freeze([
     description: "Agente de automatización del sistema",
     color: "#69FF47",
   },
-].map((module) => Object.freeze({ ...module })));
-
+];
+export const MODULES: readonly ModuleConfig[] = Object.freeze(
+  moduleDefinitions.map((module) => Object.freeze({ ...module })),
+);
 type ModuleSubscriber = (module: ModuleId) => void;
 const STORAGE_KEY = "hbg_active_module";
 const VALID_MODULES = new Set<ModuleId>(MODULES.map((module) => module.id));
