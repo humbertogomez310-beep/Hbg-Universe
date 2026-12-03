@@ -1,25 +1,50 @@
-# DJ VIBRA: estado de implementación
+# VIBRA y DJ VIBRA: estado técnico
 
-## Capacidades conectadas
+## Arquitectura vigente
 
-- VIBRA sigue siendo responsable del audio y de la biblioteca IndexedDB; DJ VIBRA dirige la sesión a través de acciones registradas en HBG Core. El módulo permanece montado y oculto al navegar a otras pantallas para no detener el reproductor.
-- El objetivo musical se conserva en `localStorage` durante la sesión y prioriza órdenes explícitas.
-- Auto DJ selecciona únicamente pistas de la biblioteca local cuyos títulos, artistas o álbumes coinciden con el objetivo. Evita las pistas recientes cuando hay alternativas y prueba otras pistas si una no carga.
-- Modo Fiesta PRO activa Auto DJ y registra la preferencia de energía; no hace mezclas ni análisis de audio.
-- Manos Libres reutiliza la captura de voz existente y se presenta desde el shell común. Durante la escucha baja temporalmente a 25 % el volumen del elemento de audio y lo restaura al detener, completar o cancelar la captura, incluido el timeout de 15 segundos.
-- Las playlists conservan IDs de pistas locales y admiten creación desde coincidencias textuales, añadir, quitar, reordenar, sustituir y reproducir. No se crean canciones ficticias.
-- Las selecciones y cambios manuales invalidan cargas automáticas pendientes.
+- **Reproductor normal:** módulo independiente con un único `HTMLAudioElement`, su propia cola, controles y avance secuencial. Reproduce los archivos originales sin crossfade, sincronización BPM, EQ ni efectos de DJ.
+- **Auto DJ / DJ VIBRA:** módulo y motor separados. `VibraDjModule` administra la sesión y `VibraDjMixEngine` posee dos elementos de audio independientes (Deck A y Deck B), su cadena de EQ y el bus de mezcla.
+- **Biblioteca compartida:** ambos módulos consultan los mismos metadatos y blobs en IndexedDB. No comparten elementos de audio ni estado de reproducción.
+- **Cambio de motor:** iniciar el reproductor normal pausa DJ; iniciar DJ pausa el reproductor normal. El traspaso es explícito para evitar doble reproducción.
+- **Aislamiento:** un error de preparación o reproducción en un deck no debe bloquear el reproductor normal.
 
-## Límites conocidos
+## Capacidades implementadas en código
 
-- No hay fuente musical online integrada; la búsqueda, selección y playlists son locales.
-- La biblioteca no guarda género, año, BPM ni energía. Las coincidencias de objetivo son textuales; no se puede garantizar compatibilidad musical basada en metadatos ausentes.
-- Mood Engine, análisis de ambiente, Karaoke, transiciones profesionales e intervenciones habladas de DJ no están conectados.
-- El reconocimiento de voz depende de `SpeechRecognition` / `webkitSpeechRecognition` del navegador. La captura no pausa el reproductor; el ducking solo ajusta el volumen del elemento HTMLAudioElement de VIBRA.
-- La continuidad de reproducción y el comportamiento del micrófono requieren validación en navegador y dispositivo real; las pruebas automatizadas no sustituyen esa verificación.
+- Reproducción local desde IndexedDB y selección de pistas de la biblioteca.
+- Reproductor normal con cola, controles y avance automático independiente.
+- DJ con dos decks, preparación de la siguiente pista, crossfade de potencia constante y EQ de diez bandas.
+- Auto DJ con selección local guiada por la dirección musical y exclusión de pistas recientes cuando existen alternativas.
+- Modo Fiesta PRO activa Auto DJ y conserva preferencias de energía/dirección localmente.
+- Handoff entre reproductor normal y DJ.
+- Captura de voz integrada con atenuación temporal de música en ambos motores.
+- Limpieza de Object URLs y recursos de audio al liberar o sustituir pistas.
+- Importación con resolución MIME para formatos de audio compatibles y sondeo de duración con timeout.
 
-## Verificaciones
+## Límites y validación pendiente
 
-- `pnpm --filter @workspace/universo-hbg test`
-- `pnpm --filter @workspace/universo-hbg typecheck`
-- `pnpm run build`
+- La biblioteca musical inicial es local; no hay fuente musical online conectada.
+- La dirección musical y las selecciones automáticas se basan en metadatos textuales disponibles. No se debe prometer análisis real de BPM, género o energía si esos datos no existen.
+- Karaoke todavía no está implementado.
+- El análisis de ambiente, las intervenciones habladas del DJ y las transiciones profesionales adicionales siguen pendientes.
+- La compatibilidad de códecs, reproducción en segundo plano, interrupciones del sistema, controles de pantalla bloqueada y continuidad acústica requieren pruebas en dispositivos reales.
+- Las pruebas automatizadas y CI no sustituyen una prueba física en Android.
+
+## Validación automatizada
+
+Desde la raíz del workspace:
+
+```bash
+pnpm --filter @workspace/universo-hbg test
+pnpm --filter @workspace/universo-hbg typecheck
+pnpm run build
+```
+
+## Orden de cierre
+
+1. Optimizar archivos y rendimiento general sin borrar datos ni componentes funcionales.
+2. Verificar la separación de motores y corregir cortes del reproductor normal.
+3. Resolver el error de preparación de decks sin afectar el reproductor normal.
+4. Ejecutar pruebas automatizadas y de regresión.
+5. Probar audio real en Android y documentar códecs y comportamiento comprobados.
+6. Medir CPU, memoria y batería antes/después en el dispositivo objetivo.
+7. Cerrar únicamente cuando la evidencia sea suficiente; no publicar ni fusionar sin autorización del OWNER.
