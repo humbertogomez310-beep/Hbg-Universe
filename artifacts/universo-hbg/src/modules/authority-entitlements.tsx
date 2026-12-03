@@ -43,6 +43,7 @@ export function AuthorityEntitlementsSection() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
@@ -179,6 +180,7 @@ export function AuthorityEntitlementsSection() {
       const body = await response.json().catch(() => null) as { error?: string } | null;
       if (!response.ok) throw new Error(body?.error ?? "HBG Authority rechazó la revocación.");
       setNotice("Concesión revocada y auditada.");
+      setConfirmRevokeId(null);
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo revocar el derecho.");
@@ -264,7 +266,23 @@ export function AuthorityEntitlementsSection() {
                     {item.revokedAt ? (
                       <span style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>REVOCADO</span>
                     ) : (
-                      <button className="hbg-btn hbg-btn-ghost" disabled={busy} onClick={() => void revoke(item.id)}>REVOCAR</button>
+                      <>
+                        <button
+                          className="hbg-btn hbg-btn-ghost"
+                          disabled={busy}
+                          onClick={() => {
+                            if (confirmRevokeId === item.id) void revoke(item.id);
+                            else setConfirmRevokeId(item.id);
+                          }}
+                        >
+                          {confirmRevokeId === item.id ? "CONFIRMAR REVOCACIÓN" : "REVOCAR"}
+                        </button>
+                        {confirmRevokeId === item.id && (
+                          <button className="hbg-btn hbg-btn-ghost" disabled={busy} onClick={() => setConfirmRevokeId(null)}>
+                            CANCELAR
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 );
