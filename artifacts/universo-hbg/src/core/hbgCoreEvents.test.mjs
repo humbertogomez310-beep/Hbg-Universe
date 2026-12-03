@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { HBGCore } from "./hbgCore.ts";
+import { HBGContextStore } from "./context.ts";
+
+function withoutConsoleErrors(run) {
+  const previous = console.error;
+  console.error = () => {};
+  try { run(); } finally { console.error = previous; }
+}
+
+test("a broken context subscriber cannot block other observers or context writes", () => {
+  withoutConsoleErrors(() => {
+    const context = new HBGContextStore();
+    const received = [];
+    context.subscribe(() => { throw new Error("observer failed"); });
+    context.subscribe((key, value) => received.push([key, value]));
+    context.set("music.track", "track-1");
+    context.delete("music.track");
+    assert.deepEqual(received, [["music.track", "track-1"], ["music.track", undefined]]);
+    assert.equal(context.has("music.track"), false);
+  });
+});
+
+test("a broken module subscriber cannot prevent navigation state from updating", () => {
+  withoutConsoleErrors(() => {
+    const core = new HBGCore();
+    const received = [];
+    core.subscribe(() => { throw new Error("module observer failed"); });
+    core.subscribe((module) => received.push(module));
+    core.setModule("vibra");
+    assert.equal(core.getModule(), "vibra");
+    assert.deepEqual(received, ["vibra"]);
+  });
+});
