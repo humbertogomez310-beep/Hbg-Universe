@@ -72,6 +72,27 @@ export class HGBCapabilityRegistry {
     if (this.byName.has(capability.name) || this.byAction.has(capability.action as HBGActionName)) {
       throw new HBGError("DUPLICATE_CAPABILITY", "La capacidad o acción ya está registrada: " + capability.name);
     }
+    if (capability.requiresUserAuth !== undefined && typeof capability.requiresUserAuth !== "boolean") {
+      throw new HBGError("INVALID_CAPABILITY", "requiresUserAuth debe ser booleano.");
+    }
+    if (capability.requiredPermission &&
+        !["USE", "DEVELOP", "SENSITIVE"].includes(capability.requiredPermission)) {
+      throw new HBGError("INVALID_CAPABILITY", "El alcance de permiso HBG no es válido.");
+    }
+    if (capability.requiredPermission === "SENSITIVE" &&
+        (!capability.requiredPermissionName || !capability.requiredPermissionName.trim() ||
+          capability.requiredPermissionName.length > 128)) {
+      throw new HBGError("INVALID_CAPABILITY", "Una capacidad SENSITIVE requiere un permiso concreto.");
+    }
+    if (capability.requiredEntitlement &&
+        (!capability.requiredEntitlement.trim() || capability.requiredEntitlement.length > 128)) {
+      throw new HBGError("INVALID_CAPABILITY", "El derecho requerido no es válido.");
+    }
+    if (capability.authorizationEndpoint &&
+        (!capability.authorizationEndpoint.startsWith("/api/") ||
+          capability.authorizationEndpoint.startsWith("//"))) {
+      throw new HBGError("INVALID_CAPABILITY", "El endpoint de autorización debe ser una ruta API del mismo origen.");
+    }
     if (capability.requiredEntitlement && !capability.authorizationEndpoint) {
       throw new HBGError("INVALID_CAPABILITY", "Una capacidad PRO requiere un endpoint de autorización.");
     }
