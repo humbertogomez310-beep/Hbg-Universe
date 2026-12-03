@@ -270,6 +270,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     }
     activeTrackRef.current = id;
     preparedTrackRef.current = null;
+    hbgCore.setContext("music.playbackOwner", "dj");
     setActiveTrackId(id);
     setPreparedTrackId(null);
     recentIdsRef.current = [id, ...recentIdsRef.current.filter((item) => item !== id)].slice(0, 30);
@@ -358,12 +359,14 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const autoEnd = useCallback(() => {
     if (!autoDjRef.current) {
       setIsPlaying(false);
+      if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Deck terminado · prepara otra canción para continuar");
       return;
     }
     const nextId = nextTrackId();
     if (!nextId) {
       setIsPlaying(false);
+      if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Auto DJ terminó: no hay más canciones disponibles");
       return;
     }
