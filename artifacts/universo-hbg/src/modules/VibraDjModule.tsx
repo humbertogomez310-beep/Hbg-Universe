@@ -97,13 +97,14 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const voiceCaptureRef = useRef(false);
   const djPlaybackStartedRef = useRef(false);
   const djRecoveryInProgressRef = useRef(false);
+  const djRecoveryGenerationRef = useRef(0);
   const preparingRef = useRef(false);
   const prepareGenerationRef = useRef(0);
   const transitionFromIdRef = useRef<string | null>(null);
   const transitionToIdRef = useRef<string | null>(null);
   const prepareNextRef = useRef<(id: string) => Promise<boolean>>(async () => false);
   const transitionRef = useRef<(id: string, durationMs: number) => Promise<boolean>>(async () => false);
-  const loadTrackRef = useRef<(id: string, autoplay: boolean) => Promise<boolean>>(async () => false);
+  const loadTrackRef = useRef<(id: string, autoplay: boolean, fromRecovery?: boolean) => Promise<boolean>>(async () => false);
   const autoTickRef = useRef<(audio: HTMLAudioElement) => void>(() => undefined);
   const autoEndRef = useRef<() => void>(() => undefined);
 
@@ -127,6 +128,11 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     engineRef.current?.setMasterVolume(
       (volumeRef.current / 100) * (speechActiveRef.current ? 0.3 : 1),
     );
+  }, []);
+
+  const cancelDjRecovery = useCallback(() => {
+    djRecoveryGenerationRef.current += 1;
+    djRecoveryInProgressRef.current = false;
   }, []);
 
   const cancelDjVoice = useCallback(() => {
@@ -431,7 +437,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     return true;
   }, [prepareNext]);
 
-  const loadTrack = useCallback(async (id: string, autoplay: boolean): Promise<boolean> => {
+  const loadTrack = useCallback(async (id: string, autoplay: boolean, fromRecovery = false): Promise<boolean> => {
+    if (!fromRecovery) cancelDjRecovery();
     const track = tracksRef.current.find((item) => item.id === id);
     if (!track) {
       setError("La canción seleccionada ya no está en la biblioteca.");
@@ -483,7 +490,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       }
       return false;
     }
-  }, [ensureEngine, pauseNormalPlayer]);
+  }, [cancelDjRecovery, ensureEngine, pauseNormalPlayer]);
 
   prepareNextRef.current = prepareNext;
   transitionRef.current = transitionTo;
@@ -512,9 +519,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
 
   const autoEnd = useCallback(() => {
     if (djRecoveryInProgressRef.current) return;
+    const recoveryGeneration = ++djRecoveryGenerationRef.current;
     djRecoveryInProgressRef.current = true;
     if (!autoDjRef.current) {
-      djRecoveryInProgressRef.current = false;
+      if (recoveryGeneration === djRecoveryGenerationRef.current) djRecoveryInProgressRef.current = false;
       setIsPlaying(false);
       if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Deck terminado · prepara otra canción para continuar");
@@ -522,7 +530,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     }
     const nextId = nextTrackId();
     if (!nextId) {
-      djRecoveryInProgressRef.current = false;
+      if (recoveryGeneration === djRecoveryGenerationRef.current) djRecoveryInProgressRef.current = false;
       setIsPlaying(false);
       if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
       setStatus("Auto DJ terminó: no hay más canciones disponibles");
@@ -531,20 +539,24 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     void (async () => {
       try {
         const ready = await prepareNextRef.current(nextId);
+        if (recoveryGeneration !== djRecoveryGenerationRef.current) return;
         if (ready) {
           const started = await transitionRef.current(nextId, 500);
+          if (recoveryGeneration !== djRecoveryGenerationRef.current) return;
           if (started) return;
         }
-        const recovered = await loadTrackRef.current(nextId, true);
+        const recovered = await loadTrackRef.current(nextId, true, true);
+        if (recoveryGeneration !== djRecoveryGenerationRef.current) return;
         if (recovered) setStatus("Continuidad recuperada sin fundido");
       } finally {
-        djRecoveryInProgressRef.current = false;
+        if (recoveryGeneration === djRecoveryGenerationRef.current) djRecoveryInProgressRef.current = false;
       }
     })();
   }, [nextTrackId]);
   autoEndRef.current = autoEnd;
 
   const play = useCallback(async (): Promise<boolean> => {
+    cancelDjRecovery();
     try {
       let engine = engineRef.current;
       if (!activeTrackRef.current) {
@@ -570,9 +582,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       setError(cause instanceof Error ? cause.message : "No se pudo iniciar el deck DJ.");
       return false;
     }
-  }, [loadTrack, pauseNormalPlayer]);
+  }, [cancelDjRecovery, loadTrack, pauseNormalPlayer]);
 
   const pause = useCallback(() => {
+    cancelDjRecovery();
     const engine = engineRef.current;
     if (!engine) return;
     if (engine.isTransitioning) {
@@ -593,9 +606,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     setIsPlaying(false);
     if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
     setStatus("Reproducción DJ pausada");
-  }, [cancelDjVoice]);
+  }, [cancelDjRecovery, cancelDjVoice]);
 
   const stop = useCallback(() => {
+    cancelDjRecovery();
     const engine = engineRef.current;
     if (!engine) return;
     if (engine.isTransitioning) engine.cancelTransition(false);
@@ -609,9 +623,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     transitionFromIdRef.current = null;
     transitionToIdRef.current = null;
     setStatus("Deck DJ detenido");
-  }, [cancelDjVoice]);
+  }, [cancelDjRecovery, cancelDjVoice]);
 
   const prepareSelectedNext = useCallback(async () => {
+    cancelDjRecovery();
     const id = selectedNextId || nextTrackId();
     if (!id) {
       setError("Selecciona una canción para preparar el Deck B.");
@@ -627,9 +642,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return;
     }
     await prepareNextRef.current(id);
-  }, [ensureEngine, nextTrackId, selectedNextId]);
+  }, [cancelDjRecovery, ensureEngine, nextTrackId, selectedNextId]);
 
   const crossfade = useCallback(async () => {
+    cancelDjRecovery();
     const id = preparedTrackRef.current ?? selectedNextId ?? nextTrackId();
     if (!id) {
       setError("No hay una siguiente canción para mezclar.");
@@ -642,9 +658,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     if (!(await pauseNormalPlayer())) return;
     const started = await transitionRef.current(id, fadeDurationRef.current);
     if (started) setError(null);
-  }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
+  }, [cancelDjRecovery, nextTrackId, pauseNormalPlayer, selectedNextId]);
 
   const next = useCallback(async (): Promise<boolean> => {
+    cancelDjRecovery();
     const id = selectedNextId || nextTrackId();
     if (!id) {
       setError("No hay una siguiente canción en la cola DJ.");
@@ -656,11 +673,12 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       if (!ready) return false;
     }
     return transitionRef.current(id, 1_500);
-  }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
+  }, [cancelDjRecovery, nextTrackId, pauseNormalPlayer, selectedNextId]);
 
   const toggleAutoDj = useCallback(async (): Promise<boolean> => {
     const enabled = !autoDjRef.current;
     if (!enabled) {
+      cancelDjRecovery();
       autoDjRef.current = false;
       setAutoDjEnabled(false);
       if (partyMode) setPartyMode(false);
@@ -686,10 +704,11 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     return true;
-  }, [partyMode, play]);
+  }, [cancelDjRecovery, partyMode, play]);
 
   const setPartyModeEnabled = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
+      cancelDjRecovery();
       setPartyMode(false);
       cancelDjVoice();
       lastAnnouncedTrackRef.current = null;
@@ -727,7 +746,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     return true;
-  }, [cancelDjVoice, play]);
+  }, [cancelDjRecovery, cancelDjVoice, play]);
 
   const applyDirection = useCallback(() => {
     const nextDirection = interpretMusicDirection(directionInput, directionRef.current);

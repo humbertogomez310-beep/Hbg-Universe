@@ -215,5 +215,14 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - Se incorpora una comprobación para distinguir errores de decodificación durante la carga inicial de errores después de comenzar la reproducción.
 - Cuando Auto DJ está activo y falla la pista que ya estaba reproduciéndose, intenta recuperar la sesión con la siguiente pista disponible; se evita ejecutar dos recuperaciones simultáneas.
 - Se agregan pruebas de la condición de recuperación, incluido el caso de archivo que falla antes de iniciar.
-- La validación CI de esta revisión queda pendiente hasta completar el workflow del nuevo commit.
+- CI del commit `1656f604657ff6b1abff491e977249b178c50f8e`: run **47188608234** (push), job **Typecheck, tests, and production builds**, conclusión `success`.
+
+
+
+## Continuidad adicional — cancelación segura de recuperación DJ — 2026-12-03
+
+- Se vincula cada intento de recuperación automática a una generación. Pausar, detener, cambiar de pista, cambiar de modo o ejecutar un control manual invalida el intento pendiente.
+- La recuperación automática no debe reanudar una pista después de que el usuario haya pausado o elegido otra canción.
+- El fallback de recuperación marca explícitamente su origen para no cancelar a sí mismo.
+- CI de esta actualización pendiente de ejecutar y confirmar.
 
