@@ -1,4 +1,4 @@
-import { HBGError } from "./errors.ts";
+import { HBGError, notifySubscribersSafely } from "./errors.ts";
 import type { HBGMemorySubscriber } from "./types";
 
 const MEMORY_KEY = "hbg_core_memory";
@@ -130,6 +130,6 @@ export class HBGMemoryStore {
   }
 
   private notify(key: string, value: unknown | undefined): void {
-    this.subscribers.forEach((subscriber) => subscriber(key, value));
+    notifySubscribersSafely("memory", this.subscribers, key, value);
   }
 }
