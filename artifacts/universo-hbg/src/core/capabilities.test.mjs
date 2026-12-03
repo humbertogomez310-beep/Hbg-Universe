@@ -130,3 +130,44 @@ test("HBG Core rejects actions without a registered capability", async () => {
   assert.equal(result.success, false);
   assert.equal(result.code, "CAPABILITY_NOT_REGISTERED");
 });
+
+
+test("sensitive HBG capabilities require a server-confirmed OWNER permission", async () => {
+  const registry = new HGBCapabilityRegistry([{
+    name: "test.sensitive",
+    action: "instinto.createLyricDraft",
+    module: "instinto",
+    description: "Sensitive capability test",
+    requiredPermission: "SENSITIVE",
+    requiredPermissionName: "terminador.manage",
+    enabled: true,
+  }]);
+  await withFetch(async (url) => {
+    assert.equal(url, "/api/auth/me");
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: true, user: { role: "owner" }, isDevelopment: true, permissions: ["terminador.manage"] }),
+    };
+  }, async () => {
+    const core = new HBGCore(registry);
+    core.registerAction("instinto.createLyricDraft", async () => ({ success: true }));
+    assert.equal((await core.dispatchAction("instinto.createLyricDraft")).success, true);
+  });
+
+  await withFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ authenticated: true, user: { role: "owner" }, isDevelopment: true, permissions: [] }),
+  }), async () => {
+    const core = new HBGCore(registry);
+    let invoked = false;
+    core.registerAction("instinto.createLyricDraft", async () => {
+      invoked = true;
+      return { success: true };
+    });
+    const result = await core.dispatchAction("instinto.createLyricDraft");
+    assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
+    assert.equal(invoked, false);
+  });
+});
