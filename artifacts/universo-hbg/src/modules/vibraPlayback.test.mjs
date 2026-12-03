@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getNextPlaybackCandidates,
   selectNextPlaybackId,
   selectPreviousPlaybackId,
 } from "./vibraPlayback.ts";
@@ -31,4 +32,15 @@ test("VIBRA handles empty queues and single-track repeat modes", () => {
   assert.equal(selectPreviousPlaybackId(["solo"], "solo", true, "off"), null);
   assert.equal(selectPreviousPlaybackId(["solo"], "solo", true, "one"), "solo");
   assert.equal(selectPreviousPlaybackId(["solo"], "solo", true, "all"), "solo");
+});
+
+test("normal queue can skip unreadable tracks without mutating the queue", () => {
+  const failed = new Set(["b"]);
+  assert.deepEqual(getNextPlaybackCandidates(ids, "a", "off", failed), ["c"]);
+  assert.deepEqual(ids, ["a", "b", "c"]);
+});
+
+test("repeat-all candidate order wraps and excludes failed tracks", () => {
+  assert.deepEqual(getNextPlaybackCandidates(ids, "c", "all", new Set(["a"])), ["b", "c"]);
+  assert.deepEqual(getNextPlaybackCandidates(ids, null, "off", new Set(["a"])), ["b", "c"]);
 });
