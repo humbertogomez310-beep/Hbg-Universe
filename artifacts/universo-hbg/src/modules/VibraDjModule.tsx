@@ -8,7 +8,7 @@ import {
   type MusicDirection,
 } from "./musicDirector";
 import { selectNextPlaybackId, selectPreviousPlaybackId } from "./vibraPlayback";
-import { VibraDjMixEngine } from "./djMixEngine";
+import { DJ_EQ_BANDS, VibraDjMixEngine } from "./djMixEngine";
 
 type DjRepeatMode = "off" | "all";
 
@@ -22,6 +22,20 @@ function readDjVolume(): number {
     return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 80;
   } catch {
     return 80;
+  }
+}
+
+function readDjEqualizer(): Record<string, number> {
+  const defaults = Object.fromEntries(DJ_EQ_BANDS.map((band) => [band, 50]));
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem("hbg_vibra_equalizer_v1") ?? "null");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return defaults;
+    return Object.fromEntries(DJ_EQ_BANDS.map((band) => {
+      const value = (parsed as Record<string, unknown>)[band];
+      return [band, typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
+    }));
+  } catch {
+    return defaults;
   }
 }
 
@@ -48,6 +62,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");
   const [direction, setDirection] = useState<MusicDirection>(readDirection);
+  const [eqValues, setEqValues] = useState<Record<string, number>>(readDjEqualizer);
   const [directionInput, setDirectionInput] = useState(() => readDirection().goal);
   const [status, setStatus] = useState("Motor DJ independiente sin inicializar");
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +80,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const shuffleRef = useRef(false);
   const repeatRef = useRef<DjRepeatMode>("off");
   const directionRef = useRef(direction);
+  const eqValuesRef = useRef(eqValues);
   const volumeRef = useRef(volume);
   const fadeDurationRef = useRef(fadeDurationMs);
   const voiceCaptureRef = useRef(false);
@@ -86,6 +102,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   shuffleRef.current = shuffleEnabled;
   repeatRef.current = repeatMode;
   directionRef.current = direction;
+  eqValuesRef.current = eqValues;
   volumeRef.current = volume;
   fadeDurationRef.current = fadeDurationMs;
 
@@ -113,10 +130,11 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       localStorage.setItem("hbg_vibra_music_direction", JSON.stringify(direction));
       localStorage.setItem("hbg_vibra_dj_shuffle", String(shuffleEnabled));
       localStorage.setItem("hbg_vibra_dj_repeat", repeatMode);
+      localStorage.setItem("hbg_vibra_equalizer_v1", JSON.stringify(eqValues));
     } catch {
       setStatus("Preferencias DJ solo disponibles durante esta sesión");
     }
-  }, [autoDjEnabled, direction, partyMode, repeatMode, shuffleEnabled]);
+  }, [autoDjEnabled, direction, eqValues, partyMode, repeatMode, shuffleEnabled]);
 
   const nextTrackId = useCallback((): string | null => {
     const available = tracksRef.current;
@@ -156,6 +174,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     try {
       const engine = new VibraDjMixEngine(context);
       engine.setMasterVolume(volumeRef.current / 100);
+      engine.setEqualizer(DJ_EQ_BANDS.map((band) => eqValuesRef.current[band] ?? 50));
       engine.setInteractionActive(voiceCaptureRef.current);
 
       const cleanups: Array<() => void> = [];
@@ -636,6 +655,15 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     };
   }, []);
 
+  useEffect(() => {
+    engineRef.current?.setEqualizer(DJ_EQ_BANDS.map((band) => eqValues[band] ?? 50));
+  }, [eqValues]);
+
+  const resetEqualizer = () => {
+    const flat = Object.fromEntries(DJ_EQ_BANDS.map((band) => [band, 50]));
+    setEqValues(flat);
+  };
+
   const progress = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
 
   return (
@@ -716,6 +744,26 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
               }
             }}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
           </div>
+        </div>
+      </div>
+
+      <div className="hbg-card" style={{ marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <div className="section-title" style={{ marginBottom: 0 }}>// EQ PRO · SOLO DECKS DJ</div>
+          <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={resetEqualizer}>RESET FLAT</button>
+        </div>
+        <div className="hbg-grid hbg-grid-2" style={{ gap: 10 }}>
+          {DJ_EQ_BANDS.map((band) => {
+            const value = eqValues[band] ?? 50;
+            const decibels = ((value - 50) / 50 * 12).toFixed(1);
+            return (
+              <label key={band} style={{ display: "grid", gridTemplateColumns: "42px 1fr 48px", gap: 8, alignItems: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
+                <span>{band}</span>
+                <input aria-label={`EQ DJ ${band}`} type="range" min={0} max={100} value={value} onChange={(event) => setEqValues((current) => ({ ...current, [band]: Number(event.target.value) }))} />
+                <span style={{ textAlign: "right", color: value === 50 ? "var(--text-muted)" : "var(--neon-cyan)" }}>{Number(decibels) > 0 ? "+" : ""}{decibels} dB</span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
