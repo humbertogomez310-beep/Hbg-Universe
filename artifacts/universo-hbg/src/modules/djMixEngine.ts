@@ -186,8 +186,30 @@ export class VibraDjMixEngine {
   async loadActive(blob: Blob): Promise<boolean> {
     if (this.destroyed) return false;
     this.cancelTransition(false);
-    this.clearDeck(this.decks[1 - this.activeIndex]);
-    return this.loadBlobIntoDeck(this.decks[this.activeIndex], blob);
+
+    const previousIndex = this.activeIndex;
+    const previous = this.decks[previousIndex];
+    const replacingLoadedTrack = Boolean(previous.audio.src);
+    const targetIndex = replacingLoadedTrack ? 1 - previousIndex : previousIndex;
+    const target = this.decks[targetIndex];
+
+    // Prepare replacements on the idle deck first. A corrupt/unsupported file
+    // must not destroy the currently loaded or playing DJ track.
+    const loaded = await this.loadBlobIntoDeck(target, blob);
+    if (!loaded || this.destroyed) return false;
+
+    if (replacingLoadedTrack) {
+      const now = this.context.currentTime;
+      target.gain.gain.cancelScheduledValues(now);
+      target.gain.gain.setValueAtTime(1, now);
+      previous.gain.gain.cancelScheduledValues(now);
+      previous.gain.gain.setValueAtTime(0, now);
+      this.activeIndex = targetIndex;
+      this.clearDeck(previous);
+    } else {
+      this.clearDeck(this.decks[1 - previousIndex]);
+    }
+    return true;
   }
 
   async prepareNext(blob: Blob): Promise<boolean> {
