@@ -187,3 +187,15 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - Las pruebas físicas Android, la medición de CPU/RAM/batería, las intervenciones habladas del DJ, el análisis de ambiente y el beatmatching/transiciones avanzadas siguen pendientes.
 - PR #105 continúa abierto y sin fusionar; no se despliega ni publica.
 
+
+
+## Continuidad adicional — anuncios hablados DJ — 2026-12-03
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**Commit:** pendiente de CI de esta actualización.
+
+- Se incorpora el control opcional VOZ DJ, desactivado por defecto, con anuncios breves de pista durante Modo Fiesta.
+- Las frases son plantillas locales según energía; se usa Speech Synthesis del sistema y ducking temporal del bus DJ. No hay llamadas a APIs ni generación conversacional.
+- Se añaden pruebas del generador de frases, sanitización y límites de metadatos.
+- Se mantienen pendientes la disponibilidad/offline de voces por dispositivo, el análisis de ambiente, conversación generativa, beatmatching/BPM real, entitlements PRO y pruebas físicas Android.
+

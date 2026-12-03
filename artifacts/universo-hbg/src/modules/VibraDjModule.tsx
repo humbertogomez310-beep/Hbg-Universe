@@ -10,6 +10,7 @@ import {
 } from "./musicDirector";
 import { selectNextPlaybackId, selectPreviousPlaybackId } from "./vibraPlayback";
 import { DJ_EQ_BANDS, VibraDjMixEngine } from "./djMixEngine";
+import { createDjAnnouncement } from "./djVoice";
 
 type DjRepeatMode = "off" | "all";
 
@@ -60,6 +61,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [fadeDurationMs, setFadeDurationMs] = useState(4_000);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readDjFlag("hbg_vibra_auto_dj"));
   const [partyMode, setPartyMode] = useState(() => readDjFlag("hbg_vibra_party_mode"));
+  const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readDjFlag("hbg_vibra_dj_voice"));
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const [repeatMode, setRepeatMode] = useState<DjRepeatMode>("off");
   const [direction, setDirection] = useState<MusicDirection>(readDirection);
@@ -71,6 +73,11 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const lyricsInputRef = useRef<HTMLInputElement>(null);
+  const djVoiceEnabledRef = useRef(djVoiceEnabled);
+  const speechGenerationRef = useRef(0);
+  const speechActiveRef = useRef(false);
+  const lastAnnouncedTrackRef = useRef<string | null>(null);
+  const announcementSequenceRef = useRef(0);
 
   const engineRef = useRef<VibraDjMixEngine | null>(null);
   const contextRef = useRef<AudioContext | null>(null);
@@ -109,9 +116,79 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   eqValuesRef.current = eqValues;
   volumeRef.current = volume;
   fadeDurationRef.current = fadeDurationMs;
+  djVoiceEnabledRef.current = djVoiceEnabled;
 
   const activeTrack = tracks.find((track) => track.id === activeTrackId) ?? null;
   const preparedTrack = tracks.find((track) => track.id === preparedTrackId) ?? null;
+
+  const applyMasterVolume = useCallback(() => {
+    engineRef.current?.setMasterVolume(
+      (volumeRef.current / 100) * (speechActiveRef.current ? 0.3 : 1),
+    );
+  }, []);
+
+  const cancelDjVoice = useCallback(() => {
+    speechGenerationRef.current += 1;
+    try {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // Voice output is optional; cancellation must never interrupt music.
+    }
+    speechActiveRef.current = false;
+    applyMasterVolume();
+  }, [applyMasterVolume]);
+
+  const speakDjAnnouncement = useCallback((track: TrackMeta): boolean => {
+    if (
+      !djVoiceEnabledRef.current ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    ) {
+      return false;
+    }
+
+    const message = createDjAnnouncement(
+      { title: track.title, artist: track.artist },
+      directionRef.current.energy,
+      announcementSequenceRef.current++,
+    );
+    if (!message) return false;
+
+    const generation = ++speechGenerationRef.current;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = "es-MX";
+      utterance.rate = 1.04;
+      utterance.pitch = 1.06;
+      const restoreMusic = () => {
+        if (generation !== speechGenerationRef.current) return;
+        speechActiveRef.current = false;
+        applyMasterVolume();
+      };
+      utterance.onend = restoreMusic;
+      utterance.onerror = restoreMusic;
+      utterance.onpause = restoreMusic;
+      utterance.onresume = () => {
+        if (generation !== speechGenerationRef.current) return;
+        speechActiveRef.current = true;
+        applyMasterVolume();
+      };
+      speechActiveRef.current = true;
+      applyMasterVolume();
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch {
+      if (generation === speechGenerationRef.current) {
+        speechActiveRef.current = false;
+        applyMasterVolume();
+      }
+      return false;
+    }
+  }, [applyMasterVolume]);
 
   useEffect(() => {
     setQueueIds((current) => {
@@ -148,6 +225,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     try {
       localStorage.setItem("hbg_vibra_auto_dj", String(autoDjEnabled));
       localStorage.setItem("hbg_vibra_party_mode", String(partyMode));
+      localStorage.setItem("hbg_vibra_dj_voice", String(djVoiceEnabled));
       localStorage.setItem("hbg_vibra_music_direction", JSON.stringify(direction));
       localStorage.setItem("hbg_vibra_dj_shuffle", String(shuffleEnabled));
       localStorage.setItem("hbg_vibra_dj_repeat", repeatMode);
@@ -155,7 +233,18 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     } catch {
       setStatus("Preferencias DJ solo disponibles durante esta sesión");
     }
-  }, [autoDjEnabled, direction, eqValues, partyMode, repeatMode, shuffleEnabled]);
+  }, [autoDjEnabled, direction, djVoiceEnabled, eqValues, partyMode, repeatMode, shuffleEnabled]);
+
+  useEffect(() => {
+    if (!partyMode || !djVoiceEnabled || !activeTrack) {
+      cancelDjVoice();
+      lastAnnouncedTrackRef.current = null;
+      return;
+    }
+    if (lastAnnouncedTrackRef.current === activeTrack.id) return;
+    lastAnnouncedTrackRef.current = activeTrack.id;
+    speakDjAnnouncement(activeTrack);
+  }, [activeTrackId, partyMode, djVoiceEnabled, speakDjAnnouncement, cancelDjVoice]);
 
   const nextTrackId = useCallback((): string | null => {
     const available = tracksRef.current;
@@ -194,7 +283,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     const context = new window.AudioContext();
     try {
       const engine = new VibraDjMixEngine(context);
-      engine.setMasterVolume(volumeRef.current / 100);
+      engine.setMasterVolume((volumeRef.current / 100) * (speechActiveRef.current ? 0.3 : 1));
       engine.setEqualizer(DJ_EQ_BANDS.map((band) => eqValuesRef.current[band] ?? 50));
       engine.setInteractionActive(voiceCaptureRef.current);
 
@@ -468,16 +557,18 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       preparedTrackRef.current = null;
       setPreparedTrackId(null);
     }
+    cancelDjVoice();
     engine.pauseAll();
     setIsPlaying(false);
     if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
     setStatus("Reproducción DJ pausada");
-  }, []);
+  }, [cancelDjVoice]);
 
   const stop = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
     if (engine.isTransitioning) engine.cancelTransition(false);
+    cancelDjVoice();
     engine.pauseAll();
     try { engine.activeAudio.currentTime = 0; } catch { /* metadata may not be ready */ }
     setCurrentTime(0);
@@ -486,7 +577,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     transitionFromIdRef.current = null;
     transitionToIdRef.current = null;
     setStatus("Deck DJ detenido");
-  }, []);
+  }, [cancelDjVoice]);
 
   const prepareSelectedNext = useCallback(async () => {
     const id = selectedNextId || nextTrackId();
@@ -568,6 +659,8 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
   const setPartyModeEnabled = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
       setPartyMode(false);
+      cancelDjVoice();
+      lastAnnouncedTrackRef.current = null;
       autoDjRef.current = false;
       setAutoDjEnabled(false);
       setStatus("Modo Fiesta desactivado · DJ manual disponible");
@@ -602,7 +695,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     return true;
-  }, [play]);
+  }, [cancelDjVoice, play]);
 
   const applyDirection = useCallback(() => {
     const nextDirection = interpretMusicDirection(directionInput, directionRef.current);
@@ -620,7 +713,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     const safe = Math.max(0, Math.min(100, value));
     volumeRef.current = safe;
     setVolume(safe);
-    engineRef.current?.setMasterVolume(safe / 100);
+    applyMasterVolume();
     try { localStorage.setItem("hbg_vibra_dj_volume", String(safe)); } catch { /* storage is optional */ }
   };
 
@@ -658,7 +751,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         const safe = Math.round(requested);
         volumeRef.current = safe;
         setVolume(safe);
-        engineRef.current?.setMasterVolume(safe / 100);
+        applyMasterVolume();
         return { success: true, data: { volume: safe } };
       }),
       hbgCore.registerAction("music.dj.shuffle", (payload) => {
@@ -721,13 +814,14 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     return () => {
       listenerCleanupRef.current?.();
       listenerCleanupRef.current = null;
+      cancelDjVoice();
       engineRef.current?.destroy();
       engineRef.current = null;
       const context = contextRef.current;
       contextRef.current = null;
       if (context && context.state !== "closed") void context.close().catch(() => undefined);
     };
-  }, []);
+  }, [cancelDjVoice]);
 
   useEffect(() => {
     engineRef.current?.setEqualizer(DJ_EQ_BANDS.map((band) => eqValues[band] ?? 50));
@@ -806,6 +900,19 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} onClick={() => void setPartyModeEnabled(!partyMode)}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
+            <button
+              className="hbg-btn hbg-btn-ghost"
+              aria-pressed={djVoiceEnabled}
+              disabled={!(typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined")}
+              onClick={() => {
+                const enabled = !djVoiceEnabledRef.current;
+                djVoiceEnabledRef.current = enabled;
+                setDjVoiceEnabled(enabled);
+                if (!enabled) cancelDjVoice();
+              }}
+            >
+              VOZ DJ {typeof window !== "undefined" && "speechSynthesis" in window ? (djVoiceEnabled ? "ON" : "OFF") : "NO DISPONIBLE"}
+            </button>
           </div>
         </div>
       </div>

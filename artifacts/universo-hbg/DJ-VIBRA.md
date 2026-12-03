@@ -18,6 +18,7 @@
 - Karaoke local sincronizado: permite importar letras `.LRC`, guardarlas por pista en IndexedDB y mostrar la línea activa con las siguientes líneas durante la reproducción. No consulta servicios externos ni descarga letras.
 - Handoff entre reproductor normal y DJ.
 - Captura de voz integrada con atenuación temporal de música en ambos motores.
+- Anuncios hablados opcionales de DJ VIBRA al cambiar de pista durante Modo Fiesta, con frases locales por nivel de energía y atenuación temporal del bus DJ. Se usa la voz del sistema mediante Speech Synthesis; viene desactivado y no requiere una API ni servicio de IA de pago.
 - Limpieza de Object URLs y recursos de audio al liberar o sustituir pistas.
 - Sustitución transaccional del deck activo: la nueva pista se prepara en el deck libre y solo reemplaza la anterior cuando se puede decodificar; si falla, la pista activa se conserva.
 - El reproductor normal intenta continuar la cola si el archivo actual emite un error de decodificación durante la reproducción.
@@ -29,7 +30,8 @@
 - La biblioteca musical inicial es local; no hay fuente musical online conectada.
 - La dirección musical y las selecciones automáticas se basan en metadatos textuales disponibles. Si no hay coincidencias locales con la dirección solicitada, Auto DJ continúa con otras pistas de la biblioteca para no detener la sesión. No se debe prometer análisis real de BPM, género o energía si esos datos no existen.
 - El Karaoke actual requiere que el usuario importe una letra sincronizada `.LRC` por pista. No incluye separación de voz, generación automática de letras ni catálogo online.
-- El análisis de ambiente, las intervenciones habladas del DJ y las transiciones profesionales adicionales siguen pendientes.
+- El análisis de ambiente y la conversación generativa del DJ siguen pendientes. Los anuncios actuales son frases deterministas pronunciadas por la voz del sistema; la disponibilidad y el funcionamiento sin conexión dependen del navegador y de las voces instaladas.
+- Las transiciones avanzadas con BPM real, beatmatching y pitch sync siguen pendientes; el crossfade de potencia constante sí está implementado.
 - La compatibilidad de códecs, reproducción en segundo plano, interrupciones del sistema, controles de pantalla bloqueada y continuidad acústica requieren pruebas en dispositivos reales.
 - Las pruebas automatizadas y CI no sustituyen una prueba física en Android.
 
@@ -60,3 +62,12 @@ pnpm run build
 - La acción registrada se vuelve a enlazar cuando cambia el estado de Fiesta para evitar cierres sobre estado React obsoleto.
 - **Bloqueo de lanzamiento PRO:** el registro actual de aplicaciones solo define capacidades generales de VIBRA (`audio`, `library`, `playlists`, `offline`). El esquema de usuarios/sesiones no contiene plan, suscripción ni entitlements individuales, y la ruta de registro no comprueba derechos de Modo Fiesta. Por tanto, el rótulo PRO no constituye control de acceso. No se debe vender ni liberar Fiesta como exclusivo PRO hasta integrar una comprobación autoritativa de HBG Authority/planes; no sustituirla por un flag local o un bloqueo de interfaz.
 - Siguen pendientes las intervenciones habladas/conversacionales del DJ, el análisis de ambiente y las transiciones profesionales basadas en BPM/beatmatching. No se simulan como capacidades existentes.
+
+
+## Anuncios hablados del DJ — 2026-12-03
+
+- Control opcional **VOZ DJ**, desactivado por defecto.
+- Durante Modo Fiesta, anuncia el título y artista de cada pista con frases breves adaptadas a la preferencia de energía.
+- La voz usa Speech Synthesis del navegador/dispositivo; mientras habla, reduce temporalmente el volumen del bus DJ y luego restaura el nivel configurado.
+- Las frases se generan localmente desde plantillas; no se envía audio ni metadatos a una API de IA. No es una conversación generativa ni análisis de ambiente.
+- La voz del sistema puede no estar disponible o depender del motor de voz instalado; no se garantiza funcionamiento offline en todos los dispositivos.
