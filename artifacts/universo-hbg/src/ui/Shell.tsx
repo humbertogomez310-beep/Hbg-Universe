@@ -1,6 +1,6 @@
 
 import { useState, useEffect, type CSSProperties, type ReactNode } from "react";
-import { hbgCore, MODULES, type ModuleConfig, type ModuleId } from "../core/hbgCore";
+import { hbgCore, type ModuleConfig, type ModuleId } from "../core/hbgCore";
 import { ownerSession, useOwnerSession } from "../core/ownerSession";
 import { Sidebar } from "./Sidebar";
 import { OwnerGate } from "./OwnerGate";
