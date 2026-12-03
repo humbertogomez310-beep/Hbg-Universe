@@ -82,21 +82,62 @@ export async function deleteTrackMeta(id: string): Promise<void> {
   await tx(STORE_META, "readwrite", (s) => s.delete(id));
 }
 
-// Utility: read audio duration from a Blob
-export function getAudioDuration(blob: Blob): Promise<number> {
+export interface AudioDurationOptions {
+  createAudio?: () => HTMLAudioElement;
+  createObjectURL?: (blob: Blob) => string;
+  revokeObjectURL?: (url: string) => void;
+  setTimer?: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>;
+  clearTimer?: (timer: ReturnType<typeof setTimeout>) => void;
+  timeoutMs?: number;
+}
+
+// Validate that the browser can actually prepare audio, and always release the
+// temporary media element and object URL (including unsupported-codec timeouts).
+export function getAudioDuration(blob: Blob, options: AudioDurationOptions = {}): Promise<number> {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio();
-    audio.preload = "metadata";
-    audio.src = url;
-    audio.onloadedmetadata = () => {
-      resolve(isFinite(audio.duration) ? audio.duration : 0);
-      URL.revokeObjectURL(url);
+    let audio: HTMLAudioElement | null = null;
+    let url: string | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let settled = false;
+    const revoke = options.revokeObjectURL ?? ((value) => URL.revokeObjectURL(value));
+    const clear = options.clearTimer ?? ((value) => clearTimeout(value));
+    const finish = (duration: number) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clear(timer);
+      if (audio) {
+        audio.oncanplay = null;
+        audio.onerror = null;
+        try {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        } catch {
+          // Releasing the URL remains best-effort on partially initialized media elements.
+        }
+      }
+      if (url) {
+        try { revoke(url); } catch { /* object URL may already be released */ }
+      }
+      resolve(Number.isFinite(duration) && duration > 0 ? duration : 0);
     };
-    audio.onerror = () => {
-      resolve(0);
-      URL.revokeObjectURL(url);
-    };
+
+    try {
+      url = (options.createObjectURL ?? ((value) => URL.createObjectURL(value)))(blob);
+      audio = (options.createAudio ?? (() => new Audio()))();
+      audio.preload = "auto";
+      audio.oncanplay = () => finish(audio?.duration ?? 0);
+      audio.onerror = () => finish(0);
+      const timeout = Number.isFinite(options.timeoutMs) && (options.timeoutMs ?? 0) > 0
+        ? options.timeoutMs!
+        : 12_000;
+      timer = (options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs)))(() => finish(0), timeout);
+      audio.src = url;
+      audio.load();
+      if (audio.readyState >= 3) queueMicrotask(() => finish(audio?.duration ?? 0));
+    } catch {
+      finish(0);
+    }
   });
 }
 
