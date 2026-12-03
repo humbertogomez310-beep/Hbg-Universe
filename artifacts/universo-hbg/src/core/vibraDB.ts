@@ -1,9 +1,10 @@
 // IndexedDB engine for persisting audio files between sessions
 
 const DB_NAME = "hbg_vibra_db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_AUDIO = "audio_files";
 const STORE_META = "track_meta";
+const STORE_LYRICS = "track_lyrics";
 
 export interface TrackMeta {
   id: string;
@@ -26,6 +27,9 @@ function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_META)) {
         db.createObjectStore(STORE_META); // key = track id
+      }
+      if (!db.objectStoreNames.contains(STORE_LYRICS)) {
+        db.createObjectStore(STORE_LYRICS); // key = track id; value = synchronized LRC text
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -80,6 +84,19 @@ export async function getAllTrackMeta(): Promise<TrackMeta[]> {
 
 export async function deleteTrackMeta(id: string): Promise<void> {
   await tx(STORE_META, "readwrite", (s) => s.delete(id));
+}
+
+export async function saveTrackLyrics(id: string, lyrics: string): Promise<void> {
+  await tx(STORE_LYRICS, "readwrite", (store) => store.put(lyrics, id));
+}
+
+export async function getTrackLyrics(id: string): Promise<string | null> {
+  const result = await tx(STORE_LYRICS, "readonly", (store) => store.get(id));
+  return typeof result === "string" ? result : null;
+}
+
+export async function deleteTrackLyrics(id: string): Promise<void> {
+  await tx(STORE_LYRICS, "readwrite", (store) => store.delete(id));
 }
 
 const AUDIO_MIME_TYPES = new Set([
