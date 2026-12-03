@@ -535,21 +535,34 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     return transitionRef.current(id, 1_500);
   }, [nextTrackId, pauseNormalPlayer, selectedNextId]);
 
-  const toggleAutoDj = useCallback(async () => {
+  const toggleAutoDj = useCallback(async (): Promise<boolean> => {
     const enabled = !autoDjRef.current;
-    autoDjRef.current = enabled;
-    setAutoDjEnabled(enabled);
     if (!enabled) {
+      autoDjRef.current = false;
+      setAutoDjEnabled(false);
       if (partyMode) setPartyMode(false);
       setStatus("Auto DJ desactivado · los decks siguen bajo control manual");
-      return;
+      return true;
     }
+
+    autoDjRef.current = true;
+    setAutoDjEnabled(true);
     setStatus("Auto DJ activado · preparando la siguiente pista");
+    let started = true;
     if (!activeTrackRef.current && tracksRef.current[0]) {
-      await loadTrackRef.current(tracksRef.current[0].id, true);
+      started = await loadTrackRef.current(tracksRef.current[0].id, true);
     } else if (engineRef.current?.activeAudio.paused) {
-      await play();
+      started = await play();
     }
+
+    if (!started) {
+      autoDjRef.current = false;
+      setAutoDjEnabled(false);
+      if (partyMode) setPartyMode(false);
+      setStatus("Auto DJ no pudo iniciar · revisa el estado del motor DJ");
+      return false;
+    }
+    return true;
   }, [partyMode, play]);
 
   const setPartyModeEnabled = useCallback(async (enabled: boolean): Promise<boolean> => {
@@ -668,14 +681,19 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         engineRef.current?.setInteractionActive(payload.active);
         return { success: true, data: { active: payload.active, duckingApplied: Boolean(engineRef.current) } };
       }),
-      hbgCore.registerAction("music.autoDj", (payload) => {
+      hbgCore.registerAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
           return { success: false, error: "Indica si Auto DJ debe activarse o desactivarse." };
         }
-        autoDjRef.current = payload.enabled;
-        setAutoDjEnabled(payload.enabled);
-        setStatus(payload.enabled ? "Auto DJ activado · inicia Deck A para comenzar" : "Auto DJ desactivado");
-        return { success: true, data: { enabled: payload.enabled, isolatedEngine: true } };
+        if (payload.enabled !== autoDjRef.current) {
+          const changed = await toggleAutoDj();
+          if (!changed) {
+            return { success: false, error: "No se pudo cambiar Auto DJ porque el motor no pudo iniciar la reproducción." };
+          }
+        } else if (!payload.enabled && partyMode) {
+          setPartyMode(false);
+        }
+        return { success: true, data: { enabled: autoDjRef.current, isolatedEngine: true } };
       }),
       hbgCore.registerAction("music.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
