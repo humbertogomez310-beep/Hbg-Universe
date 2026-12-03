@@ -10,6 +10,7 @@ import { InstintoModule } from "../modules/instinto";
 import { VibraModule } from "../modules/vibra";
 import { TerminadorModule } from "../modules/terminador";
 import { TerminadorAppsSection } from "../modules/terminador-apps";
+import { AuthorityEntitlementsSection } from "../modules/authority-entitlements";
 import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 
 // En teléfono se muestra un menú de tarjetas en vez de la barra lateral.
@@ -111,6 +112,7 @@ function ModulePanel({
     vibra: <VibraModule />,
     terminador: (
       <>
+        <AuthorityEntitlementsSection />
         <TerminadorAppsSection />
         <TerminadorModule />
       </>
