@@ -21,10 +21,12 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
     const devHash = hashSecret(developmentToken);
     const userSessionToken = "user-" + randomUUID();
     const userHash = hashSecret(userSessionToken);
+    const expiredSessionHash = hashSecret("expired-" + randomUUID());
     const now = Date.now();
     await db.insert(hbgSessions).values([
       { tokenHash: ownerHash, userId: owner.id, expiresAt: new Date(now + 600000) },
       { tokenHash: userHash, userId: user.id, expiresAt: new Date(now + 600000) },
+      { tokenHash: expiredSessionHash, userId: user.id, expiresAt: new Date(now - 1000) },
     ]);
     await db.insert(hbgDevelopmentSessions).values({
       tokenHash: devHash, userId: owner.id, purpose: "entitlement lifecycle test",
@@ -122,6 +124,8 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
         expiresAt: new Date(Date.now() + 300000).toISOString(),
       }), (error) => error instanceof EntitlementError && error.status === 403);
       await assert.rejects(checkEntitlement({ ...userContext, sessionTokenHash: "invalid-session-hash" }, VIBRA_PARTY_MODE_PRO),
+        (error) => error instanceof EntitlementError && error.status === 401);
+      await assert.rejects(checkEntitlement({ ...userContext, sessionTokenHash: expiredSessionHash }, VIBRA_PARTY_MODE_PRO),
         (error) => error instanceof EntitlementError && error.status === 401);
     } finally {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
