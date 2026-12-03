@@ -220,6 +220,8 @@ export function VibraModule() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const volumeRef = useRef(volume);
+  const voiceCaptureActiveRef = useRef(voiceCaptureActive);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
@@ -236,6 +238,8 @@ export function VibraModule() {
   const autoAdvanceRef = useRef<() => void>(() => undefined);
   tracksRef.current = tracks;
   currentIdRef.current = currentId;
+  volumeRef.current = volume;
+  voiceCaptureActiveRef.current = voiceCaptureActive;
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
@@ -730,17 +734,6 @@ export function VibraModule() {
         setActiveMode(mood.mode);
         return result(true, { mode: mood.mode });
       }),
-      hbgCore.registerAction("music.voiceCapture", async (payload) => {
-        if (typeof payload?.active !== "boolean") {
-          return result(false, undefined, "El estado de captura de voz no es válido.");
-        }
-        setVoiceCaptureActive(payload.active);
-        if (audioRef.current) {
-          audioRef.current.volume = (volume / 100) * (payload.active ? 0.25 : 1);
-        }
-        const djDucking = await hbgCore.dispatchAction("music.dj.voiceCapture", { active: payload.active });
-        return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current), djDuckingApplied: djDucking.success });
-      }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
         if (!query) return result(false, undefined, "Escribe el nombre de una canción, artista o álbum.");
@@ -874,7 +867,28 @@ export function VibraModule() {
       }),
     ];
     return () => unregister.forEach((off) => off());
-  }, [currentId, favorites, isPlaying, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
+  }, [currentId, favorites, isPlaying, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay]);
+
+  // Voice capture has a stable registration independent of playback renders and volume changes.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("music.voiceCapture", async (payload) => {
+      if (typeof payload?.active !== "boolean") {
+        return { success: false, error: "El estado de captura de voz no es válido." };
+      }
+      const active = payload.active;
+      voiceCaptureActiveRef.current = active;
+      setVoiceCaptureActive(active);
+      if (audioRef.current) {
+        audioRef.current.volume = (volumeRef.current / 100) * (active ? 0.25 : 1);
+      }
+      const djDucking = await hbgCore.dispatchAction("music.dj.voiceCapture", { active });
+      return {
+        success: true,
+        data: { active, duckingApplied: Boolean(audioRef.current), djDuckingApplied: djDucking.success },
+      };
+    });
+    return unregister;
+  }, []);
 
   const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
