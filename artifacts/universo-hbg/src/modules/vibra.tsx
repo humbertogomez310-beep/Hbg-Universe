@@ -494,6 +494,7 @@ export function VibraModule() {
       if (await loadTrack(id, true)) {
         setCurrentId(id);
         setRecentTrackIds((prev) => [id, ...prev.filter((trackId) => trackId !== id)].slice(0, 20));
+        hbgCore.setContext("music.playbackOwner", "normal");
       }
       return;
     }
@@ -511,7 +512,7 @@ export function VibraModule() {
         }
       }
     } else if (currentId) {
-      await loadTrack(currentId, true);
+      if (await loadTrack(currentId, true)) hbgCore.setContext("music.playbackOwner", "normal");
     }
   };
 
