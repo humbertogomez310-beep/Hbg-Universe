@@ -772,17 +772,6 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
 
-    try {
-      await authorizePartyMode();
-    } catch (cause) {
-      setPartyMode(false);
-      autoDjRef.current = false;
-      setAutoDjEnabled(false);
-      setError(cause instanceof Error ? cause.message : "HBG Authority denegó Modo Fiesta PRO.");
-      setStatus("Modo Fiesta bloqueado por HBG Authority");
-      return false;
-    }
-
     const nextDirection = { ...directionRef.current, energy: "up" as const };
     directionRef.current = nextDirection;
     setDirection(nextDirection);
@@ -805,8 +794,18 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
       return false;
     }
     return true;
-  }, [authorizePartyMode, cancelDjRecovery, cancelDjVoice, play]);
+  }, [cancelDjRecovery, cancelDjVoice, play]);
 
+
+  const dispatchPartyModeToggle = useCallback(async () => {
+    const result = await hbgCore.dispatchAction("music.party", { enabled: !partyMode });
+    if (!result.success) {
+      setError(result.error ?? "HBG Core no pudo ejecutar Modo Fiesta PRO.");
+      setStatus(result.code === "CAPABILITY_NOT_AUTHORIZED"
+        ? "Modo Fiesta bloqueado por HBG Authority"
+        : "No se pudo ejecutar Modo Fiesta");
+    }
+  }, [partyMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1039,7 +1038,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((value) => !value)}>ALEATORIO {shuffleEnabled ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-ghost" aria-pressed={repeatMode === "all"} onClick={() => setRepeatMode((value) => value === "all" ? "off" : "all")}>REPETIR COLA {repeatMode === "all" ? "ON" : "OFF"}</button>
             <button className="hbg-btn hbg-btn-primary" aria-pressed={autoDjEnabled} onClick={() => void toggleAutoDj()}>AUTO DJ {autoDjEnabled ? "ACTIVO" : "INACTIVO"}</button>
-            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} disabled={!partyMode && !partyModeEntitled} onClick={() => void setPartyModeEnabled(!partyMode)}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
+            <button className="hbg-btn hbg-btn-ghost" aria-pressed={partyMode} disabled={!partyMode && !partyModeEntitled} onClick={() => void dispatchPartyModeToggle()}>FIESTA PRO {partyMode ? "ACTIVA" : "INACTIVA"}</button>
             <span role="status" aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: partyModeEntitled ? "var(--neon-cyan)" : "var(--text-muted)" }}>{partyMode ? "AUTORIZACIÓN VIGILADA" : partyModeEntitled ? "PRO CONCEDIDO" : "PRO SIN CONCESIÓN"}</span>
             <button
               className="hbg-btn hbg-btn-ghost"
