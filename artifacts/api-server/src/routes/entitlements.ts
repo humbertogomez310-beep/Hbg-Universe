@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { requireAuth, requireDevelopmentPermission } from "../lib/hbgAuth";
+import { rejectClientAuthorityFields, requireAuth, requireDevelopmentPermission } from "../lib/hbgAuth";
+import { recordAudit } from "../lib/audit";
 import {
   checkEntitlement, createEntitlement, EntitlementError, listEntitlements,
   listMyEntitlements, revokeEntitlement, VIBRA_PARTY_MODE_PRO,
@@ -70,6 +71,29 @@ router.delete("/authority/entitlements/:id", requireDevelopmentPermission("termi
 });
 
 router.post("/vibra/party-mode/authorize", requireAuth, async (req, res) => {
+  if (req.body !== undefined && (!isRecord(req.body) || Object.keys(req.body).length > 0)) {
+    const forgedField = isRecord(req.body) ? rejectClientAuthorityFields(req.body) : undefined;
+    try {
+      await recordAudit({
+        actorUserId: req.hbgAuth!.user.id,
+        action: "authority.entitlement.client_input_rejected",
+        resource: VIBRA_PARTY_MODE_PRO,
+        result: "denied",
+        errorCode: forgedField ? "CLIENT_AUTHORITY_FIELDS_REJECTED" : "UNEXPECTED_REQUEST_BODY",
+        metadata: { fieldNames: isRecord(req.body) ? Object.keys(req.body) : ["non_object_body"] },
+      });
+    } catch (error) {
+      req.log.error({ err: error }, "HBG entitlement tampering audit failed");
+      res.status(503).json({ success: false, error: "Auditoría no disponible; la autorización permanece bloqueada.", code: "AUDIT_UNAVAILABLE" });
+      return;
+    }
+    res.status(400).json({
+      success: false,
+      error: forgedField ?? "La solicitud de autorización no acepta campos enviados por el cliente.",
+      code: forgedField ? "CLIENT_AUTHORITY_FIELDS_REJECTED" : "UNEXPECTED_REQUEST_BODY",
+    });
+    return;
+  }
   try {
     const result = await checkEntitlement(req.hbgAuth!, VIBRA_PARTY_MODE_PRO);
     if (!result.granted) {
