@@ -12,6 +12,8 @@ export type HBGActionName =
   | "music.playTrack"
   | "music.volume"
   | "music.voiceCapture"
+  | "music.dj.pause"
+  | "music.dj.voiceCapture"
   | "music.direct"
   | "music.autoDj"
   | "music.party"
