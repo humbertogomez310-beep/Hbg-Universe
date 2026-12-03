@@ -204,3 +204,11 @@ test("PRO actions fail closed when HBG Authority is offline", async () => {
     assert.equal(invoked, false);
   });
 });
+
+
+test("capability registry rejects unsafe authorization endpoints and incomplete sensitive policies", () => {
+  const registry = new HGBCapabilityRegistry([]);
+  const base = { name: "test.policy", action: "music.play", module: "vibra", description: "Policy test", enabled: true };
+  assert.throws(() => registry.register({ ...base, requiredEntitlement: "vibra.party_mode.pro", authorizationEndpoint: "https://evil.example/collect" }), /mismo origen/);
+  assert.throws(() => registry.register({ ...base, requiredPermission: "SENSITIVE" }), /permiso concreto/);
+});
