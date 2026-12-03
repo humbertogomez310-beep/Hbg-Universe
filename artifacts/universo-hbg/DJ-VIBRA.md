@@ -86,3 +86,11 @@ pnpm run build
 - **Offline:** Modo Fiesta PRO no se inicia sin conexión. Si se pierde conectividad durante una sesión, se detiene en la siguiente comprobación (60 segundos nominales en primer plano; los navegadores pueden retrasar temporizadores en segundo plano). No existe caché local de concesiones.
 - **Límite de seguridad:** las rutas y acciones soportadas se validan en backend. La reproducción de archivos locales sigue ejecutándose en el navegador; un cliente deliberadamente modificado que omita el módulo y ejecute directamente los elementos de audio puede eludir un guard puramente frontend. Esto no es DRM ni una frontera inviolable del cliente. Una protección absoluta exigiría mover la ejecución a un componente confiable externo al navegador, incompatible con la reproducción local independiente actual.
 - La migración `0002_hbg_entitlements.sql` debe aplicarse en el entorno correspondiente; healthz falla cerrado si la tabla o la migración no están listas.
+
+
+## Administración OWNER de derechos PRO
+
+- El panel de gestión de `vibra.party_mode.pro` está montado únicamente en el espacio privado del OWNER (Shell no monta Terminador sin sesión OWNER confirmada).
+- Desde el panel, el OWNER inicia/cierra una sesión de desarrollo explícita, consulta usuarios activos y concesiones, crea concesiones con motivo y fecha de expiración, y revoca con confirmación en dos pasos.
+- La interfaz obtiene identidad y estado de desarrollo de `/api/auth/me`; las operaciones sensibles se ejecutan por rutas HBG Authority con validación server-side. La interfaz no es autoridad.
+- CI integrada: API server 19/19, Universo HBG 77/77, typecheck y build aprobados para el commit `16e110a31aad0f6d7a0dcca91963c4529d4dfd97`.
