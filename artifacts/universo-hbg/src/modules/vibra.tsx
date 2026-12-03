@@ -309,6 +309,8 @@ export function VibraModule() {
   // Load audio from IndexedDB and play
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
     const requestId = ++loadGenerationRef.current;
+    let requestUrl: string | null = null;
+    let mediaReady = false;
     cancelPendingLoadRef.current?.();
     setError(null);
     setLoading(true);
@@ -324,6 +326,7 @@ export function VibraModule() {
       // Revoke previous URL
       if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
       const url = URL.createObjectURL(blob);
+      requestUrl = url;
       currentUrlRef.current = url;
 
       const audio = audioRef.current!;
@@ -345,7 +348,7 @@ export function VibraModule() {
           cleanup();
           reject(new Error("La canción tardó demasiado en cargar"));
         }, 12000);
-        const onReady = () => { cleanup(); resolve(); };
+        const onReady = () => { mediaReady = true; cleanup(); resolve(); };
         const onErr = () => { cleanup(); reject(new Error("Error al cargar el audio")); };
         const cancelLoad = () => { cleanup(); resolve(); };
         cancelPendingLoadRef.current = cancelLoad;
@@ -367,6 +370,14 @@ export function VibraModule() {
       return true;
     } catch (e) {
       if (requestId !== loadGenerationRef.current) return false;
+      if (!mediaReady && requestUrl && currentUrlRef.current === requestUrl) {
+        const failedAudio = audioRef.current;
+        failedAudio?.pause();
+        failedAudio?.removeAttribute("src");
+        failedAudio?.load();
+        URL.revokeObjectURL(requestUrl);
+        currentUrlRef.current = null;
+      }
       const msg = e instanceof Error ? e.message : "Error desconocido";
       setError(msg);
       setIsPlaying(audioRef.current?.paused === false);
