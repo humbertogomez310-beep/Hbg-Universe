@@ -17,7 +17,8 @@ test("HBG Authority grants, checks, expires and revokes VIBRA PRO entitlements u
     assert.ok(owner); assert.ok(user);
     const ownerHash = hashSecret("owner-" + randomUUID());
     const devHash = hashSecret("dev-" + randomUUID());
-    const userHash = hashSecret("user-" + randomUUID());
+    const userSessionToken = "user-" + randomUUID();
+    const userHash = hashSecret(userSessionToken);
     const now = Date.now();
     await db.insert(hbgSessions).values([
       { tokenHash: ownerHash, userId: owner.id, expiresAt: new Date(now + 600000) },
