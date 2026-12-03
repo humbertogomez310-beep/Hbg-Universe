@@ -147,23 +147,25 @@ function VisualizerBars({ active, color, analyser }: { active: boolean; color: s
     }
 
     const values = new Uint8Array(analyser.frequencyBinCount);
-    let frame = 0;
-    let lastUpdate = 0;
-    const draw = (timestamp: number) => {
-      // Limit React/audio-spectrum work to ~15 FPS on mobile; audio playback remains untouched.
-      if (timestamp - lastUpdate >= 66) {
-        analyser.getByteFrequencyData(values);
-        const next = Array.from({ length: 24 }, (_, index) => {
-          const bin = Math.min(values.length - 1, Math.floor((index / 24) * values.length));
-          return 4 + (values[bin] / 255) * 50;
-        });
-        setHeights(next);
-        lastUpdate = timestamp;
-      }
-      frame = window.requestAnimationFrame(draw);
+    let timer: number | null = null;
+    let cancelled = false;
+    const draw = () => {
+      if (cancelled) return;
+      analyser.getByteFrequencyData(values);
+      const next = Array.from({ length: 24 }, (_, index) => {
+        const bin = Math.min(values.length - 1, Math.floor((index / 24) * values.length));
+        return 4 + (values[bin] / 255) * 50;
+      });
+      setHeights(next);
+      // A timer-driven 15 FPS visualizer avoids scheduling 60 animation callbacks
+      // per second on mobile; the media element and audio clock remain independent.
+      timer = window.setTimeout(draw, 66);
     };
-    frame = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(frame);
+    draw();
+    return () => {
+      cancelled = true;
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, [active, analyser]);
 
   return (
