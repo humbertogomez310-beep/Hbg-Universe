@@ -206,7 +206,7 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 
 - Se evita restaurar `Auto DJ` y `Modo Fiesta` como activos tras recargar la aplicación. El motor de audio y los decks no se restauran automáticamente y los navegadores requieren una acción del usuario; mantener los flags persistidos producía una interfaz que podía indicar Fiesta activa sin reproducción real.
 - La preferencia opcional `VOZ DJ` sí continúa guardándose, ya que no inicia audio por sí misma.
-- Esta corrección se incluye en el siguiente commit de continuidad y se validará con CI antes de cerrar.
+- Commit `b3b5f82c6c9179dc4b080bb4abe2bdb292910bdc`; CI push run **47188291178** y PR run **47188303920**, ambos `success`.
 
 
 
@@ -233,7 +233,7 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - El fallback de carga de la siguiente pista ahora recibe la generación de recuperación y la verifica después de cada operación asíncrona y antes de reproducir.
 - Si el usuario pausa o toma control mientras el fallback está preparando audio, el proceso no debe iniciar la pista después de quedar invalidado.
 - El control manual PLAY invalida preparaciones anteriores antes de iniciar su propia reproducción.
-- CI de esta actualización pendiente de ejecutar y confirmar.
+- Commit `a2dae374b0efbccd9ba7024ea79a523a1581bc4c`; CI push run **47189149224** y PR run **47189164367**, ambos `success`.
 
 
 
@@ -242,5 +242,36 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - Se elimina la cancelación global de `window.speechSynthesis` desde VIBRA, porque la misma cola del sistema también la utiliza `VoiceCommandBar`.
 - VIBRA omite un anuncio si el motor de voz ya está hablando o tiene una respuesta pendiente; no interrumpe órdenes habladas de HBG.
 - Un anuncio DJ ya iniciado termina de forma natural al desactivar Fiesta; la música recupera su volumen al finalizar. Se añade prueba unitaria para la política de no preempción.
-- CI de esta actualización pendiente de ejecutar y confirmar.
+- Commit `d179c195b2f3fc705084a0dc697c5b33662c1104`; CI push run **47189473969** y PR run **47189488648**, ambos `success`.
 
+
+
+## Estado consolidado de continuidad VIBRA — 2026-12-03
+
+**Último commit de código/documentación:** `d179c195b2f3fc705084a0dc697c5b33662c1104`  
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**PR #105:** abierto, sin fusionar; base histórica `replit-agent`.  
+**Producción:** sin despliegue ni publicación.
+
+### Últimas validaciones CI
+- Commit `1656f604657ff6b1abff491e977249b178c50f8e`: push run **47188608234** — success.
+- Commit `9bebcc39797b6ed3f8b982c76a73ad402158cb30`: push run **47188891668** — success.
+- Commit `a2dae374b0efbccd9ba7024ea79a523a1581bc4c`: push run **47189149224** y PR run **47189164367** — success.
+- Commit `d179c195b2f3fc705084a0dc697c5b33662c1104`: push run **47189473969** y PR run **47189488648** — success.
+- Todos ejecutaron **Typecheck, tests, and production builds**.
+
+### Trabajo adicional implementado
+- Ciclo de acciones Auto DJ alineado con los controles visuales y sin cierres React obsoletos.
+- Anuncios hablados opcionales del DJ con frases locales por energía y ducking temporal.
+- Coordinación segura con la cola de voz compartida de HBG; VIBRA no cancela ni preempta las respuestas habladas de otros módulos.
+- Flags de sesión Auto DJ/Modo Fiesta reiniciados al recargar para evitar estados activos falsos.
+- Recuperación automática del deck DJ ante errores de decodificación posteriores al inicio de reproducción.
+- Cancelación por generación para evitar que la recuperación pendiente reanude audio después de que el usuario tome el control.
+
+### Bloqueos reales para declarar VIBRA completamente finalizada
+1. **PRO autoritativo:** el esquema HBG actual no tiene planes, suscripciones ni entitlements por usuario. No existe una fuente central desde la que autorizar Modo Fiesta PRO; no se debe fingir con un flag del navegador.
+2. **Android físico:** falta verificar reproducción prolongada, segundo plano, pantalla bloqueada, interrupciones, códecs, handoff y voz del sistema en dispositivos reales.
+3. **Rendimiento físico:** falta medir CPU, RAM y batería en hardware objetivo.
+4. **Capacidades DJ avanzadas:** conversación generativa, análisis de ambiente, BPM real, beatmatching y pitch sync siguen pendientes. Los anuncios actuales son plantillas habladas, no IA conversacional.
+
+**Cierre actual:** los cambios de código descritos tienen CI automatizada aprobada. VIBRA todavía no puede declararse completamente validada ni lista para comercialización PRO hasta resolver los bloqueos anteriores. No fusionar, desplegar ni publicar sin autorización expresa del OWNER.
