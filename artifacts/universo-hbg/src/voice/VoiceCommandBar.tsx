@@ -3,6 +3,7 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { parseIntent } from "./intentParser";
 import { executeVoiceAction } from "./actionExecutor";
 import { hbgCore } from "../core/hbgCore";
+import type { HBGActionResult } from "../core/types";
 
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
@@ -60,12 +61,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   const { supported, listening, interimTranscript, error, start, cancel } = useVoiceCapture(handleResult);
 
-  const setVoiceDucking = useCallback((active: boolean) => {
+  const setVoiceDucking = useCallback((active: boolean): Promise<HBGActionResult> => {
     // Do not enqueue microphone-volume work when no music module owns playback.
     // This keeps the global microphone independent from VIBRA initialization.
     const owner = hbgCore.getContext<string>("music.playbackOwner");
     if (owner !== "normal" && owner !== "dj") {
-      return Promise.resolve({
+      return Promise.resolve<HBGActionResult>({
         success: true,
         data: { active, duckingApplied: false, reason: "no-active-playback" },
       });
