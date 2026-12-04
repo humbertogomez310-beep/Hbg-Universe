@@ -7,27 +7,26 @@ import {
   saveTrackMeta,
   getAllTrackMeta,
   deleteAudioBlob,
+  deleteTrackLyrics,
   deleteTrackMeta,
   getAudioDuration,
   parseFilename,
+  resolveAudioImportMimeType,
   formatDuration,
   type TrackMeta,
 } from "../core/vibraDB";
+import { normalizeMusicText } from "./musicDirector";
+import { VibraDjModule } from "./VibraDjModule";
 import {
-  interpretMusicDirection,
-  normalizeMusicText,
-  readMusicDirection,
-  selectNextTrack,
-  type MusicDirection,
-} from "./musicDirector";
-import {
+  chooseNextPlaybackCandidate,
+  getNextPlaybackCandidates,
   selectNextPlaybackId,
   selectPreviousPlaybackId,
   type RepeatMode,
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "normal";
-type ViewMode = "player" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "perfil" | "universo";
 
 interface Playlist {
   id: string;
@@ -44,9 +43,6 @@ const STORAGE_KEYS = {
   playlists: "hbg_vibra_playlists",
   favorites: "hbg_vibra_favorites",
   recentTrackIds: "hbg_vibra_recent_tracks",
-  autoDj: "hbg_vibra_auto_dj",
-  partyMode: "hbg_vibra_party_mode",
-  equalizer: "hbg_vibra_equalizer_v1",
   shuffle: "hbg_vibra_shuffle",
   repeat: "hbg_vibra_repeat",
 };
@@ -127,11 +123,6 @@ function readStoredRecentTracks(): string[] {
   }
 }
 
-function readStoredDirection(): MusicDirection {
-  const storage = browserStorage();
-  return storage ? readMusicDirection(storage) : { goal: "", energy: "steady" };
-}
-
 function readStoredTrackId(): string | null {
   const value = readStoredValue(STORAGE_KEYS.trackId);
   return value && value.length <= 200 ? value : null;
@@ -148,9 +139,6 @@ const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, numbe
   { mode: "normal", label: "NORMAL", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
 ];
 
-const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
-const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
-
 function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
   const [heights, setHeights] = useState<number[]>(() => Array(24).fill(4));
   useEffect(() => {
@@ -160,18 +148,25 @@ function VisualizerBars({ active, color, analyser }: { active: boolean; color: s
     }
 
     const values = new Uint8Array(analyser.frequencyBinCount);
-    let frame = 0;
+    let timer: number | null = null;
+    let cancelled = false;
     const draw = () => {
+      if (cancelled) return;
       analyser.getByteFrequencyData(values);
       const next = Array.from({ length: 24 }, (_, index) => {
         const bin = Math.min(values.length - 1, Math.floor((index / 24) * values.length));
         return 4 + (values[bin] / 255) * 50;
       });
       setHeights(next);
-      frame = window.requestAnimationFrame(draw);
+      // A timer-driven 15 FPS visualizer avoids scheduling 60 animation callbacks
+      // per second on mobile; the media element and audio clock remain independent.
+      timer = window.setTimeout(draw, 66);
     };
-    frame = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(frame);
+    draw();
+    return () => {
+      cancelled = true;
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, [active, analyser]);
 
   return (
@@ -193,9 +188,6 @@ export function VibraModule() {
   const [volume, setVolume] = useState<number>(readStoredVolume);
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
-  const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
-  const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
-  const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -216,27 +208,13 @@ export function VibraModule() {
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQ, setSearchQ] = useState("");
-  const [eqValues, setEqValues] = useState<Record<string, number>>(() => {
-    try {
-      const parsed: unknown = JSON.parse(readStoredValue(STORAGE_KEYS.equalizer) ?? "null");
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        return Object.fromEntries(EQ_BANDS.map((band) => {
-          const value = (parsed as Record<string, unknown>)[band];
-          return [band, typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
-        }));
-      }
-    } catch {
-      // Corrupt EQ preferences fall back to a flat response.
-    }
-    return Object.fromEntries(EQ_BANDS.map((band) => [band, 50]));
-  });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [filterFavs, setFilterFavs] = useState(false);
-  const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
+  const volumeRef = useRef(volume);
+  const voiceCaptureActiveRef = useRef(voiceCaptureActive);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -245,6 +223,8 @@ export function VibraModule() {
   const manualSelectionGenerationRef = useRef(0);
   const cancelPendingLoadRef = useRef<(() => void) | null>(null);
   const autoAdvanceInProgressRef = useRef(false);
+  const playbackStartedRef = useRef(false);
+  const loadingTrackRef = useRef(false);
   const activeSequenceRef = useRef<string[] | null>(null);
   const tracksRef = useRef(tracks);
   const currentIdRef = useRef(currentId);
@@ -252,16 +232,16 @@ export function VibraModule() {
   const autoAdvanceRef = useRef<() => void>(() => undefined);
   tracksRef.current = tracks;
   currentIdRef.current = currentId;
+  volumeRef.current = volume;
+  voiceCaptureActiveRef.current = voiceCaptureActive;
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
-  const plannedNextTrack = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
 
   useEffect(() => {
     hbgCore.setContext("music.currentTrack", currentTrack);
     hbgCore.setContext("music.isPlaying", isPlaying);
   }, [currentTrack, isPlaying]);
-  useEffect(() => setDirectionInput(musicDirection.goal), [musicDirection.goal]);
 
   // Load all tracks from IndexedDB on mount
   useEffect(() => {
@@ -295,29 +275,19 @@ export function VibraModule() {
   }, [currentId]);
   useEffect(() => {
     const saved =
-      writeStoredValue("hbg_vibra_music_direction", JSON.stringify(musicDirection)) &&
-      writeStoredValue(STORAGE_KEYS.autoDj, String(autoDjEnabled)) &&
-      writeStoredValue(STORAGE_KEYS.partyMode, String(partyMode)) &&
       writeStoredValue(STORAGE_KEYS.shuffle, String(shuffleEnabled)) &&
       writeStoredValue(STORAGE_KEYS.repeat, repeatMode) &&
       writeStoredValue(STORAGE_KEYS.recentTrackIds, JSON.stringify(recentTrackIds));
-    if (!saved) setError("No se pudieron guardar las preferencias de sesión musical.");
-  }, [autoDjEnabled, musicDirection, partyMode, recentTrackIds, repeatMode, shuffleEnabled]);
-
-  useEffect(() => {
-    if (!writeStoredValue(STORAGE_KEYS.equalizer, JSON.stringify(eqValues))) {
-      setError("No se pudo guardar la configuración del ecualizador.");
-    }
-    equalizerFiltersRef.current.forEach((filter, index) => {
-      const band = EQ_BANDS[index];
-      const value = eqValues[band] ?? 50;
-      filter.gain.value = ((value - 50) / 50) * 12;
-    });
-  }, [eqValues]);
+    if (!saved) setError("No se pudieron guardar las preferencias del reproductor normal.");
+  }, [recentTrackIds, repeatMode, shuffleEnabled]);
 
   // Load audio from IndexedDB and play
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
     const requestId = ++loadGenerationRef.current;
+    loadingTrackRef.current = true;
+    playbackStartedRef.current = false;
+    let requestUrl: string | null = null;
+    let mediaReady = false;
     cancelPendingLoadRef.current?.();
     setError(null);
     setLoading(true);
@@ -333,6 +303,7 @@ export function VibraModule() {
       // Revoke previous URL
       if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
       const url = URL.createObjectURL(blob);
+      requestUrl = url;
       currentUrlRef.current = url;
 
       const audio = audioRef.current!;
@@ -354,7 +325,7 @@ export function VibraModule() {
           cleanup();
           reject(new Error("La canción tardó demasiado en cargar"));
         }, 12000);
-        const onReady = () => { cleanup(); resolve(); };
+        const onReady = () => { mediaReady = true; cleanup(); resolve(); };
         const onErr = () => { cleanup(); reject(new Error("Error al cargar el audio")); };
         const cancelLoad = () => { cleanup(); resolve(); };
         cancelPendingLoadRef.current = cancelLoad;
@@ -376,17 +347,28 @@ export function VibraModule() {
       return true;
     } catch (e) {
       if (requestId !== loadGenerationRef.current) return false;
+      if (!mediaReady && requestUrl && currentUrlRef.current === requestUrl) {
+        const failedAudio = audioRef.current;
+        failedAudio?.pause();
+        failedAudio?.removeAttribute("src");
+        failedAudio?.load();
+        URL.revokeObjectURL(requestUrl);
+        currentUrlRef.current = null;
+      }
       const msg = e instanceof Error ? e.message : "Error desconocido";
       setError(msg);
       setIsPlaying(audioRef.current?.paused === false);
       return false;
     } finally {
-      if (requestId === loadGenerationRef.current) setLoading(false);
+      if (requestId === loadGenerationRef.current) {
+        loadingTrackRef.current = false;
+        setLoading(false);
+      }
     }
   }, [volume, voiceCaptureActive]);
   loadTrackRef.current = loadTrack;
 
-  // Setup one persistent Web Audio graph for playback, EQ, and the real frequency visualizer.
+  // The normal player uses an analysis-only graph; it never applies DJ EQ or crossfade.
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "auto";
@@ -397,29 +379,14 @@ export function VibraModule() {
     try {
       context = new AudioContext();
       source = context.createMediaElementSource(audio);
-      const filters = EQ_BANDS.map((band, index) => {
-        const filter = context!.createBiquadFilter();
-        filter.frequency.value = EQ_FREQUENCIES[index];
-        filter.type = index === 0 ? "lowshelf" : index === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
-        filter.Q.value = filter.type === "peaking" ? 1 : 0.7;
-        filter.gain.value = ((eqValues[band] - 50) / 50) * 12;
-        return filter;
-      });
       const analyser = context.createAnalyser();
       analyser.fftSize = 64;
-      source.connect(filters[0]);
-      filters.forEach((filter, index) => {
-        if (index < filters.length - 1) filter.connect(filters[index + 1]);
-        else filter.connect(analyser);
-      });
+      source.connect(analyser);
       analyser.connect(context.destination);
       audioContextRef.current = context;
-      equalizerFiltersRef.current = filters;
       setAudioAnalyser(analyser);
     } catch {
-      // If graph construction fails after creating the media source, reconnect it
-      // directly so the browser can still play audio without EQ or spectrum.
-      equalizerFiltersRef.current = [];
+      // If analysis graph creation fails, reconnect the original audio directly.
       setAudioAnalyser(null);
       if (context && source) {
         try {
@@ -444,17 +411,29 @@ export function VibraModule() {
     };
     const onDurationChange = () => { if (isFinite(audio.duration)) setDuration(audio.duration); };
     const onEnded = () => {
+      playbackStartedRef.current = false;
       setIsPlaying(false);
       setProgress(0);
       setCurrentTime(0);
       autoAdvanceRef.current();
     };
     const onError = () => {
-      setError("Error de reproducción — intenta reimportar el archivo");
+      const failedDuringLoad = loadingTrackRef.current;
+      const shouldContinueQueue = !failedDuringLoad &&
+        (playbackStartedRef.current || (Number.isFinite(audio.currentTime) && audio.currentTime > 0.25));
+      playbackStartedRef.current = false;
+      setError("Error de reproducción — se intentará continuar con la siguiente canción.");
+      setIsPlaying(false);
+      if (shouldContinueQueue) autoAdvanceRef.current();
+    };
+    const onPlay = () => {
+      playbackStartedRef.current = true;
+      setIsPlaying(true);
+    };
+    const onPause = () => {
+      playbackStartedRef.current = false;
       setIsPlaying(false);
     };
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
 
     audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("durationchange", onDurationChange);
@@ -473,7 +452,6 @@ export function VibraModule() {
       audio.removeEventListener("pause", onPause);
       if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
       audioRef.current = null;
-      equalizerFiltersRef.current = [];
       setAudioAnalyser(null);
       const context = audioContextRef.current;
       audioContextRef.current = null;
@@ -500,30 +478,41 @@ export function VibraModule() {
   const togglePlay = async () => {
     manualSelectionGenerationRef.current += 1;
     loadGenerationRef.current += 1;
+    loadingTrackRef.current = false;
     cancelPendingLoadRef.current?.();
     const audio = audioRef.current;
     if (!audio) return;
+    if (!isPlaying && hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+      const djPause = await hbgCore.dispatchAction("music.dj.pause", undefined, { timeoutMs: 3_000 });
+      if (!djPause.success) {
+        setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
+        return;
+      }
+    }
     if (!currentId && tracks.length > 0) {
       const id = tracks[0].id;
       if (await loadTrack(id, true)) {
         setCurrentId(id);
         setRecentTrackIds((prev) => [id, ...prev.filter((trackId) => trackId !== id)].slice(0, 20));
+        hbgCore.setContext("music.playbackOwner", "normal");
       }
       return;
     }
     if (audio.src && audio.src !== window.location.href) {
       if (isPlaying) {
         audio.pause();
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
       } else {
         try {
           await audioContextRef.current?.resume();
           await audio.play();
+          hbgCore.setContext("music.playbackOwner", "normal");
         } catch {
           setError("No se pudo reproducir — revisa el formato del audio o los permisos del navegador.");
         }
       }
     } else if (currentId) {
-      await loadTrack(currentId, true);
+      if (await loadTrack(currentId, true)) hbgCore.setContext("music.playbackOwner", "normal");
     }
   };
 
@@ -534,11 +523,21 @@ export function VibraModule() {
       setError("La canción ya no está disponible en la biblioteca.");
       return false;
     }
+    // Do not wait on the DJ module for ordinary queue transitions.
+    // A handoff is required only when DJ actually owns playback.
+    if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+      const djPause = await hbgCore.dispatchAction("music.dj.pause", undefined, { timeoutMs: 3_000 });
+      if (!djPause.success) {
+        setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
+        return false;
+      }
+    }
     const playing = await loadTrackRef.current(id, true);
     if (!playing) return false;
     setCurrentId(id);
     setRecentTrackIds((prev) => [id, ...prev.filter((trackId) => trackId !== id)].slice(0, 20));
     hbgCore.setContext("music.currentTrack", tracksRef.current.find((track) => track.id === id) ?? null);
+    hbgCore.setContext("music.playbackOwner", "normal");
     return true;
   };
 
@@ -559,123 +558,56 @@ export function VibraModule() {
     return false;
   };
 
-  const applyMusicDirection = () => {
-    const nextDirection = interpretMusicDirection(directionInput, musicDirection);
-    if (!nextDirection) {
-      setError("Indica un objetivo musical para la sesión.");
-      return;
-    }
-    setMusicDirection(nextDirection);
-    setError(null);
-  };
-
+  // Normal player queue: sequential playback only, with no DJ decks or crossfade.
+  // If a local file cannot be decoded, skip it and continue through the remaining queue.
   autoAdvanceRef.current = () => {
     if (autoAdvanceInProgressRef.current) return;
     const availableTracks = tracksRef.current;
     const currentTrackId = currentIdRef.current;
     const activeSequence = activeSequenceRef.current;
-
-    if (repeatMode === "one" && currentTrackId) {
-      autoAdvanceInProgressRef.current = true;
-      void playTrack(currentTrackId, true, true).finally(() => {
-        autoAdvanceInProgressRef.current = false;
-      });
-      return;
-    }
-
-    if (activeSequence) {
-      const nextId = selectNextPlaybackId(
-        activeSequence,
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
-      if (nextId) {
-        autoAdvanceInProgressRef.current = true;
-        void (async () => {
-          let started = false;
-          try {
-            started = await playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true);
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "No se pudo continuar la playlist.");
-          }
-          autoAdvanceInProgressRef.current = false;
-          if (!started && autoDjEnabled) {
-            activeSequenceRef.current = null;
-            autoAdvanceRef.current();
-          }
-        })();
-        return;
-      }
-      if (!autoDjEnabled) {
-        activeSequenceRef.current = null;
-        return;
-      }
-      activeSequenceRef.current = null;
-    }
-
-    if (!autoDjEnabled) {
-      const nextId = selectNextPlaybackId(
-        availableTracks.map((track) => track.id),
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
-      if (nextId) {
-        autoAdvanceInProgressRef.current = true;
-        void playTrack(nextId, false, true).finally(() => {
-          autoAdvanceInProgressRef.current = false;
-        });
-      }
-      return;
-    }
+    const queue = activeSequence ?? availableTracks.map((track) => track.id);
+    const selectionGeneration = manualSelectionGenerationRef.current;
 
     autoAdvanceInProgressRef.current = true;
-    const selectionGeneration = manualSelectionGenerationRef.current;
-    const failedIds = new Set<string>();
-    const attemptNext = async () => {
+    void (async () => {
+      const failedIds = new Set<string>();
+      let cursorId = currentTrackId;
+      let effectiveRepeatMode = repeatMode;
       try {
-        while (true) {
-          if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-          const candidates = availableTracks.filter((track) => !failedIds.has(track.id));
-          const next = shuffleEnabled
-            ? candidates.find((track) =>
-                track.id === selectNextPlaybackId(
-                  candidates.map((candidate) => candidate.id),
-                  currentTrackId,
-                  true,
-                  repeatMode === "all" ? "all" : "off",
-                  recentTrackIds,
-                ),
-              )
-            : selectNextTrack(candidates, currentTrackId, recentTrackIds, musicDirection);
-          if (!next) {
-            setError(
-              musicDirection.goal
-                ? `Auto DJ no encontró canciones de "${musicDirection.goal}" en los metadatos de la biblioteca.`
-                : "Auto DJ no encontró otra canción disponible en la biblioteca."
-            );
-            return;
-          }
-          if (await loadTrackRef.current(next.id, true)) {
-            if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-            setCurrentId(next.id);
-            setRecentTrackIds((prev) => [
-              next.id,
-              ...prev.filter((id) => id !== next.id),
-            ].slice(0, 20));
-            hbgCore.setContext("music.currentTrack", next);
-            return;
-          }
-          failedIds.add(next.id);
+        if (repeatMode === "one" && currentTrackId) {
+          const repeated = await playTrack(currentTrackId, true, true);
+          if (repeated) return;
+          failedIds.add(currentTrackId);
+          effectiveRepeatMode = "off";
         }
+
+        for (let attempt = 0; attempt < queue.length; attempt += 1) {
+          if (selectionGeneration !== manualSelectionGenerationRef.current) return;
+          const candidates = getNextPlaybackCandidates(queue, cursorId, effectiveRepeatMode, failedIds);
+          const nextId = chooseNextPlaybackCandidate(candidates, shuffleEnabled, recentTrackIds);
+          if (!nextId) break;
+
+          const started = await playTrack(nextId, Boolean(activeSequence), true);
+          if (started) return;
+
+          failedIds.add(nextId);
+          cursorId = nextId;
+        }
+
+        activeSequenceRef.current = null;
+        setIsPlaying(false);
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") {
+          hbgCore.setContext("music.playbackOwner", null);
+        }
+        if (failedIds.size > 0) {
+          setError(`No se pudieron reproducir ${failedIds.size} archivo(s) de la cola. Se omitieron sin bloquear el reproductor.`);
+        }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "No se pudo continuar la cola del reproductor normal.");
       } finally {
         autoAdvanceInProgressRef.current = false;
       }
-    };
-    void attemptNext();
+    })();
   };
 
   const nextTrack = async (): Promise<boolean> => {
@@ -742,27 +674,45 @@ export function VibraModule() {
 
     const unregister = [
       hbgCore.registerAction("music.play", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.play");
+        }
         const before = isPlaying;
         await togglePlay();
         const playing = audioRef.current?.paused === false;
         return result(!before ? playing : !playing, { isPlaying: playing }, playing === !before ? undefined : "No se pudo cambiar la reproducción");
       }),
-      hbgCore.registerAction("music.pause", () => {
+      hbgCore.registerAction("music.pause", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.pause");
+        }
+        return hbgCore.dispatchAction("music.normal.pause");
+      }),
+      hbgCore.registerAction("music.normal.pause", () => {
         manualSelectionGenerationRef.current += 1;
         loadGenerationRef.current += 1;
+        loadingTrackRef.current = false;
         cancelPendingLoadRef.current?.();
         setLoading(false);
         audioRef.current?.pause();
+        setIsPlaying(false);
+        if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
         const paused = audioRef.current?.paused !== false;
         return result(paused, { isPlaying: !paused }, paused ? undefined : "No se pudo pausar");
       }),
       hbgCore.registerAction("music.next", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.next");
+        }
         const started = await nextTrack();
         return started
           ? result(true)
           : result(false, undefined, "No hay una siguiente canción disponible");
       }),
       hbgCore.registerAction("music.previous", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.previous");
+        }
         const started = await prevTrack();
         return started
           ? result(true)
@@ -772,6 +722,9 @@ export function VibraModule() {
         if (typeof payload?.enabled !== "boolean") {
           return result(false, undefined, "El estado de reproducción aleatoria no es válido.");
         }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.shuffle", { enabled: payload.enabled }) as unknown as HBGActionResult;
+        }
         setShuffleEnabled(payload.enabled);
         return result(true, { enabled: payload.enabled });
       }),
@@ -779,6 +732,10 @@ export function VibraModule() {
         const mode = payload?.mode;
         if (mode !== "off" && mode !== "all" && mode !== "one") {
           return result(false, undefined, "El modo de repetición no es válido.");
+        }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          if (mode === "one") return result(false, undefined, "Auto DJ admite repetir la cola completa, no una sola pista.");
+          return hbgCore.dispatchAction("music.dj.repeat", { mode }) as unknown as HBGActionResult;
         }
         setRepeatMode(mode);
         return result(true, { mode });
@@ -788,53 +745,6 @@ export function VibraModule() {
         if (!mood) return result(false, undefined, "El modo de ánimo no es válido");
         setActiveMode(mood.mode);
         return result(true, { mode: mood.mode });
-      }),
-      hbgCore.registerAction("music.direct", (payload) => {
-        const text = String(payload?.text ?? payload?.goal ?? "").trim();
-        const nextDirection = interpretMusicDirection(text, musicDirection);
-        if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
-        setMusicDirection(nextDirection);
-        return result(true, { ...nextDirection });
-      }),
-      hbgCore.registerAction("music.autoDj", async (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        setAutoDjEnabled(enabled);
-        if (enabled && audioRef.current?.paused !== false && tracks.length > 0) {
-          if (audioRef.current?.src) {
-            await togglePlay();
-            if (audioRef.current && !audioRef.current.paused) return result(true, { enabled, isPlaying: true });
-          }
-          const next = selectNextTrack(tracks, currentId, recentTrackIds, musicDirection);
-          if (!next) return result(false, undefined, `No hay canciones disponibles para "${musicDirection.goal}".`);
-          const playing = await playTrack(next.id);
-          if (!playing) return result(false, undefined, "Auto DJ no pudo cargar la canción seleccionada.");
-        }
-        return result(true, { enabled });
-      }),
-      hbgCore.registerAction("music.party", (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        setPartyMode(enabled);
-        if (enabled) {
-          setAutoDjEnabled(true);
-          setMusicDirection((current) => ({ ...current, energy: "up" }));
-        }
-        return result(true, { enabled, autoDj: enabled || autoDjEnabled });
-      }),
-      hbgCore.registerAction("music.voiceCapture", (payload) => {
-        if (typeof payload?.active !== "boolean") {
-          return result(false, undefined, "El estado de captura de voz no es válido.");
-        }
-        setVoiceCaptureActive(payload.active);
-        if (audioRef.current) {
-          audioRef.current.volume = (volume / 100) * (payload.active ? 0.25 : 1);
-        }
-        return result(true, { active: payload.active, duckingApplied: Boolean(audioRef.current) });
       }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
@@ -856,10 +766,13 @@ export function VibraModule() {
           ? result(true, { track, isPlaying: true })
           : result(false, undefined, "No se pudo iniciar la canción");
       }),
-      hbgCore.registerAction("music.volume", (payload) => {
+      hbgCore.registerAction("music.volume", async (payload) => {
         const requested = Number(payload?.volume);
         if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
           return result(false, undefined, "El volumen debe estar entre 0 y 100");
+        }
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          return hbgCore.dispatchAction("music.dj.volume", { volume: requested });
         }
         setVolume(requested);
         return result(true, { volume: requested });
@@ -966,7 +879,28 @@ export function VibraModule() {
       }),
     ];
     return () => unregister.forEach((off) => off());
-  }, [autoDjEnabled, currentId, favorites, isPlaying, musicDirection, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay, volume]);
+  }, [currentId, favorites, isPlaying, nextTrack, playSequenceFrom, playTrack, playTrackSequence, prevTrack, recentTrackIds, tracks, togglePlay]);
+
+  // Voice capture has a stable registration independent of playback renders and volume changes.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("music.voiceCapture", async (payload) => {
+      if (typeof payload?.active !== "boolean") {
+        return { success: false, error: "El estado de captura de voz no es válido." };
+      }
+      const active = payload.active;
+      voiceCaptureActiveRef.current = active;
+      setVoiceCaptureActive(active);
+      if (audioRef.current) {
+        audioRef.current.volume = (volumeRef.current / 100) * (active ? 0.25 : 1);
+      }
+      const djDucking = await hbgCore.dispatchAction("music.dj.voiceCapture", { active });
+      return {
+        success: true,
+        data: { active, duckingApplied: Boolean(audioRef.current), djDuckingApplied: djDucking.success },
+      };
+    });
+    return unregister;
+  }, []);
 
   const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const audio = audioRef.current;
@@ -984,22 +918,27 @@ export function VibraModule() {
     let imported = 0;
     let failed = 0;
 
-    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
-
     for (const file of Array.from(files)) {
       try {
-        if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
+        // MP4 is treated as a container, not a codec. Actual compatibility is
+        // verified below by the browser's audio decoder before persisting.
+        const mimeType = resolveAudioImportMimeType(file.name, file.type);
+        if (!mimeType) {
           failed++;
           continue;
         }
         const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const { title, artist } = parseFilename(file.name);
-        const blob = new Blob([await file.arrayBuffer()], { type: file.type || "audio/mpeg" });
+        const blob = new Blob([await file.arrayBuffer()], { type: mimeType });
         const dur = await getAudioDuration(blob);
+        if (!Number.isFinite(dur) || dur <= 0) {
+          failed++;
+          continue;
+        }
 
         const meta: TrackMeta = {
           id, title, artist, album: "", duration: dur,
-          size: file.size, type: file.type || "audio/mpeg",
+          size: file.size, type: mimeType,
           importedAt: Date.now(),
         };
 
@@ -1021,7 +960,7 @@ export function VibraModule() {
     setImportMsg(
       imported > 0
         ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-        : `✗ No se pudo importar — verifica el formato del archivo`
+        : `✗ No se pudo importar — el formato o códec no contiene audio reproducible`
     );
     setTimeout(() => setImportMsg(null), 5000);
     setImporting(false);
@@ -1038,6 +977,7 @@ export function VibraModule() {
       }
       await deleteAudioBlob(id);
       await deleteTrackMeta(id);
+      await deleteTrackLyrics(id);
       setTracks((prev) => prev.filter((t) => t.id !== id));
       setFavorites((prev) => { const n = new Set(prev); n.delete(id); return n; });
       setPlaylists((prev) => prev.map((playlist) => ({
@@ -1090,10 +1030,10 @@ export function VibraModule() {
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
+    { id: "dj", label: "AUTO DJ / DJ" },
     { id: "library", label: "BIBLIOTECA" },
     { id: "playlists", label: "PLAYLISTS" },
     { id: "modes", label: "MODOS" },
-    { id: "eq", label: "EQ PRO" },
     { id: "perfil", label: "PERFIL" },
     { id: "universo", label: "UNIVERSO HBG" },
   ];
@@ -1113,66 +1053,22 @@ export function VibraModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
         {NAV_ITEMS.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)}
-            style={{ flex: 1, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
+            style={{ flex: "1 1 86px", minWidth: 76, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
             {n.label}
           </button>
         ))}
       </div>
 
-      <section className="hbg-card" aria-label="Dirección musical" style={{ marginBottom: 14 }}>
-        <div className="section-title">// DJ VIBRA · DIRECCIÓN MUSICAL</div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="hbg-input"
-            style={{ flex: 1 }}
-            aria-label="Objetivo musical"
-            placeholder="Ej.: música romántica, canciones para cantar..."
-            value={directionInput}
-            onChange={(event) => setDirectionInput(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter") applyMusicDirection(); }}
-          />
-          <button className="hbg-btn hbg-btn-primary" onClick={applyMusicDirection}>APLICAR</button>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={autoDjEnabled}
-            onClick={() => setAutoDjEnabled((enabled) => !enabled)}
-          >
-            AUTO DJ: {autoDjEnabled ? "ACTIVO" : "INACTIVO"}
-          </button>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={partyMode}
-            onClick={() => {
-              const enabled = !partyMode;
-              setPartyMode(enabled);
-              if (enabled) {
-                setAutoDjEnabled(true);
-                setMusicDirection((current) => ({ ...current, energy: "up" }));
-              }
-            }}
-          >
-            FIESTA PRO: {partyMode ? "ACTIVA" : "INACTIVA"}
-          </button>
-          <span style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
-            Objetivo: {musicDirection.goal || "sin fijar"} · Preferencia de energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
-            {plannedNextTrack ? ` · Siguiente candidata: ${plannedNextTrack.title}` : ""}
-          </span>
-        </div>
-        <div style={{ marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-          Selección local por coincidencia con título, artista o álbum. No se infieren géneros ni BPM; energía, Karaoke y adaptación ambiental no están implementados.
-        </div>
-      </section>
+      <VibraDjModule tracks={tracks} active={view === "dj"} />
 
       {/* Hidden file input */}
       <input
         ref={fileInputRef}
         type="file"
-        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,audio/*"
+        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,.mp4,audio/*"
         multiple
         style={{ display: "none" }}
         onChange={(e) => handleImport(e.target.files)}
@@ -1314,7 +1210,7 @@ export function VibraModule() {
             <div className="hbg-card" style={{ textAlign: "center", padding: "30px 20px" }}>
               <div style={{ fontSize: 36, marginBottom: 12 }}>◉</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>BIBLIOTECA VACÍA</div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG o FLAC</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG, FLAC, AAC, M4A o MP4 con audio compatible</div>
               <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()}>↑ IMPORTAR MÚSICA</button>
             </div>
           ) : (
@@ -1475,40 +1371,6 @@ export function VibraModule() {
         </div>
       )}
 
-      {/* EQ PRO */}
-      {view === "eq" && (
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>// ecualizador de audio — 10 bandas</div>
-            <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => setEqValues(Object.fromEntries(EQ_BANDS.map((b) => [b, 50])))}>RESET</button>
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
-            {audioAnalyser ? "El ecualizador procesa el audio local mediante filtros Web Audio y conserva sus ajustes en este dispositivo." : "Este navegador no habilitó Web Audio; la reproducción sigue disponible, pero el ecualizador y el espectro no están activos."}
-          </div>
-          <div className="hbg-card" style={{ background: "var(--bg-deep)" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-end", height: 180, padding: "16px 8px 8px" }}>
-              {EQ_BANDS.map((band) => {
-                const val = eqValues[band];
-                const db = ((val - 50) / 50 * 12).toFixed(1);
-                return (
-                  <div key={band} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: val !== 50 ? mood.color : "var(--text-muted)" }}>
-                      {Number(db) > 0 ? "+" : ""}{db}
-                    </span>
-                    <div style={{ flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <input type="range" min={0} max={100} value={val}
-                        onChange={(e) => setEqValues((prev) => ({ ...prev, [band]: Number(e.target.value) }))}
-                        style={{ writingMode: "vertical-lr", direction: "rtl", width: "100%", height: "100%", accentColor: mood.color, cursor: "pointer" } as React.CSSProperties} />
-                    </div>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)" }}>{band}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* PERFIL */}
       {view === "perfil" && (
         <div>
@@ -1534,7 +1396,7 @@ export function VibraModule() {
             </div>
             <div className="hbg-card">
               <div className="section-title">// reproductores compatibles</div>
-              {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A"].map((fmt) => (
+              {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A", "MP4 (audio compatible)"].map((fmt) => (
                 <div key={fmt} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--neon-green)", display: "inline-block" }} />
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-secondary)" }}>{fmt}</span>

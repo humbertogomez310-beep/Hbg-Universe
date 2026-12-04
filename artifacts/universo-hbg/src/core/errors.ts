@@ -4,7 +4,13 @@ export type HBGErrorCode =
   | "ACTION_HANDLER_FAILED"
   | "ACTION_TIMEOUT"
   | "ACTION_CANCELLED"
-  | "MEMORY_SERIALIZATION_FAILED";
+  | "MEMORY_SERIALIZATION_FAILED"
+  | "MEMORY_LIMIT_EXCEEDED"
+  | "PENDING_QUEUE_FULL"
+  | "INVALID_CAPABILITY"
+  | "DUPLICATE_CAPABILITY"
+  | "CAPABILITY_NOT_REGISTERED"
+  | "CAPABILITY_DISABLED";
 
 export class HBGError extends Error {
   readonly code: HBGErrorCode;
@@ -13,9 +19,7 @@ export class HBGError extends Error {
     super(message);
     this.name = "HBGError";
     this.code = code;
-    if (options && "cause" in options) {
-      this.cause = options.cause;
-    }
+    if (options && "cause" in options) this.cause = options.cause;
   }
 }
 
@@ -24,11 +28,30 @@ export function errorMessage(error: unknown): string {
 }
 
 export function toActionError(error: unknown, requestId: string) {
-  const message = errorMessage(error);
   return {
     success: false as const,
-    error: message,
+    error: errorMessage(error),
     code: "ACTION_HANDLER_FAILED",
     requestId,
   };
+}
+
+/** Keep a failing observer from blocking other modules or corrupting shared state. */
+export function notifySubscribersSafely<TArgs extends unknown[]>(
+  scope: string,
+  subscribers: Iterable<(...args: TArgs) => void>,
+  ...args: TArgs
+): void {
+  for (const subscriber of [...subscribers]) {
+    try {
+      subscriber(...args);
+    } catch (error) {
+      try {
+        const errorName = error instanceof Error ? error.name : "UnknownError";
+        console.error("[HBG CORE] " + scope + " subscriber failed (" + errorName + ")");
+      } catch {
+        // Diagnostics must never break the event pipeline.
+      }
+    }
+  }
 }

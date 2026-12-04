@@ -1,3 +1,4 @@
+import { notifySubscribersSafely } from "./errors.ts";
 import type { HBGContextSubscriber } from "./types";
 
 export class HBGContextStore {
@@ -39,6 +40,6 @@ export class HBGContextStore {
   }
 
   private notify(key: string, value: unknown | undefined): void {
-    this.subscribers.forEach((subscriber) => subscriber(key, value));
+    notifySubscribersSafely("context", this.subscribers, key, value);
   }
 }

@@ -1,24 +1,13 @@
 export type ModuleId = "universo" | "instinto" | "vibra" | "terminador";
 
 export type HBGActionName =
-  | "music.play"
-  | "music.pause"
-  | "music.next"
-  | "music.previous"
-  | "music.shuffle"
-  | "music.repeat"
-  | "music.search"
-  | "music.mood"
-  | "music.playTrack"
-  | "music.volume"
-  | "music.voiceCapture"
-  | "music.direct"
-  | "music.autoDj"
-  | "music.party"
-  | "music.favorite"
-  | "music.playlist"
-  | "universe.navigate"
-  | "instinto.createLyricDraft";
+  | "music.play" | "music.pause" | "music.normal.pause" | "music.next"
+  | "music.previous" | "music.shuffle" | "music.repeat" | "music.search"
+  | "music.mood" | "music.playTrack" | "music.volume" | "music.voiceCapture"
+  | "music.dj.pause" | "music.dj.play" | "music.dj.next" | "music.dj.previous"
+  | "music.dj.volume" | "music.dj.shuffle" | "music.dj.repeat" | "music.dj.voiceCapture"
+  | "music.direct" | "music.autoDj" | "music.party" | "music.favorite"
+  | "music.playlist" | "universe.navigate" | "instinto.createLyricDraft";
 
 export type HBGPermissionScope = "USE" | "DEVELOP" | "SENSITIVE";
 
@@ -28,7 +17,10 @@ export interface HBGModuleCapability {
   module: ModuleId;
   description: string;
   requiredPermission?: HBGPermissionScope;
+  requiredPermissionName?: string;
   requiresUserAuth?: boolean;
+  requiredEntitlement?: string;
+  authorizationEndpoint?: string;
   enabled: boolean;
 }
 
@@ -60,8 +52,8 @@ export type HBGActionHandler = (
 
 export interface HBGDispatchOptions {
   /**
-   * Pending actions intentionally wait for a module to mount by default.
-   * A timeout is available to callers that need a bounded request.
+   * Timeout applies while an action is queued waiting for its module handler.
+   * It does not interrupt a handler that has already started running.
    */
   timeoutMs?: number;
 }
@@ -100,12 +92,5 @@ export interface HBGCoreIdentity {
   protocolVersion: "1";
 }
 
-export type HBGContextSubscriber = (
-  key: string,
-  value: unknown | undefined,
-) => void;
-
-export type HBGMemorySubscriber = (
-  key: string,
-  value: unknown | undefined,
-) => void;
+export type HBGContextSubscriber = (key: string, value: unknown | undefined) => void;
+export type HBGMemorySubscriber = (key: string, value: unknown | undefined) => void;

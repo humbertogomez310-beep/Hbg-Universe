@@ -6,12 +6,14 @@ interface SpeechRecognitionResultLike {
 interface SpeechRecognitionAlternativeList {
   [index: number]: SpeechRecognitionResultLike;
   length: number;
+  isFinal: boolean;
 }
 interface SpeechRecognitionResultList {
   [index: number]: SpeechRecognitionAlternativeList;
   length: number;
 }
 interface SpeechRecognitionEventLike {
+  resultIndex?: number;
   results: SpeechRecognitionResultList;
 }
 interface SpeechRecognitionErrorEventLike {
@@ -41,6 +43,7 @@ declare global {
 export interface UseVoiceCaptureResult {
   supported: boolean;
   listening: boolean;
+  interimTranscript: string;
   error: string | null;
   start: () => void;
   stop: () => void;
@@ -61,6 +64,7 @@ function mapError(code: string): string {
 
 export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState("");
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onResultRef = useRef(onResult);
@@ -76,24 +80,41 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     if (!recognitionRef.current) {
       const recognition = new Ctor();
       recognition.continuous = false;
-      recognition.interimResults = false;
+      // Show partial speech immediately so the user knows the microphone heard them.
+      recognition.interimResults = true;
       recognition.lang = lang;
       recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript ?? "";
+        let finalTranscript = "";
+        let partialTranscript = "";
+        const startIndex = Math.max(0, event.resultIndex ?? 0);
+        for (let index = startIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          const alternative = result?.[0];
+          if (!alternative?.transcript) continue;
+          if (result.isFinal) finalTranscript += alternative.transcript;
+          else partialTranscript += alternative.transcript;
+        }
+        setInterimTranscript(partialTranscript.trim());
+        if (!finalTranscript.trim() || discardResultRef.current) return;
         setListening(false);
+        setInterimTranscript("");
         if (captureTimeoutRef.current) clearTimeout(captureTimeoutRef.current);
-        if (transcript && !discardResultRef.current) onResultRef.current(transcript);
+        onResultRef.current(finalTranscript.trim());
       };
       recognition.onerror = (event) => {
         setListening(false);
+        setInterimTranscript("");
         if (captureTimeoutRef.current) clearTimeout(captureTimeoutRef.current);
         if (!discardResultRef.current) setError(mapError(event.error));
       };
       recognition.onend = () => {
         setListening(false);
+        setInterimTranscript("");
         if (captureTimeoutRef.current) clearTimeout(captureTimeoutRef.current);
       };
       recognition.onstart = () => {
+        setListening(true);
+        setInterimTranscript("");
         captureTimeoutRef.current = setTimeout(() => {
           discardResultRef.current = true;
           setError("Se agotó el tiempo de captura de voz.");
@@ -101,6 +122,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
             recognition.abort();
           } catch {
             setListening(false);
+            setInterimTranscript("");
           }
         }, 15000);
       };
@@ -124,6 +146,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     } catch {
       if (captureTimeoutRef.current) clearTimeout(captureTimeoutRef.current);
       setListening(false);
+      setInterimTranscript("");
       setError("No se pudo iniciar el reconocimiento de voz.");
     }
   }, [supported, getRecognition]);
@@ -144,11 +167,13 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     const recognition = recognitionRef.current;
     if (!recognition) {
       setListening(false);
+      setInterimTranscript("");
       return;
     }
     try {
       recognition.abort();
       setListening(false);
+      setInterimTranscript("");
     } catch {
       setListening(false);
     }
@@ -171,5 +196,5 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = "es-ES"
     };
   }, []);
 
-  return { supported, listening, error, start, stop, cancel };
+  return { supported, listening, interimTranscript, error, start, stop, cancel };
 }

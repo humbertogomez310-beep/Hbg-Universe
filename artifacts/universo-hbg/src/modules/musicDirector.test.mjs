@@ -22,11 +22,12 @@ test("interprets natural-language goals and maintains an explicit direction", ()
   );
 });
 
-test("selects only local metadata matches and avoids recent tracks when alternatives exist", () => {
+test("Auto DJ prefers local direction matches, avoids recent tracks and falls back to keep playback continuous", () => {
   const direction = { goal: "noventa", energy: "steady" };
   assert.equal(selectNextTrack(tracks, null, [], direction)?.id, "90s-a");
   assert.equal(selectNextTrack(tracks, "90s-a", ["90s-a"], direction)?.id, "90s-b");
-  assert.equal(selectNextTrack(tracks, null, [], { goal: "jazz", energy: "steady" }), null);
+  assert.equal(selectNextTrack(tracks, null, [], { goal: "jazz", energy: "steady" })?.id, "90s-a");
+  assert.equal(selectNextTrack([tracks[0]], "90s-a", [], direction), null);
 });
 
 test("reads persisted direction and maps voice controls to concrete actions", () => {

@@ -3,6 +3,7 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { parseIntent } from "./intentParser";
 import { executeVoiceAction } from "./actionExecutor";
 import { hbgCore } from "../core/hbgCore";
+import type { HBGActionResult } from "../core/types";
 
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
@@ -40,6 +41,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       processingRef.current = true;
       setLastRecognizedText(text);
+      setLastResponseText("Orden recibida. Estoy ejecutándola...");
       setProcessing(true);
       try {
         const action = parseIntent(text);
@@ -57,14 +59,19 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speak]
   );
 
-  const { supported, listening, error, start, cancel } = useVoiceCapture(handleResult);
+  const { supported, listening, interimTranscript, error, start, cancel } = useVoiceCapture(handleResult);
 
-  const setVoiceDucking = useCallback((active: boolean) => {
-    return hbgCore.dispatchAction(
-      "music.voiceCapture",
-      { active },
-      { timeoutMs: 1000 }
-    );
+  const setVoiceDucking = useCallback((active: boolean): Promise<HBGActionResult> => {
+    // Do not enqueue microphone-volume work when no music module owns playback.
+    // This keeps the global microphone independent from VIBRA initialization.
+    const owner = hbgCore.getContext<string>("music.playbackOwner");
+    if (owner !== "normal" && owner !== "dj") {
+      return Promise.resolve<HBGActionResult>({
+        success: true,
+        data: { active, duckingApplied: false, reason: "no-active-playback" },
+      });
+    }
+    return hbgCore.dispatchAction("music.voiceCapture", { active }, { timeoutMs: 3_000 });
   }, []);
 
   useEffect(() => {
@@ -90,16 +97,25 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
     if (listening) cancel();
-    else start();
+    else {
+      setLastResponseText(null);
+      setLastRecognizedText(null);
+      start();
+    }
   };
 
-  const statusText = error ?? lastResponseText ?? lastRecognizedText;
+  const statusText = error
+    ?? (processing
+      ? "Orden recibida. Procesando..."
+      : listening
+        ? (interimTranscript ? `Te escucho: ${interimTranscript}` : "Escuchando... di tu orden.")
+        : lastResponseText ?? lastRecognizedText);
 
   return (
     <div style={{ position: "fixed", right: 16, bottom: 90, zIndex: 50, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
       {statusText && (
-        <div style={{ maxWidth: 220, background: "var(--bg-card)", border: `1px solid ${accentColor}40`, borderRadius: 4, padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 10 }}>
-          {lastRecognizedText && <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>&ldquo;{lastRecognizedText}&rdquo;</div>}
+        <div role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"} aria-atomic="true" style={{ maxWidth: 220, background: "var(--bg-card)", border: `1px solid ${accentColor}40`, borderRadius: 4, padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 10 }}>
+          {lastRecognizedText && processing && <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>&ldquo;{lastRecognizedText}&rdquo;</div>}
           <div style={{ color: error ? "var(--neon-pink)" : "var(--text-primary)" }}>{statusText}</div>
         </div>
       )}
@@ -131,6 +147,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             fontSize: 20,
           }}
           aria-label={listening ? "Detener escucha" : "Activar comando de voz"}
+          aria-pressed={listening}
+          aria-busy={processing}
         >
           🎙
         </button>

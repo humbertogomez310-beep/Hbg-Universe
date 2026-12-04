@@ -56,14 +56,18 @@ export function selectNextTrack(
   direction: MusicDirection,
 ): TrackMeta | null {
   const terms = goalTerms(direction.goal);
-  const candidates = tracks.filter((track) => {
-    if (track.id === currentId) return false;
-    if (!terms.length) return true;
-    const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
-    const metadataTerms = metadata.split(" ");
-    return terms.some((term) => metadataTerms.includes(term));
-  });
+  const available = tracks.filter((track) => track.id !== currentId);
+  const matches = terms.length
+    ? available.filter((track) => {
+        const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
+        const metadataTerms = metadata.split(" ");
+        return terms.some((term) => metadataTerms.includes(term));
+      })
+    : available;
 
+  // Treat the requested direction as a preference, not a playback dead end.
+  // If no local metadata matches, continue with the rest of the user's library.
+  const candidates = matches.length ? matches : available;
   const notRecentlyPlayed = candidates.filter((track) => !recentTrackIds.includes(track.id));
   return notRecentlyPlayed[0] ?? candidates[0] ?? null;
 }
