@@ -373,7 +373,8 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 ## Continuidad HBG Core — autorización dinámica de capacidades (2026-12-04)
 
 **Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
-**Commit de código y prueba:** `8da2b9469586387ac29136a2e137de7af5442225`
+**Commit de corrección:** `26208ad429d61f3fe794c65a29e30eca38c5e08c`  
+**Último commit de prueba:** `5c8158a5efeeec3bda4f677ff415c0f9ed73b29a`
 
 ### Hallazgo y corrección
 - Se detectó que `HBGCore.registerAction()` capturaba la definición de capacidad existente al registrar el handler.
@@ -383,12 +384,12 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - La autorización PRO y los permisos de sesión se evalúan contra la definición actual; se mantiene la exigencia de autorización server-side para mutaciones protegidas.
 
 ### Prueba de regresión
-- Se añadió un test que registra una acción sin entitlement, sustituye su capacidad por otra que exige `instinto.pro` y simula una denegación 403 de HBG Authority.
-- Resultado esperado y comprobado por CI: la acción se rechaza y el handler no se ejecuta.
+- Se añadió una prueba de acción pendiente: la solicitud entra en cola mientras la capacidad inicial está habilitada; después la capacidad se sustituye por otra que exige `instinto.pro`; cuando se registra el handler, HBG Authority responde 403.
+- Resultado esperado y comprobado por CI: la acción pendiente se rechaza, el handler no se ejecuta y la cola queda vacía.
 
-### Validación automatizada del commit `8da2b9469586387ac29136a2e137de7af5442225`
-- Push CI run **47347576931**: `success`.
-- Pull Request CI run **47347584629**: `success`.
+### Validación automatizada del commit `5c8158a5efeeec3bda4f677ff415c0f9ed73b29a`
+- Push CI run **47348049959**: `success`.
+- Pull Request CI run **47348059196**: `success`.
 - En ambos eventos finalizaron correctamente: tests de API, tests de Universo HBG, TypeScript typecheck y build de producción.
 - No se ejecutaron migraciones en producción ni se alteró infraestructura.
 
