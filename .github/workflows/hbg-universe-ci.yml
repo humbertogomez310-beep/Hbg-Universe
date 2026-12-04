@@ -5,6 +5,7 @@ on:
     branches:
       - replit-agent
       - local-first/**
+      - stabilize/**
       - deploy/pwa-render
   pull_request:
     branches:
