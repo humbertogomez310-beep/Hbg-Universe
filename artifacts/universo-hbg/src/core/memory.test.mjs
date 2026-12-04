@@ -141,3 +141,52 @@ test("clear uses tombstones so older replicated values cannot be restored", () =
     memory.dispose();
   });
 });
+
+
+test("BroadcastChannel replicates memory changes between tabs and closes on dispose", () => {
+  const previousChannel = globalThis.BroadcastChannel;
+  const channels = new Map();
+  class FakeBroadcastChannel {
+    constructor(name) {
+      this.name = name;
+      this.listeners = new Set();
+      this.closed = false;
+      const group = channels.get(name) ?? new Set();
+      group.add(this);
+      channels.set(name, group);
+    }
+    addEventListener(_type, listener) { this.listeners.add(listener); }
+    removeEventListener(_type, listener) { this.listeners.delete(listener); }
+    postMessage(data) {
+      for (const peer of channels.get(this.name) ?? []) {
+        if (peer === this || peer.closed) continue;
+        for (const listener of [...peer.listeners]) listener({ data });
+      }
+    }
+    close() {
+      this.closed = true;
+      channels.get(this.name)?.delete(this);
+    }
+  }
+  globalThis.BroadcastChannel = FakeBroadcastChannel;
+  const storage = createStorage();
+  const listeners = new Set();
+  withWindow({
+    localStorage: storage,
+    addEventListener: (_type, listener) => listeners.add(listener),
+    removeEventListener: (_type, listener) => listeners.delete(listener),
+  }, () => {
+    const first = new HBGMemoryStore();
+    const second = new HBGMemoryStore();
+    first.init();
+    second.init();
+    first.remember("shared.preference", "dark");
+    assert.equal(second.recall("shared.preference"), "dark");
+    first.dispose();
+    second.dispose();
+    assert.equal(channels.get("hbg-core-memory").size, 0);
+    assert.equal(listeners.size, 0);
+  });
+  if (previousChannel === undefined) delete globalThis.BroadcastChannel;
+  else globalThis.BroadcastChannel = previousChannel;
+});
