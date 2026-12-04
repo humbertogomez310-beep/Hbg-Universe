@@ -33,3 +33,17 @@ Cierre técnico de `HBGMemoryStore` en la rama `core/replit-agent-subscriber-iso
 - PR #103 permanece abierto y sin fusionar.
 - PR #105 permanece intacto y sin fusionar.
 - No se desplegó ni publicó nada.
+
+
+## Continuación HBG Core — cola de acciones
+- La cola de acciones pendientes ahora tiene un máximo de 100 solicitudes.
+- Las solicitudes que exceden la capacidad reciben `PENDING_QUEUE_FULL` sin entrar en la cola.
+- Los timeout inválidos (negativos, fraccionarios, NaN o infinitos) se rechazan sin crear solicitudes pendientes.
+- Los suscriptores de acciones se notifican mediante snapshots; las excepciones quedan aisladas y la desuscripción tiene efecto inmediato.
+- Cada suscriptor recibe una copia del listado para impedir que mutaciones del callback alteren el registro interno.
+- Se añadieron pruebas para capacidad, validación de timeout, aislamiento de callbacks y mutación defensiva.
+
+## Verificación ampliada
+- SHA de código validado: `4a5baa945fc1510dc9b866445f6cb3f58bacbe2b`.
+- Push run #1172: `47343227747` — success (tests de API, tests de Universo HBG, typecheck y build).
+- El commit posterior de documentación debe volver a validarse antes de considerarlo el HEAD final de esta rama.
