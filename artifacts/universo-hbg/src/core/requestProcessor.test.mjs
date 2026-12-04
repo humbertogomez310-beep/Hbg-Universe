@@ -63,7 +63,7 @@ test("action subscriber failures are isolated and unsubscribe is immediate", () 
     const received = [];
     processor.subscribeActions(() => { throw new Error("observer failure"); });
     let unsubscribeSecond;
-    processor.subscribeActions(() => { received.push("first"); unsubscribeSecond(); });
+    processor.subscribeActions(() => { received.push("first"); if (unsubscribeSecond) unsubscribeSecond(); });
     unsubscribeSecond = processor.subscribeActions(() => received.push("second"));
     const unregister = processor.registerAction("music.pause", async () => ({ success: true }));
     assert.deepEqual(received, ["first", "second", "first"]);
