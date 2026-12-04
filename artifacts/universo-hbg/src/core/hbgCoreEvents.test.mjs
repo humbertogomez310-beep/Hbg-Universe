@@ -90,3 +90,41 @@ test("queued action rechecks the current capability when its handler registers",
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("action handler cleanup does not remove a newer registration and supports re-registration", async () => {
+  const core = new HBGCore();
+  let firstCalls = 0;
+  let secondCalls = 0;
+  const unregisterFirst = core.registerAction("instinto.createLyricDraft", async () => {
+    firstCalls += 1;
+    return { success: true };
+  });
+  const unregisterSecond = core.registerAction("instinto.createLyricDraft", async () => {
+    secondCalls += 1;
+    return { success: true };
+  });
+
+  unregisterFirst();
+  const secondResult = await core.dispatchAction("instinto.createLyricDraft");
+  assert.equal(secondResult.success, true);
+  assert.equal(firstCalls, 0);
+  assert.equal(secondCalls, 1);
+
+  unregisterSecond();
+  assert.equal(core.getRegisteredActions().includes("instinto.createLyricDraft"), false);
+  const pending = core.dispatchAction("instinto.createLyricDraft", undefined, { timeoutMs: 0 });
+  assert.equal(core.getPendingRequests().length, 1);
+  assert.equal(core.cancelPending(), 1);
+  assert.equal((await pending).code, "ACTION_CANCELLED");
+
+  const unregisterAgain = core.registerAction("instinto.createLyricDraft", async () => ({
+    success: true,
+    data: "re-registered",
+  }));
+  const finalResult = await core.dispatchAction("instinto.createLyricDraft");
+  assert.equal(finalResult.success, true);
+  assert.equal(finalResult.data, "re-registered");
+  unregisterAgain();
+  assert.equal(core.getRegisteredActions().includes("instinto.createLyricDraft"), false);
+});
