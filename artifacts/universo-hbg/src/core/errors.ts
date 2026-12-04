@@ -4,7 +4,9 @@ export type HBGErrorCode =
   | "ACTION_HANDLER_FAILED"
   | "ACTION_TIMEOUT"
   | "ACTION_CANCELLED"
-  | "MEMORY_SERIALIZATION_FAILED";
+  | "MEMORY_SERIALIZATION_FAILED"
+  | "MEMORY_LIMIT_EXCEEDED"
+  | "PENDING_QUEUE_FULL";
 
 export class HBGError extends Error {
   readonly code: HBGErrorCode;

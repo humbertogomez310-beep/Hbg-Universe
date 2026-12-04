@@ -5,73 +5,188 @@ import { HBGMemoryStore } from "./memory.ts";
 function withWindow(value, run) {
   const previous = globalThis.window;
   globalThis.window = value;
-  try {
-    run();
-  } finally {
-    if (previous === undefined) delete globalThis.window;
-    else globalThis.window = previous;
-  }
+  try { run(); } finally { if (previous === undefined) delete globalThis.window; else globalThis.window = previous; }
+}
+function createStorage(initial = new Map()) {
+  const values = initial;
+  return { values, getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
 }
 
-test("HBG memory persists valid values and reports local storage availability", () => {
+test("persists values and migrates legacy object storage", () => {
+  const storage = createStorage(new Map([["hbg_core_memory", JSON.stringify({ "preference.theme": "dark" })]]));
+  withWindow({ localStorage: storage }, () => {
+    const memory = new HBGMemoryStore(); memory.init();
+    assert.equal(memory.isPersistenceAvailable(), true);
+    assert.equal(memory.recall("preference.theme"), "dark");
+    assert.equal(JSON.parse(storage.getItem("hbg_core_memory")).version, 2);
+    memory.remember("new.value", 7);
+    const second = new HBGMemoryStore(); second.init();
+    assert.equal(second.recall("new.value"), 7);
+    assert.equal(second.forget("new.value"), true);
+    memory.dispose(); second.dispose();
+  });
+});
+test("remains session usable when storage is blocked", () => {
+  withWindow({ get localStorage() { throw new Error("blocked"); } }, () => {
+    const memory = new HBGMemoryStore(); memory.init();
+    assert.equal(memory.isPersistenceAvailable(), false);
+    memory.remember("session.note", "available");
+    assert.equal(memory.recall("session.note"), "available");
+    assert.equal(memory.isPersistenceAvailable(), false);
+    assert.throws(() => memory.remember("invalid", undefined));
+    memory.dispose();
+  });
+});
+test("rejects malformed and oversized persisted JSON without crashing", () => {
+  for (const value of ["{broken", "x".repeat(300 * 1024)]) {
+    const storage = createStorage(new Map([["hbg_core_memory", value]]));
+    withWindow({ localStorage: storage }, () => {
+      const memory = new HBGMemoryStore(); memory.init();
+      assert.equal(memory.isPersistenceAvailable(), false);
+      memory.remember("recovered", true);
+      assert.equal(memory.isPersistenceAvailable(), true);
+      memory.dispose();
+    });
+  }
+});
+test("enforces key, serialization and payload limits before changing state", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore(); memory.init();
+    assert.throws(() => memory.remember(" ", 1));
+    assert.throws(() => memory.remember("k".repeat(101), 1));
+    assert.throws(() => memory.remember("undefined", undefined));
+    assert.throws(() => memory.remember("large", "x".repeat(270 * 1024)));
+    assert.equal(memory.recall("large"), undefined);
+    memory.dispose();
+  });
+});
+test("enforces a 500-key limit before mutation", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore(); memory.init();
+    for (let index = 0; index < 500; index += 1) memory.remember(`key.${index}`, index);
+    assert.throws(() => memory.remember("key.500", 500), /500 claves/);
+    assert.equal(memory.recall("key.500"), undefined);
+    memory.dispose();
+  });
+});
+test("storage quota failure preserves session memory and reports persistence unavailable", () => {
+  const storage = createStorage(); storage.setItem = () => { throw new Error("quota"); };
+  withWindow({ localStorage: storage }, () => {
+    const memory = new HBGMemoryStore(); memory.init(); memory.remember("session.only", true);
+    assert.equal(memory.recall("session.only"), true);
+    assert.equal(memory.isPersistenceAvailable(), false);
+    memory.dispose();
+  });
+});
+test("failing subscribers cannot interrupt writes or later subscribers", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore(); const errors = []; const original = console.error;
+    console.error = (...args) => errors.push(args);
+    try {
+      const received = [];
+      memory.subscribe(() => { throw new Error("observer failure"); });
+      memory.subscribe((key, value) => received.push([key, value]));
+      memory.remember("session.note", "saved"); memory.forget("session.note");
+      assert.deepEqual(received, [["session.note", "saved"], ["session.note", undefined]]);
+      assert.equal(errors.length, 2);
+    } finally { console.error = original; memory.dispose(); }
+  });
+});
+test("unsubscribe is effective immediately during notification", () => {
+  const memory = new HBGMemoryStore(); const received = []; let unsubscribeSecond;
+  memory.subscribe(() => { received.push("first"); unsubscribeSecond(); });
+  unsubscribeSecond = memory.subscribe(() => received.push("second"));
+  memory.subscribe(() => received.push("third"));
+  memory.remember("lifecycle", 1); memory.remember("lifecycle", 2);
+  assert.deepEqual(received, ["first", "third", "first", "third"]);
+  memory.dispose();
+});
+test("storage events merge newer entries and reject stale records", () => {
+  let listener;
+  const storage = createStorage();
+  withWindow({ localStorage: storage, addEventListener: (_type, callback) => { listener = callback; }, removeEventListener: () => { listener = undefined; } }, () => {
+    const memory = new HBGMemoryStore(); memory.init(); memory.remember("local", "kept");
+    const remote = { version: 2, entries: {
+      remote: { value: "received", deleted: false, revision: 1, updatedAt: 10, writerId: "remote" },
+      local: { value: "stale", deleted: false, revision: 1, updatedAt: 1, writerId: "remote" },
+    } };
+    listener({ key: "hbg_core_memory", newValue: JSON.stringify(remote) });
+    assert.equal(memory.recall("remote"), "received");
+    assert.equal(memory.recall("local"), "kept");
+    assert.equal(JSON.parse(storage.getItem("hbg_core_memory")).entries.remote.value, "received");
+    memory.dispose(); assert.equal(listener, undefined);
+  });
+});
+test("same-revision conflicts converge deterministically by timestamp then writer id", () => {
+  let listener;
+  withWindow({ localStorage: createStorage(), addEventListener: (_type, callback) => { listener = callback; }, removeEventListener: () => { listener = undefined; } }, () => {
+    const memory = new HBGMemoryStore(); memory.init();
+    const record = (value, updatedAt, writerId) => JSON.stringify({ version: 2, entries: { shared: { value, deleted: false, revision: 2, updatedAt, writerId } } });
+    listener({ key: "hbg_core_memory", newValue: record("newer", 11, "a") });
+    listener({ key: "hbg_core_memory", newValue: record("older", 10, "z") });
+    assert.equal(memory.recall("shared"), "newer");
+    memory.dispose();
+  });
+});
+test("clear uses tombstones so older replicated values cannot be restored", () => {
+  let listener;
+  const storage = createStorage();
+  withWindow({ localStorage: storage, addEventListener: (_type, callback) => { listener = callback; }, removeEventListener: () => { listener = undefined; } }, () => {
+    const memory = new HBGMemoryStore(); memory.init(); memory.remember("remove.me", true);
+    const stale = storage.getItem("hbg_core_memory"); memory.clear();
+    assert.equal(memory.recall("remove.me"), undefined);
+    assert.equal(JSON.parse(storage.getItem("hbg_core_memory")).entries["remove.me"].deleted, true);
+    listener({ key: "hbg_core_memory", newValue: stale });
+    assert.equal(memory.recall("remove.me"), undefined);
+    memory.dispose();
+  });
+});
+
+
+test("BroadcastChannel replicates memory changes between tabs and closes on dispose", () => {
+  const previousChannel = globalThis.BroadcastChannel;
+  const channels = new Map();
+  class FakeBroadcastChannel {
+    constructor(name) {
+      this.name = name;
+      this.listeners = new Set();
+      this.closed = false;
+      const group = channels.get(name) ?? new Set();
+      group.add(this);
+      channels.set(name, group);
+    }
+    addEventListener(_type, listener) { this.listeners.add(listener); }
+    removeEventListener(_type, listener) { this.listeners.delete(listener); }
+    postMessage(data) {
+      for (const peer of channels.get(this.name) ?? []) {
+        if (peer === this || peer.closed) continue;
+        for (const listener of [...peer.listeners]) listener({ data });
+      }
+    }
+    close() {
+      this.closed = true;
+      channels.get(this.name)?.delete(this);
+    }
+  }
+  globalThis.BroadcastChannel = FakeBroadcastChannel;
+  const storage = createStorage();
+  const listeners = new Set();
   withWindow({
-    localStorage: (() => {
-      const values = new Map();
-      return {
-        getItem: (key) => values.get(key) ?? null,
-        setItem: (key, value) => values.set(key, value),
-        removeItem: (key) => values.delete(key),
-      };
-    })(),
+    localStorage: storage,
+    addEventListener: (_type, listener) => listeners.add(listener),
+    removeEventListener: (_type, listener) => listeners.delete(listener),
   }, () => {
     const first = new HBGMemoryStore();
-    first.init();
-    assert.equal(first.isPersistenceAvailable(), true);
-    first.remember("preference.theme", "dark");
-
     const second = new HBGMemoryStore();
+    first.init();
     second.init();
-    assert.equal(second.isPersistenceAvailable(), true);
-    assert.equal(second.recall("preference.theme"), "dark");
-    assert.equal(second.forget("preference.theme"), true);
-
-    const third = new HBGMemoryStore();
-    third.init();
-    assert.equal(third.recall("preference.theme"), undefined);
+    first.remember("shared.preference", "dark");
+    assert.equal(second.recall("shared.preference"), "dark");
+    first.dispose();
+    second.dispose();
+    assert.equal(channels.get("hbg-core-memory").size, 0);
+    assert.equal(listeners.size, 0);
   });
-});
-
-test("HBG memory remains usable but reports session-only mode when storage is blocked", () => {
-  withWindow({
-    get localStorage() {
-      throw new Error("storage blocked");
-    },
-  }, () => {
-    const memory = new HBGMemoryStore();
-    memory.init();
-    assert.equal(memory.isPersistenceAvailable(), false);
-    memory.remember("session.note", "still available");
-    assert.equal(memory.recall("session.note"), "still available");
-    assert.equal(memory.isPersistenceAvailable(), false);
-    assert.throws(() => memory.remember("invalid", undefined), /No se pudo guardar memoria/);
-  });
-});
-
-test("HBG memory does not crash on malformed persisted JSON and can recover on next write", () => {
-  withWindow({
-    localStorage: (() => {
-      const values = new Map([["hbg_core_memory", "{broken"]]);
-      return {
-        getItem: (key) => values.get(key) ?? null,
-        setItem: (key, value) => values.set(key, value),
-        removeItem: (key) => values.delete(key),
-      };
-    })(),
-  }, () => {
-    const memory = new HBGMemoryStore();
-    memory.init();
-    assert.equal(memory.isPersistenceAvailable(), false);
-    memory.remember("recovered", true);
-    assert.equal(memory.isPersistenceAvailable(), true);
-  });
+  if (previousChannel === undefined) delete globalThis.BroadcastChannel;
+  else globalThis.BroadcastChannel = previousChannel;
 });
