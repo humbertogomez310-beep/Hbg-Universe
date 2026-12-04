@@ -368,3 +368,30 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 - Ambos ejecutaron tests de API, tests de Universo HBG, TypeScript y build de producción con resultado success.
 - Los cambios están en la rama de desarrollo del PR #105; no se fusionó, desplegó ni publicó.
 
+
+
+## Continuidad HBG Core — autorización dinámica de capacidades (2026-12-04)
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**Commit de código y prueba:** `8da2b9469586387ac29136a2e137de7af5442225`
+
+### Hallazgo y corrección
+- Se detectó que `HBGCore.registerAction()` capturaba la definición de capacidad existente al registrar el handler.
+- Si una capacidad se retiraba y se registraba de nuevo con requisitos de autorización más estrictos, el handler podía seguir comprobando la definición anterior.
+- El handler ahora consulta la capacidad vigente en el momento de ejecutar cada acción.
+- Si la capacidad fue retirada o deshabilitada después del registro del handler, la ejecución se rechaza.
+- La autorización PRO y los permisos de sesión se evalúan contra la definición actual; se mantiene la exigencia de autorización server-side para mutaciones protegidas.
+
+### Prueba de regresión
+- Se añadió un test que registra una acción sin entitlement, sustituye su capacidad por otra que exige `instinto.pro` y simula una denegación 403 de HBG Authority.
+- Resultado esperado y comprobado por CI: la acción se rechaza y el handler no se ejecuta.
+
+### Validación automatizada del commit `8da2b9469586387ac29136a2e137de7af5442225`
+- Push CI run **47347576931**: `success`.
+- Pull Request CI run **47347584629**: `success`.
+- En ambos eventos finalizaron correctamente: tests de API, tests de Universo HBG, TypeScript typecheck y build de producción.
+- No se ejecutaron migraciones en producción ni se alteró infraestructura.
+
+**Estado:** corrección implementada y validada automáticamente. PR #105 permanece abierto y sin fusionar; no se desplegó ni publicó.
+
+**Siguiente paso:** continuar el cierre del ciclo de vida de HBG Core, centrándose en retirada de handlers, acciones pendientes y limpieza de suscriptores, sin duplicar los controles ya cubiertos.
