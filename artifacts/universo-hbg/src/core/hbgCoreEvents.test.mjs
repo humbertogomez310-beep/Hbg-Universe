@@ -57,53 +57,32 @@ test("registered action rechecks the current capability after its definition is 
     description: "Create a lyric draft",
     enabled: true,
   };
-  const registry = new HGBCapabilityRegistry([initialCapability]);
+  const registry = new HGBCapabilityRegistry();
   const core = new HBGCore(registry);
+  const unregisterInitial = core.registerCapability(initialCapability);
   let handlerCalls = 0;
   core.registerAction("instinto.createLyricDraft", async () => {
     handlerCalls += 1;
     return { success: true };
   });
 
-  const unregisterCapability = core.registerCapability;
-  void unregisterCapability;
-  const removeInitial = registry.getByAction("instinto.createLyricDraft");
-  assert.ok(removeInitial);
-  const remove = (() => {
-    // Recreate the registry entry's public unregister operation through a
-    // separate registry so the test exercises the supported replacement flow.
-    const replaceable = new HGBCapabilityRegistry([initialCapability]);
-    return replaceable;
-  })();
-  void remove;
+  unregisterInitial();
+  core.registerCapability({
+    ...initialCapability,
+    requiredEntitlement: "instinto.pro",
+    authorizationEndpoint: "/api/authority/instinto/authorize",
+  });
 
-  // The registry's unregister callback is returned by registerCapability;
-  // use a second core to exercise the exact replacement sequence.
-  const replacementRegistry = new HGBCapabilityRegistry([initialCapability]);
-  const replacementCore = new HBGCore(replacementRegistry);
-  let replacementHandlerCalls = 0;
-  replacementCore.registerAction("instinto.createLyricDraft", async () => {
-    replacementHandlerCalls += 1;
-    return { success: true };
-  });
-  const unregisterOld = replacementRegistry.register({
-    name: "temporary.capability",
-    action: "instinto.createLyricDraft",
-    module: "instinto",
-    description: "temporary",
-    enabled: true,
-  });
-  void unregisterOld;
-  globalThis.fetch = async () => ({
+  globalThis.fetch = async (url) => ({
     ok: false,
     status: 403,
     json: async () => ({ success: false, error: "Entitlement denied" }),
   });
   try {
-    const result = await replacementCore.dispatchAction("instinto.createLyricDraft");
+    const result = await core.dispatchAction("instinto.createLyricDraft");
     assert.equal(result.success, false);
     assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
-    assert.equal(replacementHandlerCalls, 0);
+    assert.equal(handlerCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
