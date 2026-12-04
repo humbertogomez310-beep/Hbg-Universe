@@ -48,6 +48,12 @@ Problema: una actualización puede dejar datos o estados antiguos en formato inc
 Solución: versionado, migraciones verificables, validación antes de activar, respaldo recuperable y rollback de código sin borrar datos.
 Aceptación: actualizar desde la versión pública y desde la candidata sin pérdida.
 
+## Decisiones de integración verificadas
+
+- PR #82 de INSTINTO se recupera selectivamente porque su base coincide exactamente con producción y su diff está limitado a la lectura segura del perfil de aprendizaje y su prueba de regresión.
+- PR #99 y PR #105 de VIBRA no se integran en bloque: parten de `replit-agent`, una base divergente. Además, el `vibra.tsx` de PR #105 es una implementación alternativa más corta que la versión de `deploy/pwa-render`; sustituirlo eliminaría capacidades ya presentes en la versión de producción, como el coordinador de audio, recuperación de sesión, escaneo local y ciclo de vida Android. La rama actual ya contiene motor de mezcla de dos decks. Se conservará la implementación de producción y solo se extraerán correcciones puntuales si una comparación demuestra que faltan y no degradan esas capacidades.
+- TERMINADOR conserva bloqueadas las operaciones de desarrollo y los cambios de estado de aplicaciones sin autorización individual server-side. No se habilita shell arbitrario. Se añade una prueba contra manipulación del estado de tareas enviado por el cliente.
+
 ## Secuencia de consolidación
 1. Crear inventario de cambios por PR y módulo; identificar solapamientos.
 2. Recuperar INSTINTO y sus protecciones.
