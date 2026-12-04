@@ -341,3 +341,30 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 **Estado:** primera etapa de HBG Authority y primera integración VIBRA PRO implementadas y validadas automáticamente. Pendiente únicamente la prueba manual de la interfaz OWNER en un entorno autorizado y la aplicación de la migración al entorno que corresponda cuando exista autorización de despliegue. No se declara protección inviolable contra clientes deliberadamente modificados que omitan el reproductor web local.
 
 **Siguiente secuencia:** continuar con HBG Core: ciclo de vida/registro, router de acciones, contratos de capacidades, autorización y comunicación entre módulos; mantener la independencia funcional de las aplicaciones.
+
+
+## Continuidad HBG Core — memoria y cola de acciones (2026-12-04)
+
+### HBGMemoryStore
+- Se reemplazó la persistencia plana por un sobre versionado v2 con migración desde el formato anterior.
+- Límites: 100 caracteres por clave, 500 claves conocidas (incluidos tombstones), 256 KiB por valor serializado y 256 KiB para el sobre persistido.
+- Los valores se copian mediante serialización JSON antes de modificar el estado; se rechazan valores no serializables, undefined, ciclos y valores excesivos.
+- Si el almacenamiento está corrupto, bloqueado o lleno, la memoria de sesión sigue operativa y `isPersistenceAvailable()` informa que no hay persistencia confirmada.
+- Sincronización entre pestañas del mismo navegador mediante `storage` y `BroadcastChannel`, con alternativa por eventos storage cuando BroadcastChannel no está disponible.
+- Conflictos por clave resueltos con orden determinista: revisión, timestamp e ID de escritor. Las eliminaciones usan tombstones.
+- `dispose()` retira listeners, cierra el canal y libera suscriptores.
+- No existe sincronización entre dispositivos ni garantía transaccional multi-tab: localStorage no proporciona compare-and-swap; el diseño busca convergencia eventual con eventos entregados.
+
+### HBGRequestProcessor
+- La cola de acciones pendientes tiene un máximo de 100 elementos.
+- Las nuevas solicitudes se rechazan con `PENDING_QUEUE_FULL` antes de entrar en la cola cuando se alcanza el límite.
+- Se conserva el mecanismo existente de timeout, cancelación y drenaje FIFO protegido contra carreras; no se reemplazó el procesador avanzado que ya estaba en esta rama.
+
+### Validación
+- Pruebas añadidas para migración, límites, serialización, cuota, almacenamiento corrupto, sincronización, conflictos, tombstones, BroadcastChannel y limpieza.
+- Prueba añadida para el límite de 100 acciones pendientes.
+- Push run #1180 (SHA de código previo al checkpoint): `47343877152`.
+- PR run #1181: `47343881722`.
+- Ambos ejecutaron tests de API, tests de Universo HBG, TypeScript y build de producción con resultado success.
+- Los cambios están en la rama de desarrollo del PR #105; no se fusionó, desplegó ni publicó.
+
