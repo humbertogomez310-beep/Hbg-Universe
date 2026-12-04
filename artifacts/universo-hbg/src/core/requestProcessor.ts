@@ -64,6 +64,14 @@ export class HBGRequestProcessor {
       };
     }
     const handler = this.handlers.get(name);
+    if (!handler && this.pending.length >= 100) {
+      return {
+        success: false,
+        error: "La cola de HBG Core alcanzó su límite de 100 acciones pendientes.",
+        code: "PENDING_QUEUE_FULL",
+        requestId: id,
+      };
+    }
     if (!handler) {
       return new Promise((resolve) => {
         const pending: PendingAction = {
