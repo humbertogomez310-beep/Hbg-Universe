@@ -57,7 +57,7 @@ test("registered action rechecks the current capability after its definition is 
     description: "Create a lyric draft",
     enabled: true,
   };
-  const registry = new HGBCapabilityRegistry();
+  const registry = new HGBCapabilityRegistry([]);
   const core = new HBGCore(registry);
   const unregisterInitial = core.registerCapability(initialCapability);
   let handlerCalls = 0;
