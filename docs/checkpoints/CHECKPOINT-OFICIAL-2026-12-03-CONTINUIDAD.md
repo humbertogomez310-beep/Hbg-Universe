@@ -370,29 +370,31 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 
 
 
-## Continuidad HBG Core — autorización dinámica de capacidades (2026-12-04)
+## Continuidad HBG Core — autorización y ciclo de vida de acciones (2026-12-04)
 
 **Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
 **Commit de corrección:** `26208ad429d61f3fe794c65a29e30eca38c5e08c`  
-**Último commit de prueba:** `5c8158a5efeeec3bda4f677ff415c0f9ed73b29a`
+**Último commit de pruebas:** `8f34a9e937b8f12fe0e781944c1e7f6cf4b04f7e`
 
-### Hallazgo y corrección
+### Hallazgo y corrección de autorización
 - Se detectó que `HBGCore.registerAction()` capturaba la definición de capacidad existente al registrar el handler.
 - Si una capacidad se retiraba y se registraba de nuevo con requisitos de autorización más estrictos, el handler podía seguir comprobando la definición anterior.
 - El handler ahora consulta la capacidad vigente en el momento de ejecutar cada acción.
 - Si la capacidad fue retirada o deshabilitada después del registro del handler, la ejecución se rechaza.
 - La autorización PRO y los permisos de sesión se evalúan contra la definición actual; se mantiene la exigencia de autorización server-side para mutaciones protegidas.
 
-### Prueba de regresión
+### Pruebas de regresión y ciclo de vida
 - Se añadió una prueba de acción pendiente: la solicitud entra en cola mientras la capacidad inicial está habilitada; después la capacidad se sustituye por otra que exige `instinto.pro`; cuando se registra el handler, HBG Authority responde 403.
-- Resultado esperado y comprobado por CI: la acción pendiente se rechaza, el handler no se ejecuta y la cola queda vacía.
+- La acción pendiente se rechaza, el handler no se ejecuta y la cola queda vacía.
+- Se añadió una prueba de reemplazo de handler: retirar una inscripción anterior no elimina una inscripción más reciente para la misma acción.
+- Se valida la retirada completa, la cancelación de una acción pendiente sin handler y el registro posterior de un handler nuevo.
 
-### Validación automatizada del commit `5c8158a5efeeec3bda4f677ff415c0f9ed73b29a`
-- Push CI run **47348049959**: `success`.
-- Pull Request CI run **47348059196**: `success`.
+### Validación automatizada del commit `8f34a9e937b8f12fe0e781944c1e7f6cf4b04f7e`
+- Push CI run **47348373799**: `success`.
+- Pull Request CI run **47348382562**: `success`.
 - En ambos eventos finalizaron correctamente: tests de API, tests de Universo HBG, TypeScript typecheck y build de producción.
 - No se ejecutaron migraciones en producción ni se alteró infraestructura.
 
-**Estado:** corrección implementada y validada automáticamente. PR #105 permanece abierto y sin fusionar; no se desplegó ni publicó.
+**Estado:** autorización dinámica y pruebas del ciclo de vida de handlers implementadas y validadas automáticamente. PR #105 permanece abierto y sin fusionar; no se desplegó ni publicó.
 
-**Siguiente paso:** continuar el cierre del ciclo de vida de HBG Core, centrándose en retirada de handlers, acciones pendientes y limpieza de suscriptores, sin duplicar los controles ya cubiertos.
+**Siguiente paso:** continuar la revisión puntual de coordinación entre módulos y suscripciones, centrándose en carreras reales y limpieza de recursos; no duplicar los controles ya cubiertos.
