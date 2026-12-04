@@ -482,8 +482,8 @@ export function VibraModule() {
     cancelPendingLoadRef.current?.();
     const audio = audioRef.current;
     if (!audio) return;
-    if (!isPlaying) {
-      const djPause = await hbgCore.dispatchAction("music.dj.pause");
+    if (!isPlaying && hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+      const djPause = await hbgCore.dispatchAction("music.dj.pause", undefined, { timeoutMs: 3_000 });
       if (!djPause.success) {
         setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
         return;
@@ -523,10 +523,14 @@ export function VibraModule() {
       setError("La canción ya no está disponible en la biblioteca.");
       return false;
     }
-    const djPause = await hbgCore.dispatchAction("music.dj.pause");
-    if (!djPause.success) {
-      setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
-      return false;
+    // Do not wait on the DJ module for ordinary queue transitions.
+    // A handoff is required only when DJ actually owns playback.
+    if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+      const djPause = await hbgCore.dispatchAction("music.dj.pause", undefined, { timeoutMs: 3_000 });
+      if (!djPause.success) {
+        setError(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
+        return false;
+      }
     }
     const playing = await loadTrackRef.current(id, true);
     if (!playing) return false;
