@@ -428,3 +428,23 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 
 **Estado:** cambios de código guardados en PR #105; PR sigue abierto y sin fusionar. No se desplegó ni publicó.
 **Siguiente paso:** obtener CI verde del commit actual y realizar prueba física guiada en Android: reproducción de una cola de varias canciones con pantalla activa/bloqueada, cambio entre módulos, retorno a VIBRA, comandos de micrófono con confirmación inmediata y medición del tiempo de respuesta.
+
+
+## Entorno temporal de prueba OWNER — PWA Android/Chrome (2026-12-04)
+
+- Se creó un sitio estático temporal separado para probar el HEAD de la rama de trabajo, sin tocar producción:
+  - Nombre: `universo-hbg-owner-test-2026-12-04-v2`
+  - URL: https://universo-hbg-owner-test-2026-12-04-v2.onrender.com
+  - Servicio Render: `srv-dc9d3ik9v7es73a001r0`
+  - Deploy: `dep-dc9d3is9v7es73a003e0`
+  - Estado: **live**
+  - Commit desplegado: `6fca41c2e9da7627c0f472be68a95a3b1ce4e525`
+  - Rama: `feat/vibra-independent-dj-player-2026-12-03`
+  - Auto deploy: desactivado; solo se publica el commit seleccionado manualmente.
+  - Compilación del sitio: pruebas del módulo, TypeScript y build Vite completados correctamente.
+- El entorno es una **PWA web instalable desde Chrome Android**, no un APK nativo.
+- No se creó base de datos, backend nuevo ni API facturable. El build utiliza `VITE_HBG_API_ENABLED=false` para mantener la variante local-first.
+- Un primer servicio temporal falló por intentar ejecutar `corepack enable` en un directorio de sistema de solo lectura; quedó suspendido. El segundo servicio usa el pnpm ya disponible y compiló correctamente.
+- **Limitaciones de esta prueba:** el árbol de esta rama no contiene el proyecto `native/vibra-android` ni sus bridges nativos de MediaStore/voz. Por tanto, este enlace permite probar la interfaz PWA y las capacidades del navegador, pero no certifica la integración nativa Android, lectura completa de MediaStore, voz nativa ni reproducción en segundo plano como APK.
+- Instrucción para el OWNER: abrir el enlace en Chrome Android y usar el menú del navegador → “Instalar aplicación” o “Añadir a pantalla de inicio”. Conceder permiso de micrófono al probar voz.
+- No se considera validada la continuidad de audio ni la latencia del micrófono hasta que el OWNER realice la prueba física y comunique el resultado.
