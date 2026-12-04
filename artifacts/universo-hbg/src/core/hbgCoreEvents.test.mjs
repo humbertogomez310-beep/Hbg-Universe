@@ -48,7 +48,7 @@ test("the core module registry is immutable and exposes defensive configuration 
 });
 
 
-test("registered action rechecks the current capability after its definition is replaced", async () => {
+test("queued action rechecks the current capability when its handler registers", async () => {
   const originalFetch = globalThis.fetch;
   const initialCapability = {
     name: "hbg.action.instinto.createLyricDraft",
@@ -61,11 +61,9 @@ test("registered action rechecks the current capability after its definition is 
   const core = new HBGCore(registry);
   const unregisterInitial = core.registerCapability(initialCapability);
   let handlerCalls = 0;
-  core.registerAction("instinto.createLyricDraft", async () => {
-    handlerCalls += 1;
-    return { success: true };
-  });
 
+  const pending = core.dispatchAction("instinto.createLyricDraft", undefined, { timeoutMs: 1000 });
+  assert.equal(core.getPendingRequests().length, 1);
   unregisterInitial();
   core.registerCapability({
     ...initialCapability,
@@ -73,16 +71,21 @@ test("registered action rechecks the current capability after its definition is 
     authorizationEndpoint: "/api/authority/instinto/authorize",
   });
 
-  globalThis.fetch = async (url) => ({
+  globalThis.fetch = async () => ({
     ok: false,
     status: 403,
     json: async () => ({ success: false, error: "Entitlement denied" }),
   });
   try {
-    const result = await core.dispatchAction("instinto.createLyricDraft");
+    core.registerAction("instinto.createLyricDraft", async () => {
+      handlerCalls += 1;
+      return { success: true };
+    });
+    const result = await pending;
     assert.equal(result.success, false);
     assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
     assert.equal(handlerCalls, 0);
+    assert.equal(core.getPendingRequests().length, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
