@@ -40,6 +40,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       processingRef.current = true;
       setLastRecognizedText(text);
+      setLastResponseText("Orden recibida. Estoy ejecutándola...");
       setProcessing(true);
       try {
         const action = parseIntent(text);
@@ -57,7 +58,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speak]
   );
 
-  const { supported, listening, error, start, cancel } = useVoiceCapture(handleResult);
+  const { supported, listening, interimTranscript, error, start, cancel } = useVoiceCapture(handleResult);
 
   const setVoiceDucking = useCallback((active: boolean) => {
     // HBG Core queues this action until VIBRA's stable handler is registered.
@@ -87,16 +88,25 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const handleMicClick = () => {
     if (!supported || processingRef.current) return;
     if (listening) cancel();
-    else start();
+    else {
+      setLastResponseText(null);
+      setLastRecognizedText(null);
+      start();
+    }
   };
 
-  const statusText = error ?? lastResponseText ?? lastRecognizedText;
+  const statusText = error
+    ?? (processing
+      ? "Orden recibida. Procesando..."
+      : listening
+        ? (interimTranscript ? `Te escucho: ${interimTranscript}` : "Escuchando... di tu orden.")
+        : lastResponseText ?? lastRecognizedText);
 
   return (
     <div style={{ position: "fixed", right: 16, bottom: 90, zIndex: 50, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
       {statusText && (
         <div role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"} aria-atomic="true" style={{ maxWidth: 220, background: "var(--bg-card)", border: `1px solid ${accentColor}40`, borderRadius: 4, padding: "8px 10px", fontFamily: "var(--font-mono)", fontSize: 10 }}>
-          {lastRecognizedText && <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>&ldquo;{lastRecognizedText}&rdquo;</div>}
+          {lastRecognizedText && processing && <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>&ldquo;{lastRecognizedText}&rdquo;</div>}
           <div style={{ color: error ? "var(--neon-pink)" : "var(--text-primary)" }}>{statusText}</div>
         </div>
       )}
