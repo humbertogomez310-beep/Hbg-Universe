@@ -398,3 +398,33 @@ Esto confirma typecheck, pruebas automatizadas y build de producción para ese c
 **Estado:** autorización dinámica y pruebas del ciclo de vida de handlers implementadas y validadas automáticamente. PR #105 permanece abierto y sin fusionar; no se desplegó ni publicó.
 
 **Siguiente paso:** continuar la revisión puntual de coordinación entre módulos y suscripciones, centrándose en carreras reales y limpieza de recursos; no duplicar los controles ya cubiertos.
+
+
+## Continuidad VIBRA y micrófono global — correcciones de continuidad y respuesta (2026-12-04)
+
+**Rama:** `feat/vibra-independent-dj-player-2026-12-03`  
+**Commit de código:** `ca7cfa7ec21e2df9326928d1a56f3cfff9a48269`
+
+### Reproductor normal
+- Se detectó una dependencia innecesaria: cada cambio de pista del reproductor normal invocaba `music.dj.pause`, incluso cuando el reproductor normal ya era dueño del audio.
+- Ahora el handoff a DJ se solicita solo si `music.playbackOwner === "dj"`.
+- La llamada de handoff queda limitada a 3 segundos para evitar que el reproductor normal espere indefinidamente a una capacidad DJ que no esté registrada.
+- El cambio no introduce mezcla, crossfade ni procesamiento DJ en el reproductor normal.
+- **Pendiente:** validar continuidad real entre varias canciones en un teléfono Android. CI no sustituye esta prueba física.
+
+### Micrófono global de UNIVERSO HBG
+- El reconocimiento activa `interimResults` para mostrar texto parcial mientras el usuario habla.
+- La interfaz muestra explícitamente “Escuchando...”, el texto parcial reconocido y “Orden recibida. Procesando...”.
+- Se evita encolar acciones de ducking cuando no existe propietario activo de reproducción.
+- Si hay música normal o DJ activa, el ducking se solicita con timeout de 3 segundos.
+- El reconocimiento conserva un límite de captura de 15 segundos y muestra errores de permiso, falta de voz o captura.
+
+### Validación
+- CI para el commit `ca7cfa7ec21e2df9326928d1a56f3cfff9a48269`:
+  - Push run **47355067890**: pendiente sin jobs al último chequeo.
+  - Pull Request run **47355081831**: en cola al último chequeo.
+- No declarar estas correcciones como validadas por CI hasta que ambos procesos terminen.
+- No se realizó prueba física Android ni prueba de micrófono en el dispositivo del propietario.
+
+**Estado:** cambios de código guardados en PR #105; PR sigue abierto y sin fusionar. No se desplegó ni publicó.
+**Siguiente paso:** obtener CI verde del commit actual y realizar prueba física guiada en Android: reproducción de una cola de varias canciones con pantalla activa/bloqueada, cambio entre módulos, retorno a VIBRA, comandos de micrófono con confirmación inmediata y medición del tiempo de respuesta.
