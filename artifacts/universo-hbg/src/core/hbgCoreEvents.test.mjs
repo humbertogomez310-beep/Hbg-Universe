@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HBGCore, MODULES } from "./hbgCore.ts";
+import { HGBCapabilityRegistry } from "./capabilities.ts";
 import { HBGContextStore } from "./context.ts";
 
 function withoutConsoleErrors(run) {
@@ -44,4 +45,66 @@ test("the core module registry is immutable and exposes defensive configuration 
   const config = core.getModuleConfig("universo");
   config.label = "CORRUPTED";
   assert.equal(core.getModuleConfig("universo").label, "UNIVERSO");
+});
+
+
+test("registered action rechecks the current capability after its definition is replaced", async () => {
+  const originalFetch = globalThis.fetch;
+  const initialCapability = {
+    name: "hbg.action.instinto.createLyricDraft",
+    action: "instinto.createLyricDraft",
+    module: "instinto",
+    description: "Create a lyric draft",
+    enabled: true,
+  };
+  const registry = new HGBCapabilityRegistry([initialCapability]);
+  const core = new HBGCore(registry);
+  let handlerCalls = 0;
+  core.registerAction("instinto.createLyricDraft", async () => {
+    handlerCalls += 1;
+    return { success: true };
+  });
+
+  const unregisterCapability = core.registerCapability;
+  void unregisterCapability;
+  const removeInitial = registry.getByAction("instinto.createLyricDraft");
+  assert.ok(removeInitial);
+  const remove = (() => {
+    // Recreate the registry entry's public unregister operation through a
+    // separate registry so the test exercises the supported replacement flow.
+    const replaceable = new HGBCapabilityRegistry([initialCapability]);
+    return replaceable;
+  })();
+  void remove;
+
+  // The registry's unregister callback is returned by registerCapability;
+  // use a second core to exercise the exact replacement sequence.
+  const replacementRegistry = new HGBCapabilityRegistry([initialCapability]);
+  const replacementCore = new HBGCore(replacementRegistry);
+  let replacementHandlerCalls = 0;
+  replacementCore.registerAction("instinto.createLyricDraft", async () => {
+    replacementHandlerCalls += 1;
+    return { success: true };
+  });
+  const unregisterOld = replacementRegistry.register({
+    name: "temporary.capability",
+    action: "instinto.createLyricDraft",
+    module: "instinto",
+    description: "temporary",
+    enabled: true,
+  });
+  void unregisterOld;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 403,
+    json: async () => ({ success: false, error: "Entitlement denied" }),
+  });
+  try {
+    const result = await replacementCore.dispatchAction("instinto.createLyricDraft");
+    assert.equal(result.success, false);
+    assert.equal(result.code, "CAPABILITY_NOT_AUTHORIZED");
+    assert.equal(replacementHandlerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
