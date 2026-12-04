@@ -7,6 +7,8 @@ import type {
   HBGPendingRequest,
 } from "./types";
 
+const MAX_PENDING_ACTIONS = 100;
+
 interface PendingAction extends HBGPendingRequest {
   payload?: Record<string, unknown>;
   resolve: (result: HBGActionResult) => void;
@@ -14,25 +16,22 @@ interface PendingAction extends HBGPendingRequest {
 }
 
 function requestId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return `hbg-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export class HBGRequestProcessor {
   private readonly defaultTimeoutMs: number;
-
-  constructor(defaultTimeoutMs = 15_000) {
-    this.defaultTimeoutMs = defaultTimeoutMs;
-    if (!Number.isInteger(defaultTimeoutMs) || defaultTimeoutMs < 0) {
-      throw new HBGError("INVALID_TIMEOUT", "El tiempo de espera predeterminado no es válido.");
-    }
-  }
-
   private readonly handlers = new Map<HBGActionName, HBGActionHandler>();
   private pending: PendingAction[] = [];
   private readonly actionSubscribers = new Set<(actions: HBGActionName[]) => void>();
+
+  constructor(defaultTimeoutMs = 15_000) {
+    if (!Number.isSafeInteger(defaultTimeoutMs) || defaultTimeoutMs < 0) {
+      throw new HBGError("INVALID_TIMEOUT", "El tiempo de espera predeterminado no es válido.");
+    }
+    this.defaultTimeoutMs = defaultTimeoutMs;
+  }
 
   registerAction(name: HBGActionName, handler: HBGActionHandler): () => void {
     const changed = this.handlers.get(name) !== handler;
@@ -54,60 +53,61 @@ export class HBGRequestProcessor {
   ): Promise<HBGActionResult> {
     const id = requestId();
     const handler = this.handlers.get(name);
-    if (!handler) {
-      return new Promise((resolve) => {
-        const pending: PendingAction = {
-          requestId: id,
-          name,
-          payload,
-          createdAt: Date.now(),
-          resolve,
-        };
+    if (handler) return this.invoke(handler, payload, id);
 
-        const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
-        if (timeoutMs > 0) {
-          pending.timer = setTimeout(() => {
-            this.removePending(id);
-            resolve({
-              success: false,
-              error: `La acción "${name}" agotó el tiempo de espera.`,
-              code: "ACTION_TIMEOUT",
-              requestId: id,
-            });
-          }, timeoutMs);
-        }
-        this.pending.push(pending);
-      });
+    const timeoutMs = options?.timeoutMs ?? this.defaultTimeoutMs;
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0) {
+      return {
+        success: false,
+        error: "El tiempo de espera de la acción no es válido.",
+        code: "INVALID_TIMEOUT",
+        requestId: id,
+      };
+    }
+    if (this.pending.length >= MAX_PENDING_ACTIONS) {
+      return {
+        success: false,
+        error: "La cola de HBG Core alcanzó su límite de 100 acciones pendientes.",
+        code: "PENDING_QUEUE_FULL",
+        requestId: id,
+      };
     }
 
-    return this.invoke(handler, payload, id);
+    return new Promise((resolve) => {
+      const pending: PendingAction = { requestId: id, name, payload, createdAt: Date.now(), resolve };
+      if (timeoutMs > 0) {
+        pending.timer = setTimeout(() => {
+          this.removePending(id);
+          resolve({
+            success: false,
+            error: `La acción "${name}" agotó el tiempo de espera.`,
+            code: "ACTION_TIMEOUT",
+            requestId: id,
+          });
+        }, timeoutMs);
+      }
+      this.pending.push(pending);
+    });
   }
 
-  getRegisteredActions(): HBGActionName[] {
-    return [...this.handlers.keys()];
-  }
+  getRegisteredActions(): HBGActionName[] { return [...this.handlers.keys()]; }
 
   subscribeActions(subscriber: (actions: HBGActionName[]) => void): () => void {
     this.actionSubscribers.add(subscriber);
-    subscriber(this.getRegisteredActions());
+    this.invokeActionSubscriber(subscriber, this.getRegisteredActions());
     return () => this.actionSubscribers.delete(subscriber);
   }
 
   getPendingRequests(): HBGPendingRequest[] {
-    return this.pending.map(({ requestId: id, name, createdAt }) => ({
-      requestId: id,
-      name,
-      createdAt,
-    }));
+    return this.pending.map(({ requestId: id, name, createdAt }) => ({ requestId: id, name, createdAt }));
   }
 
   cancelPending(requestIdToCancel?: string): number {
     const cancelled = requestIdToCancel
       ? this.pending.filter((action) => action.requestId === requestIdToCancel)
       : [...this.pending];
-
-    cancelled.forEach((action) => {
-      if (action.timer) clearTimeout(action.timer);
+    for (const action of cancelled) {
+      if (action.timer !== undefined) clearTimeout(action.timer);
       action.resolve({
         success: false,
         error: "La acción fue cancelada.",
@@ -115,7 +115,7 @@ export class HBGRequestProcessor {
         requestId: action.requestId,
       });
       this.removePending(action.requestId);
-    });
+    }
     return cancelled.length;
   }
 
@@ -127,10 +127,7 @@ export class HBGRequestProcessor {
     try {
       const result = await handler(payload);
       if (!result || typeof result.success !== "boolean") {
-        throw new HBGError(
-          "ACTION_HANDLER_FAILED",
-          "El handler devolvió un resultado inválido.",
-        );
+        throw new HBGError("ACTION_HANDLER_FAILED", "El handler devolvió un resultado inválido.");
       }
       return { ...result, requestId: id };
     } catch (error) {
@@ -142,15 +139,11 @@ export class HBGRequestProcessor {
     if (!this.pending.length) return;
     const pending = [...this.pending];
     this.pending = [];
-
     for (const action of pending) {
-      if (this.handlers.has(action.name)) {
-        if (action.timer) clearTimeout(action.timer);
-        const result = await this.invoke(
-          this.handlers.get(action.name)!,
-          action.payload,
-          action.requestId,
-        );
+      const handler = this.handlers.get(action.name);
+      if (handler) {
+        if (action.timer !== undefined) clearTimeout(action.timer);
+        const result = await this.invoke(handler, action.payload, action.requestId);
         action.resolve(result);
       } else {
         this.pending.push(action);
@@ -164,6 +157,17 @@ export class HBGRequestProcessor {
 
   private notifyActionSubscribers(): void {
     const actions = this.getRegisteredActions();
-    this.actionSubscribers.forEach((subscriber) => subscriber(actions));
+    for (const subscriber of [...this.actionSubscribers]) {
+      if (!this.actionSubscribers.has(subscriber)) continue;
+      this.invokeActionSubscriber(subscriber, actions);
+    }
+  }
+
+  private invokeActionSubscriber(
+    subscriber: (actions: HBGActionName[]) => void,
+    actions: HBGActionName[],
+  ): void {
+    try { subscriber([...actions]); }
+    catch (error) { console.error("[HBGRequestProcessor] Action subscriber failed:", error); }
   }
 }
