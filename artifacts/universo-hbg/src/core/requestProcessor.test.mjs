@@ -96,3 +96,16 @@ test("a failing action subscriber cannot block other subscribers or action regis
     console.error = previous;
   }
 });
+
+
+test("pending action queue is capped at 100 requests", async () => {
+  const processor = new HBGRequestProcessor(0);
+  const pending = Array.from({ length: 100 }, () => processor.dispatchAction("music.play"));
+  const overflow = await processor.dispatchAction("music.play");
+  assert.equal(overflow.success, false);
+  assert.equal(overflow.code, "PENDING_QUEUE_FULL");
+  assert.equal(processor.getPendingRequests().length, 100);
+  assert.equal(processor.cancelPending(), 100);
+  const results = await Promise.all(pending);
+  assert.ok(results.every((result) => result.code === "ACTION_CANCELLED"));
+});
