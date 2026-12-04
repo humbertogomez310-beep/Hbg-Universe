@@ -172,7 +172,25 @@ export class HBGCore implements HBGActionRouter {
       throw new HBGError("CAPABILITY_DISABLED", "La capacidad está deshabilitada: " + capability.name);
     }
     const guardedHandler: HBGActionHandler = async (payload) => {
-      const authorizationFailure = await this.authorizeCapability(capability, payload);
+      // Resolve the capability at execution time. A module may unregister and
+      // replace a capability after this handler was registered; authorization
+      // must always use the current definition, never a stale captured snapshot.
+      const currentCapability = this.capabilities.getByAction(name);
+      if (!currentCapability) {
+        return {
+          success: false,
+          error: "La capacidad de esta acción ya no está registrada.",
+          code: "CAPABILITY_NOT_REGISTERED",
+        };
+      }
+      if (!currentCapability.enabled) {
+        return {
+          success: false,
+          error: "La capacidad de esta acción está deshabilitada.",
+          code: "CAPABILITY_DISABLED",
+        };
+      }
+      const authorizationFailure = await this.authorizeCapability(currentCapability, payload);
       if (authorizationFailure) return authorizationFailure;
       return handler(payload);
     };
