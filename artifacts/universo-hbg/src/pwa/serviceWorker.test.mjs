@@ -60,11 +60,19 @@ function createWorkerHarness(fetchImpl) {
   };
 }
 
-test("PWA installation caches the shell, manifest, and built JavaScript/CSS assets", async () => {
+test("PWA installation caches the shell and all built chunks, including lazy-loaded modules", async () => {
   const requested = [];
   const harness = createWorkerHarness(async (request) => {
     requested.push(String(request));
     const url = String(request);
+    if (url === "/hbg-offline-assets.json") {
+      return new Response(JSON.stringify([
+        "/assets/app-123.js",
+        "/assets/app-123.css",
+        "/assets/lazy-vibra-456.js",
+        "/assets/lazy-instinto-789.js",
+      ]), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     if (url === "/") {
       return new Response(
         '<script type="module" src="/assets/app-123.js"></script><link rel="stylesheet" href="/assets/app-123.css">',
@@ -86,6 +94,9 @@ test("PWA installation caches the shell, manifest, and built JavaScript/CSS asse
   assert.ok(harness.stored.has("https://hbg.test/icons/hbg-512.png"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.js"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.css"));
+  assert.ok(harness.stored.has("https://hbg.test/assets/lazy-vibra-456.js"));
+  assert.ok(harness.stored.has("https://hbg.test/assets/lazy-instinto-789.js"));
+  assert.ok(requested.includes("/hbg-offline-assets.json"));
   assert.ok(requested.includes("/"));
   assert.ok(requested.includes("/icons/hbg.svg"));
   assert.ok(requested.includes("/icons/hbg-192.png"));
@@ -105,6 +116,12 @@ test("PWA activation removes only old HBG shell caches", async () => {
 test("PWA serves the cached app shell for offline navigation but never intercepts API requests", async () => {
   let online = true;
   const harness = createWorkerHarness(async (request) => {
+    if (String(request) === "/hbg-offline-assets.json") {
+      return new Response(JSON.stringify(["/assets/lazy-module.js"]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     if (String(request) === "/") {
       return new Response("<main>HBG shell</main>", { status: 200 });
     }
@@ -115,6 +132,7 @@ test("PWA serves the cached app shell for offline navigation but never intercept
   let installPromise;
   harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
   await installPromise;
+  assert.ok(harness.stored.has("https://hbg.test/assets/lazy-module.js"));
   online = false;
 
   let navigationResponse;
