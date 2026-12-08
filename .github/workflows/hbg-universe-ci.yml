@@ -15,6 +15,7 @@ on:
       - replit-agent
       - deploy/pwa-render
       - test/**
+      - security/**
     types:
       - opened
       - synchronize
@@ -49,18 +50,20 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
+      HBG_MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
+      HBG_DATABASE_URL: postgres://hbg_runtime_ci:hbg-runtime-ci-only@localhost:5432/hbg_universe_test
       NODE_ENV: test
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
         with:
           version: 10
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
@@ -71,6 +74,11 @@ jobs:
       - name: Provision isolated test schema
         run: |
           pnpm --filter @workspace/db migrate
+
+      - name: Create restricted CI runtime login
+        run: |
+          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE hbg_runtime_ci LOGIN PASSWORD 'hbg-runtime-ci-only'"
+          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "GRANT hbg_runtime TO hbg_runtime_ci"
 
       - name: Validate deployment and PWA scripts
         run: |
@@ -83,6 +91,9 @@ jobs:
 
       - name: Run database credential separation tests
         run: node --test lib/db/connectionConfig.test.mjs
+
+      - name: Run production runtime role guard tests
+        run: node --test lib/db/runtimeRoleGuard.test.mjs
 
       - name: Run API server tests
         run: pnpm --filter @workspace/api-server test
