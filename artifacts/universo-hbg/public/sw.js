@@ -9,13 +9,28 @@ self.addEventListener("install", (event) => {
     if (!shellResponse.ok) throw new Error("No se pudo precargar la aplicación.");
     await cache.put("/", shellResponse.clone());
 
-    const html = await shellResponse.text();
-    const assetPaths = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)(?:\?[^"']*)?)["']/g)]
-      .map((match) => new URL(match[1], self.location.origin))
-      .filter((url) => url.origin === self.location.origin)
-      .map((url) => url.href);
+    const assetManifestResponse = await fetch("/hbg-offline-assets.json", { cache: "no-store" });
+    if (!assetManifestResponse.ok) {
+      throw new Error("No se pudo cargar el listado de recursos offline.");
+    }
+    const assetManifest = await assetManifestResponse.json();
+    if (!Array.isArray(assetManifest)) {
+      throw new Error("El listado de recursos offline no es válido.");
+    }
 
-    await cache.addAll([...new Set([...CORE_ASSETS, ...assetPaths])]);
+    const offlineAssets = assetManifest.filter((value) =>
+      typeof value === "string" &&
+      value.startsWith("/") &&
+      !value.startsWith("//") &&
+      !value.split("/").includes("..") &&
+      !["/sw.js", "/version.json", "/hbg-offline-assets.json"].includes(value) &&
+      !value.startsWith("/api/") &&
+      !value.startsWith("/auth/")
+    );
+
+    await cache.addAll([
+      ...new Set([...CORE_ASSETS, "/hbg-offline-assets.json", ...offlineAssets]),
+    ]);
     await self.skipWaiting();
   })());
 });
