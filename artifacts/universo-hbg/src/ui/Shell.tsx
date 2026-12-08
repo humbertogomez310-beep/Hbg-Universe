@@ -2,7 +2,8 @@
 import { lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import { hbgCore, type ModuleId } from "../core/hbgCore";
 import { ownerSession, useOwnerSession } from "../core/ownerSession";
-import { hbgConnectivity, useHBGConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
+import { hbgConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
+import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
