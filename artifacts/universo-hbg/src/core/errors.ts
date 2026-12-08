@@ -5,6 +5,7 @@ export type HBGErrorCode =
   | "ACTION_TIMEOUT"
   | "ACTION_CANCELLED"
   | "MEMORY_SERIALIZATION_FAILED"
+  | "MEMORY_LIMIT_EXCEEDED"
   | "INVALID_PLAYER_STATE";
 
 export class HBGError extends Error {
