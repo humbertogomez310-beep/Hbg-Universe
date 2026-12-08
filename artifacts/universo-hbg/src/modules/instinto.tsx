@@ -208,8 +208,12 @@ export function InstintoModule() {
   };
 
   const updateLearning = async (update: (profile: InstintoLearningProfile) => InstintoLearningProfile) => {
-    const current = await loadInstintoLearningProfile();
-    await persistLearning(update(current));
+    try {
+      const current = await loadInstintoLearningProfile();
+      await persistLearning(update(current));
+    } catch {
+      setLearningStatus("No se pudo leer el aprendizaje guardado. No se modificaron los datos existentes.");
+    }
   };
 
   useEffect(() => {

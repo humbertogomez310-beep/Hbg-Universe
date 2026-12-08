@@ -603,37 +603,33 @@ const INSTINTO_LEARNING_KEY = "__adaptive_learning_profile_v1__";
 
 /** Read the private, device-local adaptive language profile. No raw conversation is stored. */
 export async function loadInstintoLearningProfile(): Promise<InstintoLearningProfile> {
-  try {
-    const database = await openDatabase();
-    return await new Promise((resolve, reject) => {
-      try {
-        const transaction = database.transaction(STORE_NAME, "readonly");
-        const request = transaction.objectStore(STORE_NAME).get(INSTINTO_LEARNING_KEY);
-        let profile: InstintoLearningProfile | null = null;
-        request.onsuccess = () => {
-          profile = request.result ? parseInstintoLearningProfile(request.result) : null;
-        };
-        request.onerror = () => transaction.abort();
-        transaction.oncomplete = () => {
-          database.close();
-          resolve(profile ?? createInstintoLearningProfile());
-        };
-        transaction.onerror = () => {
-          database.close();
-          reject(transaction.error ?? new Error("No se pudo leer el aprendizaje de INSTINTO."));
-        };
-        transaction.onabort = () => {
-          database.close();
-          reject(transaction.error ?? new Error("La lectura del aprendizaje fue cancelada."));
-        };
-      } catch (error) {
+  const database = await openDatabase();
+  return await new Promise((resolve, reject) => {
+    try {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(INSTINTO_LEARNING_KEY);
+      let profile: InstintoLearningProfile | null = null;
+      request.onsuccess = () => {
+        profile = request.result ? parseInstintoLearningProfile(request.result) : null;
+      };
+      request.onerror = () => transaction.abort();
+      transaction.oncomplete = () => {
         database.close();
-        reject(error instanceof Error ? error : new Error("No se pudo leer el aprendizaje de INSTINTO."));
-      }
-    });
-  } catch {
-    return createInstintoLearningProfile();
-  }
+        resolve(profile ?? createInstintoLearningProfile());
+      };
+      transaction.onerror = () => {
+        database.close();
+        reject(transaction.error ?? new Error("No se pudo leer el aprendizaje de INSTINTO."));
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error ?? new Error("La lectura del aprendizaje fue cancelada."));
+      };
+    } catch (error) {
+      database.close();
+      reject(error instanceof Error ? error : new Error("No se pudo leer el aprendizaje de INSTINTO."));
+    }
+  });
 }
 
 /** Persist only bounded vocabulary and explicit speech corrections in IndexedDB. */

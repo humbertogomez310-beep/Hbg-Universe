@@ -136,3 +136,37 @@ test("Terminador blocks ambiguous search results instead of choosing the first t
   assert.equal(result.tasks[1].state, "blocked");
   assert.match(result.tasks[0].reason, /varias coincidencias/i);
 });
+
+
+test("Terminador blocks development execution even if a client plan marks it as planned", async () => {
+  const plan = createTerminadorPlan({
+    providerId: "test",
+    originalText: "ejecuta un comando del sistema",
+    normalizedText: "ejecuta un comando del sistema",
+    operations: [{ type: "development", description: "run arbitrary shell command" }],
+    module: "terminador",
+    entities: [],
+    confidence: 1,
+    requiresClarification: false,
+    explanation: "Security regression test",
+  });
+  assert.equal(plan.tasks[0].state, "blocked");
+
+  // Treat the plan as untrusted client input: force the task back to planned.
+  plan.tasks[0].state = "planned";
+  plan.state = "planned";
+  const core = {
+    getRegisteredActions: () => [],
+    setModule: () => { throw new Error("Development task must not mount a module."); },
+    getContext: () => undefined,
+    dispatchAction: async () => { throw new Error("Development task must not dispatch an action."); },
+  };
+
+  const result = await executeTerminadorPlanWithHBG(plan, {
+    request: async () => ({ ok: false, status: 500 }),
+    core,
+  });
+
+  assert.equal(result.tasks[0].state, "blocked");
+  assert.match(result.tasks[0].reason, /sesión de desarrollo autorizada/i);
+});

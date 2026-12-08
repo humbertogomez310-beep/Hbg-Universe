@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAudioDuration, saveAudioBlob } from "./vibraDB.ts";
+import { deleteTrackLyrics, getAudioDuration, getTrackLyrics, saveAudioBlob, saveTrackLyrics } from "./vibraDB.ts";
 
 function installAudioMock({ emitMetadata = true, duration = 123 } = {}) {
   const originalAudio = globalThis.Audio;
@@ -144,6 +144,76 @@ test("VIBRA IndexedDB closes its connection on versionchange", async () => {
     assert.equal(closeCount, 1);
     database.onversionchange?.();
     assert.equal(closeCount, 2);
+  } finally {
+    restore();
+  }
+});
+
+
+test("VIBRA track lyrics persist in the existing app_state store without a schema upgrade", async () => {
+  const stores = new Map();
+  const versions = [];
+  const database = {
+    objectStoreNames: { contains(name) { return stores.has(name); } },
+    createObjectStore(name) { stores.set(name, new Map()); },
+    close() {},
+    transaction(storeName) {
+      const transaction = {};
+      transaction.objectStore = (name) => {
+        const store = stores.get(name);
+        if (!store) throw new Error("Missing object store: " + name);
+        return {
+          put(value, key) {
+            const request = {};
+            queueMicrotask(() => {
+              store.set(key, value);
+              request.result = key;
+              request.onsuccess?.();
+              transaction.oncomplete?.();
+            });
+            return request;
+          },
+          get(key) {
+            const request = {};
+            queueMicrotask(() => {
+              request.result = store.get(key);
+              request.onsuccess?.();
+              transaction.oncomplete?.();
+            });
+            return request;
+          },
+          delete(key) {
+            const request = {};
+            queueMicrotask(() => {
+              store.delete(key);
+              request.onsuccess?.();
+              transaction.oncomplete?.();
+            });
+            return request;
+          },
+        };
+      };
+      return transaction;
+    },
+  };
+  const restore = replaceIndexedDB({
+    open(_name, version) {
+      versions.push(version);
+      const request = { result: database };
+      queueMicrotask(() => {
+        request.onupgradeneeded?.({ target: { result: database } });
+        request.onsuccess?.();
+      });
+      return request;
+    },
+  });
+  try {
+    await saveTrackLyrics("track-lyrics-1", "[00:01.00]Primera línea");
+    assert.equal(await getTrackLyrics("track-lyrics-1"), "[00:01.00]Primera línea");
+    await deleteTrackLyrics("track-lyrics-1");
+    assert.equal(await getTrackLyrics("track-lyrics-1"), null);
+    assert.ok(versions.every((version) => version === 2));
+    assert.deepEqual([...stores.keys()].sort(), ["app_state", "audio_files", "track_meta"]);
   } finally {
     restore();
   }

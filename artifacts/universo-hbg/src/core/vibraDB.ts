@@ -147,6 +147,26 @@ export async function deleteTrackMeta(id: string): Promise<void> {
   await tx(STORE_META, "readwrite", (s) => s.delete(id));
 }
 
+// Lyrics share the existing app_state store, so existing VIBRA v2 databases
+// can use karaoke without an IndexedDB schema upgrade.
+const TRACK_LYRICS_STATE_PREFIX = "hbg_vibra_track_lyrics_v1:";
+
+export async function saveTrackLyrics(id: string, lyrics: string): Promise<void> {
+  if (!id.trim()) throw new Error("A track ID is required to save local lyrics.");
+  await saveAppState(`${TRACK_LYRICS_STATE_PREFIX}${id}`, lyrics);
+}
+
+export async function getTrackLyrics(id: string): Promise<string | null> {
+  if (!id.trim()) return null;
+  const value = await getAppState<unknown>(`${TRACK_LYRICS_STATE_PREFIX}${id}`);
+  return typeof value === "string" ? value : null;
+}
+
+export async function deleteTrackLyrics(id: string): Promise<void> {
+  if (!id.trim()) return;
+  await deleteAppState(`${TRACK_LYRICS_STATE_PREFIX}${id}`);
+}
+
 // Utility: read audio duration from a Blob
 const AUDIO_METADATA_TIMEOUT_MS = 12_000;
 
