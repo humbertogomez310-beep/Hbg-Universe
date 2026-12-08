@@ -12,6 +12,9 @@ import {
   deleteAppState,
   deleteAudioBlob,
   deleteTrackMeta,
+  saveTrackLyrics,
+  getTrackLyrics,
+  deleteTrackLyrics,
   getAudioDuration,
   parseFilename,
   formatDuration,
@@ -32,6 +35,8 @@ import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
+import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
+import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -311,6 +316,10 @@ export function VibraModule() {
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
   const [filterFavs, setFilterFavs] = useState(false);
   const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
+  const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
+  const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
+  const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
+  const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [libraryScanStatus, setLibraryScanStatus] = useState<"idle" | "running" | "pausing" | "paused" | "completed">("idle");
   const [deviceScanStatus, setDeviceScanStatus] = useState<string | null>(null);
@@ -338,6 +347,13 @@ export function VibraModule() {
   const volumeRef = useRef(volume);
   const playbackPositionRef = useRef(0);
   const voicePlaybackSnapshotRef = useRef<{ wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
+  const lyricsInputRef = useRef<HTMLInputElement>(null);
+  const voiceSessionActiveRef = useRef(false);
+  const djSpeechActiveRef = useRef(false);
+  const activeDjUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const djSpeechGenerationRef = useRef(0);
+  const lastAnnouncedTrackRef = useRef<string | null>(null);
+  const djAnnouncementSequenceRef = useRef(0);
   const backgroundPlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
   const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; djTransitionEnabled: boolean } | null>(null);
   const backgroundResumeSuppressedRef = useRef(false);
@@ -450,6 +466,102 @@ export function VibraModule() {
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const trackId = currentTrack?.id;
+    if (!trackId) {
+      setLyricLines([]);
+      setLyricsStatus("Selecciona una canción para cargar su letra local.");
+      return;
+    }
+    void getTrackLyrics(trackId).then((source) => {
+      if (cancelled) return;
+      const parsed = source ? parseLrcLyrics(source) : [];
+      setLyricLines(parsed);
+      setLyricsStatus(parsed.length ? `Letra local cargada · ${parsed.length} líneas` : "No hay letra local para esta canción.");
+    }).catch(() => {
+      if (cancelled) return;
+      setLyricLines([]);
+      setLyricsStatus("No se pudo cargar la letra local.");
+    });
+    return () => { cancelled = true; };
+  }, [currentTrack?.id]);
+
+  useEffect(() => {
+    writeStoredValue("hbg_vibra_dj_voice", String(djVoiceEnabled));
+  }, [djVoiceEnabled]);
+
+  useEffect(() => {
+    if (!partyMode) {
+      lastAnnouncedTrackRef.current = null;
+      return;
+    }
+    if (!djVoiceEnabled || !isPlaying || !currentTrack || voiceSessionActive) return;
+    if (lastAnnouncedTrackRef.current === currentTrack.id) return;
+    if (typeof window === "undefined" || typeof window.speechSynthesis === "undefined" ||
+        typeof SpeechSynthesisUtterance === "undefined") return;
+    const speech = window.speechSynthesis;
+    if (!canStartDjAnnouncement(speech.speaking, speech.pending)) return;
+    const message = createDjAnnouncement({ title: currentTrack.title, artist: currentTrack.artist }, musicDirection.energy, djAnnouncementSequenceRef.current++);
+    if (!message) return;
+    lastAnnouncedTrackRef.current = currentTrack.id;
+    const generation = ++djSpeechGenerationRef.current;
+    try {
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = "es-MX";
+      utterance.rate = 1.04;
+      utterance.pitch = 1.06;
+      const start = () => {
+        if (generation !== djSpeechGenerationRef.current) return;
+        const mutedForVoice = voiceSessionActiveRef.current;
+        utterance.volume = mutedForVoice ? 0 : 1;
+        djSpeechActiveRef.current = !mutedForVoice;
+        djMixEngineRef.current?.setInteractionActive(mutedForVoice || djSpeechActiveRef.current);
+      };
+      const finish = () => {
+        if (generation !== djSpeechGenerationRef.current) return;
+        djSpeechActiveRef.current = false;
+        activeDjUtteranceRef.current = null;
+        djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+      };
+      utterance.onstart = start;
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      utterance.onpause = finish;
+      utterance.onresume = start;
+      activeDjUtteranceRef.current = utterance;
+      speech.speak(utterance);
+    } catch {
+      djSpeechActiveRef.current = false;
+      activeDjUtteranceRef.current = null;
+      djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+    }
+  }, [partyMode, djVoiceEnabled, isPlaying, currentTrack?.id, currentTrack?.title, currentTrack?.artist, musicDirection.energy, voiceSessionActive]);
+
+  const handleLyricsImport = async (file: File) => {
+    const trackId = currentIdRef.current;
+    if (!trackId) {
+      setLyricsStatus("Selecciona una canción antes de importar la letra.");
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      setLyricsStatus("El archivo LRC supera el límite local de 512 KB.");
+      return;
+    }
+    try {
+      const source = await file.text();
+      const parsed = parseLrcLyrics(source);
+      if (!parsed.length) throw new Error("El archivo no contiene líneas LRC con marcas de tiempo válidas.");
+      await saveTrackLyrics(trackId, source);
+      if (currentIdRef.current === trackId) {
+        setLyricLines(parsed);
+        setLyricsStatus(`Letra guardada sin conexión · ${parsed.length} líneas`);
+      }
+    } catch (cause) {
+      setLyricsStatus(cause instanceof Error ? cause.message : "No se pudo importar la letra.");
+    }
+  };
   const plannedNextTrack = useMemo(() => {
     if (autoDjEnabled || partyMode) {
       const sessionIds = autoDjQueueIdsRef.current;
@@ -977,6 +1089,12 @@ export function VibraModule() {
   // was playing and restore that same media position when the complete voice session ends.
   useEffect(() => registerAudioSessionLifecycle("vibra.playback", {
     onStart: () => {
+      voiceSessionActiveRef.current = true;
+      setVoiceSessionActive(true);
+      if (activeDjUtteranceRef.current) {
+        activeDjUtteranceRef.current.volume = 0;
+        djSpeechActiveRef.current = false;
+      }
       djMixEngineRef.current?.setInteractionActive(true);
       const audio = audioRef.current;
       voicePlaybackSnapshotRef.current = audio
@@ -985,7 +1103,9 @@ export function VibraModule() {
       void audioContextRef.current?.resume().catch(() => undefined);
     },
     onEnd: (shouldRestorePlayback) => {
-      djMixEngineRef.current?.setInteractionActive(false);
+      voiceSessionActiveRef.current = false;
+      setVoiceSessionActive(false);
+      djMixEngineRef.current?.setInteractionActive(djSpeechActiveRef.current);
       const snapshot = voicePlaybackSnapshotRef.current;
       voicePlaybackSnapshotRef.current = null;
       const audio = audioRef.current;
@@ -2472,6 +2592,7 @@ export function VibraModule() {
       }
       await deleteAudioBlob(id);
       await deleteTrackMeta(id);
+      await deleteTrackLyrics(id);
       setTracks((prev) => prev.filter((t) => t.id !== id));
       setFavorites((prev) => { const n = new Set(prev); n.delete(id); return n; });
       setPlaylists((prev) => prev.map((playlist) => ({
@@ -2507,6 +2628,7 @@ export function VibraModule() {
       for (const id of removeIds) {
         await deleteAudioBlob(id);
         await deleteTrackMeta(id);
+        await deleteTrackLyrics(id);
       }
       setTracks((previous) => previous.filter((track) => !removeIds.includes(track.id)));
       setFavorites((previous) => {
@@ -2793,6 +2915,16 @@ export function VibraModule() {
             </button>
           </div>
 
+          <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div>
+              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · ANIMACIÓN DE VOZ</div>
+              <small style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>Anuncios hablados locales durante Modo Fiesta. La música baja temporalmente y continúa sonando.</small>
+            </div>
+            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={djVoiceEnabled} onClick={() => setDjVoiceEnabled((enabled) => !enabled)}>
+              VOZ {djVoiceEnabled ? "ACTIVA" : "INACTIVA"}
+            </button>
+          </div>
+
           <div className="vibra-dj-direction-panel">
             <div className="vibra-dj-section-label">01 / DIRECCIÓN MUSICAL</div>
             <div className="vibra-dj-direction">
@@ -2812,6 +2944,52 @@ export function VibraModule() {
               {musicDirection.vocalFocus && <span>PRIORIDAD VOCAL</span>}
             </div>
           </div>
+
+          {partyMode && (
+            <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
+              <div className="section-title">// KARAOKE · MODO FIESTA PRO</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+                <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!currentTrack}>IMPORTAR LETRA .LRC</button>
+                <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => {
+                  if (!currentTrack) return;
+                  void deleteTrackLyrics(currentTrack.id).then(() => {
+                    setLyricLines([]);
+                    setLyricsStatus("Letra local eliminada para esta canción.");
+                  }).catch(() => setLyricsStatus("No se pudo eliminar la letra local."));
+                }} disabled={!currentTrack || lyricLines.length === 0}>QUITAR LETRA</button>
+                <input ref={lyricsInputRef} type="file" accept=".lrc,text/plain" style={{ display: "none" }}
+                  onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleLyricsImport(file);
+                    if (lyricsInputRef.current) lyricsInputRef.current.value = "";
+                  }}
+                />
+              </div>
+              <div style={{ minHeight: 116, borderRadius: 8, padding: "18px 12px", background: "rgba(0,0,0,0.18)", textAlign: "center" }} aria-live="off">
+                {lyricLines.length ? (() => {
+                  const activeIndex = findActiveLyricIndex(lyricLines, currentTime);
+                  const startIndex = activeIndex < 0 ? 0 : activeIndex;
+                  return lyricLines.slice(startIndex, startIndex + 4).map((line, index) => (
+                    <p key={`${line.timeMs}-${index}`} style={{
+                      margin: "7px 0", fontFamily: "var(--font-display)",
+                      fontSize: index === 0 && activeIndex >= 0 ? 18 : 13,
+                      fontWeight: index === 0 && activeIndex >= 0 ? 800 : 500,
+                      color: index === 0 && activeIndex >= 0 ? "var(--neon-cyan)" : "var(--text-muted)",
+                      opacity: index === 0 && activeIndex >= 0 ? 1 : 0.62,
+                    }}>{line.text}</p>
+                  ));
+                })() : (
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", padding: 16 }}>
+                    Importa una letra LRC con tiempos para mostrar las líneas sincronizadas con la canción local.
+                  </div>
+                )}
+              </div>
+              <div style={{ marginTop: 8, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
+                {currentTrack?.title ?? "Sin canción seleccionada"} · {lyricsStatus} · Las letras se guardan solo en este dispositivo.
+              </div>
+            </section>
+          )}
 
           <div className="vibra-dj-track-grid">
             <div className="vibra-dj-track">
