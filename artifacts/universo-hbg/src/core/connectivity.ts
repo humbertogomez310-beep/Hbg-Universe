@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { hbgApiUrl, remoteApiEnabled } from "./apiConfig.ts";
 
 export type HBGConnectivityStatus =
@@ -259,10 +258,3 @@ export class HBGConnectivityManager {
 
 export const hbgConnectivity = new HBGConnectivityManager();
 
-export function useHBGConnectivity(): HBGConnectivityState {
-  return useSyncExternalStore(
-    hbgConnectivity.subscribe,
-    hbgConnectivity.getSnapshot,
-    hbgConnectivity.getSnapshot,
-  );
-}
