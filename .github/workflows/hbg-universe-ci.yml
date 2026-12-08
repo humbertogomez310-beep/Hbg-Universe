@@ -115,4 +115,5 @@ jobs:
           test -f artifacts/universo-hbg/dist/public/index.html
           test -f artifacts/universo-hbg/dist/public/sw.js
           test -f artifacts/universo-hbg/dist/public/manifest.webmanifest
+          test -s artifacts/universo-hbg/dist/public/hbg-offline-assets.json
           test -f artifacts/universo-hbg/dist/public/_headers
