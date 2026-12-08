@@ -2,6 +2,7 @@
 import { lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import { hbgCore, type ModuleId } from "../core/hbgCore";
 import { ownerSession, useOwnerSession } from "../core/ownerSession";
+import { hbgConnectivity, useHBGConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
 import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
@@ -54,6 +55,31 @@ function Clock() {
     <span className="hbg-clock">
       {time.toLocaleTimeString("es-ES", { hour12: false })}
     </span>
+  );
+}
+
+const CONNECTIVITY_PRESENTATION: Record<HBGConnectivityStatus, { label: string; description: string }> = {
+  offline: { label: "OFFLINE", description: "Sin conexión. Las funciones locales siguen disponibles." },
+  "local-only": { label: "LOCAL", description: "Modo local. El servicio remoto está deshabilitado en esta versión." },
+  checking: { label: "CONECTANDO", description: "Comprobando la disponibilidad del servicio remoto." },
+  online: { label: "ONLINE", description: "El servicio remoto de HBG está disponible." },
+  degraded: { label: "REMOTO", description: "La red está disponible, pero el servicio remoto de HBG no responde correctamente." },
+};
+
+function ConnectivityIndicator() {
+  const connectivity = useHBGConnectivity();
+  const presentation = CONNECTIVITY_PRESENTATION[connectivity.status];
+
+  return (
+    <div
+      className={`hbg-connectivity hbg-connectivity-${connectivity.status}`}
+      role="status"
+      aria-label={presentation.description}
+      title={presentation.description}
+    >
+      <span className="hbg-connectivity-dot" aria-hidden="true" />
+      <span className="hbg-connectivity-label">{presentation.label}</span>
+    </div>
   );
 }
 
@@ -122,6 +148,8 @@ export function Shell() {
 
   const isMobile = useIsMobile();
   const { isOwner, checking } = useOwnerSession();
+
+  useEffect(() => hbgConnectivity.start(), []);
 
   useEffect(() => {
     const unsubscribe = hbgCore.subscribe((module) => {
@@ -231,7 +259,7 @@ export function Shell() {
               </button>
             )}
 
-            <div className="hbg-status-dot" />
+            <ConnectivityIndicator />
             <Clock />
           </div>
 
