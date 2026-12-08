@@ -947,3 +947,45 @@ body,
     touch-action: manipulation;
   }
 }
+
+
+/* Central connectivity state: local-only is distinct from an actual network outage. */
+.hbg-connectivity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font: 8px var(--font-mono);
+  letter-spacing: .06em;
+}
+.hbg-connectivity-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.hbg-connectivity-offline .hbg-connectivity-dot,
+.hbg-connectivity-degraded .hbg-connectivity-dot {
+  background: var(--neon-pink);
+  box-shadow: 0 0 7px var(--neon-pink);
+}
+.hbg-connectivity-local-only .hbg-connectivity-dot {
+  background: var(--neon-cyan);
+  box-shadow: 0 0 7px var(--neon-cyan);
+}
+.hbg-connectivity-checking .hbg-connectivity-dot {
+  background: #ffd740;
+  box-shadow: 0 0 7px #ffd740;
+  animation: pulse-dot 1s ease-in-out infinite;
+}
+.hbg-connectivity-online .hbg-connectivity-dot {
+  background: var(--neon-green);
+  box-shadow: 0 0 7px var(--neon-green);
+}
+.hbg-connectivity-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

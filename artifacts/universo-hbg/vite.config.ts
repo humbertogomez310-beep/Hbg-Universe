@@ -35,6 +35,27 @@ const hbgBuildManifest: Plugin = {
   },
 };
 
+// Include every built chunk, including lazy-loaded modules, in the offline shell.
+const hbgOfflineAssetsManifest: Plugin = {
+  name: "hbg-offline-assets-manifest",
+  generateBundle(_options, bundle) {
+    const assets = Object.values(bundle)
+      .filter((item) => item.type === "chunk" || item.type === "asset")
+      .map((item) => `/${item.fileName}`)
+      .filter((fileName) => ![
+        "/version.json",
+        "/hbg-offline-assets.json",
+        "/sw.js",
+      ].includes(fileName));
+
+    this.emitFile({
+      type: "asset",
+      fileName: "hbg-offline-assets.json",
+      source: JSON.stringify([...new Set(assets)].sort(), null, 2),
+    });
+  },
+};
+
 export default defineConfig({
   base: basePath,
   define: {
@@ -45,6 +66,7 @@ export default defineConfig({
     tailwindcss(),
     runtimeErrorOverlay(),
     hbgBuildManifest,
+    hbgOfflineAssetsManifest,
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
