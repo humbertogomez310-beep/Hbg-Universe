@@ -39,6 +39,7 @@ declare global {
   namespace Express {
     interface Request {
       hbgAuth?: HBGAuthContext;
+      hbgAuthUnavailable?: boolean;
       log: Logger;
     }
   }
@@ -258,14 +259,24 @@ async function loadContext(req: Request): Promise<HBGAuthContext | undefined> {
 }
 
 export const authMiddleware: RequestHandler = async (req, _res, next) => {
+  req.hbgAuthUnavailable = false;
   try {
     req.hbgAuth = await loadContext(req);
     next();
   } catch (error) {
+    req.hbgAuthUnavailable = true;
     req.log.error({ err: error }, "Unable to load HBG auth context");
     next();
   }
 };
+
+function authorityUnavailable(res: Response): void {
+  res.status(503).json({
+    success: false,
+    error: "HBG Authority no está disponible.",
+    code: "AUTH_UNAVAILABLE",
+  });
+}
 
 function unauthorized(res: Response, message = "Autenticación requerida."): void {
   res.status(401).json({ success: false, error: message, code: "AUTH_REQUIRED" });
@@ -276,6 +287,10 @@ function forbidden(res: Response, message = "Permiso insuficiente."): void {
 }
 
 export const requireAuth: RequestHandler = (req, res, next) => {
+  if (req.hbgAuthUnavailable) {
+    authorityUnavailable(res);
+    return;
+  }
   if (!req.hbgAuth) {
     unauthorized(res);
     return;
@@ -285,6 +300,10 @@ export const requireAuth: RequestHandler = (req, res, next) => {
 
 export function requirePermission(permission: HBGPermission): RequestHandler {
   return (req, res, next) => {
+    if (req.hbgAuthUnavailable) {
+      authorityUnavailable(res);
+      return;
+    }
     if (!req.hbgAuth) {
       unauthorized(res);
       return;
@@ -298,6 +317,10 @@ export function requirePermission(permission: HBGPermission): RequestHandler {
 }
 
 export const requireDevelopment: RequestHandler = (req, res, next) => {
+  if (req.hbgAuthUnavailable) {
+    authorityUnavailable(res);
+    return;
+  }
   if (!req.hbgAuth) {
     unauthorized(res);
     return;
@@ -317,6 +340,10 @@ export function requireDevelopmentPermission(
   permission: HBGPermission,
 ): RequestHandler {
   return (req, res, next) => {
+    if (req.hbgAuthUnavailable) {
+      authorityUnavailable(res);
+      return;
+    }
     if (!req.hbgAuth) {
       unauthorized(res);
       return;

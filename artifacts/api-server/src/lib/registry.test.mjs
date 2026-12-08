@@ -27,7 +27,6 @@ test(
       .select({ id: hbgAuditEvents.id })
       .from(hbgAuditEvents)
       .where(eq(hbgAuditEvents.action, "registry.application.seeded"));
-    const existingAuditIds = new Set(existingAuditRows.map((event) => event.id));
     let insertedIds = [];
 
     try {
@@ -76,16 +75,7 @@ test(
       if (insertedIds.length > 0) {
         await db.delete(hbgApplications).where(inArray(hbgApplications.id, insertedIds));
       }
-      const auditRows = await db
-        .select({ id: hbgAuditEvents.id })
-        .from(hbgAuditEvents)
-        .where(eq(hbgAuditEvents.action, "registry.application.seeded"));
-      const createdAuditIds = auditRows
-        .map((event) => event.id)
-        .filter((id) => !existingAuditIds.has(id));
-      if (createdAuditIds.length > 0) {
-        await db.delete(hbgAuditEvents).where(inArray(hbgAuditEvents.id, createdAuditIds));
-      }
+      // Audit rows are append-only; keep test events as historical evidence.
       await pool.end();
     }
   },

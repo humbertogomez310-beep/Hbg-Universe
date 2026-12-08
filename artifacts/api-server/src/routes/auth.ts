@@ -18,38 +18,17 @@ import {
   setSessionCookie,
 } from "../lib/hbgAuth";
 import { recordAudit } from "../lib/audit";
+import { LoginAttemptLimiter } from "../lib/loginRateLimit";
 import type { HBGUser } from "@workspace/db";
 
 const router: IRouter = Router();
 
-// Límite de intentos fallidos de login: 5 por visitante (IP) cada 15 minutos.
-// Vive en memoria: se reinicia si el servidor se reinicia.
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_FAILURES = 5;
-const loginFailures = new Map<string, { count: number; resetAt: number }>();
+// Limitador local y acotado: 5 fallos por IP cada 15 minutos.
+// Es una defensa por proceso, no sustituye un rate limit compartido entre instancias.
+const loginLimiter = new LoginAttemptLimiter();
 
 function loginKey(req: Request): string {
   return req.ip ?? "desconocido";
-}
-
-function pruneLoginFailures(now: number): void {
-  for (const [key, entry] of loginFailures) {
-    if (entry.resetAt <= now) loginFailures.delete(key);
-  }
-}
-
-function isLoginBlocked(key: string, now: number): boolean {
-  const entry = loginFailures.get(key);
-  return Boolean(entry && entry.resetAt > now && entry.count >= LOGIN_MAX_FAILURES);
-}
-
-function registerLoginFailure(key: string, now: number): void {
-  const entry = loginFailures.get(key);
-  if (!entry || entry.resetAt <= now) {
-    loginFailures.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-    return;
-  }
-  entry.count += 1;
 }
 
 export type LoginCredentialStatus =
@@ -87,6 +66,17 @@ export function classifyLoginCredential(
 }
 
 router.get("/auth/me", (req, res) => {
+  if (req.hbgAuthUnavailable) {
+    res.status(503).json({
+      authenticated: false,
+      user: null,
+      isDevelopment: false,
+      success: false,
+      error: "HBG Authority no está disponible.",
+      code: "AUTH_UNAVAILABLE",
+    });
+    return;
+  }
   if (!req.hbgAuth) {
     res.json({ authenticated: false, user: null, isDevelopment: false });
     return;
@@ -125,26 +115,29 @@ router.post("/auth/login", async (req, res) => {
 
   const attemptKey = loginKey(req);
   const now = Date.now();
-  pruneLoginFailures(now);
-  if (isLoginBlocked(attemptKey, now)) {
+  const attemptStatus = loginLimiter.status(attemptKey, now);
+  if (attemptStatus.blocked) {
+    const errorCode = attemptStatus.capacityExceeded
+      ? "RATE_LIMIT_CAPACITY"
+      : "TOO_MANY_ATTEMPTS";
     try {
       await recordAudit({
         action: "auth.login",
         resource: "hbg-auth",
         result: "failure",
-        errorCode: "TOO_MANY_ATTEMPTS",
+        errorCode,
         metadata: { username },
       });
     } catch (error) {
       req.log.error({ err: error }, "Audit write failed for blocked login");
     }
-    const blockedEntry = loginFailures.get(attemptKey);
-    const retryAfter = Math.max(1, Math.ceil(((blockedEntry?.resetAt ?? now) - now) / 1000));
-    res.setHeader("Retry-After", String(retryAfter));
-    res.status(429).json({
+    res.setHeader("Retry-After", String(attemptStatus.retryAfterSeconds));
+    res.status(attemptStatus.capacityExceeded ? 503 : 429).json({
       success: false,
-      error: "Demasiados intentos. Espera unos minutos.",
-      code: "TOO_MANY_ATTEMPTS",
+      error: attemptStatus.capacityExceeded
+        ? "El control temporal de acceso está saturado. Inténtalo más tarde."
+        : "Demasiados intentos. Espera unos minutos.",
+      code: errorCode,
     });
     return;
   }
@@ -164,22 +157,25 @@ router.post("/auth/login", async (req, res) => {
       bootstrap,
     );
     if (credentialStatus === "invalid") {
-      registerLoginFailure(attemptKey, now);
+      const failureTracked = loginLimiter.registerFailure(attemptKey, now);
       await recordAudit({
         actorUserId: user?.id,
         action: "auth.login",
         resource: "hbg-auth",
         result: "failure",
-        errorCode:
-          username === "owner" && user && user.role !== "owner"
+        errorCode: !failureTracked
+          ? "RATE_LIMIT_CAPACITY"
+          : username === "owner" && user && user.role !== "owner"
             ? "OWNER_ROLE_MISMATCH"
             : "INVALID_CREDENTIALS",
         metadata: { username },
       });
-      res.status(401).json({
+      res.status(failureTracked ? 401 : 503).json({
         success: false,
-        error: "Identidad o credencial no válidas.",
-        code: "INVALID_CREDENTIALS",
+        error: failureTracked
+          ? "Identidad o credencial no válidas."
+          : "El control temporal de acceso está saturado. Inténtalo más tarde.",
+        code: failureTracked ? "INVALID_CREDENTIALS" : "RATE_LIMIT_CAPACITY",
       });
       return;
     }
@@ -272,7 +268,7 @@ router.post("/auth/login", async (req, res) => {
     });
 
     setSessionCookie(res, token);
-    loginFailures.delete(attemptKey);
+    loginLimiter.clear(attemptKey);
     res.json({
       success: true,
       user: { id: owner.id, username: owner.username, role: owner.role },
