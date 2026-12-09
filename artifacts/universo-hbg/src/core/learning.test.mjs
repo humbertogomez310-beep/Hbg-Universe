@@ -17,6 +17,8 @@ test("confirmed voice examples are stored with their originating module", () => 
 test("shared learning resolves a confirmed phrase variant only to a safe closed-set intent", () => {
   const profile = recordConfirmedIntent(createInstintoLearningProfile(), "pon la rola", "PLAY", "vibra");
   assert.equal(matchLearnedIntent("pon la rola", profile), "PLAY");
+  assert.equal(matchLearnedIntent("ponme música", profile), "PLAY");
+  assert.equal(matchLearnedIntent("quiero escuchar la canción", profile), "PLAY");
   assert.equal(matchLearnedIntent("borra todos mis archivos", profile), null);
 });
 
