@@ -202,6 +202,6 @@ test("scenario playlist selection uses local category scores when filenames do n
 test("understands colloquial DJ energy and relaxation requests", () => {
   const current = { goal: "noventa", energy: "steady" };
   assert.deepEqual(interpretMusicDirection("Pon algo movido", current), { goal: "noventa", energy: "up" });
-  assert.deepEqual(interpretMusicDirection("Más suave", current), { goal: "noventa", energy: "steady" });
+  assert.deepEqual(interpretMusicDirection("Más suave", current), { goal: "noventa suave", energy: "steady" });
   assert.deepEqual(interpretMusicDirection("Pon algo animado", current), { goal: "noventa", energy: "up" });
 });
