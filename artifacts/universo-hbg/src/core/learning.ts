@@ -11,15 +11,21 @@ import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../mod
 
 const SHARED_LEARNING_KEY = "hbg.learning.shared.profile.v1";
 let legacyMigration: Promise<InstintoLearningProfile> | null = null;
+let cachedProfile: InstintoLearningProfile | null = null;
 let lifecycleSubscription: (() => void) | null = null;
 
 /** One shared, device-local learning profile for every current and future HBG module. */
 export async function loadSharedLearningProfile(): Promise<InstintoLearningProfile> {
   hbgCore.init();
+  if (cachedProfile) {
+    ensureLifecycleLearning();
+    return cachedProfile;
+  }
   const existing = hbgCore.recall<unknown>(SHARED_LEARNING_KEY);
   if (existing) {
+    cachedProfile = parseInstintoLearningProfile(existing);
     ensureLifecycleLearning();
-    return parseInstintoLearningProfile(existing);
+    return cachedProfile;
   }
   if (!legacyMigration) {
     legacyMigration = loadInstintoLearningProfile()
@@ -27,7 +33,8 @@ export async function loadSharedLearningProfile(): Promise<InstintoLearningProfi
       .then((profile) => {
         const current = hbgCore.recall<unknown>(SHARED_LEARNING_KEY);
         const migrated = parseInstintoLearningProfile(current ?? profile);
-        hbgCore.remember(SHARED_LEARNING_KEY, migrated);
+        cachedProfile = migrated;
+        try { hbgCore.remember(SHARED_LEARNING_KEY, migrated); } catch { /* IndexedDB remains the durable fallback if core memory is full. */ }
         ensureLifecycleLearning();
         return migrated;
       });
@@ -37,13 +44,16 @@ export async function loadSharedLearningProfile(): Promise<InstintoLearningProfi
 
 export function getSharedLearningProfile(): InstintoLearningProfile {
   hbgCore.init();
-  return parseInstintoLearningProfile(hbgCore.recall<unknown>(SHARED_LEARNING_KEY) ?? createInstintoLearningProfile());
+  if (cachedProfile) return cachedProfile;
+  cachedProfile = parseInstintoLearningProfile(hbgCore.recall<unknown>(SHARED_LEARNING_KEY) ?? createInstintoLearningProfile());
+  return cachedProfile;
 }
 
 export function saveSharedLearningProfile(profile: InstintoLearningProfile): void {
   hbgCore.init();
   const safeProfile = parseInstintoLearningProfile(profile);
-  hbgCore.remember(SHARED_LEARNING_KEY, safeProfile);
+  cachedProfile = safeProfile;
+  try { hbgCore.remember(SHARED_LEARNING_KEY, safeProfile); } catch { /* Keep the in-memory cache and IndexedDB fallback usable. */ }
   void saveInstintoLearningProfile(safeProfile).catch(() => undefined);
 }
 
