@@ -135,8 +135,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           } catch {
             nativeStarted = false;
           }
-          if (nativeStarted) {
-            watchdog = window.setTimeout(finish, getSpeechWatchdogMs(text));
+          if (nativeStarted && !settled) {
+            watchdog = window.setTimeout(() => {
+              try { bridge.stopSpeaking(); } catch { /* native TTS may already be idle */ }
+              finish();
+            }, getSpeechWatchdogMs(text));
           } else {
             window.removeEventListener("hbg:tts-complete", finish);
             resolve();
