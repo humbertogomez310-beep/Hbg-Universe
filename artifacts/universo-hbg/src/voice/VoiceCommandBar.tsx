@@ -137,9 +137,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           }
           if (nativeStarted) {
         watchdog = window.setTimeout(() => {
-          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }
-          finish();
-        }, getSpeechWatchdogMs(text));
+            watchdog = window.setTimeout(finish, getSpeechWatchdogMs(text));
           } else {
             window.removeEventListener("hbg:tts-complete", finish);
             resolve();
@@ -181,7 +179,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         };
         utterance.onend = finish;
         utterance.onerror = finish;
-        watchdog = window.setTimeout(() => {\n          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }\n          finish();\n        }, getSpeechWatchdogMs(text));
+        watchdog = window.setTimeout(() => {
+          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }
+          finish();
+        }, getSpeechWatchdogMs(text));
         try {
           window.speechSynthesis.speak(utterance);
         } catch {
