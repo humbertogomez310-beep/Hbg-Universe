@@ -131,7 +131,7 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 
   const resumeRequests = [
     /^(?:continua|continuar|sigue|seguir|resume|reanuda|reanudar|retoma|retomar)$/,
-    /^(?:continua|sigue|siguele|dale|reanuda|retoma) (?:con )?(?:la )?(?:musica|reproduccion|cancion|rola|play)$/,
+    /^(?:continua|sigue|siguele|reanuda|retoma) (?:con )?(?:la )?(?:musica|reproduccion|cancion|rola|play)$/,
     /^(?:continua|sigue) reproduciendo$/,
     /^(?:reanuda|retoma) (?:la )?(?:musica|reproduccion|cancion)$/,
     /^(?:quita|quita la) pausa$/,
