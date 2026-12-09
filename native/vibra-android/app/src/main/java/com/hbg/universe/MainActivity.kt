@@ -166,14 +166,22 @@ class MainActivity : Activity() {
             }.ifEmpty { listOf(Locale.getDefault()) }
             val deviceLocale = deviceLocales.first()
             val availableVoices = engine.voices?.toList().orEmpty()
-            val offlineVoices = availableVoices.filter { !it.isNetworkConnectionRequired }
+            // Prefer higher-quality voices, then lower-latency voices, while
+            // preserving the existing offline-first and device-language policy.
+            val qualityOrderedVoices = availableVoices.sortedWith(
+                compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { it.latency },
+            )
+            val offlineVoices = qualityOrderedVoices.filter { !it.isNetworkConnectionRequired }
             // Prefer an offline voice matching the device locale. If the device
             // exposes only a network-backed voice, use that engine-provided voice
             // rather than silently forcing Spanish or disabling spoken responses.
             val selectedVoice =
                 SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocales) { it.locale }
-                    ?: SpeechLocaleSelector.selectBestVoice(availableVoices, deviceLocales) { it.locale }
+                    ?: SpeechLocaleSelector.selectBestVoice(qualityOrderedVoices, deviceLocales) { it.locale }
                     ?: engine.defaultVoice
+            selectedVoice?.let {
+                Log.d("HBGVoiceTTS", "voice_selected locale=${it.locale.toLanguageTag()} quality=${it.quality} latency=${it.latency} offline=${!it.isNetworkConnectionRequired}")
+            }
 
             if (selectedVoice != null) {
                 engine.voice = selectedVoice
