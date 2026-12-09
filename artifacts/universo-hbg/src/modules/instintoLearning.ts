@@ -20,7 +20,7 @@ export interface InstintoSpeechCorrection {
   preferred: string;
   updatedAt: string;
 }
-export type LearnableVoiceIntent = "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP";
+export type LearnableVoiceIntent = "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP" | "SET_DIRECTION";
 export interface InstintoLearnedIntent {
   phrase: string;
   intent: LearnableVoiceIntent;
@@ -94,7 +94,7 @@ export function parseInstintoLearningProfile(value: unknown): InstintoLearningPr
     if (!heardAs || !preferred || heardAs === preferred) return [];
     return [{ heardAs, preferred, updatedAt: typeof correction.updatedAt === "string" ? correction.updatedAt : fallback.updatedAt }];
   }).slice(0, MAX_SPEECH_CORRECTIONS) : [];
-  const learnableIntents = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"]);
+  const learnableIntents = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP", "SET_DIRECTION"]);
   const learnedIntents = Array.isArray(input.learnedIntents) ? input.learnedIntents.flatMap((item) => {
     if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
     const candidate = item as Record<string, unknown>;
@@ -243,7 +243,7 @@ export function removeSpeechCorrection(current: InstintoLearningProfile, heardAs
 }
 
 
-const LEARNABLE_INTENTS = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"]);
+const LEARNABLE_INTENTS = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP", "SET_DIRECTION"]);
 function normalizeIntentPhrase(value: string): string {
   return normalizeCorrectionPhrase(value).toLocaleLowerCase("es-MX")
     .normalize("NFD").replace(/\p{M}/gu, "")
@@ -254,6 +254,7 @@ const INTENT_TOKEN_ALIASES: Record<string, string> = {
   poner: "poner", ponga: "poner", reproduce: "poner", reproducir: "poner",
   escucha: "poner", escuchar: "poner", oir: "poner",
   rola: "musica", cancion: "musica", canciones: "musica", tema: "musica", pista: "musica",
+  cantar: "cantar", cantable: "cantar", karaoke: "cantar", vocal: "cantar", voz: "cantar",
 };
 function intentTokens(value: string): Set<string> {
   return new Set(normalizeIntentPhrase(value).split(" ")
