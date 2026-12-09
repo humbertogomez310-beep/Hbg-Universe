@@ -39,3 +39,8 @@ test("legacy learning profiles remain readable after adding shared learning fiel
   assert.deepEqual(profile.learnedIntents, []);
   assert.deepEqual(profile.moduleKnowledge, []);
 });
+
+test("learned DJ directions preserve the new wording for the real music director", () => {
+  const profile = recordConfirmedIntent(createInstintoLearningProfile(), "pon algo para cantar", "SET_DIRECTION", "vibra");
+  assert.equal(matchLearnedIntent("ponme algo cantable", profile), "SET_DIRECTION");
+});
