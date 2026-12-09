@@ -291,6 +291,7 @@ export function parseIntent(text: string): VoiceAction {
   const playRequests = [
     /^(?:pon|ponme|reproduce|reproduceme|reproducir|inicia|iniciame|empieza|arranca|activa) (?:a )?(?:la )?musica$/,
     /^(?:pon|ponme|reproduce|reproducir) (?:algo|algo de musica|una cancion|canciones)$/,
+    /^(?:pon|ponme) (?:la )?(?:rola|cancion|pista)$/,
     /^(?:pon|ponme) (?:algo de )?musica$/,
     /^(?:quiero|quisiera|me gustaria|me apetece) (?:escuchar|oir) (?:la )?(?:musica|algo|algo de musica|una cancion)$/,
     /^(?:quiero|quisiera|me gustaria) (?:poner|reproducir) (?:la )?musica$/,
