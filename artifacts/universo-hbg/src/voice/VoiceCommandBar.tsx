@@ -7,8 +7,8 @@ import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/a
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
-import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
-import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
+import { applySpeechCorrections } from "../modules/instintoLearning";
+import { learnConfirmedVoiceIntent, loadSharedLearningProfile, saveSharedLearningProfile } from "../core/learning";
 
 const WAKE_FOLLOWUP_DELAY_MS = 120;
 
@@ -46,7 +46,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
   const [recentInteraction, setRecentInteraction] = useState<{ recognizedText: string; responseText: string } | null>(null);
   const recentInteractionTimeoutRef = useRef<number | null>(null);
-  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadInstintoLearningProfile>> | null>(null);
+  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
@@ -79,7 +79,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     let active = true;
     // Load personal speech corrections once in the background. Voice execution
     // never waits for IndexedDB reads or writes before interpreting a command.
-    void loadInstintoLearningProfile()
+    void loadSharedLearningProfile()
       .then((profile) => { if (active) learningProfileRef.current = profile; })
       .catch(() => undefined);
     // Remove legacy persistent chat transcripts; the console now shows only a
@@ -214,20 +214,16 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         // Never let a learned personal correction rewrite a command that the
         // core interpreter already understands. Corrections are a fallback for
         // otherwise-unknown speech, not a replacement for HBG LINGUA.
-        let interpretation = interpretUtterance(text);
+        let interpretation = interpretUtterance(text, learningProfile ?? undefined);
         if (interpretation.action.type === "UNKNOWN" && learningProfile) {
           const correctedText = applySpeechCorrections(text, learningProfile);
           if (correctedText !== text) {
             recognizedText = correctedText;
-            interpretation = interpretUtterance(correctedText);
+            interpretation = interpretUtterance(correctedText, learningProfile);
           }
         }
-        if (learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
-          const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
-          learningProfileRef.current = updatedProfile;
-          // Persist learning in the background; never block command recognition.
-          void saveInstintoLearningProfile(updatedProfile).catch(() => undefined);
-        }
+        // Do not learn raw ASR output. A phrase becomes a reusable example only
+        // after its closed-set action succeeds; failed/unknown commands teach nothing.
         showRecentInteraction(recognizedText, "Orden recibida…");
 
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
@@ -272,6 +268,18 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         // persistent because they require a device-level fix from the user.
         setLastResponseText(response);
         showRecentInteraction(recognizedText, response);
+        const learnableIntent = ["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"].includes(interpretation.action.type)
+          ? interpretation.action.type as "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP"
+          : null;
+        const failedResponse = /^(?:no pude|no puedo|no se pudo|no encontré|no encontre|no hay|no entendí|no entendi|falló|fallo|todavía no)/i.test(response.trim());
+        if (learnableIntent && !failedResponse && learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
+          const moduleId = interpretation.action.type === "PLAY" || interpretation.action.type === "PAUSE" ||
+            interpretation.action.type === "RESUME" || interpretation.action.type === "NEXT" ||
+            interpretation.action.type === "PREVIOUS" || interpretation.action.type === "STOP"
+            ? "vibra" : hbgCore.getModule();
+          const updated = learnConfirmedVoiceIntent(recognizedText, learnableIntent, moduleId);
+          learningProfileRef.current = updated;
+        }
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
