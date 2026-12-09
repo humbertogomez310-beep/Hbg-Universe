@@ -24,7 +24,7 @@ const HIGH_ENERGY_HINTS = new Set([
 ]);
 const LOW_ENERGY_HINTS = new Set([
   "acoustic", "acustico", "ambient", "slow", "chill", "relax", "balada",
-  "suave", "lenta", "piano", "instrumental",
+  "suave", "lenta", "lento", "relajado", "relajada", "tranquilo", "tranquila", "piano", "instrumental",
 ]);
 const VOCAL_HINTS = new Set([
   "karaoke", "sing", "cantar", "cantable", "live", "voz", "vocal", "balada",
