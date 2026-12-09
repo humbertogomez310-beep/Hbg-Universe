@@ -123,7 +123,7 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
     /^(?:pon|deja) (?:la )?(?:musica|reproduccion|cancion) en pausa$/,
     /^(?:pausalo|pausala|pausalos|pausalas|pausame)$/,
     /^(?:pausa|pausame) (?:la )?(?:musica|reproduccion|cancion)$/,
-    /^(?:deten|detiene|para) (?:la )?(?:musica|reproduccion|cancion|esto|eso)$/,
+    /^(?:deten|detiene|para|corta|quita) (?:la )?(?:musica|reproduccion|cancion|rola|esto|eso)$/,
     /^(?:quiero que|puedes|podrias) (?:pauses|pausar|detengas|pares) (?:la )?(?:musica|reproduccion|cancion|esto|eso)$/,
     /^(?:quiero|quisiera) pausar(?:lo|la|la musica|la reproduccion|la cancion)?$/,
   ];
@@ -131,12 +131,12 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
 
   const resumeRequests = [
     /^(?:continua|continuar|sigue|seguir|resume|reanuda|reanudar|retoma|retomar)$/,
-    /^(?:continua|sigue|reanuda|retoma) (?:con )?(?:la )?(?:musica|reproduccion|cancion)$/,
+    /^(?:continua|sigue|siguele|dale|reanuda|retoma|pon) (?:con )?(?:la )?(?:musica|reproduccion|cancion|rola|play)$/,
     /^(?:continua|sigue) reproduciendo$/,
     /^(?:reanuda|retoma) (?:la )?(?:musica|reproduccion|cancion)$/,
     /^(?:quita|quita la) pausa$/,
     /^(?:sacalo|sacala) de pausa$/,
-    /^(?:vuelve a reproducir|vuelve a poner musica)$/,
+    /^(?:vuelve a reproducir|vuelve a poner musica|dale play|ponle play|sigue con la musica)$/,
     /^(?:continualo|continuala|reanudalo|reanudala)$/,
   ];
   if (resumeRequests.some((pattern) => pattern.test(n))) return { type: "RESUME" };
@@ -302,8 +302,8 @@ export function parseIntent(text: string): VoiceAction {
     /^(?:play|reproduce|reproducir)$/
   ];
   if (playRequests.some((pattern) => pattern.test(playRequestText))) return { type: "PLAY" };
-  if (/^(?:siguiente cancion|siguiente|next)$/.test(n)) return { type: "NEXT" };
-  if (/^(?:cancion anterior|anterior|previous)$/.test(n)) return { type: "PREVIOUS" };
+  if (/^(?:siguiente cancion|la que sigue|otra cancion|pon otra|otra|siguiente|next)$/.test(n)) return { type: "NEXT" };
+  if (/^(?:cancion anterior|la de antes|regresa una|vuelve a la anterior|anterior|previous)$/.test(n)) return { type: "PREVIOUS" };
 
   if (/^(activa|activar) (el )?(aleatorio|shuffle)$/.test(n)) return { type: "SET_SHUFFLE", value: true };
   if (/^(desactiva|desactivar) (el )?(aleatorio|shuffle)$/.test(n)) return { type: "SET_SHUFFLE", value: false };
@@ -327,10 +327,11 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "SET_MOOD", mood: MOOD_WORDS[moodMatch[1]] };
   }
 
-  if (
-    /^(?:pon|quiero|ahora quiero|hazlo|mant[eé]n|manten|mas)\b/.test(n) &&
-    /\b(musica|noventa|ochenta|90s|80s|romantica|bailable|cantar|viejita|vieja|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr)\b/.test(n)
-  ) {
+  // Natural directions for Auto DJ and the party session. These remain
+  // explicit user instructions; mood automation must not overwrite them.
+  const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\\b/.test(n);
+  const directionTopic = /\\b(musica|canciones|cancion|noventa|ochenta|setentas|sesentas|90s|80s|70s|60s|romantica|bailable|bailar|cantar|viejita|viejitas|vieja|viejas|de antes|antigua|antiguas|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr|salsa|bachata|merengue|cumbia|reggaeton|rock|pop|tropical|movida|movido|suave|lento|lenta)\\b/.test(n);
+  if (directionLead && directionTopic) {
     return { type: "SET_DIRECTION", text };
   }
 
