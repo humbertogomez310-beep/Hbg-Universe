@@ -470,10 +470,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
       if (isAndroidApp && nativeVoiceSupported) {
         try { androidBridge?.resumeVoiceWake(); } catch { /* older native bridge */ }
-      } else {
-        browserVoice.cancel();
-        browserVoice.start();
       }
+      // Browser recognition is deliberately left running; cancelling and
+      // immediately restarting the same SpeechRecognition instance can race
+      // its asynchronous onend callback and leave capture inactive.
       return;
     }
     setBrowserWakeArmed(false);
