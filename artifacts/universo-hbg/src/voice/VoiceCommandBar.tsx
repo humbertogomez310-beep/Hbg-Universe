@@ -10,8 +10,13 @@ import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
 import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
 
-const SPEECH_WATCHDOG_MS = 60_000;
-const WAKE_FOLLOWUP_DELAY_MS = 350;
+const WAKE_FOLLOWUP_DELAY_MS = 120;
+
+function getSpeechWatchdogMs(text: string): number {
+  // Never let a lost native/browser completion event hold music ducking for a minute.
+  // Budget roughly 12 characters/second plus startup slack, with hard bounds.
+  return Math.min(30_000, Math.max(8_000, Math.ceil(text.trim().length / 12 * 1_000) + 5_000));
+}
 type NativeTtsStatus = {
   available: boolean;
   language: string | null;
@@ -109,28 +114,35 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (!speechEnabled || typeof window === "undefined") return Promise.resolve();
       const bridge = getAndroidBridge();
       if (bridge) {
-        try {
-          if (bridge.speak(text)) {
-            return new Promise((resolve) => {
-              let settled = false;
-              let watchdog: number | null = null;
-              const finish = () => {
-                if (settled) return;
-                settled = true;
-                if (watchdog !== null) window.clearTimeout(watchdog);
-                window.removeEventListener("hbg:tts-complete", finish);
-                // Native TTS also resumes on its completion callback; this is a
-                // watchdog-safe idempotent resume in case the event was missed.
-                try { bridge.resumeVoiceWake?.(); } catch { /* bridge may be from an older installed APK */ }
-                resolve();
-              };
-              watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
-              window.addEventListener("hbg:tts-complete", finish, { once: true });
-            });
+        let nativeStarted = false;
+        let nativeSpeech: Promise<void> | null = null;
+        // Subscribe before invoking the bridge: some native implementations can
+        // finish or reject synchronously, and the old order lost that event.
+        nativeSpeech = new Promise((resolve) => {
+          let settled = false;
+          let watchdog: number | null = null;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (watchdog !== null) window.clearTimeout(watchdog);
+            window.removeEventListener("hbg:tts-complete", finish);
+            try { bridge.resumeVoiceWake?.(); } catch { /* older native bridge */ }
+            resolve();
+          };
+          window.addEventListener("hbg:tts-complete", finish, { once: true });
+          try {
+            nativeStarted = bridge.speak(text);
+          } catch {
+            nativeStarted = false;
           }
-        } catch {
-          // Fall through to browser speech while retaining explicit listener control.
-        }
+          if (nativeStarted) {
+            watchdog = window.setTimeout(finish, getSpeechWatchdogMs(text));
+          } else {
+            window.removeEventListener("hbg:tts-complete", finish);
+            resolve();
+          }
+        });
+        if (nativeStarted) return nativeSpeech;
         try {
           bridge.pauseVoiceWake();
         } catch {
@@ -166,7 +178,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         };
         utterance.onend = finish;
         utterance.onerror = finish;
-        watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
+        watchdog = window.setTimeout(() => {\n          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }\n          finish();\n        }, getSpeechWatchdogMs(text));
         try {
           window.speechSynthesis.speak(utterance);
         } catch {
@@ -244,25 +256,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               : "Sí, dime.";
         } else {
           const actionPromise = executeVoiceAction(interpretation.action);
-          let earlyAcknowledgement: Promise<void> | null = null;
-          let acknowledgementTimer: ReturnType<typeof setTimeout> | null = null;
-          if (interpretation.action.type !== "CREATE_SONG") {
-            // If a module/action takes longer than a short beat, acknowledge
-            // immediately while it continues. Fast actions skip this extra voice.
-            acknowledgementTimer = setTimeout(() => {
-              earlyAcknowledgement = speak("De acuerdo.");
-            }, 350);
-          }
-          try {
-            response = await actionPromise;
-          } finally {
-            if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
-          }
-          if (earlyAcknowledgement) {
-            // TTS has paused the microphone only for the acknowledgement.
-            // Keep listening after it finishes so a long action can be cancelled.
-            await earlyAcknowledgement;
-          }
+          // Do not inject generic filler speech while an action is running.
+          // It delays the useful answer, creates overlapping speech and makes
+          // the assistant sound like it is talking over the user.
+          response = await actionPromise;
         }
         // Command results (including an action failure) belong to the
         // short-lived interaction card. Only microphone/service failures remain
