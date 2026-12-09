@@ -268,14 +268,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         // persistent because they require a device-level fix from the user.
         setLastResponseText(response);
         showRecentInteraction(recognizedText, response);
-        const learnableIntent = ["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"].includes(interpretation.action.type)
-          ? interpretation.action.type as "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP"
+        const learnableIntent = ["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP", "SET_DIRECTION"].includes(interpretation.action.type)
+          ? interpretation.action.type as "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP" | "SET_DIRECTION"
           : null;
         const failedResponse = /^(?:no pude|no puedo|no se pudo|no encontré|no encontre|no hay|no entendí|no entendi|falló|fallo|todavía no)/i.test(response.trim());
         if (learnableIntent && !failedResponse && learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
           const moduleId = interpretation.action.type === "PLAY" || interpretation.action.type === "PAUSE" ||
             interpretation.action.type === "RESUME" || interpretation.action.type === "NEXT" ||
-            interpretation.action.type === "PREVIOUS" || interpretation.action.type === "STOP"
+            interpretation.action.type === "PREVIOUS" || interpretation.action.type === "STOP" || interpretation.action.type === "SET_DIRECTION"
             ? "vibra" : hbgCore.getModule();
           const updated = learnConfirmedVoiceIntent(recognizedText, learnableIntent, moduleId);
           learningProfileRef.current = updated;
