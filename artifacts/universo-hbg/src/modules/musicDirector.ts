@@ -20,7 +20,7 @@ const STOP_WORDS = new Set([
 
 const HIGH_ENERGY_HINTS = new Set([
   "dance", "club", "remix", "party", "bailable", "rock", "metal", "electro",
-  "techno", "house", "upbeat", "energetic", "festival", "movida", "intensa",
+  "techno", "house", "upbeat", "energetic", "festival", "movida", "movido", "animada", "animado", "alegre", "rapido", "rapida", "intensa", "intenso",
 ]);
 const LOW_ENERGY_HINTS = new Set([
   "acoustic", "acustico", "ambient", "slow", "chill", "relax", "balada",
@@ -31,8 +31,8 @@ const VOCAL_HINTS = new Set([
   "acoustic", "acustico",
 ]);
 const ACTIVITY_ENERGY_HINTS = {
-  up: ["brincar", "saltar", "bailar", "bailable", "fiesta", "entrenar", "correr", "energia", "movida"],
-  down: ["tomar", "relajar", "relajarse", "tranquilo", "tranquila", "platicar", "descansar", "suave", "chill"],
+  up: ["brincar", "saltar", "bailar", "bailable", "fiesta", "entrenar", "correr", "energia", "movida", "movido", "animada", "animado", "alegre", "intenso", "intensa", "rapido", "rapida", "arriba"],
+  down: ["tomar", "relajar", "relajarse", "relajada", "relajado", "tranquilo", "tranquila", "platicar", "descansar", "suave", "lento", "lenta", "chill"],
 } as const;
 
 const ERA_ALIASES: Record<string, string[]> = {
