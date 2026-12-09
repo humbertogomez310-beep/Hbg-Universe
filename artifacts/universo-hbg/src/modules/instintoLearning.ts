@@ -255,6 +255,7 @@ const INTENT_TOKEN_ALIASES: Record<string, string> = {
   escucha: "poner", escuchar: "poner", oir: "poner",
   rola: "musica", cancion: "musica", canciones: "musica", tema: "musica", pista: "musica",
   cantar: "cantar", cantable: "cantar", karaoke: "cantar", vocal: "cantar", voz: "cantar",
+  movido: "energia", movida: "energia", animado: "energia", animada: "energia", alegre: "energia", bailable: "energia", bailar: "energia", intenso: "energia", intensa: "energia",
 };
 function intentTokens(value: string): Set<string> {
   return new Set(normalizeIntentPhrase(value).split(" ")
