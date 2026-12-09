@@ -71,7 +71,8 @@ export function interpretMusicDirection(
     }
     return {
       ...current,
-      ...(wantsMoreEnergy ? { energy: "up" as const } : {}),
+      ...(wantsMoreEnergy ? { energy: "up" as const, goal: current.goal } : {}),
+      ...(wantsLessEnergy ? { energy: "steady" as const, goal: [current.goal, /tranquil|relajad/.test(normalized) ? "tranquilo" : /lento/.test(normalized) ? "lento" : "suave"].filter(Boolean).join(" ") } : {}),
       ...(wantsVocals ? { vocalFocus: true } : {}),
     };
   }
