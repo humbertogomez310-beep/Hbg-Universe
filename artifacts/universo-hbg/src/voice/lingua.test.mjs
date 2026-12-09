@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
+import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
   assert.equal(normalizeUtterance("  BÁJALE,   UN POQUITO!!! "), "bajale un poquito");
@@ -309,4 +310,13 @@ test("HBG LINGUA recognizes common spoken song creation variants and extracts th
     assert.equal(action.type, "CREATE_SONG", phrase);
     assert.equal(action.concept, concept, phrase);
   }
+});
+
+
+test("HBG LINGUA uses shared confirmed examples only when fixed rules cannot classify the phrase", () => {
+  const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon la rola", "PLAY", "vibra");
+  const result = interpretUtterance("pon la rola", learned);
+  assert.deepEqual(result.action, { type: "PLAY" });
+  assert.equal(result.engine, "HBG_LINGUA_ADAPTIVE_V1");
+  assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
 });
