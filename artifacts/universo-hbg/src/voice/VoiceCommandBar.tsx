@@ -136,7 +136,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             nativeStarted = false;
           }
           if (nativeStarted) {
-            watchdog = window.setTimeout(finish, getSpeechWatchdogMs(text));
+        watchdog = window.setTimeout(() => {
+          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }
+          finish();
+        }, getSpeechWatchdogMs(text));
           } else {
             window.removeEventListener("hbg:tts-complete", finish);
             resolve();
