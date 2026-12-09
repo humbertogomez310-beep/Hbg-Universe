@@ -1,3 +1,4 @@
+import { matchLearnedIntent, type InstintoLearningProfile } from "../modules/instintoLearning.ts";
 /**
  * HBG LINGUA GLOBAL — the single deterministic, local-first intent engine for Universo HBG.
  *
@@ -355,12 +356,16 @@ export interface LinguaInterpretation {
   action: VoiceAction;
   effect: "persistent" | "command" | "unknown";
   requiresClarification: boolean;
-  engine: "HBG_LINGUA_RULES_V1";
+  engine: "HBG_LINGUA_ADAPTIVE_V1" | "HBG_LINGUA_RULES_V1";
 }
 
-export function interpretUtterance(input: string): LinguaInterpretation {
+export function interpretUtterance(input: string, learningProfile?: InstintoLearningProfile): LinguaInterpretation {
   const inspected = inspectUtterance(input);
-  const action = parseIntent(input);
+  let action = parseIntent(input);
+  if (action.type === "UNKNOWN" && learningProfile) {
+    const learnedIntent = matchLearnedIntent(inspected.text, learningProfile);
+    if (learnedIntent) action = { type: learnedIntent };
+  }
   const isUnknown = action.type === "UNKNOWN";
   const isPersistent = action.type === "SET_VOLUME" || action.type === "ADJUST_VOLUME";
 
@@ -372,7 +377,7 @@ export function interpretUtterance(input: string): LinguaInterpretation {
     action,
     effect: isUnknown ? "unknown" : isPersistent ? "persistent" : "command",
     requiresClarification: isUnknown,
-    engine: "HBG_LINGUA_RULES_V1",
+    engine: action.type !== "UNKNOWN" && parseIntent(input).type === "UNKNOWN" ? "HBG_LINGUA_ADAPTIVE_V1" : "HBG_LINGUA_RULES_V1",
   };
 }
 
