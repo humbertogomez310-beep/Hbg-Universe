@@ -69,6 +69,7 @@ test("VIBRA recognizes natural variations for starting music playback", () => {
     "empieza la música",
     "arranca música",
     "dale play",
+    "ponle play",
     "pon play",
     "play",
   ];
@@ -116,4 +117,33 @@ test("HBG voice distinguishes persistent absolute volume changes from relative a
     type: "UNKNOWN",
     raw: "sube el volumen a 120%",
   });
+});
+
+
+test("VIBRA accepts short conversational DJ directions and musical genres", () => {
+  for (const phrase of [
+    "más para cantar",
+    "pon algo movido",
+    "vamos con salsa",
+    "pon música de antes",
+    "quiero algo tropical",
+    "ahora algo más suave",
+  ]) {
+    assert.deepEqual(parseIntent(phrase).type, "SET_DIRECTION", phrase);
+  }
+});
+
+test("VIBRA accepts natural one-word playback navigation and DJ controls", () => {
+  assert.deepEqual(parseIntent("otra"), { type: "NEXT" });
+  assert.deepEqual(parseIntent("la que sigue"), { type: "NEXT" });
+  assert.deepEqual(parseIntent("la de antes"), { type: "PREVIOUS" });
+  assert.deepEqual(parseIntent("dale play"), { type: "PLAY" });
+  assert.deepEqual(parseIntent("corta la rola"), { type: "PAUSE" });
+  assert.deepEqual(parseIntent("pon la rola"), { type: "PLAY" });
+});
+
+test("HBG LINGUA routes colloquial energy and relaxation requests to the DJ", () => {
+  for (const phrase of ["pon algo animado", "pon algo movido", "más suave", "más para bailar"]) {
+    assert.equal(parseIntent(phrase).type, "SET_DIRECTION", phrase);
+  }
 });

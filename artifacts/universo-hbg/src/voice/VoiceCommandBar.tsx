@@ -7,11 +7,16 @@ import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/a
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
-import { applySpeechCorrections, learnFromText } from "../modules/instintoLearning";
-import { loadInstintoLearningProfile, saveInstintoLearningProfile } from "../modules/instintoDB";
+import { applySpeechCorrections } from "../modules/instintoLearning";
+import { learnConfirmedVoiceIntent, loadSharedLearningProfile } from "../core/learning";
 
-const SPEECH_WATCHDOG_MS = 60_000;
-const WAKE_FOLLOWUP_DELAY_MS = 350;
+const WAKE_FOLLOWUP_DELAY_MS = 120;
+
+function getSpeechWatchdogMs(text: string): number {
+  // Never let a lost native/browser completion event hold music ducking for a minute.
+  // Budget roughly 15 characters/second plus startup slack, with hard bounds.
+  return Math.min(45_000, Math.max(8_000, Math.ceil(text.trim().length / 15 * 1_000) + 5_000));
+}
 type NativeTtsStatus = {
   available: boolean;
   language: string | null;
@@ -41,7 +46,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
   const [recentInteraction, setRecentInteraction] = useState<{ recognizedText: string; responseText: string } | null>(null);
   const recentInteractionTimeoutRef = useRef<number | null>(null);
-  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadInstintoLearningProfile>> | null>(null);
+  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
   const [persistentError, setPersistentError] = useState<string | null>(null);
   const [dismissedError, setDismissedError] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
@@ -74,7 +79,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     let active = true;
     // Load personal speech corrections once in the background. Voice execution
     // never waits for IndexedDB reads or writes before interpreting a command.
-    void loadInstintoLearningProfile()
+    void loadSharedLearningProfile()
       .then((profile) => { if (active) learningProfileRef.current = profile; })
       .catch(() => undefined);
     // Remove legacy persistent chat transcripts; the console now shows only a
@@ -109,28 +114,38 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (!speechEnabled || typeof window === "undefined") return Promise.resolve();
       const bridge = getAndroidBridge();
       if (bridge) {
-        try {
-          if (bridge.speak(text)) {
-            return new Promise((resolve) => {
-              let settled = false;
-              let watchdog: number | null = null;
-              const finish = () => {
-                if (settled) return;
-                settled = true;
-                if (watchdog !== null) window.clearTimeout(watchdog);
-                window.removeEventListener("hbg:tts-complete", finish);
-                // Native TTS also resumes on its completion callback; this is a
-                // watchdog-safe idempotent resume in case the event was missed.
-                try { bridge.resumeVoiceWake?.(); } catch { /* bridge may be from an older installed APK */ }
-                resolve();
-              };
-              watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
-              window.addEventListener("hbg:tts-complete", finish, { once: true });
-            });
+        let nativeStarted = false;
+        let nativeSpeech: Promise<void> | null = null;
+        // Subscribe before invoking the bridge: some native implementations can
+        // finish or reject synchronously, and the old order lost that event.
+        nativeSpeech = new Promise((resolve) => {
+          let settled = false;
+          let watchdog: number | null = null;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (watchdog !== null) window.clearTimeout(watchdog);
+            window.removeEventListener("hbg:tts-complete", finish);
+            try { bridge.resumeVoiceWake?.(); } catch { /* older native bridge */ }
+            resolve();
+          };
+          window.addEventListener("hbg:tts-complete", finish, { once: true });
+          try {
+            nativeStarted = bridge.speak(text);
+          } catch {
+            nativeStarted = false;
           }
-        } catch {
-          // Fall through to browser speech while retaining explicit listener control.
-        }
+          if (nativeStarted && !settled) {
+            watchdog = window.setTimeout(() => {
+              try { bridge.stopSpeaking(); } catch { /* native TTS may already be idle */ }
+              finish();
+            }, getSpeechWatchdogMs(text));
+          } else {
+            window.removeEventListener("hbg:tts-complete", finish);
+            resolve();
+          }
+        });
+        if (nativeStarted && nativeSpeech) return nativeSpeech;
         try {
           bridge.pauseVoiceWake();
         } catch {
@@ -166,7 +181,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         };
         utterance.onend = finish;
         utterance.onerror = finish;
-        watchdog = window.setTimeout(finish, SPEECH_WATCHDOG_MS);
+        watchdog = window.setTimeout(() => {
+          try { window.speechSynthesis.cancel(); } catch { /* synthesis may already be idle */ }
+          finish();
+        }, getSpeechWatchdogMs(text));
         try {
           window.speechSynthesis.speak(utterance);
         } catch {
@@ -196,20 +214,16 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         // Never let a learned personal correction rewrite a command that the
         // core interpreter already understands. Corrections are a fallback for
         // otherwise-unknown speech, not a replacement for HBG LINGUA.
-        let interpretation = interpretUtterance(text);
+        let interpretation = interpretUtterance(text, learningProfile ?? undefined);
         if (interpretation.action.type === "UNKNOWN" && learningProfile) {
           const correctedText = applySpeechCorrections(text, learningProfile);
           if (correctedText !== text) {
             recognizedText = correctedText;
-            interpretation = interpretUtterance(correctedText);
+            interpretation = interpretUtterance(correctedText, learningProfile);
           }
         }
-        if (learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
-          const updatedProfile = learnFromText(learningProfile, recognizedText, "voice");
-          learningProfileRef.current = updatedProfile;
-          // Persist learning in the background; never block command recognition.
-          void saveInstintoLearningProfile(updatedProfile).catch(() => undefined);
-        }
+        // Do not learn raw ASR output. A phrase becomes a reusable example only
+        // after its closed-set action succeeds; failed/unknown commands teach nothing.
         showRecentInteraction(recognizedText, "Orden recibida…");
 
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
@@ -244,31 +258,28 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               : "Sí, dime.";
         } else {
           const actionPromise = executeVoiceAction(interpretation.action);
-          let earlyAcknowledgement: Promise<void> | null = null;
-          let acknowledgementTimer: ReturnType<typeof setTimeout> | null = null;
-          if (interpretation.action.type !== "CREATE_SONG") {
-            // If a module/action takes longer than a short beat, acknowledge
-            // immediately while it continues. Fast actions skip this extra voice.
-            acknowledgementTimer = setTimeout(() => {
-              earlyAcknowledgement = speak("De acuerdo.");
-            }, 350);
-          }
-          try {
-            response = await actionPromise;
-          } finally {
-            if (acknowledgementTimer !== null) clearTimeout(acknowledgementTimer);
-          }
-          if (earlyAcknowledgement) {
-            // TTS has paused the microphone only for the acknowledgement.
-            // Keep listening after it finishes so a long action can be cancelled.
-            await earlyAcknowledgement;
-          }
+          // Do not inject generic filler speech while an action is running.
+          // It delays the useful answer, creates overlapping speech and makes
+          // the assistant sound like it is talking over the user.
+          response = await actionPromise;
         }
         // Command results (including an action failure) belong to the
         // short-lived interaction card. Only microphone/service failures remain
         // persistent because they require a device-level fix from the user.
         setLastResponseText(response);
         showRecentInteraction(recognizedText, response);
+        const learnableIntent = ["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP", "SET_DIRECTION"].includes(interpretation.action.type)
+          ? interpretation.action.type as "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP" | "SET_DIRECTION"
+          : null;
+        const failedResponse = /^(?:no pude|no puedo|no se pudo|no encontré|no encontre|no hay|no entendí|no entendi|falló|fallo|todavía no)/i.test(response.trim());
+        if (learnableIntent && !failedResponse && learningProfile?.enabled && learningProfile.voiceLearningEnabled) {
+          const moduleId = interpretation.action.type === "PLAY" || interpretation.action.type === "PAUSE" ||
+            interpretation.action.type === "RESUME" || interpretation.action.type === "NEXT" ||
+            interpretation.action.type === "PREVIOUS" || interpretation.action.type === "STOP" || interpretation.action.type === "SET_DIRECTION"
+            ? "vibra" : hbgCore.getModule();
+          const updated = learnConfirmedVoiceIntent(recognizedText, learnableIntent, moduleId);
+          learningProfileRef.current = updated;
+        }
         await speak(response);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : "Falló la ejecución de la orden.";
@@ -465,7 +476,20 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, [speechEnabled]);
 
   const handleMicClick = () => {
-    if (!supported || processingRef.current) return;
+    if (!supported) return;
+    // Let the user interrupt a long spoken answer instead of disabling the
+    // microphone control for the entire TTS/action lifecycle.
+    if (processingRef.current) {
+      try { androidBridge?.stopSpeaking(); } catch { /* optional native bridge */ }
+      try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
+      if (isAndroidApp && nativeVoiceSupported) {
+        try { androidBridge?.resumeVoiceWake(); } catch { /* older native bridge */ }
+      }
+      // Browser recognition is deliberately left running; cancelling and
+      // immediately restarting the same SpeechRecognition instance can race
+      // its asynchronous onend callback and leave capture inactive.
+      return;
+    }
     setBrowserWakeArmed(false);
     setPersistentError(null);
     setDismissedError(false);
@@ -529,7 +553,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           onClick={handleMicClick}
-          disabled={!supported || processing}
+          disabled={!supported}
           style={{
             width: 52,
             height: 52,
@@ -541,7 +565,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             opacity: supported ? 1 : 0.4,
             fontSize: 20,
           }}
-          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
         >
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>

@@ -20,19 +20,19 @@ const STOP_WORDS = new Set([
 
 const HIGH_ENERGY_HINTS = new Set([
   "dance", "club", "remix", "party", "bailable", "rock", "metal", "electro",
-  "techno", "house", "upbeat", "energetic", "festival", "movida", "intensa",
+  "techno", "house", "upbeat", "energetic", "festival", "movida", "movido", "animada", "animado", "alegre", "rapido", "rapida", "intensa", "intenso",
 ]);
 const LOW_ENERGY_HINTS = new Set([
   "acoustic", "acustico", "ambient", "slow", "chill", "relax", "balada",
-  "suave", "lenta", "piano", "instrumental",
+  "suave", "lenta", "lento", "relajado", "relajada", "tranquilo", "tranquila", "piano", "instrumental",
 ]);
 const VOCAL_HINTS = new Set([
   "karaoke", "sing", "cantar", "cantable", "live", "voz", "vocal", "balada",
   "acoustic", "acustico",
 ]);
 const ACTIVITY_ENERGY_HINTS = {
-  up: ["brincar", "saltar", "bailar", "bailable", "fiesta", "entrenar", "correr", "energia", "movida"],
-  down: ["tomar", "relajar", "relajarse", "tranquilo", "tranquila", "platicar", "descansar", "suave", "chill"],
+  up: ["brincar", "saltar", "bailar", "bailable", "fiesta", "entrenar", "correr", "energia", "movida", "movido", "animada", "animado", "alegre", "intenso", "intensa", "rapido", "rapida", "arriba"],
+  down: ["tomar", "relajar", "relajarse", "relajada", "relajado", "tranquilo", "tranquila", "platicar", "descansar", "suave", "lento", "lenta", "chill"],
 } as const;
 
 const ERA_ALIASES: Record<string, string[]> = {
@@ -62,16 +62,18 @@ export function interpretMusicDirection(
   const normalized = normalizeMusicText(text);
   if (!normalized) return null;
 
-  const wantsMoreEnergy = /\b(mas energia|mas bailable|hazlo mas bailable|sube la energia|mas movida|mas intenso|mas intensa)\b/.test(normalized);
-  const wantsVocals = /\b(mas para cantar|para cantar|mas cantable|canciones para cantar|karaoke)\b/.test(normalized);
+  const wantsMoreEnergy = /\b(mas energia|mas bailable|hazlo mas bailable|sube la energia|mas movida|mas movido|mas animada|mas animado|mas intenso|mas intensa|pon algo movido|algo movido|pon algo animado|mas para bailar|pon musica para bailar)\b/.test(normalized);
+  const wantsVocals = /\b(mas para cantar|para cantar|mas cantable|cantable|canciones para cantar|karaoke)\b/.test(normalized);
+  const wantsLessEnergy = /\b(mas suave|mas tranquilo|mas tranquila|mas relajado|mas relajada|menos energia|baja la energia|mas lento|mas lenta)\b/.test(normalized);
 
-  if (wantsMoreEnergy || wantsVocals) {
-    if (!current.goal.trim() && !wantsVocals && current.energy !== "up") {
+  if (wantsMoreEnergy || wantsVocals || wantsLessEnergy) {
+    if (!current.goal.trim() && wantsMoreEnergy && !wantsVocals && current.energy !== "up") {
       return { ...current, energy: "up" };
     }
     return {
       ...current,
-      ...(wantsMoreEnergy ? { energy: "up" as const } : {}),
+      ...(wantsMoreEnergy ? { energy: "up" as const, goal: current.goal } : {}),
+      ...(wantsLessEnergy ? { energy: "steady" as const, goal: [current.goal, /tranquil|relajad/.test(normalized) ? "tranquilo" : /lento/.test(normalized) ? "lento" : "suave"].filter(Boolean).join(" ") } : {}),
       ...(wantsVocals ? { vocalFocus: true } : {}),
     };
   }

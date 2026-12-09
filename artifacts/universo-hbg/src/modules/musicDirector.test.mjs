@@ -198,3 +198,27 @@ test("scenario playlist selection uses local category scores when filenames do n
   ];
   assert.deepEqual(selectTracksForDirection(library, { goal: "cumpleanos", energy: "steady" }).map((track) => track.id), ["unrelated"]);
 });
+
+test("understands colloquial DJ energy and relaxation requests", () => {
+  const current = { goal: "noventa", energy: "steady" };
+  assert.deepEqual(interpretMusicDirection("Pon algo movido", current), { goal: "noventa", energy: "up" });
+  assert.deepEqual(interpretMusicDirection("Más suave", current), { goal: "noventa suave", energy: "steady" });
+  assert.deepEqual(interpretMusicDirection("Pon algo animado", current), { goal: "noventa", energy: "up" });
+});
+
+test("Auto DJ preserves a genre/era goal while responding to lower energy requests", () => {
+  const current = { goal: "noventa", energy: "up" };
+  const softer = interpretMusicDirection("Más suave", current);
+  assert.deepEqual(softer, { goal: "noventa suave", energy: "steady" });
+  assert.equal(selectNextAutoDjTrack([
+    { id: "current", title: "Current", artist: "", album: "", importedAt: 1, energyLevel: 0.8 },
+    { id: "soft", title: "Soft", artist: "", album: "", importedAt: 2, energyLevel: 0.25 },
+    { id: "loud", title: "Loud", artist: "", album: "", importedAt: 3, energyLevel: 0.9 },
+  ], "current", [], softer, () => 0)?.id, "soft");
+});
+
+test("music direction accepts a learned colloquial request for singable tracks", () => {
+  assert.deepEqual(interpretMusicDirection("ponme algo cantable", { goal: "noventa", energy: "steady" }), {
+    goal: "noventa", energy: "steady", vocalFocus: true,
+  });
+});

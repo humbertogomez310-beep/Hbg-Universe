@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
+import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
   assert.equal(normalizeUtterance("  BÁJALE,   UN POQUITO!!! "), "bajale un poquito");
@@ -108,6 +109,22 @@ test("HBG LINGUA understands common natural ways to ask VIBRA to play music", ()
       `Expected "${phrase}" to be classified as PLAY`,
     );
   }
+});
+
+test("HBG LINGUA classifies direct play requests consistently and extracts explicit song titles", () => {
+  for (const phrase of ["Dale play", "Ponle play", "Pon al play"]) {
+    assert.equal(interpretUtterance(phrase).action.type, "PLAY", phrase);
+  }
+  assert.deepEqual(interpretUtterance("Crea una canción titulada Mi camino").action, {
+    type: "CREATE_SONG",
+    title: "Mi camino",
+    concept: "mi historia, mis sueños y mi camino",
+  });
+  assert.deepEqual(interpretUtterance("Hazme una rola llamada Nuestra historia").action, {
+    type: "CREATE_SONG",
+    title: "Nuestra historia",
+    concept: "mi historia, mis sueños y mi camino",
+  });
 });
 
 test("HBG LINGUA keeps named song requests as track searches after control priority", () => {
@@ -293,4 +310,21 @@ test("HBG LINGUA recognizes common spoken song creation variants and extracts th
     assert.equal(action.type, "CREATE_SONG", phrase);
     assert.equal(action.concept, concept, phrase);
   }
+});
+
+
+test("HBG LINGUA uses shared confirmed examples only when fixed rules cannot classify the phrase", () => {
+  const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon la rola", "PLAY", "vibra");
+  const result = interpretUtterance("quiero que suene la rola", learned);
+  assert.deepEqual(result.action, { type: "PLAY" });
+  assert.equal(result.engine, "HBG_LINGUA_ADAPTIVE_V1");
+  assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
+});
+
+test("HBG LINGUA reuses learned DJ direction intent while preserving the user's new request", () => {
+  const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon algo para cantar", "SET_DIRECTION", "vibra");
+  assert.deepEqual(interpretUtterance("ponme algo cantable", learned).action, {
+    type: "SET_DIRECTION",
+    text: "ponme algo cantable",
+  });
 });

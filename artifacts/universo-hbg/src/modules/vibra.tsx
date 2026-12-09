@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { hbgCore, type HBGActionResult } from "../core/hbgCore";
+import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
 import {
   saveAudioBlob,
@@ -1528,6 +1529,7 @@ export function VibraModule() {
       return;
     }
     setMusicDirection(nextDirection);
+    void learnFromModuleInteraction("vibra", directionInput).catch(() => undefined);
     setError(null);
   };
 
@@ -1942,6 +1944,7 @@ export function VibraModule() {
         const mood = MOODS.find(({ mode }) => mode === payload?.mode);
         if (!mood) return result(false, undefined, "El modo de ánimo no es válido");
         const activated = await activateMood(mood.mode);
+        if (activated.success) void learnFromModuleInteraction("vibra", `modo ${mood.mode}`).catch(() => undefined);
         return result(activated.success, activated.data, activated.error);
       }),
       registerCancellableAction("music.direct", async (payload) => {
@@ -1949,6 +1952,7 @@ export function VibraModule() {
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
         setMusicDirection(nextDirection);
+        void learnFromModuleInteraction("vibra", text).catch(() => undefined);
         const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
         if (scenarioRequest) {
           startLibraryScan();
@@ -1993,6 +1997,7 @@ export function VibraModule() {
         }
         const enabled = payload.enabled;
         setPartyMode(enabled);
+        void learnFromModuleInteraction("vibra", enabled ? "modo fiesta activado" : "modo fiesta desactivado").catch(() => undefined);
         if (enabled) {
           setView("dj");
           setAutoDjEnabled(true);
