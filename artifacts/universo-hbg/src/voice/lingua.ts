@@ -136,7 +136,7 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
     /^(?:reanuda|retoma) (?:la )?(?:musica|reproduccion|cancion)$/,
     /^(?:quita|quita la) pausa$/,
     /^(?:sacalo|sacala) de pausa$/,
-    /^(?:vuelve a reproducir|vuelve a poner musica|dale play|ponle play|sigue con la musica)$/,
+    /^(?:vuelve a reproducir|vuelve a poner musica|sigue con la musica)$/,
     /^(?:continualo|continuala|reanudalo|reanudala)$/,
   ];
   if (resumeRequests.some((pattern) => pattern.test(n))) return { type: "RESUME" };
@@ -161,7 +161,7 @@ function classifySongCreation(n: string, raw: string): VoiceAction | null {
 
   // Keep the user's original spelling and accents in the song subject.
   const subjectText = /(?:sobre|acerca de|para|dedicada a|que hable de|que trate de|de)\s+(.+)$/i.exec(raw)?.[1]?.trim();
-  const title = /(?:llamada|titulada)\\s+(.+)$/i.exec(raw)?.[1]?.trim();
+  const title = /(?:llamada|titulada)\s+(.+)$/i.exec(raw)?.[1]?.trim();
   return {
     type: "CREATE_SONG",
     title: title || "Nueva canción",
