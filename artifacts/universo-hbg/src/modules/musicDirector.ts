@@ -64,8 +64,9 @@ export function interpretMusicDirection(
 
   const wantsMoreEnergy = /\b(mas energia|mas bailable|hazlo mas bailable|sube la energia|mas movida|mas intenso|mas intensa)\b/.test(normalized);
   const wantsVocals = /\b(mas para cantar|para cantar|mas cantable|canciones para cantar|karaoke)\b/.test(normalized);
+  const wantsLessEnergy = /\b(mas suave|mas tranquilo|mas tranquila|mas relajado|mas relajada|menos energia|baja la energia|mas lento|mas lenta)\b/.test(normalized);
 
-  if (wantsMoreEnergy || wantsVocals) {
+  if (wantsMoreEnergy || wantsVocals || wantsLessEnergy) {
     if (!current.goal.trim() && wantsMoreEnergy && !wantsVocals && current.energy !== "up") {
       return { ...current, energy: "up" };
     }
