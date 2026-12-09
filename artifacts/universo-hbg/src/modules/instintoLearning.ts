@@ -252,7 +252,7 @@ function normalizeIntentPhrase(value: string): string {
 const INTENT_TOKEN_ALIASES: Record<string, string> = {
   pon: "poner", ponme: "poner", ponle: "poner", ponlo: "poner", ponla: "poner",
   poner: "poner", ponga: "poner", reproduce: "poner", reproducir: "poner",
-  escucha: "poner", escuchar: "poner", oir: "poner",
+  escucha: "poner", escuchar: "poner", oir: "poner", suena: "poner", suene: "poner", sonar: "poner",
   rola: "musica", cancion: "musica", canciones: "musica", tema: "musica", pista: "musica",
   cantar: "cantar", cantable: "cantar", karaoke: "cantar", vocal: "cantar", voz: "cantar",
   movido: "energia", movida: "energia", animado: "energia", animada: "energia", alegre: "energia", bailable: "energia", bailar: "energia", intenso: "energia", intensa: "energia",
