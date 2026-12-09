@@ -329,8 +329,8 @@ export function parseIntent(text: string): VoiceAction {
 
   // Natural directions for Auto DJ and the party session. These remain
   // explicit user instructions; mood automation must not overwrite them.
-  const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\\b/.test(n);
-  const directionTopic = /\\b(musica|canciones|cancion|noventa|ochenta|setentas|sesentas|90s|80s|70s|60s|romantica|bailable|bailar|cantar|viejita|viejitas|vieja|viejas|de antes|antigua|antiguas|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr|salsa|bachata|merengue|cumbia|reggaeton|rock|pop|tropical|movida|movido|suave|lento|lenta)\\b/.test(n);
+  const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\b/.test(n);
+  const directionTopic = /\b(musica|canciones|cancion|noventa|ochenta|setentas|sesentas|90s|80s|70s|60s|romantica|bailable|bailar|cantar|viejita|viejitas|vieja|viejas|de antes|antigua|antiguas|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr|salsa|bachata|merengue|cumbia|reggaeton|rock|pop|tropical|movida|movido|suave|lento|lenta)\b/.test(n);
   if (directionLead && directionTopic) {
     return { type: "SET_DIRECTION", text };
   }
