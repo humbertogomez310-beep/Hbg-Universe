@@ -69,6 +69,7 @@ test("VIBRA recognizes natural variations for starting music playback", () => {
     "empieza la música",
     "arranca música",
     "dale play",
+    "ponle play",
     "pon play",
     "play",
   ];
@@ -136,6 +137,6 @@ test("VIBRA accepts natural one-word playback navigation and DJ controls", () =>
   assert.deepEqual(parseIntent("otra"), { type: "NEXT" });
   assert.deepEqual(parseIntent("la que sigue"), { type: "NEXT" });
   assert.deepEqual(parseIntent("la de antes"), { type: "PREVIOUS" });
-  assert.deepEqual(parseIntent("dale play"), { type: "RESUME" });
+  assert.deepEqual(parseIntent("dale play"), { type: "PLAY" });
   assert.deepEqual(parseIntent("corta la rola"), { type: "PAUSE" });
 });
