@@ -110,6 +110,22 @@ test("HBG LINGUA understands common natural ways to ask VIBRA to play music", ()
   }
 });
 
+test("HBG LINGUA classifies direct play requests consistently and extracts explicit song titles", () => {
+  for (const phrase of ["Dale play", "Ponle play", "Pon al play"]) {
+    assert.equal(interpretUtterance(phrase).action.type, "PLAY", phrase);
+  }
+  assert.deepEqual(interpretUtterance("Crea una canción titulada Mi camino").action, {
+    type: "CREATE_SONG",
+    title: "Mi camino",
+    concept: "mi historia, mis sueños y mi camino",
+  });
+  assert.deepEqual(interpretUtterance("Hazme una rola llamada Nuestra historia").action, {
+    type: "CREATE_SONG",
+    title: "Nuestra historia",
+    concept: "mi historia, mis sueños y mi camino",
+  });
+});
+
 test("HBG LINGUA keeps named song requests as track searches after control priority", () => {
   assert.deepEqual(interpretUtterance("Pon Despacito").action, {
     type: "PLAY_TRACK",
