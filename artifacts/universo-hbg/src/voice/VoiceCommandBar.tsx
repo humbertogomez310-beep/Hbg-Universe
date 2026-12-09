@@ -8,7 +8,7 @@ import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections } from "../modules/instintoLearning";
-import { learnConfirmedVoiceIntent, loadSharedLearningProfile, saveSharedLearningProfile } from "../core/learning";
+import { learnConfirmedVoiceIntent, loadSharedLearningProfile } from "../core/learning";
 
 const WAKE_FOLLOWUP_DELAY_MS = 120;
 
