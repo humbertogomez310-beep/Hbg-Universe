@@ -139,6 +139,7 @@ test("VIBRA accepts natural one-word playback navigation and DJ controls", () =>
   assert.deepEqual(parseIntent("la de antes"), { type: "PREVIOUS" });
   assert.deepEqual(parseIntent("dale play"), { type: "PLAY" });
   assert.deepEqual(parseIntent("corta la rola"), { type: "PAUSE" });
+  assert.deepEqual(parseIntent("pon la rola"), { type: "PLAY" });
 });
 
 test("HBG LINGUA routes colloquial energy and relaxation requests to the DJ", () => {
