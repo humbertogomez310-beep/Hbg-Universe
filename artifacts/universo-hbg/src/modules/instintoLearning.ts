@@ -246,8 +246,19 @@ export function removeSpeechCorrection(current: InstintoLearningProfile, heardAs
 const LEARNABLE_INTENTS = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"]);
 function normalizeIntentPhrase(value: string): string {
   return normalizeCorrectionPhrase(value).toLocaleLowerCase("es-MX")
-    .normalize("NFD").replace(/[\u0300-\\u036f]/g, "")
+    .normalize("NFD").replace(/\p{M}/gu, "")
     .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+}
+const INTENT_TOKEN_ALIASES: Record<string, string> = {
+  pon: "poner", ponme: "poner", ponle: "poner", ponlo: "poner", ponla: "poner",
+  poner: "poner", ponga: "poner", reproduce: "poner", reproducir: "poner",
+  escucha: "poner", escuchar: "poner", oir: "poner",
+  rola: "musica", cancion: "musica", canciones: "musica", tema: "musica", pista: "musica",
+};
+function intentTokens(value: string): Set<string> {
+  return new Set(normalizeIntentPhrase(value).split(" ")
+    .filter((word) => word.length > 1 && !STOP_WORDS.has(word) && word !== "quiero" && word !== "quisiera")
+    .map((word) => INTENT_TOKEN_ALIASES[word] ?? word));
 }
 
 /** Store only an explicitly confirmed or successfully completed, low-risk voice intent. */
