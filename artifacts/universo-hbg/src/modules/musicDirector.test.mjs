@@ -205,3 +205,14 @@ test("understands colloquial DJ energy and relaxation requests", () => {
   assert.deepEqual(interpretMusicDirection("Más suave", current), { goal: "noventa suave", energy: "steady" });
   assert.deepEqual(interpretMusicDirection("Pon algo animado", current), { goal: "noventa", energy: "up" });
 });
+
+test("Auto DJ preserves a genre/era goal while responding to lower energy requests", () => {
+  const current = { goal: "noventa", energy: "up" };
+  const softer = interpretMusicDirection("Más suave", current);
+  assert.deepEqual(softer, { goal: "noventa suave", energy: "steady" });
+  assert.equal(selectNextAutoDjTrack([
+    { id: "current", title: "Current", artist: "", album: "", importedAt: 1, bpm: 126, bpmConfidence: 0.9, energyLevel: 0.8 },
+    { id: "soft", title: "Soft", artist: "", album: "", importedAt: 2, bpm: 74, bpmConfidence: 0.9, energyLevel: 0.25 },
+    { id: "loud", title: "Loud", artist: "", album: "", importedAt: 3, bpm: 128, bpmConfidence: 0.9, energyLevel: 0.9 },
+  ], "current", [], softer, () => 0)?.id, "soft");
+});
