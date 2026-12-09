@@ -299,6 +299,7 @@ export function parseIntent(text: string): VoiceAction {
     /^(?:vamos a )?(?:escuchar|oir|poner|reproducir) (?:la )?(?:musica|algo|una cancion)$/,
     /^(?:haz sonar|que suene|quiero que suene) (?:la )?(?:musica|algo|una cancion)$/,
     /^(?:dale|pon) (?:al )?(?:play|reproducir)$/,
+    /^ponle (?:al )?play$/,
     /^(?:play|reproduce|reproducir)$/
   ];
   if (playRequests.some((pattern) => pattern.test(playRequestText))) return { type: "PLAY" };
