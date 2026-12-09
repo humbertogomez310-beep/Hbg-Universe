@@ -66,7 +66,7 @@ export function interpretMusicDirection(
   const wantsVocals = /\b(mas para cantar|para cantar|mas cantable|canciones para cantar|karaoke)\b/.test(normalized);
 
   if (wantsMoreEnergy || wantsVocals) {
-    if (!current.goal.trim() && !wantsVocals && current.energy !== "up") {
+    if (!current.goal.trim() && wantsMoreEnergy && !wantsVocals && current.energy !== "up") {
       return { ...current, energy: "up" };
     }
     return {
