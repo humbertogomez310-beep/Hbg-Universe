@@ -48,8 +48,9 @@ export function saveSharedLearningProfile(profile: InstintoLearningProfile): voi
 }
 
 /** Modules call this only after an explicit user preference, correction, or confirmed result. */
-export function learnFromModuleInteraction(moduleId: string, confirmedText: string): InstintoLearningProfile {
-  const next = recordModuleKnowledge(getSharedLearningProfile(), moduleId, confirmedText);
+export async function learnFromModuleInteraction(moduleId: string, confirmedText: string): Promise<InstintoLearningProfile> {
+  const current = await loadSharedLearningProfile();
+  const next = recordModuleKnowledge(current, moduleId, confirmedText);
   saveSharedLearningProfile(next);
   return next;
 }
@@ -72,10 +73,10 @@ function ensureLifecycleLearning(): void {
   lifecycleSubscription = hbgCore.subscribeEvent("hbg_core.action_succeeded", (event) => {
     const action = (event as { action?: unknown } | null)?.action;
     if (typeof action !== "string") return;
-    const moduleId = action.startsWith("music.") ? "vibra"
-      : action.startsWith("instinto.") ? "instinto"
-      : action.startsWith("qr.") ? "qr"
-      : action.startsWith("core.") ? "universo"
+    const moduleId = /^(music|vibra|dj|karaoke)\\./.test(action) ? "vibra"
+      : /^(instinto|lyrics|song|notes|creative)\\./.test(action) ? "instinto"
+      : /^(qr|restaurant|reservation|booking)\\./.test(action) ? "qr"
+      : /^(terminador|system|owner)\\./.test(action) ? "terminador"
       : "universo";
     const profile = getSharedLearningProfile();
     const existing = profile.moduleKnowledge.find((entry) => entry.moduleId === moduleId);
