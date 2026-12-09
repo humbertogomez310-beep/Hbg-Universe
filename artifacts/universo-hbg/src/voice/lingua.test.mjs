@@ -320,3 +320,11 @@ test("HBG LINGUA uses shared confirmed examples only when fixed rules cannot cla
   assert.equal(result.engine, "HBG_LINGUA_ADAPTIVE_V1");
   assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
 });
+
+test("HBG LINGUA reuses learned DJ direction intent while preserving the user's new request", () => {
+  const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon algo para cantar", "SET_DIRECTION", "vibra");
+  assert.deepEqual(interpretUtterance("ponme algo cantable", learned).action, {
+    type: "SET_DIRECTION",
+    text: "ponme algo cantable",
+  });
+});
