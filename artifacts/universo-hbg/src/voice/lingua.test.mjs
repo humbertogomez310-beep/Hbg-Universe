@@ -315,7 +315,7 @@ test("HBG LINGUA recognizes common spoken song creation variants and extracts th
 
 test("HBG LINGUA uses shared confirmed examples only when fixed rules cannot classify the phrase", () => {
   const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon la rola", "PLAY", "vibra");
-  const result = interpretUtterance("pon la rola", learned);
+  const result = interpretUtterance("quiero que suene la rola", learned);
   assert.deepEqual(result.action, { type: "PLAY" });
   assert.equal(result.engine, "HBG_LINGUA_ADAPTIVE_V1");
   assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
