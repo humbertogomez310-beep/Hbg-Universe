@@ -62,7 +62,7 @@ export function interpretMusicDirection(
   const normalized = normalizeMusicText(text);
   if (!normalized) return null;
 
-  const wantsMoreEnergy = /\b(mas energia|mas bailable|hazlo mas bailable|sube la energia|mas movida|mas intenso|mas intensa)\b/.test(normalized);
+  const wantsMoreEnergy = /\b(mas energia|mas bailable|hazlo mas bailable|sube la energia|mas movida|mas movido|mas animada|mas animado|mas intenso|mas intensa|pon algo movido|algo movido|pon algo animado|mas para bailar|pon musica para bailar)\b/.test(normalized);
   const wantsVocals = /\b(mas para cantar|para cantar|mas cantable|canciones para cantar|karaoke)\b/.test(normalized);
   const wantsLessEnergy = /\b(mas suave|mas tranquilo|mas tranquila|mas relajado|mas relajada|menos energia|baja la energia|mas lento|mas lenta)\b/.test(normalized);
 
