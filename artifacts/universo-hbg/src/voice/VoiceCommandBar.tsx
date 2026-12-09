@@ -462,7 +462,20 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, [speechEnabled]);
 
   const handleMicClick = () => {
-    if (!supported || processingRef.current) return;
+    if (!supported) return;
+    // Let the user interrupt a long spoken answer instead of disabling the
+    // microphone control for the entire TTS/action lifecycle.
+    if (processingRef.current) {
+      try { androidBridge?.stopSpeaking(); } catch { /* optional native bridge */ }
+      try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
+      if (isAndroidApp && nativeVoiceSupported) {
+        try { androidBridge?.resumeVoiceWake(); } catch { /* older native bridge */ }
+      } else {
+        browserVoice.cancel();
+        browserVoice.start();
+      }
+      return;
+    }
     setBrowserWakeArmed(false);
     setPersistentError(null);
     setDismissedError(false);
@@ -526,7 +539,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           onClick={handleMicClick}
-          disabled={!supported || processing}
+          disabled={!supported}
           style={{
             width: 52,
             height: 52,
@@ -538,7 +551,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             opacity: supported ? 1 : 0.4,
             fontSize: 20,
           }}
-          aria-label={useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
         >
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
