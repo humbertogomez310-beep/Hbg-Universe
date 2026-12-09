@@ -364,7 +364,7 @@ export function interpretUtterance(input: string, learningProfile?: InstintoLear
   let action = parseIntent(input);
   if (action.type === "UNKNOWN" && learningProfile) {
     const learnedIntent = matchLearnedIntent(inspected.text, learningProfile);
-    if (learnedIntent) action = { type: learnedIntent };
+    if (learnedIntent) action = learnedIntent === "SET_DIRECTION" ? { type: "SET_DIRECTION", text: input } : { type: learnedIntent };
   }
   const isUnknown = action.type === "UNKNOWN";
   const isPersistent = action.type === "SET_VOLUME" || action.type === "ADJUST_VOLUME";
