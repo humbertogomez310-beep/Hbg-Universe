@@ -216,3 +216,9 @@ test("Auto DJ preserves a genre/era goal while responding to lower energy reques
     { id: "loud", title: "Loud", artist: "", album: "", importedAt: 3, energyLevel: 0.9 },
   ], "current", [], softer, () => 0)?.id, "soft");
 });
+
+test("music direction accepts a learned colloquial request for singable tracks", () => {
+  assert.deepEqual(interpretMusicDirection("ponme algo cantable", { goal: "noventa", energy: "steady" }), {
+    goal: "noventa", energy: "steady", vocalFocus: true,
+  });
+});
