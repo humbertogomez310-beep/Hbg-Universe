@@ -14,7 +14,7 @@ const WAKE_FOLLOWUP_DELAY_MS = 120;
 
 function getSpeechWatchdogMs(text: string): number {
   // Never let a lost native/browser completion event hold music ducking for a minute.
-  // Budget roughly 12 characters/second plus startup slack, with hard bounds.
+  // Budget roughly 15 characters/second plus startup slack, with hard bounds.
   return Math.min(45_000, Math.max(8_000, Math.ceil(text.trim().length / 15 * 1_000) + 5_000));
 }
 type NativeTtsStatus = {
