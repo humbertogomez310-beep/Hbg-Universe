@@ -285,10 +285,10 @@ export function matchLearnedIntent(input: string, profileValue: InstintoLearning
   const profile = parseInstintoLearningProfile(profileValue);
   if (!profile.enabled || !profile.voiceLearningEnabled) return null;
   const normalized = normalizeIntentPhrase(input);
-  const tokens = new Set(normalized.split(" ").filter((word) => word.length > 1 && !STOP_WORDS.has(word)));
+  const tokens = intentTokens(normalized);
   if (tokens.size < 2) return null;
   const candidates = profile.learnedIntents.map((item) => {
-    const exampleTokens = new Set(item.phrase.split(" ").filter((word) => word.length > 1 && !STOP_WORDS.has(word)));
+    const exampleTokens = intentTokens(item.phrase);
     if (exampleTokens.size < 2) return { intent: item.intent, score: 0 };
     const intersection = [...tokens].filter((token) => exampleTokens.has(token)).length;
     const score = intersection / new Set([...tokens, ...exampleTokens]).size;
