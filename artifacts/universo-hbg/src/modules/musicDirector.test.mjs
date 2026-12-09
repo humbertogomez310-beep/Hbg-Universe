@@ -211,8 +211,8 @@ test("Auto DJ preserves a genre/era goal while responding to lower energy reques
   const softer = interpretMusicDirection("Más suave", current);
   assert.deepEqual(softer, { goal: "noventa suave", energy: "steady" });
   assert.equal(selectNextAutoDjTrack([
-    { id: "current", title: "Current", artist: "", album: "", importedAt: 1, bpm: 126, bpmConfidence: 0.9, energyLevel: 0.8 },
-    { id: "soft", title: "Soft", artist: "", album: "", importedAt: 2, bpm: 74, bpmConfidence: 0.9, energyLevel: 0.25 },
-    { id: "loud", title: "Loud", artist: "", album: "", importedAt: 3, bpm: 128, bpmConfidence: 0.9, energyLevel: 0.9 },
+    { id: "current", title: "Current", artist: "", album: "", importedAt: 1, energyLevel: 0.8 },
+    { id: "soft", title: "Soft", artist: "", album: "", importedAt: 2, energyLevel: 0.25 },
+    { id: "loud", title: "Loud", artist: "", album: "", importedAt: 3, energyLevel: 0.9 },
   ], "current", [], softer, () => 0)?.id, "soft");
 });
