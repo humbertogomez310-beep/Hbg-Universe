@@ -142,7 +142,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             resolve();
           }
         });
-        if (nativeStarted) return nativeSpeech;
+        if (nativeStarted && nativeSpeech) return nativeSpeech;
         try {
           bridge.pauseVoiceWake();
         } catch {
