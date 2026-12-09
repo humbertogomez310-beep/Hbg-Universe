@@ -246,8 +246,8 @@ export function removeSpeechCorrection(current: InstintoLearningProfile, heardAs
 const LEARNABLE_INTENTS = new Set<LearnableVoiceIntent>(["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP"]);
 function normalizeIntentPhrase(value: string): string {
   return normalizeCorrectionPhrase(value).toLocaleLowerCase("es-MX")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[^\\p{L}\\p{N}\\s]/gu, " ").replace(/\\s+/g, " ").trim();
+    .normalize("NFD").replace(/[\u0300-\\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Store only an explicitly confirmed or successfully completed, low-risk voice intent. */
@@ -311,14 +311,14 @@ export function recordModuleKnowledge(
   const moduleId = moduleIdValue.trim().toLowerCase().slice(0, 64);
   if (!profile.enabled || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(moduleId) || !text.trim()) return profile;
   const learned = learnFromText(profile, text, "typed", now);
-  const tokens = (text.match(/[\\p{L}][\\p{L}\\p{M}'’-]{1,62}/gu) ?? [])
+  const tokens = (text.match(/[\p{L}][\p{L}\p{M}'’-]{1,62}/gu) ?? [])
     .map(normalizePersonalTerm).filter((term) => term.length > 2 && !STOP_WORDS.has(term));
   const entry = learned.moduleKnowledge.find((item) => item.moduleId === moduleId);
   const others = learned.moduleKnowledge.filter((item) => item.moduleId !== moduleId);
   others.unshift({
     moduleId,
     terms: [...new Set([...(entry?.terms ?? []), ...tokens])].slice(-40),
-    phrases: [...new Set([...(entry?.phrases ?? []), ...text.split(/[.!?;\\n]+/u).map(normalizeIntentPhrase).filter(Boolean)])].slice(-20),
+    phrases: [...new Set([...(entry?.phrases ?? []), ...text.split(/[.!?;\n]+/u).map(normalizeIntentPhrase).filter(Boolean)])].slice(-20),
     updatedAt: now,
   });
   return { ...learned, moduleKnowledge: others.slice(0, 100), updatedAt: now };
