@@ -73,10 +73,11 @@ function ensureLifecycleLearning(): void {
   lifecycleSubscription = hbgCore.subscribeEvent("hbg_core.action_succeeded", (event) => {
     const action = (event as { action?: unknown } | null)?.action;
     if (typeof action !== "string") return;
-    const moduleId = /^(music|vibra|dj|karaoke)\\./.test(action) ? "vibra"
-      : /^(instinto|lyrics|song|notes|creative)\\./.test(action) ? "instinto"
-      : /^(qr|restaurant|reservation|booking)\\./.test(action) ? "qr"
-      : /^(terminador|system|owner)\\./.test(action) ? "terminador"
+    const hasPrefix = (prefix: string) => action.startsWith(prefix);
+    const moduleId = ["music.", "vibra.", "dj.", "karaoke."].some(hasPrefix) ? "vibra"
+      : ["instinto.", "lyrics.", "song.", "notes.", "creative."].some(hasPrefix) ? "instinto"
+      : ["qr.", "restaurant.", "reservation.", "booking."].some(hasPrefix) ? "qr"
+      : ["terminador.", "system.", "owner."].some(hasPrefix) ? "terminador"
       : "universo";
     const profile = getSharedLearningProfile();
     const existing = profile.moduleKnowledge.find((entry) => entry.moduleId === moduleId);
