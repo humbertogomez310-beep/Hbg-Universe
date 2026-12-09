@@ -222,6 +222,12 @@ class MainActivity : Activity() {
                     resumeVoiceWakeAfterSpeech()
                     dispatchEvent("hbg:tts-complete", JSONObject())
                 }
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    Log.d("HBGVoiceTiming", "tts_stopped interrupted=$interrupted")
+                    ttsStartedAtMs = 0L
+                    resumeVoiceWakeAfterSpeech()
+                    dispatchEvent("hbg:tts-complete", JSONObject().put("interrupted", interrupted))
+                }
                 @Deprecated("Deprecated in API 21")
                 override fun onError(utteranceId: String?) {
                     resumeVoiceWakeAfterSpeech()
