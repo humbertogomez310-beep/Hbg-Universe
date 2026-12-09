@@ -329,6 +329,23 @@ class VoiceWakeService : Service() {
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            // Android 13+ can bias the offline recognizer toward the actual
+            // HBG/VIBRA vocabulary without sending audio to a network service.
+            if (Build.VERSION.SDK_INT >= 33) {
+                putStringArrayListExtra(
+                    RecognizerIntent.EXTRA_BIASING_STRINGS,
+                    arrayListOf(
+                        "Oye HBG", "Oye VIBRA", "Oye INSTINTO", "Auto DJ", "modo fiesta",
+                        "sube el volumen", "baja el volumen", "ajusta el volumen",
+                        "pausa", "reanuda", "siguiente canción", "canción anterior",
+                        "playlist", "lista de reproducción", "música para bailar",
+                        "música para cantar", "música de antes", "música viejita",
+                        "más bailable", "más para cantar", "más suave", "más energía",
+                        "salsa", "bachata", "merengue", "cumbia", "reggaetón",
+                        "rock", "pop", "karaoke", "INSTINTO", "VIBRA", "HBG",
+                    ),
+                )
+            }
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
 
