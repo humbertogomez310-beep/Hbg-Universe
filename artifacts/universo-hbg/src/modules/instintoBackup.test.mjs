@@ -14,6 +14,7 @@ const sample = () => createInstintoBackup(
     favorite: true,
     tags: ["hbg"],
     deleted: true,
+    projectId: "project-1",
   }],
   [{
     id: "lyric-1",
@@ -21,6 +22,7 @@ const sample = () => createInstintoBackup(
     sections: [{ id: "section-1", type: "verso", content: "Una línea" }],
     createdAt: "2026-11-22T10:00:00.000Z",
     updatedAt: "2026-11-22T10:00:00.000Z",
+    projectId: "project-1",
   }],
   [{
     id: "project-1",
@@ -29,8 +31,9 @@ const sample = () => createInstintoBackup(
     status: "en_progreso",
     color: "var(--neon-cyan)",
     createdAt: "2026-11-22T10:00:00.000Z",
+    workspace: { title: "Borrador", content: "Avance", category: "ideas", tags: [], projectId: "project-1" },
   }],
-  { title: "Borrador", content: "Sin terminar", category: "notas", tags: ["draft"] },
+  { title: "Borrador", content: "Sin terminar", category: "notas", tags: ["draft"], projectId: "project-1" },
   "2026-11-22T11:00:00.000Z",
 );
 
@@ -41,6 +44,10 @@ test("INSTINTO backup preserves notes including trash, lyrics, projects, and dra
   assert.equal(backup.lyrics[0].sections[0].content, "Una línea");
   assert.equal(backup.projects[0].status, "en_progreso");
   assert.equal(backup.draft.content, "Sin terminar");
+  assert.equal(backup.notes[0].projectId, "project-1");
+  assert.equal(backup.lyrics[0].projectId, "project-1");
+  assert.equal(backup.projects[0].workspace?.content, "Avance");
+  assert.equal(backup.draft.projectId, "project-1");
 });
 
 test("INSTINTO backup rejects unknown versions and malformed collection entries", () => {
@@ -57,5 +64,26 @@ test("INSTINTO backup enforces collection and field size limits", () => {
   assert.throws(() => parseInstintoBackup({
     ...backup,
     draft: { ...backup.draft, content: "x".repeat(100_001) },
+  }), /respaldo válido/i);
+});
+
+
+test("INSTINTO backup accepts legacy projects without workspace or project links", () => {
+  const backup = sample();
+  const legacy = {
+    ...backup,
+    notes: backup.notes.map(({ projectId, ...note }) => note),
+    lyrics: backup.lyrics.map(({ projectId, ...lyric }) => lyric),
+    projects: backup.projects.map(({ workspace, ...project }) => project),
+    draft: (({ projectId, ...draft }) => draft)(backup.draft),
+  };
+  assert.doesNotThrow(() => parseInstintoBackup(legacy));
+});
+
+test("INSTINTO backup rejects malformed project workspace links", () => {
+  const backup = sample();
+  assert.throws(() => parseInstintoBackup({
+    ...backup,
+    projects: [{ ...backup.projects[0], workspace: { title: 4, content: "bad", category: "ideas", tags: [] } }],
   }), /respaldo válido/i);
 });
