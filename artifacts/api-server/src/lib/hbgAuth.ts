@@ -258,17 +258,26 @@ async function loadContext(req: Request): Promise<HBGAuthContext | undefined> {
   };
 }
 
-export const authMiddleware: RequestHandler = async (req, _res, next) => {
-  req.hbgAuthUnavailable = false;
-  try {
-    req.hbgAuth = await loadContext(req);
+export function createAuthMiddleware(
+  contextLoader: (req: Request) => Promise<HBGAuthContext | undefined> = loadContext,
+): RequestHandler {
+  return async (req, _res, next) => {
+    // Never inherit an authority context from an upstream middleware or reused request.
+    req.hbgAuth = undefined;
+    req.hbgAuthUnavailable = false;
+    try {
+      req.hbgAuth = await contextLoader(req);
+    } catch (error) {
+      // A failed authority lookup must not leave any previously attached identity usable.
+      req.hbgAuth = undefined;
+      req.hbgAuthUnavailable = true;
+      req.log.error({ err: error }, "Unable to load HBG auth context");
+    }
     next();
-  } catch (error) {
-    req.hbgAuthUnavailable = true;
-    req.log.error({ err: error }, "Unable to load HBG auth context");
-    next();
-  }
-};
+  };
+}
+
+export const authMiddleware: RequestHandler = createAuthMiddleware();
 
 function authorityUnavailable(res: Response): void {
   res.status(503).json({
