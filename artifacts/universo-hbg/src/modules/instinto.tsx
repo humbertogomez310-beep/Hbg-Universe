@@ -613,7 +613,8 @@ export function InstintoModule() {
       setDraft(backup.draft);
       setActiveLyric(backup.lyrics[0] ?? null);
       setLearningProfile(restoredLearningProfile);
-      await saveInstintoLearningProfile(restoredLearningProfile).catch(() => setLearningStatus("El contenido se restauró, pero no se pudo guardar el diccionario personal."));
+      const learningSaved = await saveSharedLearningProfile(restoredLearningProfile);
+      if (!learningSaved) setLearningStatus("El contenido se restauró, pero no se pudo guardar el diccionario personal.");
       setStorageWarning(restoredToFallback ? "IndexedDB no disponible; el respaldo quedó guardado temporalmente en el almacenamiento alternativo y se sincronizará al recuperarse." : "");
       setBackupStatus(`Respaldo restaurado: ${backup.notes.length} notas, ${backup.lyrics.length} letras y ${backup.projects.length} proyectos.`);
     } catch (error) {
