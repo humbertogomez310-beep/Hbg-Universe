@@ -1,0 +1,77 @@
+# Control maestro de continuidad — UNIVERSO HBG
+Fecha de corte: 2026-12-10
+Versión del control: HBG-CONTROL-001
+Fuente oficial del código: GitHub `humbertogomez310-beep/Hbg-Universe`
+Rama de integración de trabajo: `integration/universe-hbg-mainline-2026-12-10`
+Rama del trabajo activo: `integration/vibra-equalizer-contract-2026-12-10`
+PR activo: #129 — https://github.com/humbertogomez310-beep/Hbg-Universe/pull/129
+
+## Reglas obligatorias de continuidad
+1. No empezar de cero ni pedir al OWNER que repita decisiones o contexto ya registrado.
+2. GitHub es la fuente oficial de código y continuidad. Replit queda excluido.
+3. Antes de cambiar código, inspeccionar únicamente los archivos y pruebas necesarios.
+4. Preservar implementaciones existentes, historial, ramas y PR. No duplicar funciones.
+5. Ejecutar cambios concretos, pruebas y validación; distinguir código escrito, CI aprobado, integración y operación real.
+6. No declarar terminado algo que no tenga evidencia verificable.
+7. No fusionar PR, publicar, desplegar, activar infraestructura con coste ni cambiar permisos sin autorización expresa del OWNER.
+8. HBG Authority conserva la autoridad soberana. Mediador y Terminador no se autoautorizan; Terminador IA permanece privado del OWNER.
+9. QR Restaurant queda fuera del alcance hasta finalizar UNIVERSO HBG.
+10. Mantener el mismo identificador de trabajo entre chats. No reiniciar ni renumerar tareas.
+
+## Índice maestro de trabajos
+Los estados válidos son: PENDIENTE, EN CURSO, BLOQUEADO, EN REVISIÓN, VALIDADO, CERRADO. "VALIDADO" requiere evidencia de pruebas; "CERRADO" requiere integración aprobada y aceptación del OWNER cuando corresponda.
+
+| ID | Frente de trabajo | Alcance de cierre | Estado al corte |
+|---|---|---|---|
+| HBG-01 | HBG Authority | Modelo de autoridad, permisos, guards, límites, auditoría y pruebas negativas/positivas | EN CURSO — prioridad crítica |
+| HBG-02 | Mediador IA | Coordinación segura de solicitudes y motores, delegación gobernada por Authority | PENDIENTE DE CIERRE |
+| HBG-03 | Code Tools | Herramientas de código gobernadas por Authority, validación, límites y trazabilidad | PENDIENTE DE CIERRE |
+| HBG-04 | Auditoría y hardening | Evidencia, controles, regresiones, seguridad y revisión de integración | EN CURSO |
+| HBG-05 | HBG Core | Orquestación real, workflow, eventos, contexto y selección de motores | EN INTEGRACIÓN; no declarar cerrado |
+| HBG-06 | VIBRA PRO — reproducción y DJ | Playback, cola, sesiones, Music Director, Auto DJ, mezcla y voz | EN CURSO |
+| HBG-07 | VIBRA PRO — audio y ecualizador | Cadena Web Audio, diez bandas, persistencia, límites, controles y pruebas | EN REVISIÓN — PR #129 |
+| HBG-08 | INSTINTO | Flujos creativos, escritura, aprendizaje, persistencia y backup | PENDIENTE DE VALIDACIÓN INTEGRAL |
+| HBG-09 | TERMINADOR IA | Acceso exclusivo OWNER, planificación/ejecución controlada, memoria y salvaguardas | PENDIENTE DE VALIDACIÓN INTEGRAL |
+| HBG-10 | Voz y comandos | Captura, interpretación, catálogo, ejecución, permisos y respuesta de motores | EN INTEGRACIÓN |
+| HBG-11 | Memoria y persistencia | Memoria transversal, almacenamiento, recuperación, migraciones, backup/restauración | PENDIENTE DE CIERRE |
+| HBG-12 | Registry e integración de motores | Registro, descubrimiento, contratos, eventos y conexión real entre motores | EN INTEGRACIÓN |
+| HBG-13 | Navegación y experiencia de usuario | Pantallas, rutas, estados, accesibilidad y consistencia entre módulos | PENDIENTE DE VALIDACIÓN |
+| HBG-14 | PWA | Instalación, offline/local-first, caché, actualizaciones y recuperación | CI DE BUILD APROBADO; falta aceptación funcional completa |
+| HBG-15 | Android | Compilación, empaquetado, permisos, capacidades del dispositivo y pruebas en dispositivo | APK DEBUG GENERADO EN CI; prueba física pendiente |
+| HBG-16 | Pruebas integrales y regresión | Recorridos de usuario de extremo a extremo, integraciones y fallos recuperables | PENDIENTE |
+| HBG-17 | Build de producción y release candidate | Build reproducible, configuración, migraciones y checklist de liberación | BUILD CI APROBADO EN LA REVISIÓN ACTUAL; release candidate pendiente |
+| HBG-18 | Publicación y verificación final | Despliegue autorizado, smoke tests, monitoreo, rollback y aceptación OWNER | NO INICIADO — requiere autorización expresa |
+
+## Registro de trabajo activo
+### HBG-07 — VIBRA PRO / ecualizador de diez bandas
+- PR: #129.
+- Rama: `integration/vibra-equalizer-contract-2026-12-10`.
+- Cambios: módulo compartido de bandas/frecuencias/filtros; normalización segura de preferencias; mapeo de 0–100 a -12…+12 dB; uso compartido en UI y grafo Web Audio; cuatro pruebas de contrato.
+- CI de tipo, tests y build de producción: APROBADO, workflow run 48645924413.
+- Build Android debug y tests de capacidades: APROBADO; APK publicado como artefacto del workflow run 48645924506.
+- PR permanece ABIERTO. No fusionado.
+- No se ha realizado escucha física en teléfono ni certificación de audio real.
+- Próximo paso: revisión del PR, inspección de resultados detallados, atender cualquier observación y solicitar autorización antes de fusionar.
+
+## Próxima secuencia operativa
+1. Cerrar la revisión técnica del PR #129 sin fusionarlo automáticamente.
+2. Continuar HBG-01 Authority con cobertura de reglas, guards y pruebas de autorización/denegación.
+3. Avanzar HBG-02 Mediador y HBG-03 Code Tools solo sobre contratos aprobados por Authority.
+4. Ejecutar HBG-04 auditoría/hardening y cerrar bloqueos de integración.
+5. Continuar HBG-05 Core y los módulos HBG-06 a HBG-13 sin duplicar funciones existentes.
+6. Completar HBG-14 PWA y HBG-15 Android con pruebas funcionales reales.
+7. Ejecutar HBG-16 pruebas E2E y HBG-17 release candidate.
+8. HBG-18 publicación solo con autorización explícita del OWNER.
+
+## Protocolo para abrir un chat nuevo
+El OWNER puede escribir únicamente:
+**"Continuar UNIVERSO HBG desde HBG-CONTROL-001. Lee el control maestro y retoma el ID activo sin repetir trabajos validados."**
+
+El nuevo chat debe:
+1. Leer este archivo en GitHub.
+2. Consultar el estado actual del PR/branch y workflows del ID activo.
+3. Confirmar el último ID cerrado y el ID en curso.
+4. Continuar la siguiente acción pendiente; no reiniciar el diagnóstico global.
+
+## Regla de actualización
+Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR, pruebas y resultado. Mantener IDs estables; nunca borrar historial ni marcar "CERRADO" solo porque exista un commit o un build.
