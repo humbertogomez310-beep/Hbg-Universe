@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { interpretMusicDirection, selectNextTrack, selectTracksForDirection, selectAutoDjCandidates, selectNextAutoDjTrack, explainAutoDjSelection, readMusicDirection } from "./musicDirector.ts";
+import { interpretMusicDirection, isExplicitMusicSessionRequest, buildMusicSessionPlan, selectNextTrack, selectTracksForDirection, selectAutoDjCandidates, selectNextAutoDjTrack, explainAutoDjSelection, readMusicDirection } from "./musicDirector.ts";
 import { parseIntent } from "../voice/intentParser.ts";
 
 const tracks = [
@@ -221,4 +221,29 @@ test("music direction accepts a learned colloquial request for singable tracks",
   assert.deepEqual(interpretMusicDirection("ponme algo cantable", { goal: "noventa", energy: "steady" }), {
     goal: "noventa", energy: "steady", vocalFocus: true,
   });
+});
+
+
+test("explicit music-session requests are distinguished from ordinary direction adjustments", () => {
+  const request = "Pon música adecuada para este ambiente y encárgate de la sesión";
+  assert.equal(isExplicitMusicSessionRequest(request), true);
+  assert.deepEqual(
+    interpretMusicDirection(request, { goal: "", energy: "steady" }),
+    { goal: "adecuada para este ambiente", energy: "steady" },
+  );
+  assert.deepEqual(parseIntent(request), { type: "SET_DIRECTION", text: request });
+  assert.equal(isExplicitMusicSessionRequest("Más suave"), false);
+  assert.equal(isExplicitMusicSessionRequest("Más bailable"), false);
+});
+
+test("music session planning reuses Auto DJ ranking and requires two available local tracks", () => {
+  const library = [
+    { id: "current", title: "Current", artist: "", album: "", importedAt: 1, bpm: 120, bpmConfidence: 0.9 },
+    { id: "poor", title: "Poor Match", artist: "", album: "", importedAt: 2, bpm: 94, bpmConfidence: 0.9 },
+    { id: "best", title: "Best Match", artist: "", album: "", importedAt: 3, bpm: 122, bpmConfidence: 0.9 },
+  ];
+  const plan = buildMusicSessionPlan(library, "current", [], { goal: "", energy: "steady" }, () => 0);
+  assert.deepEqual(plan?.queueIds, ["current", "poor", "best"]);
+  assert.equal(plan?.firstTrack.id, "best");
+  assert.equal(buildMusicSessionPlan([library[0]], null, [], { goal: "", energy: "steady" }), null);
 });
