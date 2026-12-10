@@ -89,3 +89,21 @@ test("HBG Core workflow lifecycle events expose metadata, not action payloads", 
   assert.equal(events[1].payload.completedSteps, 1);
   assert.equal(JSON.stringify(events).includes("private-workflow-data"), false);
 });
+
+
+test("HBG Core stops safely when a step payload cannot be prepared", async () => {
+  const core = new HBGCore();
+  let actionRan = false;
+  core.registerAction("music.play", () => {
+    actionRan = true;
+    return { success: true };
+  });
+  const workflow = await core.dispatchWorkflow([
+    { id: "broken", action: "music.play", payload: () => { throw new Error("private detail"); } },
+  ]);
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.failedStep, "broken");
+  assert.equal(workflow.code, "WORKFLOW_PAYLOAD_FAILED");
+  assert.equal(actionRan, false);
+  assert.equal(workflow.error.includes("private detail"), false);
+});
