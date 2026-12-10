@@ -23,6 +23,8 @@ import {
 } from "../core/vibraDB";
 import {
   interpretMusicDirection,
+  isExplicitMusicSessionRequest,
+  buildMusicSessionPlan,
   normalizeMusicText,
   readMusicDirection,
   selectTracksForDirection,
@@ -1949,22 +1951,81 @@ export function VibraModule() {
       }),
       registerCancellableAction("music.direct", async (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
+        const sessionRequested = isExplicitMusicSessionRequest(text);
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
-        setMusicDirection(nextDirection);
+        const sessionDirection = sessionRequested && !nextDirection.mood && activeMode !== "normal"
+          ? { ...nextDirection, mood: activeMode }
+          : nextDirection;
+        setMusicDirection(sessionDirection);
+
+        if (sessionRequested) {
+          let availableTracks = tracksRef.current;
+          if (availableTracks.length === 0) {
+            try {
+              availableTracks = (await getAllTrackMeta()).sort((a, b) => a.importedAt - b.importedAt);
+              tracksRef.current = availableTracks;
+              setTracks(availableTracks);
+            } catch {
+              availableTracks = [];
+            }
+          }
+          const plan = buildMusicSessionPlan(
+            availableTracks,
+            currentIdRef.current,
+            readStoredRecentTracks(),
+            sessionDirection,
+          );
+          if (!plan) {
+            startLibraryScan();
+            return result(false, undefined, availableTracks.length < 2
+              ? "Para dirigir una sesión automática necesito al menos dos canciones disponibles en tu biblioteca local. Importa más música y vuelve a pedírmelo."
+              : "No pude preparar una siguiente canción reproducible para esta sesión.");
+          }
+
+          const previousTrack = availableTracks.find((track) => track.id === currentIdRef.current) ?? null;
+          autoDjQueueIdsRef.current = plan.queueIds;
+          activeSequenceRef.current = null;
+          const started = await playTrack(plan.firstTrack.id);
+          if (!started) {
+            autoDjQueueIdsRef.current = null;
+            return result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios.");
+          }
+
+          setAutoDjEnabled(true);
+          setPartyMode(false);
+          setView("dj");
+          hbgCore.setContext("music.currentTrackReason", explainAutoDjSelection(previousTrack, plan.firstTrack, sessionDirection));
+          hbgCore.setContext("music.session", {
+            active: true,
+            goal: sessionDirection.goal,
+            mood: sessionDirection.mood ?? null,
+            startedAt: Date.now(),
+            queueSize: plan.queueIds.length,
+          });
+          void learnFromModuleInteraction("vibra", text).catch(() => undefined);
+          startLibraryScan();
+          return result(true, {
+            ...sessionDirection,
+            autoDj: true,
+            trackCount: plan.queueIds.length,
+            selectedTrack: { id: plan.firstTrack.id, title: plan.firstTrack.title },
+          });
+        }
+
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
-        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
+        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(sessionDirection.goal);
         if (scenarioRequest) {
           startLibraryScan();
-          const matches = selectTracksForDirection(tracks, nextDirection, 50);
+          const matches = selectTracksForDirection(tracks, sessionDirection, 50);
           if (matches.length > 0) {
             const playback = await playTrackSequence(matches.map((track) => track.id));
-            return result(playback.success, { ...nextDirection, trackCount: matches.length }, playback.error);
+            return result(playback.success, { ...sessionDirection, trackCount: matches.length }, playback.error);
           }
           startLibraryScan();
           return result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis.");
         }
-        return result(true, { ...nextDirection });
+        return result(true, { ...sessionDirection });
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
