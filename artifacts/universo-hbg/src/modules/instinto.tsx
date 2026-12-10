@@ -953,7 +953,7 @@ export function InstintoModule() {
               <div className="section-title">// proyectos musicales</div>
               <div className="hbg-list" style={{ gap: 6 }}>
                 {lyrics.map((l) => (
-                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => { if (activeProjectId !== (l.projectId ?? null)) persistActiveProjectWorkspace(); setActiveLyric(l); setActiveProjectId(l.projectId ?? null); }}>
+                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => { const linkedProject = projects.find((project) => project.id === l.projectId); if (linkedProject && activeProjectId !== linkedProject.id) resumeProject(linkedProject); else if (!linkedProject && activeProjectId) { persistActiveProjectWorkspace(); setActiveProjectId(null); } setActiveLyric(l); setView("letras"); }}>
                     <span style={{ color: "var(--neon-pink)", fontSize: 14 }}>♪</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: activeLyric?.id === l.id ? "var(--neon-pink)" : "var(--text-primary)" }}>{l.title}</div>
