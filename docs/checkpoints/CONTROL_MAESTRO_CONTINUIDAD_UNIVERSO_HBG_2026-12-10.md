@@ -1,0 +1,160 @@
+# Control maestro de continuidad — UNIVERSO HBG
+Fecha de corte: 2026-12-10
+Versión del control: HBG-CONTROL-001
+Fuente oficial del código: GitHub `humbertogomez310-beep/Hbg-Universe`
+Rama de integración de trabajo: `integration/universe-hbg-mainline-2026-12-10`
+Rama del trabajo activo: `integration/vibra-equalizer-contract-2026-12-10`
+PR activo: #129 — https://github.com/humbertogomez310-beep/Hbg-Universe/pull/129
+
+## Reglas obligatorias de continuidad
+1. No empezar de cero ni pedir al OWNER que repita decisiones o contexto ya registrado.
+2. GitHub es la fuente oficial de código y continuidad. Replit queda excluido.
+3. Antes de cambiar código, inspeccionar únicamente los archivos y pruebas necesarios.
+4. Preservar implementaciones existentes, historial, ramas y PR. No duplicar funciones.
+5. Ejecutar cambios concretos, pruebas y validación; distinguir código escrito, CI aprobado, integración y operación real.
+6. No declarar terminado algo que no tenga evidencia verificable.
+7. No fusionar PR, publicar, desplegar, activar infraestructura con coste ni cambiar permisos sin autorización expresa del OWNER.
+8. HBG Authority conserva la autoridad soberana. Mediador y Terminador no se autoautorizan; Terminador IA permanece privado del OWNER.
+9. QR Restaurant queda fuera del alcance hasta finalizar UNIVERSO HBG.
+10. Mantener el mismo identificador de trabajo entre chats. No reiniciar ni renumerar tareas.
+
+## Índice maestro de trabajos
+Los estados válidos son: PENDIENTE, EN CURSO, BLOQUEADO, EN REVISIÓN, VALIDADO, CERRADO. "VALIDADO" requiere evidencia de pruebas; "CERRADO" requiere integración aprobada y aceptación del OWNER cuando corresponda.
+
+| ID | Frente de trabajo | Alcance de cierre | Estado al corte |
+|---|---|---|---|
+| HBG-01 | HBG Authority | Modelo de autoridad, permisos, guards, límites, auditoría y pruebas negativas/positivas | EN CURSO — prioridad crítica |
+| HBG-02 | Mediador IA | Coordinación segura de solicitudes y motores, delegación gobernada por Authority | PENDIENTE DE CIERRE |
+| HBG-03 | Code Tools | Herramientas de código gobernadas por Authority, validación, límites y trazabilidad | PENDIENTE DE CIERRE |
+| HBG-04 | Auditoría y hardening | Evidencia, controles, regresiones, seguridad y revisión de integración | EN CURSO |
+| HBG-05 | HBG Core | Orquestación real, workflow, eventos, contexto y selección de motores | EN INTEGRACIÓN; no declarar cerrado |
+| HBG-06 | VIBRA PRO — reproducción y DJ | Playback, cola, sesiones, Music Director, Auto DJ, mezcla y voz | EN CURSO |
+| HBG-07 | VIBRA PRO — audio y ecualizador | Cadena Web Audio, diez bandas, persistencia, límites, controles y pruebas | EN REVISIÓN — PR #129 |
+| HBG-08 | INSTINTO | Flujos creativos, escritura, aprendizaje, persistencia y backup | PENDIENTE DE VALIDACIÓN INTEGRAL |
+| HBG-09 | TERMINADOR IA | Acceso exclusivo OWNER, planificación/ejecución controlada, memoria y salvaguardas | PENDIENTE DE VALIDACIÓN INTEGRAL |
+| HBG-10 | Voz y comandos | Captura, interpretación, catálogo, ejecución, permisos y respuesta de motores | EN INTEGRACIÓN |
+| HBG-11 | Memoria y persistencia | Memoria transversal, almacenamiento, recuperación, migraciones, backup/restauración | PENDIENTE DE CIERRE |
+| HBG-12 | Registry e integración de motores | Registro, descubrimiento, contratos, eventos y conexión real entre motores | EN INTEGRACIÓN |
+| HBG-13 | Navegación y experiencia de usuario | Pantallas, rutas, estados, accesibilidad y consistencia entre módulos | PENDIENTE DE VALIDACIÓN |
+| HBG-14 | PWA | Instalación, offline/local-first, caché, actualizaciones y recuperación | CI DE BUILD APROBADO; falta aceptación funcional completa |
+| HBG-15 | Android | Compilación, empaquetado, permisos, capacidades del dispositivo y pruebas en dispositivo | APK DEBUG GENERADO EN CI; prueba física pendiente |
+| HBG-16 | Pruebas integrales y regresión | Recorridos de usuario de extremo a extremo, integraciones y fallos recuperables | PENDIENTE |
+| HBG-17 | Build de producción y release candidate | Build reproducible, configuración, migraciones y checklist de liberación | BUILD CI APROBADO EN LA REVISIÓN ACTUAL; release candidate pendiente |
+| HBG-18 | Publicación y verificación final | Despliegue autorizado, smoke tests, monitoreo, rollback y aceptación OWNER | NO INICIADO — requiere autorización expresa |
+
+## Registro de trabajo activo
+### HBG-07 — VIBRA PRO / ecualizador de diez bandas
+- PR: #129.
+- Rama: `integration/vibra-equalizer-contract-2026-12-10`.
+- Cambios: módulo compartido de bandas/frecuencias/filtros; normalización segura de preferencias; mapeo de 0–100 a -12…+12 dB; uso compartido en UI y grafo Web Audio; cuatro pruebas de contrato.
+- CI de tipo, tests y build de producción: APROBADO, workflow run 48645924413.
+- Build Android debug y tests de capacidades: APROBADO; APK publicado como artefacto del workflow run 48645924506.
+- PR permanece ABIERTO. No fusionado.
+- No se ha realizado escucha física en teléfono ni certificación de audio real.
+- Próximo paso: revisión del PR, inspección de resultados detallados, atender cualquier observación y solicitar autorización antes de fusionar.
+
+## Próxima secuencia operativa
+1. Cerrar la revisión técnica del PR #129 sin fusionarlo automáticamente.
+2. Continuar HBG-01 Authority con cobertura de reglas, guards y pruebas de autorización/denegación.
+3. Avanzar HBG-02 Mediador y HBG-03 Code Tools solo sobre contratos aprobados por Authority.
+4. Ejecutar HBG-04 auditoría/hardening y cerrar bloqueos de integración.
+5. Continuar HBG-05 Core y los módulos HBG-06 a HBG-13 sin duplicar funciones existentes.
+6. Completar HBG-14 PWA y HBG-15 Android con pruebas funcionales reales.
+7. Ejecutar HBG-16 pruebas E2E y HBG-17 release candidate.
+8. HBG-18 publicación solo con autorización explícita del OWNER.
+
+## Protocolo para abrir un chat nuevo
+El OWNER puede escribir únicamente:
+**"Continuar UNIVERSO HBG desde HBG-CONTROL-001. Lee el control maestro y retoma el ID activo sin repetir trabajos validados."**
+
+El nuevo chat debe:
+1. Leer este archivo en GitHub.
+2. Consultar el estado actual del PR/branch y workflows del ID activo.
+3. Confirmar el último ID cerrado y el ID en curso.
+4. Continuar la siguiente acción pendiente; no reiniciar el diagnóstico global.
+
+## Regla de actualización
+Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR, pruebas y resultado. Mantener IDs estables; nunca borrar historial ni marcar "CERRADO" solo porque exista un commit o un build.
+
+
+## Actualización verificada — 2026-12-10 (HBG-01 / Android CI)
+- PR #130 continúa ABIERTO y NO fusionado. Head: `5bb078ba5167e29766a96e2f8b1838e41c04c144`.
+- Causa del fallo Android anterior: Maven Central respondió HTTP 429 (Too Many Requests) al descargar `com.google.code.findbugs:jsr305:3.0.2`; no fue un error de compilación del código HBG.
+- Corrección incorporada en PR #130: `.github/scripts/gradle-retry.sh` reintenta hasta cuatro veces, con espera incremental, sólo ante HTTP 429/5xx; errores reales de compilación/pruebas conservan su fallo. El wrapper se aplica a tests Android y empaquetado APK.
+- Se redujeron disparadores de push Android para no compilar cada rama de PR; los PR a `integration/**` siguen ejecutando Android.
+- Evidencia final sobre el head exacto: workflow Android run `48659108292` COMPLETADO / SUCCESS. Pasaron los 14 pasos principales, incluidos tests de capacidades, `:app:assembleDebug`, comprobación de APK no vacío, checksum y publicación del artefacto.
+- Artefacto generado: `universo-hbg-android-debug-5bb078ba5167e29766a96e2f8b1838e41c04c144`, artifact ID `16460977669`, SHA-256 `bc45f7e0d0bfae01d764e986e99a756c5e35cdeb048ccc3ed18722f8047455f1`, disponible hasta 2026-12-24.
+- CI principal run `48659108303`: COMPLETADO / SUCCESS; API tests, tests de app, typecheck, build de producción y PWA aprobados.
+- Estado de HBG-01: el bloqueo específico de CI Android queda RESUELTO Y VALIDADO en la rama del PR #130. HBG-01 global permanece EN CURSO: falta revisión/integración del PR y completar el alcance de Authority. No fusionar sin autorización OWNER.
+- Estado HBG-15 Android: CI de APK debug VALIDADO para este commit; prueba física en dispositivo sigue pendiente.
+- Siguiente paso: continuar HBG-01 con la revisión del alcance restante de Authority; HBG-02 Mediador conserva su primer incremento en PR #131, abierto y sin fusionar. No repetir la corrección de HTTP 429 salvo que aparezca evidencia de un nuevo fallo.
+
+
+### Continuación HBG-01 — cobertura adicional en guard de desarrollo
+- Commit nuevo en la rama del PR #130: `277d7894a04ee4d2c672c52251553402110345d0`.
+- Se añadió prueba para demostrar que `requireDevelopmentPermission` responde 503 `AUTH_UNAVAILABLE` si Authority no está disponible y 401 `AUTH_REQUIRED` si no hay identidad; en ambos casos no permite continuar.
+- Esta prueba adicional aún espera CI sobre el commit nuevo. La validación exitosa de Android/APK y CI principal indicada arriba corresponde al commit anterior `5bb078ba...`; no trasladar esa aprobación al commit nuevo hasta que corra CI.
+
+
+## Actualización verificada — 2026-12-10 (HBG-01 y HBG-02)
+- HBG-01 / PR #130 head `277d7894a04ee4d2c672c52251553402110345d0`: workflows Android run `48660628920` y CI principal run `48660628940` completados SUCCESS. La prueba adicional de `requireDevelopmentPermission` ante Authority no disponible (503) e identidad ausente (401) está incluida en ese commit y CI aprobó. PR #130 sigue abierto/no fusionado; el alcance global Authority no se marca cerrado.
+- HBG-02 / PR #131: se conectó `POST /core/mediate` en `artifacts/api-server/src/routes/core.ts`. Ruta protegida con `requirePermission("core.action.execute")`, valida cuerpo/mensajes, planifica a partir del último mensaje del usuario, verifica el permiso requerido contra el contexto de HBG Authority y deriva a capacidades existentes: HBG Core chat, INSTINTO songwriter o lectura del registro con `universe.registry.read`. Las intenciones sensibles o ambiguas no se ejecutan. No acepta roles/permisos del cliente ni modifica HBG Authority.
+- Commit de integración Mediator: `94cb6e0c7588a00ad6aecf1f7f19b2475bd77b20`. CI principal run `48662483809` quedó QUEUED al corte; no declarar validado hasta resultado final.
+- PR #131 permanece abierto/no fusionado. El endpoint es integración backend inicial; no se afirma integración de UI/voz ni validación funcional de extremo a extremo.
+- Siguiente: revisar resultado CI del commit `94cb6e0...`, añadir cobertura de pruebas para la ruta Mediator y revisar el flujo de Code Tools en paralelo sin cambiar permisos sensibles.
+
+
+### HBG-02 — Mediador conectado también a la interfaz (pendiente CI)
+- Se actualizó `artifacts/universo-hbg/src/modules/universo.tsx`: el chat remoto de HBG Core ahora envía los mensajes a `/api/core/mediate` en lugar de llamar directamente a `/api/core/chat`.
+- La UI puede presentar respuestas de chat/INSTINTO, motivos de aclaración/denegación y nombres de aplicaciones devueltos por el registro.
+- Se añadió prueba de unidad para confirmar que una lectura del registro no pasa sin `universe.registry.read`.
+- Commits de esta extensión: `02460d90dbdcaf1a954a24f74de1052c58c70907`, `968a35836739d6a9841cf6b78e8a5d0a8a2be236`, `b7e4c6cea5ba7bba30baabb38e223548f9714948`.
+- Los workflows del commit `968a358...` (CI `48662655433`, Android `48662655353`) estaban PENDING al corte. Los anteriores de `94cb6e0...` fueron cancelados por actualización posterior y no cuentan como validación final.
+- Estado HBG-02: backend e interfaz conectados en PR #131; CI de la última revisión pendiente. No se declara integración validada hasta que los checks del último SHA finalicen.
+
+- Cobertura adicional Mediator: nuevo `artifacts/api-server/src/routes/core.test.mjs` verifica que `POST /core/mediate` esté montado y que la cadena de middleware de Authority preceda al handler. Se agregó al script de pruebas del API. Commits `309eea7d776ff2b95f32f423e76ddf4b39b96ed4` y `70b8a0310844f70b9e08d172e96976634ebf01f0`; CI debe validar estos commits.
+
+
+## Actualización verificada — 2026-12-10 (HBG-02 CI y HBG-03 auditoría)
+- HBG-02 / PR #131 head exacto `70b8a0310844f70b9e08d172e96976634ebf01f0`: CI principal run `48662787803` COMPLETADO / SUCCESS. Pasaron API tests, tests de aplicación, typecheck, build de producción y PWA.
+- Android run `48662787794` COMPLETADO / SUCCESS. Pasaron tests de capacidades, compilación y empaquetado APK debug, metadata/checksum y publicación del artefacto. Esto acredita CI del APK, no prueba física en dispositivo.
+- PR #131 continúa ABIERTO, no fusionado. HBG-02 queda VALIDADO en CI para este incremento de backend/UI; no queda cerrado integralmente ni se afirma prueba E2E en sesión real, voz integrada o ejecución en producción.
+- HBG-03 / Code Tools: inspección de `codeTools.ts`, `routes/tools.ts`, `permissionGrants.ts`, `hbgAuth.ts`, `audit.ts` y guards de Terminador en la rama de integración. Controles comprobados en código: rutas de lectura protegidas por `universe.code.inspect`; escritura/borrado requieren guard de desarrollo `terminador.manage`, contexto OWNER/desarrollo vigente y grant exacto `universe.code.modify`; grants con TTL máximo de 15 minutos y auditoría transaccional; paths rechazan traversal, segmentos/archivos sensibles y symlinks; operaciones de filesystem usan descriptores de directorio en Linux y límites de tamaño; la ejecución de scripts/comandos permanece bloqueada explícitamente.
+- Pruebas existentes de Code Tools cubren traversal, secretos, rutas protegidas, symlink escapes, escrituras sin contexto/grant, grant de ruta exacta, revocación y bloqueo de ejecución. El CI del PR #131 ejecutó el conjunto API y finalizó SUCCESS.
+- Hallazgo de auditoría: el código revisado mantiene una postura fail-closed y no se identificó en esta inspección un bypass demostrado que justifique cambiar permisos o habilitar ejecución. Quedan pendientes pruebas de integración de filesystem/grants contra base de datos real, revisión adversarial de concurrencia/TOCTOU y validación de auditoría en operación. No marcar HBG-03 como cerrado.
+- HBG-01 / PR #130 sigue ABIERTO y sin fusionar; los checks exitosos previos no sustituyen la revisión integral ni la integración.
+- Método operativo vigente: tres carriles independientes por trabajo — Desarrollo, Validación y Cierre. Una validación pendiente no bloquea iniciar otro ID si no existe dependencia técnica; registrar por separado el estado de cada carril. No fusionar, desplegar, publicar ni modificar permisos sensibles sin autorización expresa del OWNER.
+
+
+## Actualización de continuidad — 2026-12-10 (HBG-04)
+- Se inició trabajo ejecutable de auditoría/hardening, sin esperar el cierre de los PR #129–#131.
+- Hallazgo concreto: los dos tests unitarios de `audit.test.mjs` que inyectan un writer falso estaban condicionados a `DATABASE_URL`, aunque no necesitan conexión real. En entornos CI sin base de datos quedaban omitidos.
+- Corrección propuesta en PR #132: establecer una URL local sintácticamente válida antes de importar el módulo (pool lazy) y ejecutar siempre los tests de redacción de metadatos y propagación de errores del writer. Los tests de base de datos real siguen condicionados a `DATABASE_URL`.
+- PR #132: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/132 — abierto, no fusionado. Commit `f3c94115af382bf7b7bc31e63094587e7b7c49db`. CI aún no había aparecido al momento de registrar esta actualización.
+- HBG-04 continúa EN CURSO: falta comprobar que el CI ejecuta efectivamente esos tests, ampliar la revisión de auditoría/Authority y validar las protecciones con DB de integración. No se declara cerrado.
+
+
+## Cierre integrado — 2026-12-10 (HBG-01 y HBG-02)
+Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registrados más arriba.
+
+### HBG-01 — HBG Authority
+- PR #130 fusionado: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/130
+- Commit de integración: `bf9b54e2f94698395bb147f5c9e7af05b7ead87f`.
+- Se integró el middleware de Authority con limpieza de identidad previa y fail-closed cuando falla la carga del contexto; pruebas para identidad stale, solicitud anónima y guard de desarrollo con 503/401.
+- Se integró la corrección del workflow Android ante respuestas HTTP 429/5xx de repositorios de dependencias, con reintentos acotados y sin ocultar fallos de compilación.
+- CI del PR sobre el head `277d7894a04ee4d2c672c52251553402110345d0`: HBG Universe CI run `48660628940` SUCCESS y Android run `48660628920` SUCCESS.
+- El merge quedó registrado por GitHub como fusionado el 2026-12-10.
+
+### HBG-02 — Mediador IA
+- PR #131 fusionado: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/131
+- Commit de integración: `9e804a88ab9aefa25d847663d8cccdc2f024122d`.
+- Se integraron el planificador determinista y acotado, la ruta protegida `POST /core/mediate`, verificación de permisos desde el contexto de Authority, delegación a HBG Core/INSTINTO/Registry y conexión del chat de UNIVERSO HBG al Mediador.
+- Se integraron pruebas del planificador, denegación de operaciones sensibles, permiso específico de Registry y montaje de la ruta detrás del guard de Authority.
+- CI del PR sobre el head `70b8a0310844f70b9e08d172e96976634ebf01f0`: HBG Universe CI run `48662787803` SUCCESS y Android run `48662787794` SUCCESS.
+- El merge quedó registrado por GitHub como fusionado el 2026-12-10.
+
+### Verificación posterior a la integración
+- La rama oficial `integration/universe-hbg-mainline-2026-12-10` apunta al commit `9e804a88ab9aefa25d847663d8cccdc2f024122d`, que contiene ambos merges.
+- Workflows post-merge sobre el commit integrado: HBG Universe CI run `48666253481` y Android run `48666253410`; ambos estaban EN EJECUCIÓN al registrar este apunte. Deben verificarse sus conclusiones antes de afirmar que el CI post-merge está completamente validado.
+- La prueba física en un teléfono se reserva para el cierre global de UNIVERSO HBG. No es bloqueo de cierre individual de HBG-01 ni HBG-02.
+- Estado de trabajo: HBG-01 y HBG-02 integrados y sus PR cerrados como fusionados; sólo resta la confirmación automatizada post-merge en CI. No requieren una acción del OWNER ahora.
