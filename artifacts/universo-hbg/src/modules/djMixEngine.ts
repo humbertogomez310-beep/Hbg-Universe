@@ -47,7 +47,7 @@ function setPitchPreservingRate(audio: HTMLAudioElement, rate: number): boolean 
   audio.playbackRate = 1;
   if (!key) return false;
   try {
-    Reflect.set(media, key, true);
+    if (!Reflect.set(media, key, true)) return false;
     audio.playbackRate = rate;
     return true;
   } catch {
