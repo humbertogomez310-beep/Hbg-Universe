@@ -155,7 +155,7 @@ export function UniversoModule() {
             ...messages,
             { from: "user" as const, text: input, time },
           ].slice(-12);
-          const apiResponse = await fetch("/api/core/chat", {
+          const apiResponse = await fetch("/api/core/mediate", {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
@@ -172,9 +172,7 @@ export function UniversoModule() {
             typeof result !== "object" ||
             result === null ||
             !("success" in result) ||
-            result.success !== true ||
-            !("text" in result) ||
-            typeof result.text !== "string"
+            result.success !== true
           ) {
             const message =
               typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
@@ -182,7 +180,34 @@ export function UniversoModule() {
                 : "No se pudo completar la respuesta de HBG CORE.";
             throw new Error(message);
           }
-          response = result.text;
+
+          if ("text" in result && typeof result.text === "string") {
+            response = result.text;
+          } else if (
+            "executed" in result &&
+            result.executed === false &&
+            "plan" in result &&
+            typeof result.plan === "object" &&
+            result.plan !== null &&
+            "reason" in result.plan &&
+            typeof result.plan.reason === "string"
+          ) {
+            response = result.plan.reason;
+          } else if ("applications" in result && Array.isArray(result.applications)) {
+            const names = result.applications.flatMap((application) =>
+              typeof application === "object" &&
+              application !== null &&
+              "name" in application &&
+              typeof application.name === "string"
+                ? [application.name]
+                : [],
+            );
+            response = names.length
+              ? "Aplicaciones registradas:\\n" + names.map((name) => "• " + name).join("\\n")
+              : "El registro está disponible, pero no devolvió aplicaciones.";
+          } else {
+            throw new Error("El Mediador devolvió una respuesta sin contenido utilizable.");
+          }
         } else {
           // Unsupported local requests receive a contextual clarification, not a misleading
           // generic backend warning. Remote AI remains optional and is never simulated.
