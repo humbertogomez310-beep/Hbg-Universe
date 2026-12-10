@@ -130,3 +130,28 @@ export type HBGMemorySubscriber = (
   key: string,
   value: unknown | undefined,
 ) => void;
+
+
+/** A deterministic step in a cross-engine workflow. Each step still goes through the normal HBG Core action dispatch pipeline. */
+export interface HBGWorkflowContext {
+  workflowId: string;
+  results: Readonly<Record<string, HBGActionResult>>;
+  sharedContext: Readonly<Record<string, unknown>>;
+  previous?: HBGActionResult;
+}
+
+export interface HBGWorkflowStep {
+  id: string;
+  action: HBGActionName;
+  payload?: Record<string, unknown> | ((context: HBGWorkflowContext) => Record<string, unknown> | undefined);
+  options?: HBGDispatchOptions;
+}
+
+export interface HBGWorkflowResult {
+  success: boolean;
+  workflowId: string;
+  results: Record<string, HBGActionResult>;
+  failedStep?: string;
+  error?: string;
+  code?: string;
+}

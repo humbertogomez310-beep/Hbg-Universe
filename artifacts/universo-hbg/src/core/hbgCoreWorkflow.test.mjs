@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { HBGCore, HBG_CORE_EVENTS } from "./hbgCore.ts";
+
+test("HBG Core runs sequential cross-engine workflows and shares prior results", async () => {
+  const core = new HBGCore();
+  const calls = [];
+  core.setContext("creative.project", { title: "Proyecto de viaje" });
+  core.registerAction("instinto.generateIdea", async (payload) => {
+    calls.push("idea");
+    return { success: true, data: { idea: payload?.topic } };
+  });
+  core.registerAction("instinto.createLyricDraft", async (payload) => {
+    calls.push("lyrics");
+    return { success: true, data: { draft: `Draft: ${payload?.idea}`, project: payload?.projectTitle } };
+  });
+
+  const workflow = await core.dispatchWorkflow([
+    { id: "idea", action: "instinto.generateIdea", payload: { topic: "viaje" } },
+    {
+      id: "lyrics",
+      action: "instinto.createLyricDraft",
+      payload: ({ results, sharedContext }) => ({
+        idea: results.idea.data.idea,
+        projectTitle: sharedContext["creative.project"].title,
+      }),
+    },
+  ]);
+
+  assert.equal(workflow.success, true);
+  assert.deepEqual(calls, ["idea", "lyrics"]);
+  assert.equal(workflow.results.lyrics.data.draft, "Draft: viaje");
+  assert.equal(workflow.results.lyrics.data.project, "Proyecto de viaje");
+});
+
+test("HBG Core stops a workflow after a failed step and preserves completed results", async () => {
+  const core = new HBGCore();
+  let laterStepRan = false;
+  core.registerAction("music.search", () => ({ success: true, data: { trackId: "track-1" } }));
+  core.registerAction("music.playTrack", () => ({
+    success: false, code: "PLAYBACK_DENIED", error: "Guard rejected playback",
+  }));
+  core.registerAction("music.next", () => {
+    laterStepRan = true;
+    return { success: true };
+  });
+
+  const workflow = await core.dispatchWorkflow([
+    { id: "find", action: "music.search" },
+    { id: "play", action: "music.playTrack" },
+    { id: "next", action: "music.next" },
+  ]);
+
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.failedStep, "play");
+  assert.equal(workflow.code, "PLAYBACK_DENIED");
+  assert.equal(workflow.results.find.success, true);
+  assert.equal(laterStepRan, false);
+});
+
+test("HBG Core validates workflow size and unique step identifiers", async () => {
+  const core = new HBGCore();
+  const workflow = await core.dispatchWorkflow([
+    { id: "duplicate", action: "music.play" },
+    { id: "duplicate", action: "music.pause" },
+  ]);
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.code, "INVALID_WORKFLOW");
+  assert.deepEqual(workflow.results, {});
+});
+
+test("HBG Core workflow lifecycle events expose metadata, not action payloads", async () => {
+  const core = new HBGCore();
+  const events = [];
+  core.subscribeEvent(HBG_CORE_EVENTS.WORKFLOW_REQUESTED, (event) => events.push(event));
+  core.subscribeEvent(HBG_CORE_EVENTS.WORKFLOW_SUCCEEDED, (event) => events.push(event));
+  core.registerAction("music.play", (payload) => ({
+    success: true, data: { privateValue: payload?.secret },
+  }));
+
+  const workflow = await core.dispatchWorkflow([
+    { id: "play", action: "music.play", payload: { secret: "private-workflow-data" } },
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(workflow.success, true);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].payload.stepCount, 1);
+  assert.equal(events[1].payload.completedSteps, 1);
+  assert.equal(JSON.stringify(events).includes("private-workflow-data"), false);
+});
+
+
+test("HBG Core stops safely when a step payload cannot be prepared", async () => {
+  const core = new HBGCore();
+  let actionRan = false;
+  core.registerAction("music.play", () => {
+    actionRan = true;
+    return { success: true };
+  });
+  const workflow = await core.dispatchWorkflow([
+    { id: "broken", action: "music.play", payload: () => { throw new Error("private detail"); } },
+  ]);
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.failedStep, "broken");
+  assert.equal(workflow.code, "WORKFLOW_PAYLOAD_FAILED");
+  assert.equal(actionRan, false);
+  assert.equal(workflow.error.includes("private detail"), false);
+});

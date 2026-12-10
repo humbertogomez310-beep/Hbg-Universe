@@ -12,6 +12,9 @@ import type {
   HBGActionResult,
   HBGActionRouter,
   HBGContextSubscriber,
+  HBGWorkflowContext,
+  HBGWorkflowStep,
+  HBGWorkflowResult,
   HBGDispatchOptions,
   HBGMemorySubscriber,
   HBGModuleCapability,
@@ -30,6 +33,9 @@ export type {
   HBGActionResult,
   HBGActionRouter,
   HBGDispatchOptions,
+  HBGWorkflowContext,
+  HBGWorkflowStep,
+  HBGWorkflowResult,
   HBGModuleCapability,
   HBGPlayerState,
   HBGPendingRequest,
@@ -73,6 +79,9 @@ export const HBG_CORE_EVENTS = {
   ACTION_REQUESTED: "hbg_core.action_requested",
   ACTION_SUCCEEDED: "hbg_core.action_succeeded",
   ACTION_FAILED: "hbg_core.action_failed",
+  WORKFLOW_REQUESTED: "hbg_core.workflow_requested",
+  WORKFLOW_SUCCEEDED: "hbg_core.workflow_succeeded",
+  WORKFLOW_FAILED: "hbg_core.workflow_failed",
   MOOD_CHANGED: "hbg_core.mood_changed",
 } as const;
 
@@ -219,6 +228,102 @@ export class HBGCore implements HBGActionRouter {
       event,
     );
     return result;
+  }
+
+
+  /**
+   * Execute a bounded, sequential workflow across registered engines.
+   * Every step is dispatched independently through the normal action router.
+   * This method grants no permissions; sensitive handlers must enforce Authority.
+   * Side effects from completed steps are not rolled back.
+   * A failed step stops the workflow and returns all completed step results.
+   */
+  async dispatchWorkflow(steps: HBGWorkflowStep[]): Promise<HBGWorkflowResult> {
+    const workflowId = typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `hbg-workflow-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const results: Record<string, HBGActionResult> = {};
+    const ids = new Set<string>();
+
+    const invalid = !Array.isArray(steps) || steps.length === 0 || steps.length > 16 ||
+      steps.some((step) => {
+        if (!step || typeof step.id !== "string" || !/^[a-zA-Z0-9_-]{1,48}$/.test(step.id) ||
+          typeof step.action !== "string" || ids.has(step.id)) return true;
+        ids.add(step.id);
+        return false;
+      });
+
+    this.events.publish(HBG_CORE_EVENTS.WORKFLOW_REQUESTED, {
+      workflowId,
+      stepCount: Array.isArray(steps) ? steps.length : 0,
+    });
+    if (invalid) {
+      const failure: HBGWorkflowResult = {
+        success: false, workflowId, results, code: "INVALID_WORKFLOW",
+        error: "El flujo debe contener entre 1 y 16 pasos con identificadores únicos y válidos.",
+      };
+      this.events.publish(HBG_CORE_EVENTS.WORKFLOW_FAILED, {
+        workflowId, code: failure.code,
+      });
+      return failure;
+    }
+
+    for (const step of steps) {
+      const context: HBGWorkflowContext = {
+        workflowId,
+        results: Object.freeze({ ...results }),
+        sharedContext: Object.freeze(this.getContextSnapshot()),
+        ...(Object.keys(results).length
+          ? { previous: results[Object.keys(results).at(-1)!] }
+          : {}),
+      };
+      let payload: Record<string, unknown> | undefined;
+      try {
+        payload = typeof step.payload === "function" ? step.payload(context) : step.payload;
+      } catch {
+        const failure: HBGWorkflowResult = {
+          success: false, workflowId, results, failedStep: step.id,
+          code: "WORKFLOW_PAYLOAD_FAILED",
+          error: `No se pudo preparar la información del paso "${step.id}".`,
+        };
+        this.events.publish(HBG_CORE_EVENTS.WORKFLOW_FAILED, {
+          workflowId, failedStep: step.id, code: failure.code,
+        });
+        return failure;
+      }
+
+      let result: HBGActionResult;
+      try {
+        result = await this.dispatchAction(step.action, payload, step.options);
+      } catch {
+        result = {
+          success: false,
+          code: "WORKFLOW_DISPATCH_FAILED",
+          error: "No se pudo completar el despacho del paso.",
+        };
+      }
+      results[step.id] = result;
+      if (!result.success) {
+        const failure: HBGWorkflowResult = {
+          success: false,
+          workflowId,
+          results,
+          failedStep: step.id,
+          code: result.code ?? "WORKFLOW_STEP_FAILED",
+          error: `El flujo se detuvo en el paso "${step.id}".`,
+        };
+        this.events.publish(HBG_CORE_EVENTS.WORKFLOW_FAILED, {
+          workflowId, failedStep: step.id, code: failure.code,
+        });
+        return failure;
+      }
+    }
+
+    const completed: HBGWorkflowResult = { success: true, workflowId, results };
+    this.events.publish(HBG_CORE_EVENTS.WORKFLOW_SUCCEEDED, {
+      workflowId, completedSteps: steps.length,
+    });
+    return completed;
   }
 
   getRegisteredActions(): HBGActionName[] {

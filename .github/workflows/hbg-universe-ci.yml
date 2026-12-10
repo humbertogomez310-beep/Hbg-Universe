@@ -19,7 +19,8 @@ on:
       - deploy/pwa-render
       - test/**
       - security/**
-      - stabilize/**      - integration/**
+      - stabilize/**
+      - integration/**
     types:
       - opened
       - synchronize
