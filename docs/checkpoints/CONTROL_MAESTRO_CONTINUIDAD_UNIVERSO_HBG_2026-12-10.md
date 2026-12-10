@@ -94,3 +94,11 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Commit nuevo en la rama del PR #130: `277d7894a04ee4d2c672c52251553402110345d0`.
 - Se añadió prueba para demostrar que `requireDevelopmentPermission` responde 503 `AUTH_UNAVAILABLE` si Authority no está disponible y 401 `AUTH_REQUIRED` si no hay identidad; en ambos casos no permite continuar.
 - Esta prueba adicional aún espera CI sobre el commit nuevo. La validación exitosa de Android/APK y CI principal indicada arriba corresponde al commit anterior `5bb078ba...`; no trasladar esa aprobación al commit nuevo hasta que corra CI.
+
+
+## Actualización verificada — 2026-12-10 (HBG-01 y HBG-02)
+- HBG-01 / PR #130 head `277d7894a04ee4d2c672c52251553402110345d0`: workflows Android run `48660628920` y CI principal run `48660628940` completados SUCCESS. La prueba adicional de `requireDevelopmentPermission` ante Authority no disponible (503) e identidad ausente (401) está incluida en ese commit y CI aprobó. PR #130 sigue abierto/no fusionado; el alcance global Authority no se marca cerrado.
+- HBG-02 / PR #131: se conectó `POST /core/mediate` en `artifacts/api-server/src/routes/core.ts`. Ruta protegida con `requirePermission("core.action.execute")`, valida cuerpo/mensajes, planifica a partir del último mensaje del usuario, verifica el permiso requerido contra el contexto de HBG Authority y deriva a capacidades existentes: HBG Core chat, INSTINTO songwriter o lectura del registro con `universe.registry.read`. Las intenciones sensibles o ambiguas no se ejecutan. No acepta roles/permisos del cliente ni modifica HBG Authority.
+- Commit de integración Mediator: `94cb6e0c7588a00ad6aecf1f7f19b2475bd77b20`. CI principal run `48662483809` quedó QUEUED al corte; no declarar validado hasta resultado final.
+- PR #131 permanece abierto/no fusionado. El endpoint es integración backend inicial; no se afirma integración de UI/voz ni validación funcional de extremo a extremo.
+- Siguiente: revisar resultado CI del commit `94cb6e0...`, añadir cobertura de pruebas para la ruta Mediator y revisar el flujo de Code Tools en paralelo sin cambiar permisos sensibles.
