@@ -16,6 +16,7 @@ const STOP_WORDS = new Set([
   "para", "pero", "pon", "quiero", "reproduce", "mantén", "manten", "un",
   "una", "este", "más", "brincar", "saltar", "tomar", "relajar", "relajarse",
   "tranquilo", "tranquila", "platicar", "entrenar", "correr",
+  "ambiente", "ambientes", "adecuada", "adecuado", "adecuadas", "adecuados",
 ]);
 
 const HIGH_ENERGY_HINTS = new Set([
@@ -55,6 +56,11 @@ export function normalizeMusicText(text: string): string {
     .trim();
 }
 
+export function isExplicitMusicSessionRequest(text: string): boolean {
+  const normalized = normalizeMusicText(text);
+  return /\b(?:encargate|hazte cargo|ocupate|dirige|gestiona|toma el control)\s+(?:de\s+)?(?:la\s+)?sesion(?:\s+de\s+dj)?\b|\b(?:inicia|organiza|empieza|comienza|prepara)\s+(?:una\s+)?sesion(?:\s+automatica)?(?:\s+de\s+dj)?\b|\b(?:auto dj|modo dj)\b/.test(normalized);
+}
+
 export function interpretMusicDirection(
   text: string,
   current: MusicDirection,
@@ -78,7 +84,15 @@ export function interpretMusicDirection(
     };
   }
 
-  const goal = normalized
+  const directionText = normalized
+    .replace(/\b(?:y\s+)?(?:encargate|ocupate)\s+de\s+(?:la\s+)?sesion\b/g, " ")
+    .replace(/\b(?:y\s+)?hazte\s+cargo\s+de\s+(?:la\s+)?sesion\b/g, " ")
+    .replace(/\b(?:y\s+)?(?:dirige|gestiona)\s+(?:la\s+)?sesion\b/g, " ")
+    .replace(/\b(?:y\s+)?(?:inicia|organiza|empieza|comienza|prepara)\s+(?:una\s+)?sesion(?:\s+automatica)?(?:\s+de\s+dj)?\b/g, " ")
+    .replace(/\b(?:auto dj|modo dj)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const goal = directionText
     .replace(/^(?:pon|quiero|reproduce|ponme|ahora quiero|ahora|hazlo|manten|mantén)\s+/, "")
     .replace(/^musica\s+/, "")
     .replace(/^(?:el|la|los|las|un|una)\s+/, "")
@@ -89,7 +103,7 @@ export function interpretMusicDirection(
 
   const vocalFocus = /\b(cantar|cantable|karaoke|voz|vocal)\b/.test(normalized);
   const cleanedGoal = goal.replace(/\b(cantar|cantable|karaoke)\b/g, "").replace(/\s+/g, " ").trim();
-  if (!cleanedGoal && !vocalFocus) return null;
+  if (!cleanedGoal && !vocalFocus) return isExplicitMusicSessionRequest(normalized) ? { ...current } : null;
 
   return {
     goal: cleanedGoal,
@@ -305,6 +319,37 @@ export function selectNextAutoDjTrack(
   const value = random();
   const safe = Number.isFinite(value) ? Math.max(0, Math.min(0.999999, value)) : 0;
   return shortlist[Math.floor(safe * shortlist.length)]?.track ?? ranked[0]?.track ?? null;
+}
+
+export interface MusicSessionPlan {
+  queueIds: string[];
+  firstTrack: TrackMeta;
+}
+
+/** Builds a session from existing local tracks and the existing Auto DJ ranking engine. */
+export function buildMusicSessionPlan(
+  tracks: readonly TrackMeta[],
+  currentId: string | null,
+  recentTrackIds: readonly string[],
+  direction: MusicDirection,
+  random: () => number = Math.random,
+): MusicSessionPlan | null {
+  const seen = new Set<string>();
+  const uniqueTracks = tracks.filter((track) => {
+    if (!track.id || seen.has(track.id)) return false;
+    seen.add(track.id);
+    return true;
+  });
+  if (uniqueTracks.length < 2) return null;
+  const firstTrack = selectNextAutoDjTrack(
+    [...uniqueTracks],
+    currentId,
+    [...recentTrackIds],
+    direction,
+    random,
+  );
+  if (!firstTrack) return null;
+  return { queueIds: uniqueTracks.map((track) => track.id), firstTrack };
 }
 
 export function readMusicDirection(storage: Storage): MusicDirection {

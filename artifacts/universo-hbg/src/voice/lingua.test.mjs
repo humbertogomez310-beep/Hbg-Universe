@@ -55,8 +55,6 @@ test("HBG LINGUA prioritizes pause commands over song-title matching", () => {
     "Pon en pausa",
     "Ponlo en pausa",
     "Ponla en pausa",
-    "Detén la música",
-    "Para la reproducción",
     "Oye HBG, páusalo",
   ];
   for (const phrase of phrases) {
@@ -224,7 +222,7 @@ test("HBG LINGUA recognizes voice shutdown independently from music stop", () =>
   ]) {
     assert.equal(interpretUtterance(phrase).action.type, "SHUTDOWN_VOICE", phrase);
   }
-  assert.equal(interpretUtterance("Detén la música").action.type, "PAUSE");
+  assert.equal(interpretUtterance("Detén la música").action.type, "STOP");
 });
 
 test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natural phrases", () => {
@@ -327,4 +325,32 @@ test("HBG LINGUA reuses learned DJ direction intent while preserving the user's 
     type: "SET_DIRECTION",
     text: "ponme algo cantable",
   });
+});
+
+
+test("HBG LINGUA routes explicit DJ-session commands to Music Director", () => {
+  for (const phrase of [
+    "Inicia una sesión de DJ",
+    "Inicia sesión de DJ",
+    "Empieza una sesión automática",
+    "Organiza una sesión DJ",
+    "Prepara una sesión de DJ",
+  ]) {
+    assert.deepEqual(
+      interpretUtterance(phrase).action,
+      { type: "SET_DIRECTION", text: phrase },
+      phrase,
+    );
+  }
+  assert.equal(interpretUtterance("Más suave").action.type, "SET_DIRECTION");
+  assert.equal(interpretUtterance("Más bailable").action.type, "SET_DIRECTION");
+});
+
+test("HBG LINGUA distinguishes stop from pause and keeps cancellation separate", () => {
+  assert.equal(interpretUtterance("Pausa").action.type, "PAUSE");
+  assert.equal(interpretUtterance("Detén la música").action.type, "STOP");
+  assert.equal(interpretUtterance("Para la reproducción").action.type, "STOP");
+  assert.equal(interpretUtterance("Detén por completo la música").action.type, "STOP");
+  assert.equal(interpretUtterance("Cancela la operación").action.type, "CANCEL");
+  assert.equal(interpretUtterance("Cancela la tarea").action.type, "CANCEL");
 });

@@ -23,6 +23,8 @@ import {
 } from "../core/vibraDB";
 import {
   interpretMusicDirection,
+  isExplicitMusicSessionRequest,
+  buildMusicSessionPlan,
   normalizeMusicText,
   readMusicDirection,
   selectTracksForDirection,
@@ -376,6 +378,8 @@ export function VibraModule() {
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
   const voiceActionGenerationRef = useRef(0);
+  const musicOperationGenerationRef = useRef(0);
+  const activeMusicOperationRef = useRef<number | null>(null);
   const cancelPendingLoadRef = useRef<(() => void) | null>(null);
   const autoAdvanceInProgressRef = useRef(false);
   const activeSequenceRef = useRef<string[] | null>(null);
@@ -1409,6 +1413,7 @@ export function VibraModule() {
     setPartyMode(false);
     autoDjQueueIdsRef.current = null;
     setDjMixStatus("standby");
+    hbgCore.setContext("music.session", { active: false, endedAt: Date.now() });
     // Wait for any in-flight IndexedDB write so it cannot recreate the session after deletion.
     pendingAutoDjSessionCheckpointRef.current = null;
     await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
@@ -1842,6 +1847,8 @@ export function VibraModule() {
         // sequence items. Do not pause or rewind a track that already finished
         // loading before the cancellation arrived.
         voiceActionGenerationRef.current += 1;
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
         manualSelectionGenerationRef.current += 1;
         loadGenerationRef.current += 1;
         activeSequenceRef.current = null;
@@ -1898,6 +1905,58 @@ export function VibraModule() {
           : "No pude iniciar la reproducción. Comprueba que la canción esté disponible.";
         return result(started && playing, { isPlaying: playing }, started && playing ? undefined : failure);
       }),
+      hbgCore.registerAction("music.stop", async () => {
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
+        voiceActionGenerationRef.current += 1;
+        manualSelectionGenerationRef.current += 1;
+        loadGenerationRef.current += 1;
+        cancelPendingLoadRef.current?.();
+        djMixEngineRef.current?.cancelPendingActiveLoad();
+        await finishAutoDjSession();
+        const audio = audioRef.current;
+        if (audio) {
+          audio.pause();
+          try { audio.currentTime = 0; } catch { /* Some media sources are not seekable. */ }
+          persistPlaybackCheckpoint(audio, false);
+        }
+        playbackPositionRef.current = 0;
+        writeStoredValue(STORAGE_KEYS.trackTime, "0");
+        writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "false");
+        setCurrentTime(0);
+        setProgress(0);
+        setIsPlaying(false);
+        return result(true, { stopped: true, currentTrackId: currentIdRef.current });
+      }),
+      hbgCore.registerAction("music.cancel", () => {
+        const hadOperation = activeMusicOperationRef.current !== null ||
+          Boolean(cancelPendingLoadRef.current) ||
+          Boolean(djPreparingTrackIdRef.current) ||
+          Boolean(djPreparedTrackIdRef.current) ||
+          Boolean(activeSequenceRef.current) ||
+          autoDjEnabled || partyMode;
+        if (!hadOperation) return result(false, undefined, "No hay una operación musical pendiente que cancelar.");
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
+        voiceActionGenerationRef.current += 1;
+        manualSelectionGenerationRef.current += 1;
+        loadGenerationRef.current += 1;
+        cancelPendingLoadRef.current?.();
+        djMixEngineRef.current?.cancelPendingActiveLoad();
+        djMixEngineRef.current?.clearPreparedNext();
+        djPreparedTrackIdRef.current = null;
+        djPreparingTrackIdRef.current = null;
+        activeSequenceRef.current = null;
+        autoDjQueueIdsRef.current = null;
+        setAutoDjEnabled(false);
+        setPartyMode(false);
+        setDjMixStatus("standby");
+        hbgCore.setContext("music.session", { active: false, cancelledAt: Date.now() });
+        return result(true, {
+          cancelled: true,
+          playbackContinues: audioRef.current?.paused === false,
+        });
+      }),
       hbgCore.registerAction("music.pause", () => {
         backgroundResumeSuppressedRef.current = true;
         lastKnownPlayingRef.current = false;
@@ -1949,22 +2008,90 @@ export function VibraModule() {
       }),
       registerCancellableAction("music.direct", async (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
+        const sessionRequested = isExplicitMusicSessionRequest(text);
+        const operationId = ++musicOperationGenerationRef.current;
+        activeMusicOperationRef.current = operationId;
+        const finishOperation = (outcome: HBGActionResult) => {
+          if (activeMusicOperationRef.current === operationId) activeMusicOperationRef.current = null;
+          return outcome;
+        };
         const nextDirection = interpretMusicDirection(text, musicDirection);
-        if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
-        setMusicDirection(nextDirection);
+        if (!nextDirection) return finishOperation(result(false, undefined, "No entendí el objetivo musical solicitado."));
+        const sessionDirection = sessionRequested && !nextDirection.mood && activeMode !== "normal"
+          ? { ...nextDirection, mood: activeMode }
+          : nextDirection;
+        setMusicDirection(sessionDirection);
+
+        if (sessionRequested) {
+          let availableTracks = tracksRef.current;
+          if (availableTracks.length === 0) {
+            try {
+              availableTracks = (await getAllTrackMeta()).sort((a, b) => a.importedAt - b.importedAt);
+              tracksRef.current = availableTracks;
+              setTracks(availableTracks);
+            } catch {
+              availableTracks = [];
+            }
+            if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
+          }
+          const plan = buildMusicSessionPlan(
+            availableTracks,
+            currentIdRef.current,
+            readStoredRecentTracks(),
+            sessionDirection,
+          );
+          if (!plan) {
+            startLibraryScan();
+            return finishOperation(result(false, undefined, availableTracks.length < 2
+              ? "Para dirigir una sesión automática necesito al menos dos canciones disponibles en tu biblioteca local. Importa más música y vuelve a pedírmelo."
+              : "No pude preparar una siguiente canción reproducible para esta sesión."));
+          }
+
+          const previousTrack = availableTracks.find((track) => track.id === currentIdRef.current) ?? null;
+          autoDjQueueIdsRef.current = plan.queueIds;
+          activeSequenceRef.current = null;
+          const started = await playTrack(plan.firstTrack.id);
+          if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
+          if (!started) {
+            autoDjQueueIdsRef.current = null;
+            return finishOperation(result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios."));
+          }
+
+          setAutoDjEnabled(true);
+          setPartyMode(false);
+          setView("dj");
+          hbgCore.setContext("music.currentTrackReason", explainAutoDjSelection(previousTrack, plan.firstTrack, sessionDirection));
+          hbgCore.setContext("music.session", {
+            active: true,
+            goal: sessionDirection.goal,
+            mood: sessionDirection.mood ?? null,
+            startedAt: Date.now(),
+            queueSize: plan.queueIds.length,
+          });
+          void learnFromModuleInteraction("vibra", text).catch(() => undefined);
+          startLibraryScan();
+          return finishOperation(result(true, {
+            ...sessionDirection,
+            autoDj: true,
+            trackCount: plan.queueIds.length,
+            selectedTrack: { id: plan.firstTrack.id, title: plan.firstTrack.title },
+          }));
+        }
+
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
-        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
+        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(sessionDirection.goal);
         if (scenarioRequest) {
           startLibraryScan();
-          const matches = selectTracksForDirection(tracks, nextDirection, 50);
+          const matches = selectTracksForDirection(tracks, sessionDirection, 50);
           if (matches.length > 0) {
             const playback = await playTrackSequence(matches.map((track) => track.id));
-            return result(playback.success, { ...nextDirection, trackCount: matches.length }, playback.error);
+            if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
+            return finishOperation(result(playback.success, { ...sessionDirection, trackCount: matches.length }, playback.error));
           }
           startLibraryScan();
-          return result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis.");
+          return finishOperation(result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis."));
         }
-        return result(true, { ...nextDirection });
+        return finishOperation(result(true, { ...sessionDirection }));
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {

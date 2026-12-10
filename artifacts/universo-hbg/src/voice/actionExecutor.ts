@@ -131,8 +131,12 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "SHUTDOWN_VOICE":
       return "De acuerdo. Entro en espera. Cuando me necesites, di «Oye HBG» para volver a activarme.";
 
-    case "CANCEL":
-      return "No hay una orden activa que cancelar.";
+    case "CANCEL": {
+      const res = await hbgCore.dispatchAction("music.cancel", {}, { timeoutMs: 30_000 });
+      return res.success
+        ? "Operación musical cancelada. La canción que ya estaba sonando continúa."
+        : res.error ?? "No se pudo cancelar la operación musical.";
+    }
 
     case "PLAY":
     case "RESUME": {
@@ -142,11 +146,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       return res.success ? "Reproduciendo." : res.error ?? "No se pudo reanudar la reproducción.";
     }
 
-    case "PAUSE":
-    case "STOP": {
-      // Always dispatch the explicit pause intent so VIBRA can suppress automatic recovery.
+    case "PAUSE": {
       const res = await hbgCore.dispatchAction("music.pause");
       return res.success ? "Pausado." : res.error ?? "No se pudo pausar.";
+    }
+
+    case "STOP": {
+      const res = await hbgCore.dispatchAction("music.stop", {}, { timeoutMs: 30_000 });
+      return res.success ? "Reproducción detenida y sesión automática finalizada." : res.error ?? "No se pudo detener la reproducción.";
     }
 
     case "NEXT": {
