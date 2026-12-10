@@ -378,6 +378,8 @@ export function VibraModule() {
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
   const voiceActionGenerationRef = useRef(0);
+  const musicOperationGenerationRef = useRef(0);
+  const activeMusicOperationRef = useRef<number | null>(null);
   const cancelPendingLoadRef = useRef<(() => void) | null>(null);
   const autoAdvanceInProgressRef = useRef(false);
   const activeSequenceRef = useRef<string[] | null>(null);
@@ -1844,6 +1846,8 @@ export function VibraModule() {
         // sequence items. Do not pause or rewind a track that already finished
         // loading before the cancellation arrived.
         voiceActionGenerationRef.current += 1;
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
         manualSelectionGenerationRef.current += 1;
         loadGenerationRef.current += 1;
         activeSequenceRef.current = null;
@@ -1900,6 +1904,57 @@ export function VibraModule() {
           : "No pude iniciar la reproducción. Comprueba que la canción esté disponible.";
         return result(started && playing, { isPlaying: playing }, started && playing ? undefined : failure);
       }),
+      hbgCore.registerAction("music.stop", async () => {
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
+        voiceActionGenerationRef.current += 1;
+        manualSelectionGenerationRef.current += 1;
+        loadGenerationRef.current += 1;
+        cancelPendingLoadRef.current?.();
+        djMixEngineRef.current?.cancelPendingActiveLoad();
+        await finishAutoDjSession();
+        const audio = audioRef.current;
+        if (audio) {
+          audio.pause();
+          try { audio.currentTime = 0; } catch { /* Some media sources are not seekable. */ }
+          persistPlaybackCheckpoint(audio, false);
+        }
+        playbackPositionRef.current = 0;
+        writeStoredValue(STORAGE_KEYS.trackTime, "0");
+        writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "false");
+        setCurrentTime(0);
+        setProgress(0);
+        setIsPlaying(false);
+        return result(true, { stopped: true, currentTrackId: currentIdRef.current });
+      }),
+      hbgCore.registerAction("music.cancel", () => {
+        const hadOperation = activeMusicOperationRef.current !== null ||
+          Boolean(cancelPendingLoadRef.current) ||
+          Boolean(djPreparingTrackIdRef.current) ||
+          Boolean(djPreparedTrackIdRef.current) ||
+          Boolean(activeSequenceRef.current) ||
+          autoDjEnabled || partyMode;
+        if (!hadOperation) return result(false, undefined, "No hay una operación musical pendiente que cancelar.");
+        musicOperationGenerationRef.current += 1;
+        activeMusicOperationRef.current = null;
+        voiceActionGenerationRef.current += 1;
+        manualSelectionGenerationRef.current += 1;
+        loadGenerationRef.current += 1;
+        cancelPendingLoadRef.current?.();
+        djMixEngineRef.current?.cancelPendingActiveLoad();
+        djMixEngineRef.current?.clearPreparedNext();
+        djPreparedTrackIdRef.current = null;
+        djPreparingTrackIdRef.current = null;
+        activeSequenceRef.current = null;
+        autoDjQueueIdsRef.current = null;
+        setAutoDjEnabled(false);
+        setPartyMode(false);
+        setDjMixStatus("standby");
+        return result(true, {
+          cancelled: true,
+          playbackContinues: audioRef.current?.paused === false,
+        });
+      }),
       hbgCore.registerAction("music.pause", () => {
         backgroundResumeSuppressedRef.current = true;
         lastKnownPlayingRef.current = false;
@@ -1952,8 +2007,14 @@ export function VibraModule() {
       registerCancellableAction("music.direct", async (payload) => {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
         const sessionRequested = isExplicitMusicSessionRequest(text);
+        const operationId = ++musicOperationGenerationRef.current;
+        activeMusicOperationRef.current = operationId;
+        const finishOperation = (outcome: HBGActionResult) => {
+          if (activeMusicOperationRef.current === operationId) activeMusicOperationRef.current = null;
+          return outcome;
+        };
         const nextDirection = interpretMusicDirection(text, musicDirection);
-        if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
+        if (!nextDirection) return finishOperation(result(false, undefined, "No entendí el objetivo musical solicitado."));
         const sessionDirection = sessionRequested && !nextDirection.mood && activeMode !== "normal"
           ? { ...nextDirection, mood: activeMode }
           : nextDirection;
@@ -1969,6 +2030,7 @@ export function VibraModule() {
             } catch {
               availableTracks = [];
             }
+            if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
           }
           const plan = buildMusicSessionPlan(
             availableTracks,
@@ -1978,18 +2040,19 @@ export function VibraModule() {
           );
           if (!plan) {
             startLibraryScan();
-            return result(false, undefined, availableTracks.length < 2
+            return finishOperation(result(false, undefined, availableTracks.length < 2
               ? "Para dirigir una sesión automática necesito al menos dos canciones disponibles en tu biblioteca local. Importa más música y vuelve a pedírmelo."
-              : "No pude preparar una siguiente canción reproducible para esta sesión.");
+              : "No pude preparar una siguiente canción reproducible para esta sesión."));
           }
 
           const previousTrack = availableTracks.find((track) => track.id === currentIdRef.current) ?? null;
           autoDjQueueIdsRef.current = plan.queueIds;
           activeSequenceRef.current = null;
           const started = await playTrack(plan.firstTrack.id);
+          if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
           if (!started) {
             autoDjQueueIdsRef.current = null;
-            return result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios.");
+            return finishOperation(result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios."));
           }
 
           setAutoDjEnabled(true);
@@ -2005,12 +2068,12 @@ export function VibraModule() {
           });
           void learnFromModuleInteraction("vibra", text).catch(() => undefined);
           startLibraryScan();
-          return result(true, {
+          return finishOperation(result(true, {
             ...sessionDirection,
             autoDj: true,
             trackCount: plan.queueIds.length,
             selectedTrack: { id: plan.firstTrack.id, title: plan.firstTrack.title },
-          });
+          }));
         }
 
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
@@ -2025,7 +2088,7 @@ export function VibraModule() {
           startLibraryScan();
           return result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis.");
         }
-        return result(true, { ...sessionDirection });
+        return finishOperation(result(true, { ...sessionDirection }));
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
