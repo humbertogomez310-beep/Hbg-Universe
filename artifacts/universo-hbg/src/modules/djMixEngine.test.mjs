@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEqualPowerCrossfadeCurves } from "./djMixEngine.ts";
+import { calculatePitchPreservingTempoRate, createEqualPowerCrossfadeCurves } from "./djMixEngine.ts";
+
+
+test("tempo matching requires confident BPM metadata and stays within a conservative range", () => {
+  const options = {
+    outgoingBpm: 120,
+    incomingBpm: 114,
+    outgoingConfidence: 0.9,
+    incomingConfidence: 0.85,
+  };
+  assert.equal(calculatePitchPreservingTempoRate(options), 1.0526);
+  assert.equal(calculatePitchPreservingTempoRate({ ...options, incomingBpm: 108 }), 1);
+  assert.equal(calculatePitchPreservingTempoRate({ ...options, incomingConfidence: 0.2 }), 1);
+  assert.equal(calculatePitchPreservingTempoRate({ ...options, outgoingBpm: undefined }), 1);
+});
 
 test("two-deck crossfade starts and ends on the correct deck", () => {
   const { outgoing, incoming } = createEqualPowerCrossfadeCurves(5);
@@ -44,6 +58,8 @@ class FakeAudioElement {
   src = "";
   currentTime = 0;
   duration = 60;
+  playbackRate = 1;
+  preservesPitch = false;
   paused = true;
   ended = false;
   listeners = new Map();
@@ -97,10 +113,17 @@ test("two-deck engine preloads and crossfades without pausing the outgoing track
     assert.equal(engine.activeDeck, "A");
     assert.equal(active.paused, false);
 
-    assert.equal(await engine.prepareNext(new Blob(["track B"])), true);
+    assert.equal(await engine.prepareNext(new Blob(["track B"]), {
+      outgoingBpm: 120,
+      incomingBpm: 114,
+      outgoingConfidence: 0.9,
+      incomingConfidence: 0.9,
+    }), true);
     const outgoing = engine.activeAudio;
     const incoming = engine.incomingAudio;
     assert.equal(incoming.paused, true);
+    assert.equal(incoming.preservesPitch, true);
+    assert.equal(incoming.playbackRate, 1.0526);
 
     assert.equal(await engine.crossfadeToNext(500), true);
     assert.equal(engine.activeDeck, "B");
