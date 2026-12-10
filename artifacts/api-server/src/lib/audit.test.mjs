@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
+// These two unit tests inject a writer and do not need a live database.
+// The database package only creates a lazy pool at module load.
+process.env.DATABASE_URL ??= "postgres://hbg_test:unused@127.0.0.1:5432/hbg_test";
+
 const isAppendOnlyViolation = (error) =>
   /append-only/i.test(error?.message ?? "") ||
   /append-only/i.test(error?.cause?.message ?? "");
@@ -17,7 +21,6 @@ async function createMigrationPool() {
 
 test(
   "audit metadata recursively removes sensitive keys in nested objects and arrays",
-  { skip: !process.env.DATABASE_URL },
   async () => {
     const { recordAudit } = await import("./audit.ts");
     let inserted;
@@ -74,7 +77,6 @@ test(
 
 test(
   "audit storage errors propagate to the caller for fail-closed handling",
-  { skip: !process.env.DATABASE_URL },
   async () => {
     const { recordAudit } = await import("./audit.ts");
     const writer = {
