@@ -44,3 +44,10 @@ test("Mediador asks for clarification on empty or oversized requests", () => {
   assert.equal(createMediatorPlan("").decision, "clarify");
   assert.equal(createMediatorPlan("x".repeat(4_001)).decision, "clarify");
 });
+
+
+test("Mediador requires the explicit registry permission before proposing a registry read", () => {
+  const plan = createMediatorPlan("Consulta las aplicaciones registradas");
+  assert.equal(checkMediatorPlanPermission(plan, new Set(["core.action.execute"])).allowed, false);
+  assert.equal(checkMediatorPlanPermission(plan, new Set(["universe.registry.read"])).allowed, true);
+});
