@@ -1404,6 +1404,14 @@ export function VibraModule() {
     return true;
   };
 
+  const clearAutoDjSessionCheckpoint = async () => {
+    pendingAutoDjSessionCheckpointRef.current = null;
+    // Drain any write already in flight before deleting, so it cannot recreate a stale checkpoint.
+    await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
+    await deleteAppState(AUTO_DJ_SESSION_CHECKPOINT_KEY).catch(() => undefined);
+    setSavedAutoDjSession(null);
+  };
+
   const finishAutoDjSession = async () => {
     backgroundResumeSuppressedRef.current = true;
     autoDjSessionActiveRef.current = false;
@@ -1420,11 +1428,7 @@ export function VibraModule() {
     autoDjQueueIdsRef.current = null;
     setDjMixStatus("standby");
     hbgCore.setContext("music.session", { active: false, endedAt: Date.now() });
-    // Wait for any in-flight IndexedDB write so it cannot recreate the session after deletion.
-    pendingAutoDjSessionCheckpointRef.current = null;
-    await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
-    await deleteAppState(AUTO_DJ_SESSION_CHECKPOINT_KEY).catch(() => undefined);
-    setSavedAutoDjSession(null);
+    await clearAutoDjSessionCheckpoint();
   };
 
   const resumePlayback = async (): Promise<boolean> => {
@@ -1934,7 +1938,7 @@ export function VibraModule() {
         setIsPlaying(false);
         return result(true, { stopped: true, currentTrackId: currentIdRef.current });
       }),
-      hbgCore.registerAction("music.cancel", () => {
+      hbgCore.registerAction("music.cancel", async () => {
         const hadOperation = activeMusicOperationRef.current !== null ||
           Boolean(cancelPendingLoadRef.current) ||
           Boolean(djPreparingTrackIdRef.current) ||
@@ -1959,6 +1963,7 @@ export function VibraModule() {
         setPartyMode(false);
         setDjMixStatus("standby");
         hbgCore.setContext("music.session", { active: false, cancelledAt: Date.now() });
+        await clearAutoDjSessionCheckpoint();
         return result(true, {
           cancelled: true,
           playbackContinues: audioRef.current?.paused === false,
