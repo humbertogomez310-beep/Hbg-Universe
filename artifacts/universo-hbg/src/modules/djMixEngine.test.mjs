@@ -16,6 +16,30 @@ test("tempo matching requires confident BPM metadata and stays within a conserva
   assert.equal(calculatePitchPreservingTempoRate({ ...options, outgoingBpm: undefined }), 1);
 });
 
+test("tempo adjustment safely falls back to normal speed when pitch preservation is unavailable", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const active = await engine.loadActive(new Blob(["outgoing"]), 0, true);
+    assert.ok(active);
+    const incoming = engine.incomingAudio;
+    delete incoming.preservesPitch;
+    assert.equal(await engine.prepareNext(new Blob(["incoming"]), {
+      outgoingBpm: 120,
+      incomingBpm: 116,
+      outgoingConfidence: 0.9,
+      incomingConfidence: 0.9,
+    }), true);
+    assert.equal(incoming.playbackRate, 1);
+    assert.equal("preservesPitch" in incoming, false);
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
+
 test("two-deck crossfade starts and ends on the correct deck", () => {
   const { outgoing, incoming } = createEqualPowerCrossfadeCurves(5);
   assert.equal(outgoing[0], 1);
