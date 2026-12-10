@@ -14,6 +14,7 @@ const {
   requireDevelopmentPermission,
   rejectClientAuthorityFields,
   isProtectedAuthorityMutation,
+  createAuthMiddleware,
 } = await import("./hbgAuth.ts");
 
 const userFor = (role) => ({ id: `fixture-${role}`, role });
@@ -148,4 +149,67 @@ test("client-supplied authority fields are rejected recursively, while prompt te
     permissionsFor(userFor("user")).has("authority.core.modify"),
     false,
   );
+});
+
+
+test("auth middleware clears stale identity when Authority is unavailable", async () => {
+  const staleOwnerContext = {
+    user: userFor("owner"),
+    role: "owner",
+    permissions: permissionsFor(userFor("owner")),
+    isDevelopment: true,
+  };
+  const request = {
+    hbgAuth: staleOwnerContext,
+    hbgAuthUnavailable: false,
+    cookies: { hbg_session: "opaque-session-fixture" },
+    log: { error() {} },
+  };
+  let nextCalled = false;
+  const middleware = createAuthMiddleware(async () => {
+    throw new Error("simulated Authority database outage");
+  });
+
+  await middleware(request, {}, () => { nextCalled = true; });
+
+  assert.equal(request.hbgAuth, undefined);
+  assert.equal(request.hbgAuthUnavailable, true);
+  assert.equal(nextCalled, true);
+});
+
+test("auth middleware clears any upstream identity before resolving an anonymous request", async () => {
+  const request = {
+    hbgAuth: {
+      user: userFor("owner"),
+      role: "owner",
+      permissions: permissionsFor(userFor("owner")),
+      isDevelopment: true,
+    },
+    hbgAuthUnavailable: true,
+    cookies: {},
+    log: { error() {} },
+  };
+  let nextCalled = false;
+  const middleware = createAuthMiddleware(async () => undefined);
+
+  await middleware(request, {}, () => { nextCalled = true; });
+
+  assert.equal(request.hbgAuth, undefined);
+  assert.equal(request.hbgAuthUnavailable, false);
+  assert.equal(nextCalled, true);
+});
+
+
+test("development permission guard fails closed when Authority is unavailable or identity is missing", async () => {
+  const permissionGuard = requireDevelopmentPermission("universe.code.inspect");
+
+  const unavailable = await invoke(permissionGuard, undefined, true);
+  assert.equal(unavailable.statusCode, 503);
+  assert.equal(unavailable.body.code, "AUTH_UNAVAILABLE");
+  assert.equal(unavailable.nextCalled, false);
+
+  const anonymous = await invoke(permissionGuard, undefined);
+  assert.equal(anonymous.statusCode, 401);
+  assert.equal(anonymous.body.code, "AUTH_REQUIRED");
+  assert.equal(anonymous.nextCalled, false);
 });

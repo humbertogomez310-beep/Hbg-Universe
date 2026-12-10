@@ -4,9 +4,7 @@ on:
   push:
     branches:
       - deploy/pwa-render
-      - integration/**
-      - authority/**
-      - test/**
+      - integration/universe-hbg-mainline-2026-12-10
   pull_request:
     branches:
       - deploy/pwa-render
@@ -77,11 +75,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Run Android device-capability unit tests
-        run: gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:testDebugUnitTest
+        run: bash .github/scripts/gradle-retry.sh gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:testDebugUnitTest
 
       - name: Compile and package Android debug APK
         run: |
-          gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:assembleDebug
+          bash .github/scripts/gradle-retry.sh gradle --no-daemon --stacktrace --project-dir native/vibra-android :app:assembleDebug
           test -s native/vibra-android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare build metadata and checksum
