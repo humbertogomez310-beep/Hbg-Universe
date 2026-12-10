@@ -198,3 +198,18 @@ test("auth middleware clears any upstream identity before resolving an anonymous
   assert.equal(request.hbgAuthUnavailable, false);
   assert.equal(nextCalled, true);
 });
+
+
+test("development permission guard fails closed when Authority is unavailable or identity is missing", async () => {
+  const permissionGuard = requireDevelopmentPermission("universe.code.inspect");
+
+  const unavailable = await invoke(permissionGuard, undefined, true);
+  assert.equal(unavailable.statusCode, 503);
+  assert.equal(unavailable.body.code, "AUTH_UNAVAILABLE");
+  assert.equal(unavailable.nextCalled, false);
+
+  const anonymous = await invoke(permissionGuard, undefined);
+  assert.equal(anonymous.statusCode, 401);
+  assert.equal(anonymous.body.code, "AUTH_REQUIRED");
+  assert.equal(anonymous.nextCalled, false);
+});
