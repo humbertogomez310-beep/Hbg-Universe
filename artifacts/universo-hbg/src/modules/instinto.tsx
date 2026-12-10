@@ -254,7 +254,7 @@ export function InstintoModule() {
     void saveRecord("projects", next, "los proyectos");
   };
 
-  const saveProjectWorkspace = () => {
+  const persistActiveProjectWorkspace = () => {
     if (!activeProjectId) return;
     const workspace: NoteDraft = {
       title: newTitle,
@@ -266,11 +266,16 @@ export function InstintoModule() {
     const next = projectsRef.current.map((project) => project.id === activeProjectId
       ? { ...project, workspace }
       : project);
-    saveProjects(next);
+    projectsRef.current = next;
+    setProjects(next);
+    void saveRecord("projects", next, "el avance del proyecto");
     setDraft(workspace);
   };
 
+  const saveProjectWorkspace = () => persistActiveProjectWorkspace();
+
   const resumeProject = (project: Project) => {
+    if (activeProjectId && activeProjectId !== project.id) persistActiveProjectWorkspace();
     const workspace: NoteDraft = project.workspace ?? {
       title: project.name,
       content: project.description,
@@ -948,7 +953,7 @@ export function InstintoModule() {
               <div className="section-title">// proyectos musicales</div>
               <div className="hbg-list" style={{ gap: 6 }}>
                 {lyrics.map((l) => (
-                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => { setActiveLyric(l); setActiveProjectId(l.projectId ?? null); }}>
+                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => { if (activeProjectId !== (l.projectId ?? null)) persistActiveProjectWorkspace(); setActiveLyric(l); setActiveProjectId(l.projectId ?? null); }}>
                     <span style={{ color: "var(--neon-pink)", fontSize: 14 }}>♪</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: activeLyric?.id === l.id ? "var(--neon-pink)" : "var(--text-primary)" }}>{l.title}</div>
