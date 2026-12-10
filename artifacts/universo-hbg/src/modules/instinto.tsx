@@ -59,6 +59,7 @@ function loadLegacyDraft(): NoteDraft {
       content: typeof value.content === "string" ? value.content : "",
       category: category === "notas" || category === "letras" || category === "ideas" || category === "reflexiones" ? category : "notas",
       tags: Array.isArray(value.tags) ? value.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 30) : [],
+      ...(typeof value.projectId === "string" && value.projectId.length > 0 && value.projectId.length <= 100 ? { projectId: value.projectId } : {}),
     };
   } catch { return fallback; }
 }
@@ -81,7 +82,10 @@ export function InstintoModule() {
   const lyricsRef = useRef(lyrics);
   lyricsRef.current = lyrics;
   const [projects, setProjects] = useState<Project[]>(() => loadLegacyCollection<Project>(PROJECT_KEY));
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
   const [draft, setDraft] = useState<NoteDraft>(loadLegacyDraft);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLegacyDraft().projectId ?? null);
   const [storageReady, setStorageReady] = useState(false);
   const [view, setView] = useState<ViewMode>("inicio");
   const [newTitle, setNewTitle] = useState(draft.title);
@@ -141,6 +145,7 @@ export function InstintoModule() {
         setLyrics(data.lyrics);
         setProjects(data.projects);
         setDraft(data.draft);
+        setActiveProjectId(data.draft.projectId && data.projects.some((project) => project.id === data.draft.projectId) ? data.draft.projectId : null);
         setNewTitle(data.draft.title);
         setNewContent(data.draft.content);
         setNewCategory(data.draft.category);
@@ -155,6 +160,7 @@ export function InstintoModule() {
             setLyrics(fallbackData.lyrics);
             setProjects(fallbackData.projects);
             setDraft(fallbackData.draft);
+            setActiveProjectId(fallbackData.draft.projectId && fallbackData.projects.some((project) => project.id === fallbackData.draft.projectId) ? fallbackData.draft.projectId : null);
             setNewTitle(fallbackData.draft.title);
             setNewContent(fallbackData.draft.content);
             setNewCategory(fallbackData.draft.category);
@@ -243,22 +249,95 @@ export function InstintoModule() {
     return saveRecord("lyrics", next, "las letras");
   };
   const saveProjects = (next: Project[]) => {
+    projectsRef.current = next;
     setProjects(next);
     void saveRecord("projects", next, "los proyectos");
   };
 
+  const persistActiveProjectWorkspace = () => {
+    if (!activeProjectId) return;
+    const workspace: NoteDraft = {
+      title: newTitle,
+      content: newContent,
+      category: newCategory,
+      tags: activeTags,
+      projectId: activeProjectId,
+    };
+    const next = projectsRef.current.map((project) => project.id === activeProjectId
+      ? { ...project, workspace }
+      : project);
+    projectsRef.current = next;
+    setProjects(next);
+    void saveRecord("projects", next, "el avance del proyecto");
+    setDraft(workspace);
+  };
+
+  const saveProjectWorkspace = () => persistActiveProjectWorkspace();
+
+  const resumeProject = (project: Project) => {
+    if (activeProjectId && activeProjectId !== project.id) persistActiveProjectWorkspace();
+    const workspace: NoteDraft = project.workspace ?? {
+      title: project.name,
+      content: project.description,
+      category: "ideas",
+      tags: [],
+      projectId: project.id,
+    };
+    const restored = { ...workspace, projectId: project.id };
+    setActiveProjectId(project.id);
+    setDraft(restored);
+    setNewTitle(restored.title);
+    setNewContent(restored.content);
+    setNewCategory(restored.category);
+    setActiveTags(restored.tags);
+    setView("bloc");
+    void saveRecord("draft", restored, "el espacio de trabajo del proyecto");
+  };
+  const deleteProject = (projectId: string) => {
+    saveProjects(projects.filter((project) => project.id !== projectId));
+    saveNotes(notes.map((note) => {
+      if (note.projectId !== projectId) return note;
+      const unlinked: Note = { ...note };
+      delete unlinked.projectId;
+      return unlinked;
+    }));
+    void saveLyrics(lyricsRef.current.map((lyric) => {
+      if (lyric.projectId !== projectId) return lyric;
+      const unlinked: Lyric = { ...lyric };
+      delete unlinked.projectId;
+      return unlinked;
+    }));
+    if (activeProjectId === projectId) {
+      setActiveProjectId(null);
+      const unlinkedDraft: NoteDraft = { ...draft };
+      delete unlinkedDraft.projectId;
+      setDraft(unlinkedDraft);
+      void saveRecord("draft", unlinkedDraft, "el borrador");
+    }
+  };
+
+
   const addProject = () => {
     const name = newProjectName.trim();
     if (!name) return;
+    const projectId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const project: Project = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: projectId,
       name,
       description: newProjectDescription.trim(),
       status: "borrador",
       color: "var(--neon-cyan)",
       createdAt: new Date().toISOString(),
+      workspace: {
+        title: name,
+        content: newProjectDescription.trim(),
+        category: "ideas",
+        tags: [],
+        projectId,
+      },
     };
     saveProjects([project, ...projects]);
+    resumeProject(project);
     setNewProjectName("");
     setNewProjectDescription("");
   };
@@ -267,32 +346,50 @@ export function InstintoModule() {
     if (!storageReady) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     if (!newTitle.trim() && !newContent.trim() && activeTags.length === 0) {
-      setDraft({ title: "", content: "", category: "notas", tags: [] });
-      void saveRecord("draft", { title: "", content: "", category: "notas", tags: [] }, "el borrador");
+      const emptyDraft: NoteDraft = { title: "", content: "", category: "notas", tags: [], ...(activeProjectId ? { projectId: activeProjectId } : {}) };
+      setDraft(emptyDraft);
+      void saveRecord("draft", emptyDraft, "el borrador");
+      if (activeProjectId) {
+        const nextProjects = projectsRef.current.map((project) => project.id === activeProjectId
+          ? { ...project, workspace: emptyDraft }
+          : project);
+        projectsRef.current = nextProjects;
+        setProjects(nextProjects);
+        void saveRecord("projects", nextProjects, "el avance del proyecto");
+      }
       setAutoSaved(false);
       return;
     }
 
     setAutoSaved(false);
     autoSaveTimerRef.current = setTimeout(() => {
-      const nextDraft: NoteDraft = { title: newTitle, content: newContent, category: newCategory, tags: activeTags };
+      const nextDraft: NoteDraft = { title: newTitle, content: newContent, category: newCategory, tags: activeTags, ...(activeProjectId ? { projectId: activeProjectId } : {}) };
       setDraft(nextDraft);
       void saveRecord("draft", nextDraft, "el borrador").then((persisted) => setAutoSaved(persisted));
+      if (activeProjectId) {
+        const nextProjects = projectsRef.current.map((project) => project.id === activeProjectId
+          ? { ...project, workspace: nextDraft }
+          : project);
+        projectsRef.current = nextProjects;
+        setProjects(nextProjects);
+        void saveRecord("projects", nextProjects, "el avance del proyecto");
+      }
     }, 800);
 
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [storageReady, newTitle, newContent, newCategory, activeTags]);
+  }, [storageReady, newTitle, newContent, newCategory, activeTags, activeProjectId]);
 
   const addNote = () => {
     if (!newContent.trim()) return;
     const now = new Date().toISOString();
-    const note: Note = { id: Date.now().toString(), title: newTitle || "Sin título", content: newContent.trim(), category: newCategory, createdAt: now, updatedAt: now, pinned: false, favorite: false, tags: activeTags, deleted: false };
+    const note: Note = { id: Date.now().toString(), title: newTitle || "Sin título", content: newContent.trim(), category: newCategory, createdAt: now, updatedAt: now, pinned: false, favorite: false, tags: activeTags, deleted: false, ...(activeProjectId ? { projectId: activeProjectId } : {}) };
     saveNotes([note, ...notes], note);
     void learnUserText(note.content, "typed");
-    setDraft({ title: "", content: "", category: "notas", tags: [] });
-    void saveRecord("draft", { title: "", content: "", category: "notas", tags: [] }, "el borrador");
+    const emptyDraft: NoteDraft = { title: "", content: "", category: "notas", tags: [], ...(activeProjectId ? { projectId: activeProjectId } : {}) };
+    setDraft(emptyDraft);
+    void saveRecord("draft", emptyDraft, "el borrador");
     setAutoSaved(false);
     setNewContent(""); setNewTitle(""); setActiveTags([]);
   };
@@ -380,6 +477,7 @@ export function InstintoModule() {
         sections,
         createdAt: now,
         updatedAt: now,
+        ...(activeProjectId ? { projectId: activeProjectId } : {}),
       };
       const persisted = await saveLyrics([lyric, ...lyricsRef.current]);
       setActiveLyric(lyric);
@@ -484,7 +582,7 @@ export function InstintoModule() {
   const addLyric = () => {
     if (!newLyricTitle.trim()) return;
     const now = new Date().toISOString();
-    const lyric: Lyric = { id: Date.now().toString(), title: newLyricTitle, sections: [{ id: "v1", type: "verso", content: "" }], createdAt: now, updatedAt: now };
+    const lyric: Lyric = { id: Date.now().toString(), title: newLyricTitle, sections: [{ id: "v1", type: "verso", content: "" }], createdAt: now, updatedAt: now, ...(activeProjectId ? { projectId: activeProjectId } : {}) };
     saveLyrics([lyric, ...lyrics]);
     setActiveLyric(lyric);
     setNewLyricTitle("");
@@ -611,6 +709,7 @@ export function InstintoModule() {
       setNewCategory(backup.draft.category);
       setActiveTags(backup.draft.tags);
       setDraft(backup.draft);
+      setActiveProjectId(backup.draft.projectId && backup.projects.some((project) => project.id === backup.draft.projectId) ? backup.draft.projectId : null);
       setActiveLyric(backup.lyrics[0] ?? null);
       setLearningProfile(restoredLearningProfile);
       const learningSaved = await saveSharedLearningProfile(restoredLearningProfile);
@@ -722,6 +821,12 @@ export function InstintoModule() {
           {/* Editor */}
           <div className="hbg-card" style={{ marginBottom: 16 }}>
             <input className="hbg-input" placeholder="Título de la nota..." value={newTitle} onChange={(e) => setNewTitle(e.target.value)} style={{ marginBottom: 8 }} />
+            {activeProjectId && (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 10, color: "var(--neon-green)" }}>
+                <span>PROYECTO ACTIVO: {projects.find((project) => project.id === activeProjectId)?.name ?? "Proyecto"}</span>
+                <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9, padding: "4px 8px" }} onClick={saveProjectWorkspace}>GUARDAR AVANCE</button>
+              </div>
+            )}
             <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
               {(["notas", "letras", "ideas", "reflexiones"] as Category[]).map((cat) => (
                 <button key={cat} className="hbg-badge" style={{ cursor: "pointer", background: newCategory === cat ? `${CAT_COLORS[cat]}18` : undefined, borderColor: newCategory === cat ? CAT_COLORS[cat] : "var(--border-dim)", color: newCategory === cat ? CAT_COLORS[cat] : "var(--text-muted)" }} onClick={() => setNewCategory(cat)}>
@@ -828,6 +933,11 @@ export function InstintoModule() {
       {/* LETRAS */}
       {view === "letras" && (
         <div>
+          {activeProjectId && (
+            <div className="hbg-card" style={{ marginBottom: 12, fontSize: 10, color: "var(--neon-green)" }}>
+              LETRAS ASOCIADAS AL PROYECTO: {projects.find((project) => project.id === activeProjectId)?.name ?? "Proyecto"}
+            </div>
+          )}
           {songGenerationStatus && (
             <div role="status" aria-live="polite" className="hbg-card" style={{ marginBottom: 12, fontSize: 10, lineHeight: 1.6, color: "var(--text-muted)" }}>
               {songGenerationStatus}
@@ -843,7 +953,7 @@ export function InstintoModule() {
               <div className="section-title">// proyectos musicales</div>
               <div className="hbg-list" style={{ gap: 6 }}>
                 {lyrics.map((l) => (
-                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => setActiveLyric(l)}>
+                  <div key={l.id} className="hbg-list-item" style={{ cursor: "pointer", borderColor: activeLyric?.id === l.id ? "var(--neon-pink)" : undefined, background: activeLyric?.id === l.id ? "rgba(255,64,129,0.06)" : undefined }} onClick={() => { const linkedProject = projects.find((project) => project.id === l.projectId); if (linkedProject && activeProjectId !== linkedProject.id) resumeProject(linkedProject); else if (!linkedProject && activeProjectId) { persistActiveProjectWorkspace(); setActiveProjectId(null); } setActiveLyric(l); setView("letras"); }}>
                     <span style={{ color: "var(--neon-pink)", fontSize: 14 }}>♪</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: activeLyric?.id === l.id ? "var(--neon-pink)" : "var(--text-primary)" }}>{l.title}</div>
@@ -998,10 +1108,12 @@ export function InstintoModule() {
                     <span className="hbg-badge" style={{ background: `${STATUS_COLORS[p.status]}12`, borderColor: `${STATUS_COLORS[p.status]}40`, color: STATUS_COLORS[p.status] }}>{STATUS_LABEL[p.status]}</span>
                   </div>
                   <div style={{ fontFamily: "var(--font-ui)", fontSize: 13, color: "var(--text-secondary)" }}>{p.description || "Sin descripción."}</div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 6 }}>{notes.filter((note) => note.projectId === p.id && !note.deleted).length} notas · {lyrics.filter((lyric) => lyric.projectId === p.id).length} letras guardadas</div>
                   <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+                    <button className="hbg-btn hbg-btn-primary" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => resumeProject(p)}>RETOMAR</button>
                     <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.map((pr) => pr.id === p.id ? { ...pr, status: "en_progreso" } : pr))}>EN PROGRESO</button>
                     <button className="hbg-btn hbg-btn-success" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.map((pr) => pr.id === p.id ? { ...pr, status: "completado" } : pr))}>COMPLETAR</button>
-                    <button className="hbg-btn hbg-btn-danger" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.filter((pr) => pr.id !== p.id))}>ELIMINAR</button>
+                    <button className="hbg-btn hbg-btn-danger" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => deleteProject(p.id)}>ELIMINAR</button>
                   </div>
                 </div>
               ))}

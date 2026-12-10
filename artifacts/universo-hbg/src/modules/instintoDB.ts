@@ -216,6 +216,9 @@ function parseDraft(raw: string | null): InstintoDraft {
       tags: Array.isArray(record.tags)
         ? record.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 30)
         : [],
+      ...(typeof record.projectId === "string" && record.projectId.length > 0 && record.projectId.length <= 100
+        ? { projectId: record.projectId }
+        : {}),
     };
   } catch {
     return { ...EMPTY_DRAFT, tags: [] };

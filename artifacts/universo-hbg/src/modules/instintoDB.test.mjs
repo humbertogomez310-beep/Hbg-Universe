@@ -24,13 +24,13 @@ test("legacy INSTINTO migration reader preserves all collections and the draft",
     hbg_instinto_notes_v2: JSON.stringify([{ id: "n1", deleted: true }]),
     hbg_instinto_lyrics_v2: JSON.stringify([{ id: "l1", sections: [{ content: "verso" }] }]),
     hbg_instinto_projects: JSON.stringify([{ id: "p1", status: "en_progreso" }]),
-    hbg_instinto_draft_v1: JSON.stringify({ title: "Borrador", content: "Texto", category: "ideas", tags: ["hbg"] }),
+    hbg_instinto_draft_v1: JSON.stringify({ title: "Borrador", content: "Texto", category: "ideas", tags: ["hbg"], projectId: "p1" }),
   });
   const data = readLegacyInstintoData(storage);
   assert.equal(data.notes[0].deleted, true);
   assert.equal(data.lyrics[0].sections[0].content, "verso");
   assert.equal(data.projects[0].status, "en_progreso");
-  assert.deepEqual(data.draft, { title: "Borrador", content: "Texto", category: "ideas", tags: ["hbg"] });
+  assert.deepEqual(data.draft, { title: "Borrador", content: "Texto", category: "ideas", tags: ["hbg"], projectId: "p1" });
 });
 
 test("legacy INSTINTO migration reader safely defaults malformed values", () => {
@@ -73,11 +73,13 @@ test("full backup is staged as one atomic fallback record", () => {
   const data = {
     notes: [{ id: "n1" }],
     lyrics: [{ id: "l1" }],
-    projects: [{ id: "p1" }],
-    draft: { title: "Draft", content: "Text", category: "notas", tags: [] },
+    projects: [{ id: "p1", workspace: { title: "Workspace", content: "Progress", category: "ideas", tags: [], projectId: "p1" } }],
+    draft: { title: "Draft", content: "Text", category: "notas", tags: [], projectId: "p1" },
   };
   assert.equal(persistInstintoFallbackData(data, storage), true);
   assert.deepEqual(readInstintoFallbackData(storage), data);
+  assert.equal(readInstintoFallbackData(storage)?.projects[0].workspace.content, "Progress");
+  assert.equal(readInstintoFallbackData(storage)?.draft.projectId, "p1");
   assert.deepEqual(Object.keys(storage.values), ["__hbg_instinto_fallback_backup_v1__"]);
 });
 
