@@ -353,6 +353,6 @@ test("HBG LINGUA distinguishes stop from pause and keeps cancellation separate",
   assert.equal(interpretUtterance("Detén la música").action.type, "STOP");
   assert.equal(interpretUtterance("Para la reproducción").action.type, "STOP");
   assert.equal(interpretUtterance("Detén por completo la música").action.type, "STOP");
-  assert.equal(interpretUtterance("Cancela la operación").action.type, "UNKNOWN");
+  assert.equal(interpretUtterance("Cancela la operación").action.type, "CANCEL");
   assert.equal(interpretUtterance("Cancela la tarea").action.type, "CANCEL");
 });
