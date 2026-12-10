@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hbgCore } from "../core/hbgCore.ts";
+import { hbgCore, HBG_CORE_EVENTS } from "../core/hbgCore.ts";
 import { executeVoiceAction } from "./actionExecutor.ts";
 import { parseIntent } from "./intentParser.ts";
 
@@ -405,5 +405,35 @@ test("voice DJ-session request travels through LINGUA, HBG Core and the Music Di
     assert.deepEqual(calls, [{ text: "Inicia una sesión de DJ" }]);
   } finally {
     unregister();
+  }
+});
+
+
+test("voice track playback is coordinated as one HBG Core workflow", async () => {
+  const lifecycle = [];
+  const unsubscribeRequested = hbgCore.subscribeEvent(HBG_CORE_EVENTS.WORKFLOW_REQUESTED, (event) => lifecycle.push(event));
+  const unsubscribeSucceeded = hbgCore.subscribeEvent(HBG_CORE_EVENTS.WORKFLOW_SUCCEEDED, (event) => lifecycle.push(event));
+  const removeSearch = hbgCore.registerAction("music.search", () => ({
+    success: true,
+    data: { results: [{ id: "workflow-track", title: "Exact Match" }] },
+  }));
+  const removePlay = hbgCore.registerAction("music.playTrack", (payload) => ({
+    success: payload?.id === "workflow-track",
+    data: { track: { title: "Exact Match" } },
+  }));
+
+  try {
+    const response = await executeVoiceAction({ type: "PLAY_TRACK", query: "Exact Match" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.match(response, /Reproduciendo Exact Match/i);
+    assert.equal(lifecycle.length, 2);
+    assert.equal(lifecycle[0].payload.stepCount, 2);
+    assert.equal(lifecycle[1].payload.completedSteps, 2);
+  } finally {
+    unsubscribeRequested();
+    unsubscribeSucceeded();
+    removeSearch();
+    removePlay();
+    hbgCore.setModule("universo");
   }
 });

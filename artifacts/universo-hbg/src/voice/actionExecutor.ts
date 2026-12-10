@@ -296,33 +296,51 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       if (!registered.includes("music.search") || !registered.includes("music.playTrack")) {
         hbgCore.setModule("vibra");
       }
-      const searchRes = await hbgCore.dispatchAction(
-        "music.search",
-        { query: action.query },
-        { timeoutMs: 5_000 },
-      );
-      if (!searchRes.success) {
-        return searchRes.error ?? "No pude buscar canciones en VIBRA en este momento.";
+
+      let selectedTitle: string | undefined;
+      const workflow = await hbgCore.dispatchWorkflow([
+        {
+          id: "search",
+          action: "music.search",
+          payload: { query: action.query },
+          options: { timeoutMs: 5_000 },
+        },
+        {
+          id: "play",
+          action: "music.playTrack",
+          payload: ({ results }) => {
+            const rawResults = (results.search?.data as { results?: unknown } | undefined)?.results;
+            const tracks = Array.isArray(rawResults) ? rawResults : [];
+            const verifiedTrack = selectVerifiedTrack(tracks, action.query);
+            if (!verifiedTrack) {
+              throw new Error("La búsqueda no produjo una coincidencia única y verificable.");
+            }
+            selectedTitle = verifiedTrack.title;
+            return { id: verifiedTrack.id };
+          },
+          options: { timeoutMs: 5_000 },
+        },
+      ]);
+
+      if (!workflow.success) {
+        if (workflow.failedStep === "search") {
+          return workflow.results.search?.error
+            ?? "No pude buscar canciones en VIBRA en este momento.";
+        }
+        if (workflow.failedStep === "play" && workflow.code === "WORKFLOW_PAYLOAD_FAILED") {
+          const rawResults = (workflow.results.search?.data as { results?: unknown } | undefined)?.results;
+          const tracks = Array.isArray(rawResults) ? rawResults : [];
+          return tracks.length === 0
+            ? `No encontré ninguna canción que coincida con ${action.query}.`
+            : "Encontré varias coincidencias o resultados incompletos. Indica el título exacto de la canción para evitar reproducir una pista equivocada.";
+        }
+        return workflow.results.play?.error
+          ?? workflow.error
+          ?? "No se pudo reproducir esa canción.";
       }
-      const rawResults = (searchRes.data as { results?: unknown } | undefined)?.results;
-      const results = Array.isArray(rawResults) ? rawResults : [];
-      if (results.length === 0) {
-        return `No encontré ninguna canción que coincida con ${action.query}.`;
-      }
-      const selected = selectVerifiedTrack(results, action.query);
-      if (!selected) {
-        return "Encontré varias coincidencias o resultados incompletos. Indica el título exacto de la canción para evitar reproducir una pista equivocada.";
-      }
-      const playRes = await hbgCore.dispatchAction(
-        "music.playTrack",
-        { id: selected.id },
-        { timeoutMs: 5_000 },
-      );
-      if (playRes.success) {
-        const track = (playRes.data as { track?: { title?: string } } | undefined)?.track;
-        return `Reproduciendo ${track?.title ?? selected.title}.`;
-      }
-      return playRes.error ?? "No se pudo reproducir esa canción.";
+
+      const playData = workflow.results.play?.data as { track?: { title?: string } } | undefined;
+      return `Reproduciendo ${playData?.track?.title ?? selectedTitle ?? action.query}.`;
     }
 
     default:
