@@ -47,6 +47,7 @@ import {
   recoverPlaybackPosition,
   resolveAutoDjSessionQueueIds,
   normalizeVibraVolumePercent,
+  shouldPersistAutoDjSessionCheckpoint,
   type RepeatMode,
 } from "./vibraPlayback";
 
@@ -345,6 +346,7 @@ export function VibraModule() {
   const djCrossfadeStartedRef = useRef(false);
   const plannedNextTrackRef = useRef<TrackMeta | null>(null);
   const djTransitionEnabledRef = useRef(autoDjEnabled || partyMode);
+  const autoDjSessionActiveRef = useRef(autoDjEnabled || partyMode);
   const djTransitionCheckRef = useRef<(audio: HTMLAudioElement) => void>(() => undefined);
   const playbackGainRef = useRef<GainNode | null>(null);
   const volumeRef = useRef(volume);
@@ -358,7 +360,7 @@ export function VibraModule() {
   const lastAnnouncedTrackRef = useRef<string | null>(null);
   const djAnnouncementSequenceRef = useRef(0);
   const backgroundPlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
-  const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; djTransitionEnabled: boolean } | null>(null);
+  const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; autoDjSessionActive: boolean } | null>(null);
   const backgroundResumeSuppressedRef = useRef(false);
   const backgroundRestoreInFlightRef = useRef(false);
   const autoDjSeekHoldDelayRef = useRef<number | null>(null);
@@ -434,7 +436,7 @@ export function VibraModule() {
     writeStoredValue(STORAGE_KEYS.trackTime, String(currentTime));
     if (wasPlaying) writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "true");
 
-    if (!djTransitionEnabledRef.current || !trackId) return;
+    if (!shouldPersistAutoDjSessionCheckpoint(autoDjSessionActiveRef.current, trackId) || !trackId) return;
     const availableIds = tracksRef.current.map((track) => track.id);
     const queueIds = resolveAutoDjSessionQueueIds(autoDjQueueIdsRef.current, availableIds);
     const checkpoint: AutoDjSessionCheckpoint = {
@@ -580,6 +582,7 @@ export function VibraModule() {
   // Prepare the next deck for ordinary queue playback too, not only Auto DJ.
   // Explicit playlists/sequences retain their own ordered end-of-track handling.
   djTransitionEnabledRef.current = true;
+  autoDjSessionActiveRef.current = autoDjEnabled || partyMode;
 
   djTransitionCheckRef.current = (audio) => {
     const engine = djMixEngineRef.current;
@@ -1145,7 +1148,7 @@ export function VibraModule() {
         wasPlaying: !audio.paused && !audio.ended,
         currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : playbackPositionRef.current,
         audio,
-        djTransitionEnabled: djTransitionEnabledRef.current,
+        autoDjSessionActive: autoDjSessionActiveRef.current,
       };
       updatePlaybackSnapshotRef.current = snapshot;
       if (snapshot.trackId) writeStoredValue(STORAGE_KEYS.trackId, snapshot.trackId);
@@ -1171,7 +1174,7 @@ export function VibraModule() {
       const finalPosition = Number.isFinite(activeAudio.currentTime) ? activeAudio.currentTime : snapshot.currentTime;
       snapshot.currentTime = finalPosition;
       writeStoredValue(STORAGE_KEYS.trackTime, String(finalPosition));
-      if (snapshot.djTransitionEnabled) {
+      if (snapshot.autoDjSessionActive) {
         // Refresh Auto DJ with the post-fade position, not the earlier pre-fade snapshot.
         djTransitionEnabledRef.current = true;
         persistPlaybackCheckpoint(activeAudio, true);
@@ -1188,7 +1191,8 @@ export function VibraModule() {
       const snapshot = updatePlaybackSnapshotRef.current;
       if (!snapshot) return;
       updatePlaybackSnapshotRef.current = null;
-      djTransitionEnabledRef.current = snapshot.djTransitionEnabled;
+      djTransitionEnabledRef.current = true;
+      autoDjSessionActiveRef.current = snapshot.autoDjSessionActive;
       const audio = audioRef.current ?? snapshot.audio;
       const engine = djMixEngineRef.current;
       if (engine) engine.setMasterVolume(normalizeVibraVolumePercent(volumeRef.current));
@@ -1381,6 +1385,7 @@ export function VibraModule() {
       return false;
     }
     autoDjQueueIdsRef.current = sessionTracks;
+    autoDjSessionActiveRef.current = true;
     setMusicDirection(checkpoint.direction);
     setRecentTrackIds(checkpoint.recentTrackIds.filter((id) => availableIds.has(id)));
     setAutoDjEnabled(true);
@@ -1399,8 +1404,17 @@ export function VibraModule() {
     return true;
   };
 
+  const clearAutoDjSessionCheckpoint = async () => {
+    pendingAutoDjSessionCheckpointRef.current = null;
+    // Drain any write already in flight before deleting, so it cannot recreate a stale checkpoint.
+    await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
+    await deleteAppState(AUTO_DJ_SESSION_CHECKPOINT_KEY).catch(() => undefined);
+    setSavedAutoDjSession(null);
+  };
+
   const finishAutoDjSession = async () => {
     backgroundResumeSuppressedRef.current = true;
+    autoDjSessionActiveRef.current = false;
     // Prevent the pause event from writing a fresh checkpoint after this session is deleted.
     djTransitionEnabledRef.current = false;
     autoDjQueueIdsRef.current = null;
@@ -1414,11 +1428,7 @@ export function VibraModule() {
     autoDjQueueIdsRef.current = null;
     setDjMixStatus("standby");
     hbgCore.setContext("music.session", { active: false, endedAt: Date.now() });
-    // Wait for any in-flight IndexedDB write so it cannot recreate the session after deletion.
-    pendingAutoDjSessionCheckpointRef.current = null;
-    await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
-    await deleteAppState(AUTO_DJ_SESSION_CHECKPOINT_KEY).catch(() => undefined);
-    setSavedAutoDjSession(null);
+    await clearAutoDjSessionCheckpoint();
   };
 
   const resumePlayback = async (): Promise<boolean> => {
@@ -1928,12 +1938,13 @@ export function VibraModule() {
         setIsPlaying(false);
         return result(true, { stopped: true, currentTrackId: currentIdRef.current });
       }),
-      hbgCore.registerAction("music.cancel", () => {
+      hbgCore.registerAction("music.cancel", async () => {
         const hadOperation = activeMusicOperationRef.current !== null ||
           Boolean(cancelPendingLoadRef.current) ||
           Boolean(djPreparingTrackIdRef.current) ||
           Boolean(djPreparedTrackIdRef.current) ||
           Boolean(activeSequenceRef.current) ||
+          Boolean(savedAutoDjSession) ||
           autoDjEnabled || partyMode;
         if (!hadOperation) return result(false, undefined, "No hay una operación musical pendiente que cancelar.");
         musicOperationGenerationRef.current += 1;
@@ -1948,10 +1959,12 @@ export function VibraModule() {
         djPreparingTrackIdRef.current = null;
         activeSequenceRef.current = null;
         autoDjQueueIdsRef.current = null;
+        autoDjSessionActiveRef.current = false;
         setAutoDjEnabled(false);
         setPartyMode(false);
         setDjMixStatus("standby");
         hbgCore.setContext("music.session", { active: false, cancelledAt: Date.now() });
+        await clearAutoDjSessionCheckpoint();
         return result(true, {
           cancelled: true,
           playbackContinues: audioRef.current?.paused === false,
@@ -2057,6 +2070,7 @@ export function VibraModule() {
             return finishOperation(result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios."));
           }
 
+          autoDjSessionActiveRef.current = true;
           setAutoDjEnabled(true);
           setPartyMode(false);
           setView("dj");
@@ -2098,6 +2112,7 @@ export function VibraModule() {
           return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
         }
         const enabled = payload.enabled;
+        autoDjSessionActiveRef.current = enabled;
         if (enabled && !autoDjQueueIdsRef.current) autoDjQueueIdsRef.current = tracks.map((track) => track.id);
         setAutoDjEnabled(enabled);
         if (enabled) setView("dj");
@@ -2123,6 +2138,7 @@ export function VibraModule() {
           return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
         }
         const enabled = payload.enabled;
+        autoDjSessionActiveRef.current = enabled || autoDjEnabled;
         setPartyMode(enabled);
         void learnFromModuleInteraction("vibra", enabled ? "modo fiesta activado" : "modo fiesta desactivado").catch(() => undefined);
         if (enabled) {

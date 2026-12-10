@@ -7,6 +7,7 @@ import {
   recoverPlaybackPosition,
   resolveAutoDjSessionQueueIds,
   normalizeVibraVolumePercent,
+  shouldPersistAutoDjSessionCheckpoint,
 } from "./vibraPlayback.ts";
 
 const ids = ["a", "b", "c"];
@@ -75,4 +76,13 @@ test("VIBRA normalizes volume percentages safely for Web Audio and HTMLAudio", (
   assert.equal(normalizeVibraVolumePercent(150), 1);
   assert.equal(normalizeVibraVolumePercent(-10), 0);
   assert.equal(normalizeVibraVolumePercent(Number.NaN), 0);
+});
+
+
+test("Auto DJ checkpoints are saved only for an active Auto DJ or Party session", () => {
+  assert.equal(shouldPersistAutoDjSessionCheckpoint(true, "track-1"), true);
+  assert.equal(shouldPersistAutoDjSessionCheckpoint(false, "track-1"), false);
+  assert.equal(shouldPersistAutoDjSessionCheckpoint(true, null), false);
+  assert.equal(shouldPersistAutoDjSessionCheckpoint(true, ""), false);
+  assert.equal(shouldPersistAutoDjSessionCheckpoint(true, "   "), false);
 });
