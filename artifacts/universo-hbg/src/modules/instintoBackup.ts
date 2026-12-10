@@ -66,8 +66,9 @@ export function detachInstintoProjectDraft(
   projectId: string,
 ): InstintoDraft {
   if (draft.projectId !== projectId) return { ...draft, tags: [...draft.tags] };
-  const { projectId: _projectId, ...detached } = draft;
-  return { ...detached, tags: [...detached.tags] };
+  const detached = { ...draft, tags: [...draft.tags] };
+  delete detached.projectId;
+  return detached;
 }
 
 export interface InstintoBackup {
