@@ -132,3 +132,29 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Corrección propuesta en PR #132: establecer una URL local sintácticamente válida antes de importar el módulo (pool lazy) y ejecutar siempre los tests de redacción de metadatos y propagación de errores del writer. Los tests de base de datos real siguen condicionados a `DATABASE_URL`.
 - PR #132: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/132 — abierto, no fusionado. Commit `f3c94115af382bf7b7bc31e63094587e7b7c49db`. CI aún no había aparecido al momento de registrar esta actualización.
 - HBG-04 continúa EN CURSO: falta comprobar que el CI ejecuta efectivamente esos tests, ampliar la revisión de auditoría/Authority y validar las protecciones con DB de integración. No se declara cerrado.
+
+
+## Cierre integrado — 2026-12-10 (HBG-01 y HBG-02)
+Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registrados más arriba.
+
+### HBG-01 — HBG Authority
+- PR #130 fusionado: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/130
+- Commit de integración: `bf9b54e2f94698395bb147f5c9e7af05b7ead87f`.
+- Se integró el middleware de Authority con limpieza de identidad previa y fail-closed cuando falla la carga del contexto; pruebas para identidad stale, solicitud anónima y guard de desarrollo con 503/401.
+- Se integró la corrección del workflow Android ante respuestas HTTP 429/5xx de repositorios de dependencias, con reintentos acotados y sin ocultar fallos de compilación.
+- CI del PR sobre el head `277d7894a04ee4d2c672c52251553402110345d0`: HBG Universe CI run `48660628940` SUCCESS y Android run `48660628920` SUCCESS.
+- El merge quedó registrado por GitHub como fusionado el 2026-12-10.
+
+### HBG-02 — Mediador IA
+- PR #131 fusionado: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/131
+- Commit de integración: `9e804a88ab9aefa25d847663d8cccdc2f024122d`.
+- Se integraron el planificador determinista y acotado, la ruta protegida `POST /core/mediate`, verificación de permisos desde el contexto de Authority, delegación a HBG Core/INSTINTO/Registry y conexión del chat de UNIVERSO HBG al Mediador.
+- Se integraron pruebas del planificador, denegación de operaciones sensibles, permiso específico de Registry y montaje de la ruta detrás del guard de Authority.
+- CI del PR sobre el head `70b8a0310844f70b9e08d172e96976634ebf01f0`: HBG Universe CI run `48662787803` SUCCESS y Android run `48662787794` SUCCESS.
+- El merge quedó registrado por GitHub como fusionado el 2026-12-10.
+
+### Verificación posterior a la integración
+- La rama oficial `integration/universe-hbg-mainline-2026-12-10` apunta al commit `9e804a88ab9aefa25d847663d8cccdc2f024122d`, que contiene ambos merges.
+- Workflows post-merge sobre el commit integrado: HBG Universe CI run `48666253481` y Android run `48666253410`; ambos estaban EN EJECUCIÓN al registrar este apunte. Deben verificarse sus conclusiones antes de afirmar que el CI post-merge está completamente validado.
+- La prueba física en un teléfono se reserva para el cierre global de UNIVERSO HBG. No es bloqueo de cierre individual de HBG-01 ni HBG-02.
+- Estado de trabajo: HBG-01 y HBG-02 integrados y sus PR cerrados como fusionados; sólo resta la confirmación automatizada post-merge en CI. No requieren una acción del OWNER ahora.
