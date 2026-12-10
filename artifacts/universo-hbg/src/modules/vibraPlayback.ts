@@ -110,3 +110,12 @@ export function normalizeVibraVolumePercent(percent: number): number {
     ? Math.max(0, Math.min(100, percent)) / 100
     : 0;
 }
+
+
+/** Auto DJ session recovery must never be inferred from ordinary playback or a manual queue. */
+export function shouldPersistAutoDjSessionCheckpoint(
+  autoDjSessionActive: boolean,
+  trackId: string | null,
+): boolean {
+  return autoDjSessionActive && typeof trackId === "string" && trackId.trim().length > 0;
+}
