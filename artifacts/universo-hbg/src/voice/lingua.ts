@@ -180,7 +180,7 @@ export function parseIntent(text: string): VoiceAction {
 
   // Cancellation is a global, high-priority control and is deliberately
   // distinct from pausing music or disabling hands-free listening.
-  if (/^(?:cancela|cancelar|cancela la orden|cancela la tarea|cancela eso|cancela todo|detente|deten la orden|deten la tarea|deten eso|interrumpe la orden|interrumpe la tarea)(?: por favor)?$/.test(n)) {
+  if (/^(?:cancela|cancelar|cancela la orden|cancela la tarea|cancela la operacion|cancelar la operacion|cancela el proceso|cancela la sesion|cancela eso|cancela todo|detente|deten la orden|deten la tarea|deten eso|interrumpe la orden|interrumpe la tarea)(?: por favor)?$/.test(n)) {
     return { type: "CANCEL" };
   }
 
