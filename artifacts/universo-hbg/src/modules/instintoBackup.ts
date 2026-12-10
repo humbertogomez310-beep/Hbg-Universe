@@ -12,6 +12,7 @@ export interface InstintoNote {
   favorite: boolean;
   tags: string[];
   deleted: boolean;
+  projectId?: string;
 }
 
 export interface InstintoLyricSection {
@@ -27,6 +28,7 @@ export interface InstintoLyric {
   sections: InstintoLyricSection[];
   createdAt: string;
   updatedAt: string;
+  projectId?: string;
 }
 
 export interface InstintoProject {
@@ -36,6 +38,7 @@ export interface InstintoProject {
   status: "borrador" | "en_progreso" | "completado";
   color: string;
   createdAt: string;
+  workspace?: InstintoDraft;
 }
 
 export interface InstintoDraft {
@@ -43,6 +46,7 @@ export interface InstintoDraft {
   content: string;
   category: InstintoCategory;
   tags: string[];
+  projectId?: string;
 }
 
 export interface InstintoBackup {
@@ -82,7 +86,8 @@ function isNote(value: unknown): value is InstintoNote {
     isText(value.title, 500) && isText(value.content, 100_000) &&
     isCategory(value.category) && isDate(value.createdAt) && isDate(value.updatedAt) &&
     typeof value.pinned === "boolean" && typeof value.favorite === "boolean" &&
-    isStringArray(value.tags, 30, 64) && typeof value.deleted === "boolean";
+    isStringArray(value.tags, 30, 64) && typeof value.deleted === "boolean" &&
+    (value.projectId === undefined || (isText(value.projectId, 100) && value.projectId.length > 0));
 }
 
 function isLyricSection(value: unknown): value is InstintoLyricSection {
@@ -98,7 +103,8 @@ function isLyric(value: unknown): value is InstintoLyric {
   return isText(value.id, 100) && value.id.length > 0 &&
     isText(value.title, 500) && (value.album === undefined || isText(value.album, 500)) &&
     Array.isArray(value.sections) && value.sections.length <= 200 &&
-    value.sections.every(isLyricSection) && isDate(value.createdAt) && isDate(value.updatedAt);
+    value.sections.every(isLyricSection) && isDate(value.createdAt) && isDate(value.updatedAt) &&
+    (value.projectId === undefined || (isText(value.projectId, 100) && value.projectId.length > 0));
 }
 
 function isProject(value: unknown): value is InstintoProject {
@@ -107,13 +113,15 @@ function isProject(value: unknown): value is InstintoProject {
     isText(value.name, 500) && value.name.trim().length > 0 &&
     isText(value.description, 10_000) &&
     (value.status === "borrador" || value.status === "en_progreso" || value.status === "completado") &&
-    isText(value.color, 100) && isDate(value.createdAt);
+    isText(value.color, 100) && isDate(value.createdAt) &&
+    (value.workspace === undefined || isDraft(value.workspace));
 }
 
 function isDraft(value: unknown): value is InstintoDraft {
   if (!isRecord(value)) return false;
   return isText(value.title, 500) && isText(value.content, 100_000) &&
-    isCategory(value.category) && isStringArray(value.tags, 30, 64);
+    isCategory(value.category) && isStringArray(value.tags, 30, 64) &&
+    (value.projectId === undefined || (isText(value.projectId, 100) && value.projectId.length > 0));
 }
 
 export function createInstintoBackup(
