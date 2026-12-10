@@ -358,3 +358,33 @@ test("relative voice volume refuses stale cached values when VIBRA cannot report
     hbgCore.setContext("music.volume", typeof previous === "number" ? previous : undefined);
   }
 });
+
+
+test("voice STOP dispatches the distinct stop action instead of pausing", async () => {
+  const calls = [];
+  const unregister = hbgCore.registerAction("music.stop", (payload) => {
+    calls.push(payload);
+    return { success: true };
+  });
+  try {
+    assert.match(await executeVoiceAction({ type: "STOP" }), /Reproducción detenida/i);
+    assert.deepEqual(calls, [{}]);
+  } finally {
+    unregister();
+    hbgCore.setModule("universo");
+  }
+});
+
+test("voice CANCEL dispatches only the mounted VIBRA cancellation action", async () => {
+  let calls = 0;
+  const unregister = hbgCore.registerAction("music.cancel", () => {
+    calls += 1;
+    return { success: true };
+  });
+  try {
+    assert.match(await executeVoiceAction({ type: "CANCEL" }), /Operación musical cancelada/i);
+    assert.equal(calls, 1);
+  } finally {
+    unregister();
+  }
+});
