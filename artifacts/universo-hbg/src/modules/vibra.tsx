@@ -2083,10 +2083,11 @@ export function VibraModule() {
           const matches = selectTracksForDirection(tracks, sessionDirection, 50);
           if (matches.length > 0) {
             const playback = await playTrackSequence(matches.map((track) => track.id));
-            return result(playback.success, { ...sessionDirection, trackCount: matches.length }, playback.error);
+            if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
+            return finishOperation(result(playback.success, { ...sessionDirection, trackCount: matches.length }, playback.error));
           }
           startLibraryScan();
-          return result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis.");
+          return finishOperation(result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis."));
         }
         return finishOperation(result(true, { ...sessionDirection }));
       }),
