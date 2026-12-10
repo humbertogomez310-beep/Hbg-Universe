@@ -82,6 +82,8 @@ export function InstintoModule() {
   const lyricsRef = useRef(lyrics);
   lyricsRef.current = lyrics;
   const [projects, setProjects] = useState<Project[]>(() => loadLegacyCollection<Project>(PROJECT_KEY));
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
   const [draft, setDraft] = useState<NoteDraft>(loadLegacyDraft);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLegacyDraft().projectId ?? null);
   const [storageReady, setStorageReady] = useState(false);
@@ -247,6 +249,7 @@ export function InstintoModule() {
     return saveRecord("lyrics", next, "las letras");
   };
   const saveProjects = (next: Project[]) => {
+    projectsRef.current = next;
     setProjects(next);
     void saveRecord("projects", next, "los proyectos");
   };
@@ -260,7 +263,7 @@ export function InstintoModule() {
       tags: activeTags,
       projectId: activeProjectId,
     };
-    const next = projects.map((project) => project.id === activeProjectId
+    const next = projectsRef.current.map((project) => project.id === activeProjectId
       ? { ...project, workspace }
       : project);
     saveProjects(next);
@@ -289,8 +292,9 @@ export function InstintoModule() {
   const addProject = () => {
     const name = newProjectName.trim();
     if (!name) return;
+    const projectId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const project: Project = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: projectId,
       name,
       description: newProjectDescription.trim(),
       status: "borrador",
@@ -301,10 +305,9 @@ export function InstintoModule() {
         content: newProjectDescription.trim(),
         category: "ideas",
         tags: [],
-        projectId: "pending-project-id",
+        projectId,
       },
     };
-    project.workspace = { ...project.workspace!, projectId: project.id };
     saveProjects([project, ...projects]);
     resumeProject(project);
     setNewProjectName("");
@@ -327,6 +330,14 @@ export function InstintoModule() {
       const nextDraft: NoteDraft = { title: newTitle, content: newContent, category: newCategory, tags: activeTags, ...(activeProjectId ? { projectId: activeProjectId } : {}) };
       setDraft(nextDraft);
       void saveRecord("draft", nextDraft, "el borrador").then((persisted) => setAutoSaved(persisted));
+      if (activeProjectId) {
+        const nextProjects = projectsRef.current.map((project) => project.id === activeProjectId
+          ? { ...project, workspace: nextDraft }
+          : project);
+        projectsRef.current = nextProjects;
+        setProjects(nextProjects);
+        void saveRecord("projects", nextProjects, "el avance del proyecto");
+      }
     }, 800);
 
     return () => {
