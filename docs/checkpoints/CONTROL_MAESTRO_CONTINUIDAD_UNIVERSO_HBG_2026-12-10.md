@@ -102,3 +102,12 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Commit de integración Mediator: `94cb6e0c7588a00ad6aecf1f7f19b2475bd77b20`. CI principal run `48662483809` quedó QUEUED al corte; no declarar validado hasta resultado final.
 - PR #131 permanece abierto/no fusionado. El endpoint es integración backend inicial; no se afirma integración de UI/voz ni validación funcional de extremo a extremo.
 - Siguiente: revisar resultado CI del commit `94cb6e0...`, añadir cobertura de pruebas para la ruta Mediator y revisar el flujo de Code Tools en paralelo sin cambiar permisos sensibles.
+
+
+### HBG-02 — Mediador conectado también a la interfaz (pendiente CI)
+- Se actualizó `artifacts/universo-hbg/src/modules/universo.tsx`: el chat remoto de HBG Core ahora envía los mensajes a `/api/core/mediate` en lugar de llamar directamente a `/api/core/chat`.
+- La UI puede presentar respuestas de chat/INSTINTO, motivos de aclaración/denegación y nombres de aplicaciones devueltos por el registro.
+- Se añadió prueba de unidad para confirmar que una lectura del registro no pasa sin `universe.registry.read`.
+- Commits de esta extensión: `02460d90dbdcaf1a954a24f74de1052c58c70907`, `968a35836739d6a9841cf6b78e8a5d0a8a2be236`, `b7e4c6cea5ba7bba30baabb38e223548f9714948`.
+- Los workflows del commit `968a358...` (CI `48662655433`, Android `48662655353`) estaban PENDING al corte. Los anteriores de `94cb6e0...` fueron cancelados por actualización posterior y no cuentan como validación final.
+- Estado HBG-02: backend e interfaz conectados en PR #131; CI de la última revisión pendiente. No se declara integración validada hasta que los checks del último SHA finalicen.
