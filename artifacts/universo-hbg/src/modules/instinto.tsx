@@ -292,17 +292,20 @@ export function InstintoModule() {
     saveProjects(projects.filter((project) => project.id !== projectId));
     saveNotes(notes.map((note) => {
       if (note.projectId !== projectId) return note;
-      const { projectId: _projectId, ...unlinked } = note;
+      const unlinked: Note = { ...note };
+      delete unlinked.projectId;
       return unlinked;
     }));
     void saveLyrics(lyricsRef.current.map((lyric) => {
       if (lyric.projectId !== projectId) return lyric;
-      const { projectId: _projectId, ...unlinked } = lyric;
+      const unlinked: Lyric = { ...lyric };
+      delete unlinked.projectId;
       return unlinked;
     }));
     if (activeProjectId === projectId) {
       setActiveProjectId(null);
-      const { projectId: _projectId, ...unlinkedDraft } = draft;
+      const unlinkedDraft: NoteDraft = { ...draft };
+      delete unlinkedDraft.projectId;
       setDraft(unlinkedDraft);
       void saveRecord("draft", unlinkedDraft, "el borrador");
     }
@@ -341,6 +344,14 @@ export function InstintoModule() {
       const emptyDraft: NoteDraft = { title: "", content: "", category: "notas", tags: [], ...(activeProjectId ? { projectId: activeProjectId } : {}) };
       setDraft(emptyDraft);
       void saveRecord("draft", emptyDraft, "el borrador");
+      if (activeProjectId) {
+        const nextProjects = projectsRef.current.map((project) => project.id === activeProjectId
+          ? { ...project, workspace: emptyDraft }
+          : project);
+        projectsRef.current = nextProjects;
+        setProjects(nextProjects);
+        void saveRecord("projects", nextProjects, "el avance del proyecto");
+      }
       setAutoSaved(false);
       return;
     }
