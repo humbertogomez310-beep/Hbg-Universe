@@ -132,10 +132,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       return "De acuerdo. Entro en espera. Cuando me necesites, di «Oye HBG» para volver a activarme.";
 
     case "CANCEL": {
-      if (!hbgCore.getRegisteredActions().includes("music.cancel")) {
-        return "No hay una operación musical activa que cancelar.";
-      }
-      const res = await hbgCore.dispatchAction("music.cancel");
+      const res = await hbgCore.dispatchAction("music.cancel", {}, { timeoutMs: 30_000 });
       return res.success
         ? "Operación musical cancelada. La canción que ya estaba sonando continúa."
         : res.error ?? "No se pudo cancelar la operación musical.";
@@ -155,7 +152,6 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "STOP": {
-      hbgCore.setModule("vibra");
       const res = await hbgCore.dispatchAction("music.stop", {}, { timeoutMs: 30_000 });
       return res.success ? "Reproducción detenida y sesión automática finalizada." : res.error ?? "No se pudo detener la reproducción.";
     }
