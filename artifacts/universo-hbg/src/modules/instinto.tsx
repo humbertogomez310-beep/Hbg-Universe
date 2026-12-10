@@ -15,6 +15,8 @@ import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
   createInstintoBackup,
+  detachInstintoProjectDraft,
+  snapshotInstintoProjectWorkspace,
   parseInstintoBackup,
   type InstintoCategory as Category,
   type InstintoNote as Note,
@@ -309,8 +311,14 @@ export function InstintoModule() {
     }));
     if (activeProjectId === projectId) {
       setActiveProjectId(null);
-      const unlinkedDraft: NoteDraft = { ...draft };
-      delete unlinkedDraft.projectId;
+      const currentWorkspace: NoteDraft = {
+        title: newTitle,
+        content: newContent,
+        category: newCategory,
+        tags: activeTags,
+        projectId,
+      };
+      const unlinkedDraft = detachInstintoProjectDraft(currentWorkspace, projectId);
       setDraft(unlinkedDraft);
       void saveRecord("draft", unlinkedDraft, "el borrador");
     }
@@ -662,12 +670,22 @@ export function InstintoModule() {
   };
 
   const exportFullBackup = () => {
-    const backup = createInstintoBackup(notes, lyrics, projects, {
+    const currentDraft: NoteDraft = {
       title: newTitle,
       content: newContent,
       category: newCategory,
       tags: activeTags,
-    }, undefined, learningProfile);
+      ...(activeProjectId ? { projectId: activeProjectId } : {}),
+    };
+    const currentProjects = snapshotInstintoProjectWorkspace(projectsRef.current, currentDraft);
+    const backup = createInstintoBackup(
+      notes,
+      lyricsRef.current,
+      currentProjects,
+      currentDraft,
+      undefined,
+      learningProfile,
+    );
     exportJson(backup, "instinto_backup_v1.json");
     setBackupStatus("Respaldo completo exportado, incluidos la papelera y el borrador actual.");
   };
