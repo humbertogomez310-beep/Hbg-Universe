@@ -360,7 +360,7 @@ export function VibraModule() {
   const lastAnnouncedTrackRef = useRef<string | null>(null);
   const djAnnouncementSequenceRef = useRef(0);
   const backgroundPlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
-  const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; djTransitionEnabled: boolean } | null>(null);
+  const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; autoDjSessionActive: boolean } | null>(null);
   const backgroundResumeSuppressedRef = useRef(false);
   const backgroundRestoreInFlightRef = useRef(false);
   const autoDjSeekHoldDelayRef = useRef<number | null>(null);
