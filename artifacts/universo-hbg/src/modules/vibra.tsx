@@ -1944,6 +1944,7 @@ export function VibraModule() {
           Boolean(djPreparingTrackIdRef.current) ||
           Boolean(djPreparedTrackIdRef.current) ||
           Boolean(activeSequenceRef.current) ||
+          Boolean(savedAutoDjSession) ||
           autoDjEnabled || partyMode;
         if (!hadOperation) return result(false, undefined, "No hay una operación musical pendiente que cancelar.");
         musicOperationGenerationRef.current += 1;
