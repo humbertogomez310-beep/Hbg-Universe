@@ -29,15 +29,15 @@ test(
       revokePermissionGrant,
     } = await import("./permissionGrants.ts");
 
-    const username = \`permission_grant_test_\${randomUUID().replaceAll("-", "")}\`;
+    const username = "permission_grant_test_" + randomUUID().replaceAll("-", "");
     const [owner] = await db
       .insert(hbgUsers)
       .values({ username, role: "owner" })
       .returning();
     assert.ok(owner);
 
-    const sessionToken = \`session-\${randomUUID()}\`;
-    const developmentToken = \`development-\${randomUUID()}\`;
+    const sessionToken = "session-" + randomUUID();
+    const developmentToken = "development-" + randomUUID();
     const sessionTokenHash = hashSecret(sessionToken);
     const developmentSessionTokenHash = hashSecret(developmentToken);
     const sessionExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
@@ -156,8 +156,8 @@ test(
         (error) => error instanceof PermissionGrantError && error.code === "SESSION_INVALID",
       );
 
-      const secondSessionToken = \`session-\${randomUUID()}\`;
-      const secondDevelopmentToken = \`development-\${randomUUID()}\`;
+      const secondSessionToken = "session-" + randomUUID();
+      const secondDevelopmentToken = "development-" + randomUUID();
       const secondSessionHash = hashSecret(secondSessionToken);
       const secondDevelopmentHash = hashSecret(secondDevelopmentToken);
       await db.insert(hbgSessions).values({
