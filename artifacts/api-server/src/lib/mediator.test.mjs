@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  checkMediatorPlanPermission,
+  createMediatorPlan,
+} from "./mediator.ts";
+
+test("Mediador proposes a bounded conversation or INSTINTO task", () => {
+  assert.equal(createMediatorPlan("Hola, ayúdame a pensar").operation, "core.chat");
+  assert.equal(createMediatorPlan("Compón una canción de esperanza").operation, "instinto.songwriter");
+});
+
+test("Mediador maps registry reads to the dedicated Authority permission", () => {
+  const plan = createMediatorPlan("Consulta las aplicaciones registradas");
+  assert.equal(plan.operation, "registry.read");
+  assert.equal(plan.requiredPermission, "universe.registry.read");
+});
+
+test("Mediador denies sensitive operations instead of escalating authority", () => {
+  for (const request of [
+    "Modifica los permisos de Authority",
+    "Ejecuta comandos en producción",
+    "Concede grants a Terminador",
+    "Despliega el código",
+  ]) {
+    const plan = createMediatorPlan(request);
+    assert.equal(plan.decision, "denied", request);
+    assert.equal(plan.operation, "none", request);
+    assert.equal(checkMediatorPlanPermission(plan, new Set(["*"])).allowed, false);
+  }
+});
+
+test("Mediador never treats its own plan as authorization", () => {
+  const plan = createMediatorPlan("Ayúdame con una conversación");
+  assert.equal(checkMediatorPlanPermission(plan, new Set()).allowed, false);
+  assert.equal(checkMediatorPlanPermission(plan, new Set(["core.action.execute"])).allowed, true);
+  assert.match(
+    checkMediatorPlanPermission(plan, new Set(["core.action.execute"])).reason,
+    /volver a validarlo/,
+  );
+});
+
+test("Mediador asks for clarification on empty or oversized requests", () => {
+  assert.equal(createMediatorPlan("").decision, "clarify");
+  assert.equal(createMediatorPlan("x".repeat(4_001)).decision, "clarify");
+});
