@@ -10,7 +10,7 @@ on:
   pull_request:
     branches:
       - deploy/pwa-render
-      - test/**
+      - test/**      - integration/**
     types:
       - opened
       - synchronize

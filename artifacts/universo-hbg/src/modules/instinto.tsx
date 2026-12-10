@@ -8,7 +8,8 @@ import {
   resolveInstintoMood,
   type InstintoMood,
 } from "./instintoInspiration";
-import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData, loadInstintoLearningProfile, saveInstintoLearningProfile } from "./instintoDB";
+import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData } from "./instintoDB";
+import { loadSharedLearningProfile, saveSharedLearningProfile } from "../core/learning.ts";
 import { generateInstintoLocalSongScaffold, isCompleteInstintoSong, parseInstintoSongSections } from "./instintoSongwriter";
 import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
@@ -187,18 +188,16 @@ export function InstintoModule() {
 
   const persistLearning = async (next: InstintoLearningProfile) => {
     setLearningProfile(next);
-    try {
-      await saveInstintoLearningProfile(next);
-      setLearningStatus("Aprendizaje guardado localmente en este dispositivo.");
-    } catch {
-      setLearningStatus("No se pudo guardar el aprendizaje local. Revisa el almacenamiento disponible.");
-    }
+    const persisted = await saveSharedLearningProfile(next);
+    setLearningStatus(persisted
+      ? "Aprendizaje compartido guardado localmente en este dispositivo."
+      : "No se pudo guardar el aprendizaje local. Revisa el almacenamiento disponible.");
   };
 
   const learnUserText = async (text: string, source: "typed" | "creative") => {
     if (!text.trim()) return;
     try {
-      const current = await loadInstintoLearningProfile();
+      const current = await loadSharedLearningProfile();
       if (!current.enabled) return;
       const next = learnFromText(current, text, source);
       await persistLearning(next);
@@ -209,7 +208,7 @@ export function InstintoModule() {
 
   const updateLearning = async (update: (profile: InstintoLearningProfile) => InstintoLearningProfile) => {
     try {
-      const current = await loadInstintoLearningProfile();
+      const current = await loadSharedLearningProfile();
       await persistLearning(update(current));
     } catch {
       setLearningStatus("No se pudo leer el aprendizaje guardado. No se modificaron los datos existentes.");
@@ -219,7 +218,7 @@ export function InstintoModule() {
   useEffect(() => {
     if (!storageReady || view !== "inteligencia") return;
     let cancelled = false;
-    void loadInstintoLearningProfile().then((profile) => {
+    void loadSharedLearningProfile().then((profile) => {
       if (!cancelled) setLearningProfile(profile);
     }).catch(() => {
       if (!cancelled) setLearningStatus("El perfil de aprendizaje no está disponible en este navegador.");
@@ -614,7 +613,8 @@ export function InstintoModule() {
       setDraft(backup.draft);
       setActiveLyric(backup.lyrics[0] ?? null);
       setLearningProfile(restoredLearningProfile);
-      await saveInstintoLearningProfile(restoredLearningProfile).catch(() => setLearningStatus("El contenido se restauró, pero no se pudo guardar el diccionario personal."));
+      const learningSaved = await saveSharedLearningProfile(restoredLearningProfile);
+      if (!learningSaved) setLearningStatus("El contenido se restauró, pero no se pudo guardar el diccionario personal.");
       setStorageWarning(restoredToFallback ? "IndexedDB no disponible; el respaldo quedó guardado temporalmente en el almacenamiento alternativo y se sincronizará al recuperarse." : "");
       setBackupStatus(`Respaldo restaurado: ${backup.notes.length} notas, ${backup.lyrics.length} letras y ${backup.projects.length} proyectos.`);
     } catch (error) {

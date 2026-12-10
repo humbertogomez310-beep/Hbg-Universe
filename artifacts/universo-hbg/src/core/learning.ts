@@ -49,12 +49,17 @@ export function getSharedLearningProfile(): InstintoLearningProfile {
   return cachedProfile;
 }
 
-export function saveSharedLearningProfile(profile: InstintoLearningProfile): void {
+export async function saveSharedLearningProfile(profile: InstintoLearningProfile): Promise<boolean> {
   hbgCore.init();
   const safeProfile = parseInstintoLearningProfile(profile);
   cachedProfile = safeProfile;
   try { hbgCore.remember(SHARED_LEARNING_KEY, safeProfile); } catch { /* Keep the in-memory cache and IndexedDB fallback usable. */ }
-  void saveInstintoLearningProfile(safeProfile).catch(() => undefined);
+  try {
+    await saveInstintoLearningProfile(safeProfile);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Modules call this only after an explicit user preference, correction, or confirmed result. */
