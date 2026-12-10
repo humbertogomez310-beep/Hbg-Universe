@@ -88,8 +88,11 @@ test("VIBRA keeps named music requests and musical direction distinct from gener
 });
 
 test("VIBRA recognizes conversational pause and resume variations", () => {
-  for (const phrase of ["pon en pausa", "detén la música", "para la música"]) {
+  for (const phrase of ["pon en pausa", "pausa la música", "páusala"]) {
     assert.deepEqual(parseIntent(phrase), { type: "PAUSE" }, phrase);
+  }
+  for (const phrase of ["detén la música", "para la música", "detén por completo la reproducción"]) {
+    assert.deepEqual(parseIntent(phrase), { type: "STOP" }, phrase);
   }
   for (const phrase of ["sigue", "continúa la música", "reanuda la reproducción", "retoma"]) {
     assert.deepEqual(parseIntent(phrase), { type: "RESUME" }, phrase);
