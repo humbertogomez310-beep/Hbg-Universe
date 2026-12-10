@@ -124,3 +124,11 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Hallazgo de auditoría: el código revisado mantiene una postura fail-closed y no se identificó en esta inspección un bypass demostrado que justifique cambiar permisos o habilitar ejecución. Quedan pendientes pruebas de integración de filesystem/grants contra base de datos real, revisión adversarial de concurrencia/TOCTOU y validación de auditoría en operación. No marcar HBG-03 como cerrado.
 - HBG-01 / PR #130 sigue ABIERTO y sin fusionar; los checks exitosos previos no sustituyen la revisión integral ni la integración.
 - Método operativo vigente: tres carriles independientes por trabajo — Desarrollo, Validación y Cierre. Una validación pendiente no bloquea iniciar otro ID si no existe dependencia técnica; registrar por separado el estado de cada carril. No fusionar, desplegar, publicar ni modificar permisos sensibles sin autorización expresa del OWNER.
+
+
+## Actualización de continuidad — 2026-12-10 (HBG-04)
+- Se inició trabajo ejecutable de auditoría/hardening, sin esperar el cierre de los PR #129–#131.
+- Hallazgo concreto: los dos tests unitarios de `audit.test.mjs` que inyectan un writer falso estaban condicionados a `DATABASE_URL`, aunque no necesitan conexión real. En entornos CI sin base de datos quedaban omitidos.
+- Corrección propuesta en PR #132: establecer una URL local sintácticamente válida antes de importar el módulo (pool lazy) y ejecutar siempre los tests de redacción de metadatos y propagación de errores del writer. Los tests de base de datos real siguen condicionados a `DATABASE_URL`.
+- PR #132: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/132 — abierto, no fusionado. Commit `f3c94115af382bf7b7bc31e63094587e7b7c49db`. CI aún no había aparecido al momento de registrar esta actualización.
+- HBG-04 continúa EN CURSO: falta comprobar que el CI ejecuta efectivamente esos tests, ampliar la revisión de auditoría/Authority y validar las protecciones con DB de integración. No se declara cerrado.
