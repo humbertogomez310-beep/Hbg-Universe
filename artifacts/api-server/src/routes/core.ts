@@ -1,5 +1,7 @@
 import { Router, type IRouter } from "express";
 import { requirePermission } from "../lib/hbgAuth";
+import { createMediatorPlan, checkMediatorPlanPermission } from "../lib/mediator";
+import { listApplications } from "../lib/registry";
 import {
   coreAIStatus,
   CoreChatError,
@@ -13,6 +15,102 @@ import {
 const router: IRouter = Router();
 const requestsByUser = new Map<string, number[]>();
 const MAX_REQUESTS_PER_MINUTE = 20;
+
+/**
+ * Mediator entry point. It plans from the last user message and delegates only
+ * to existing server-side capabilities. HBG Authority remains the execution
+ * boundary; this route never accepts client-supplied roles or permissions.
+ */
+router.post("/core/mediate", requirePermission("core.action.execute"), async (req, res) => {
+  const body: unknown = req.body;
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    Array.isArray(body) ||
+    Object.keys(body).some((key) => key !== "messages")
+  ) {
+    res.status(400).json({
+      success: false,
+      error: "La solicitud del Mediador no tiene un formato válido.",
+      code: "INVALID_REQUEST",
+    });
+    return;
+  }
+
+  const userId = req.hbgAuth!.user.id;
+  if (!allowRequest(userId)) {
+    res.status(429).json({
+      success: false,
+      error: "Alcanzaste el límite temporal de solicitudes con IA.",
+      code: "RATE_LIMITED",
+    });
+    return;
+  }
+
+  try {
+    const messages = parseCoreChatMessages((body as Record<string, unknown>).messages);
+    const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
+    const plan = createMediatorPlan(latestUserMessage?.content);
+    if (plan.decision !== "proposed") {
+      res.json({ success: true, plan, executed: false });
+      return;
+    }
+
+    const permissionCheck = checkMediatorPlanPermission(plan, req.hbgAuth!.permissions);
+    if (!permissionCheck.allowed) {
+      res.status(403).json({
+        success: false,
+        plan,
+        executed: false,
+        error: permissionCheck.reason,
+        code: "MEDIATOR_PERMISSION_DENIED",
+      });
+      return;
+    }
+
+    if (plan.operation === "core.chat") {
+      const reply = await generateCoreReply(messages);
+      res.json({ success: true, plan, executed: true, ...reply, provider: "openai" });
+      return;
+    }
+
+    if (plan.operation === "instinto.songwriter") {
+      const reply = await generateCoreReply(messages, {
+        additionalInstructions: SONGWRITER_INSTRUCTIONS,
+        maxOutputTokens: 2_400,
+      });
+      res.json({ success: true, plan, executed: true, ...reply, provider: "openai", task: "songwriter" });
+      return;
+    }
+
+    if (plan.operation === "registry.read") {
+      // This read is gated by the explicit registry permission above.
+      const applications = await listApplications();
+      res.json({ success: true, plan, executed: true, applications });
+      return;
+    }
+
+    res.status(400).json({
+      success: false,
+      plan,
+      executed: false,
+      error: "La operación propuesta no tiene un ejecutor conectado.",
+      code: "MEDIATOR_OPERATION_UNAVAILABLE",
+    });
+  } catch (error) {
+    if (error instanceof CoreChatError) {
+      res.status(error.status).json({ success: false, error: error.message, code: error.code });
+      return;
+    }
+    req.log.error({ err: error }, "HBG Mediator dispatch failed");
+    res.status(502).json({
+      success: false,
+      error: "El Mediador no pudo completar la operación propuesta.",
+      code: "MEDIATOR_EXECUTION_ERROR",
+    });
+  }
+});
+
 
 function allowRequest(userId: string, now = Date.now()): boolean {
   const recent = (requestsByUser.get(userId) ?? []).filter((timestamp) => timestamp > now - 60_000);
