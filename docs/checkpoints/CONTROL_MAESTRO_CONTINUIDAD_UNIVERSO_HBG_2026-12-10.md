@@ -88,3 +88,9 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Estado de HBG-01: el bloqueo específico de CI Android queda RESUELTO Y VALIDADO en la rama del PR #130. HBG-01 global permanece EN CURSO: falta revisión/integración del PR y completar el alcance de Authority. No fusionar sin autorización OWNER.
 - Estado HBG-15 Android: CI de APK debug VALIDADO para este commit; prueba física en dispositivo sigue pendiente.
 - Siguiente paso: continuar HBG-01 con la revisión del alcance restante de Authority; HBG-02 Mediador conserva su primer incremento en PR #131, abierto y sin fusionar. No repetir la corrección de HTTP 429 salvo que aparezca evidencia de un nuevo fallo.
+
+
+### Continuación HBG-01 — cobertura adicional en guard de desarrollo
+- Commit nuevo en la rama del PR #130: `277d7894a04ee4d2c672c52251553402110345d0`.
+- Se añadió prueba para demostrar que `requireDevelopmentPermission` responde 503 `AUTH_UNAVAILABLE` si Authority no está disponible y 401 `AUTH_REQUIRED` si no hay identidad; en ambos casos no permite continuar.
+- Esta prueba adicional aún espera CI sobre el commit nuevo. La validación exitosa de Android/APK y CI principal indicada arriba corresponde al commit anterior `5bb078ba...`; no trasladar esa aprobación al commit nuevo hasta que corra CI.
