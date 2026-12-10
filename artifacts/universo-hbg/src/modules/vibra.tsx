@@ -436,7 +436,7 @@ export function VibraModule() {
     writeStoredValue(STORAGE_KEYS.trackTime, String(currentTime));
     if (wasPlaying) writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "true");
 
-    if (!shouldPersistAutoDjSessionCheckpoint(autoDjSessionActiveRef.current, trackId)) return;
+    if (!shouldPersistAutoDjSessionCheckpoint(autoDjSessionActiveRef.current, trackId) || !trackId) return;
     const availableIds = tracksRef.current.map((track) => track.id);
     const queueIds = resolveAutoDjSessionQueueIds(autoDjQueueIdsRef.current, availableIds);
     const checkpoint: AutoDjSessionCheckpoint = {
