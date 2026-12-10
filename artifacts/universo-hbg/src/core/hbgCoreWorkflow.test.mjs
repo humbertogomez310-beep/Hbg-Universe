@@ -5,13 +5,14 @@ import { HBGCore, HBG_CORE_EVENTS } from "./hbgCore.ts";
 test("HBG Core runs sequential cross-engine workflows and shares prior results", async () => {
   const core = new HBGCore();
   const calls = [];
+  core.setContext("creative.project", { title: "Proyecto de viaje" });
   core.registerAction("instinto.generateIdea", async (payload) => {
     calls.push("idea");
     return { success: true, data: { idea: payload?.topic } };
   });
   core.registerAction("instinto.createLyricDraft", async (payload) => {
     calls.push("lyrics");
-    return { success: true, data: { draft: `Draft: ${payload?.idea}` } };
+    return { success: true, data: { draft: `Draft: ${payload?.idea}`, project: payload?.projectTitle } };
   });
 
   const workflow = await core.dispatchWorkflow([
@@ -19,13 +20,17 @@ test("HBG Core runs sequential cross-engine workflows and shares prior results",
     {
       id: "lyrics",
       action: "instinto.createLyricDraft",
-      payload: ({ results }) => ({ idea: results.idea.data.idea }),
+      payload: ({ results, sharedContext }) => ({
+        idea: results.idea.data.idea,
+        projectTitle: sharedContext["creative.project"].title,
+      }),
     },
   ]);
 
   assert.equal(workflow.success, true);
   assert.deepEqual(calls, ["idea", "lyrics"]);
   assert.equal(workflow.results.lyrics.data.draft, "Draft: viaje");
+  assert.equal(workflow.results.lyrics.data.project, "Proyecto de viaje");
 });
 
 test("HBG Core stops a workflow after a failed step and preserves completed results", async () => {
