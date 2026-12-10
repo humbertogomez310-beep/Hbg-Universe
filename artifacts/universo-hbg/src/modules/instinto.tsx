@@ -288,6 +288,26 @@ export function InstintoModule() {
     setView("bloc");
     void saveRecord("draft", restored, "el espacio de trabajo del proyecto");
   };
+  const deleteProject = (projectId: string) => {
+    saveProjects(projects.filter((project) => project.id !== projectId));
+    saveNotes(notes.map((note) => {
+      if (note.projectId !== projectId) return note;
+      const { projectId: _projectId, ...unlinked } = note;
+      return unlinked;
+    }));
+    void saveLyrics(lyricsRef.current.map((lyric) => {
+      if (lyric.projectId !== projectId) return lyric;
+      const { projectId: _projectId, ...unlinked } = lyric;
+      return unlinked;
+    }));
+    if (activeProjectId === projectId) {
+      setActiveProjectId(null);
+      const { projectId: _projectId, ...unlinkedDraft } = draft;
+      setDraft(unlinkedDraft);
+      void saveRecord("draft", unlinkedDraft, "el borrador");
+    }
+  };
+
 
   const addProject = () => {
     const name = newProjectName.trim();
@@ -897,6 +917,11 @@ export function InstintoModule() {
       {/* LETRAS */}
       {view === "letras" && (
         <div>
+          {activeProjectId && (
+            <div className="hbg-card" style={{ marginBottom: 12, fontSize: 10, color: "var(--neon-green)" }}>
+              LETRAS ASOCIADAS AL PROYECTO: {projects.find((project) => project.id === activeProjectId)?.name ?? "Proyecto"}
+            </div>
+          )}
           {songGenerationStatus && (
             <div role="status" aria-live="polite" className="hbg-card" style={{ marginBottom: 12, fontSize: 10, lineHeight: 1.6, color: "var(--text-muted)" }}>
               {songGenerationStatus}
@@ -1072,7 +1097,7 @@ export function InstintoModule() {
                     <button className="hbg-btn hbg-btn-primary" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => resumeProject(p)}>RETOMAR</button>
                     <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.map((pr) => pr.id === p.id ? { ...pr, status: "en_progreso" } : pr))}>EN PROGRESO</button>
                     <button className="hbg-btn hbg-btn-success" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.map((pr) => pr.id === p.id ? { ...pr, status: "completado" } : pr))}>COMPLETAR</button>
-                    <button className="hbg-btn hbg-btn-danger" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => saveProjects(projects.filter((pr) => pr.id !== p.id))}>ELIMINAR</button>
+                    <button className="hbg-btn hbg-btn-danger" style={{ fontSize: 9, padding: "4px 8px" }} onClick={() => deleteProject(p.id)}>ELIMINAR</button>
                   </div>
                 </div>
               ))}
