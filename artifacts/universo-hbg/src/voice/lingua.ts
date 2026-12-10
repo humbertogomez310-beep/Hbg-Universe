@@ -116,6 +116,13 @@ const MOOD_WORDS: Record<string, string> = {
 function classifyPlaybackControl(n: string): VoiceAction | null {
   // Playback controls are classified before song-title matching. This prevents
   // phrases such as "páusalo" and "pon pausa" from becoming track searches.
+  const stopRequests = [
+    /^(?:detener|deten|detiene|stop|parar|para|corta|cortar) (?:por completo )?(?:la )?(?:musica|reproduccion|cancion|rola|esto|eso)$/,
+    /^(?:detener|deten|stop|parar|para por completo|deten por completo)(?: la musica| la reproduccion)?$/,
+    /^(?:detener|deten|stop)$/,
+  ];
+  if (stopRequests.some((pattern) => pattern.test(n))) return { type: "STOP" };
+
   const pauseRequests = [
     /^(?:pausa|pausar|pause)$/,
     /^(?:pon|ponme) (?:en )?pausa$/,
@@ -124,7 +131,6 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
     /^(?:pon|deja) (?:la )?(?:musica|reproduccion|cancion) en pausa$/,
     /^(?:pausalo|pausala|pausalos|pausalas|pausame)$/,
     /^(?:pausa|pausame) (?:la )?(?:musica|reproduccion|cancion)$/,
-    /^(?:deten|detiene|para|corta|quita) (?:la )?(?:musica|reproduccion|cancion|rola|esto|eso)$/,
     /^(?:quiero que|puedes|podrias) (?:pauses|pausar|detengas|pares) (?:la )?(?:musica|reproduccion|cancion|esto|eso)$/,
     /^(?:quiero|quisiera) pausar(?:lo|la|la musica|la reproduccion|la cancion)?$/,
   ];
@@ -142,9 +148,6 @@ function classifyPlaybackControl(n: string): VoiceAction | null {
   ];
   if (resumeRequests.some((pattern) => pattern.test(n))) return { type: "RESUME" };
 
-  if (/^(?:detener|deten|stop|para por completo|deten por completo la musica|deten la reproduccion por completo)$/.test(n)) {
-    return { type: "STOP" };
-  }
   return null;
 }
 
@@ -218,6 +221,9 @@ export function parseIntent(text: string): VoiceAction {
   if (/^(?:menu principal|menu de inicio|pantalla principal|inicio|home|universo|universo hbg|hbg core|core)$/.test(n)) {
     return { type: "NAVIGATE", module: "universo" };
   }
+
+  const djSessionRequest = /^(?:inicia|iniciar|empieza|comienza|organiza|prepara|dirige|gestiona) (?:una )?(?:sesion(?: automatica)?(?: de dj)?|sesion dj|modo dj|auto dj)(?: por favor)?$/;
+  if (djSessionRequest.test(n)) return { type: "SET_DIRECTION", text };
 
   const openRequest = /^(?:abre|abrir|entra a|entra al|entra en|ve a|ve al|ir a|quiero ir a|quiero entrar a|quiero entrar al|quiero entrar en|quiero abrir|llevame a|llevame al|llevame hasta|mandame a|mandame al|muestrame|abre la app|abre el modulo|regresa(?:r)? a|regresa(?:r)? al|vuelve a|vuelve al|retorna(?:r)? a|retorna(?:r)? al|cambia a|cambia al|cambiame a|pasame a|inicia|iniciar|vete a|vete al) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
   if (openRequest) {
