@@ -6,6 +6,7 @@ on:
       - replit-agent
       - local-first/**
       - deploy/pwa-render
+      - integration/**
       - security/**
       - stabilize/**
       - core/**
