@@ -172,3 +172,17 @@ Esta sección supersede las referencias a ramas y PR activos anteriores cuando e
 - HBG-07 VIBRA ecualizador: PR #129 se cerró sin fusionar porque su rama no contenía el script de reintento de Gradle incorporado a integración. Sustituido por PR #135, rama `vibra/equalizer-rebased-integration-2026-12-10`. CI general y Android aprobados (runs `48667765246` y `48667765224`). Incluye contrato compartido de diez bandas y pruebas unitarias.
 - Los PR #132, #134 y #135 permanecen abiertos y no fusionados. No se ha autorizado publicar, desplegar ni activar infraestructura.
 - No se solicita prueba manual por módulo. La única validación manual pendiente para el OWNER sigue siendo ejecutar el ecosistema completo en un dispositivo real cuando todos los trabajos estén cerrados.
+
+
+## Cierre HBG-03 — Code Tools — 2026-12-10
+
+- PR #134 fusionado en la rama oficial `integration/universe-hbg-mainline-2026-12-10`.
+- Commit de integración: `87fef57f9e825d7595500095fe0e4cc3d1de23bc`.
+- PR #134: `https://github.com/humbertogomez310-beep/Hbg-Universe/pull/134`.
+- CI previo a fusión: run `48667583795` SUCCESS. Incluyó esquema de pruebas aislado, pruebas API, pruebas de aplicación, typecheck, build de producción y PWA.
+- Android previo a fusión: run `48667583747` SUCCESS. Pruebas de capacidades y APK debug compilado.
+- Cobertura añadida: montaje POST de las cinco rutas, rechazo fail-closed ante Authority no disponible, anónimo, no-OWNER, contexto fuera de desarrollo y permiso ausente; autorización solo con OWNER + sesión de desarrollo + permiso exacto.
+- Cobertura existente verificada: traversal, archivos/segmentos protegidos, symlink escapes, límites de lectura/escritura, grants exactos, expiración/revocación, auditoría y ejecución de comandos bloqueada.
+- No se habilitó ejecución de scripts/comandos; `/tools/run` sigue bloqueada de forma explícita hasta verificar aislamiento de procesos.
+- Validación post-merge en curso al registrar este apunte: CI run `48669915319`; Android run `48669915185`. No declarar la validación post-merge completa hasta que ambos terminen en SUCCESS.
+- No requiere pruebas manuales por módulo. La única prueba manual del OWNER permanece al final, sobre el ecosistema completo en un dispositivo real.
