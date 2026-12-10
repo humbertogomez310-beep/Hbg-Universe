@@ -73,11 +73,13 @@ test("full backup is staged as one atomic fallback record", () => {
   const data = {
     notes: [{ id: "n1" }],
     lyrics: [{ id: "l1" }],
-    projects: [{ id: "p1" }],
-    draft: { title: "Draft", content: "Text", category: "notas", tags: [] },
+    projects: [{ id: "p1", workspace: { title: "Workspace", content: "Progress", category: "ideas", tags: [], projectId: "p1" } }],
+    draft: { title: "Draft", content: "Text", category: "notas", tags: [], projectId: "p1" },
   };
   assert.equal(persistInstintoFallbackData(data, storage), true);
   assert.deepEqual(readInstintoFallbackData(storage), data);
+  assert.equal(readInstintoFallbackData(storage)?.projects[0].workspace.content, "Progress");
+  assert.equal(readInstintoFallbackData(storage)?.draft.projectId, "p1");
   assert.deepEqual(Object.keys(storage.values), ["__hbg_instinto_fallback_backup_v1__"]);
 });
 
