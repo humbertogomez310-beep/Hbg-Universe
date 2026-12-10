@@ -3,6 +3,8 @@ export type ModuleId = "universo" | "instinto" | "vibra" | "terminador";
 export type HBGActionName =
   | "music.play"
   | "music.pause"
+  | "music.stop"
+  | "music.cancel"
   | "music.next"
   | "music.previous"
   | "music.shuffle"
