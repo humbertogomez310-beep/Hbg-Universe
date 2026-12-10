@@ -136,6 +136,7 @@ export type HBGMemorySubscriber = (
 export interface HBGWorkflowContext {
   workflowId: string;
   results: Readonly<Record<string, HBGActionResult>>;
+  sharedContext: Readonly<Record<string, unknown>>;
   previous?: HBGActionResult;
 }
 
