@@ -58,7 +58,7 @@ export function normalizeMusicText(text: string): string {
 
 export function isExplicitMusicSessionRequest(text: string): boolean {
   const normalized = normalizeMusicText(text);
-  return /\b(?:encargate|hazte cargo|ocupate|dirige|gestiona|toma el control)\s+(?:de\s+)?(?:la\s+)?sesion\b|\b(?:inicia|organiza)\s+(?:una\s+)?sesion(?:\s+automatica)?\b|\b(?:auto dj|modo dj)\b/.test(normalized);
+  return /\b(?:encargate|hazte cargo|ocupate|dirige|gestiona|toma el control)\s+(?:de\s+)?(?:la\s+)?sesion(?:\s+de\s+dj)?\b|\b(?:inicia|organiza|empieza|comienza|prepara)\s+(?:una\s+)?sesion(?:\s+automatica)?(?:\s+de\s+dj)?\b|\b(?:auto dj|modo dj)\b/.test(normalized);
 }
 
 export function interpretMusicDirection(
@@ -88,7 +88,7 @@ export function interpretMusicDirection(
     .replace(/\b(?:y\s+)?(?:encargate|ocupate)\s+de\s+(?:la\s+)?sesion\b/g, " ")
     .replace(/\b(?:y\s+)?hazte\s+cargo\s+de\s+(?:la\s+)?sesion\b/g, " ")
     .replace(/\b(?:y\s+)?(?:dirige|gestiona)\s+(?:la\s+)?sesion\b/g, " ")
-    .replace(/\b(?:y\s+)?(?:inicia|organiza)\s+(?:una\s+)?sesion(?:\s+automatica)?\b/g, " ")
+    .replace(/\b(?:y\s+)?(?:inicia|organiza|empieza|comienza|prepara)\s+(?:una\s+)?sesion(?:\s+automatica)?(?:\s+de\s+dj)?\b/g, " ")
     .replace(/\b(?:auto dj|modo dj)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -103,7 +103,7 @@ export function interpretMusicDirection(
 
   const vocalFocus = /\b(cantar|cantable|karaoke|voz|vocal)\b/.test(normalized);
   const cleanedGoal = goal.replace(/\b(cantar|cantable|karaoke)\b/g, "").replace(/\s+/g, " ").trim();
-  if (!cleanedGoal && !vocalFocus) return null;
+  if (!cleanedGoal && !vocalFocus) return isExplicitMusicSessionRequest(normalized) ? { ...current } : null;
 
   return {
     goal: cleanedGoal,
