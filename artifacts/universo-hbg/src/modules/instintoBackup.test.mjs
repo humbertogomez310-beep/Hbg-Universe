@@ -87,3 +87,12 @@ test("INSTINTO backup rejects malformed project workspace links", () => {
     projects: [{ ...backup.projects[0], workspace: { title: 4, content: "bad", category: "ideas", tags: [] } }],
   }), /respaldo válido/i);
 });
+
+
+test("INSTINTO backup rejects a workspace linked to a different project", () => {
+  const backup = sample();
+  assert.throws(() => parseInstintoBackup({
+    ...backup,
+    projects: [{ ...backup.projects[0], workspace: { ...backup.projects[0].workspace, projectId: "another-project" } }],
+  }), /respaldo válido/i);
+});
