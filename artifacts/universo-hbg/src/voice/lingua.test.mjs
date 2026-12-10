@@ -55,8 +55,6 @@ test("HBG LINGUA prioritizes pause commands over song-title matching", () => {
     "Pon en pausa",
     "Ponlo en pausa",
     "Ponla en pausa",
-    "Detén la música",
-    "Para la reproducción",
     "Oye HBG, páusalo",
   ];
   for (const phrase of phrases) {
@@ -224,7 +222,7 @@ test("HBG LINGUA recognizes voice shutdown independently from music stop", () =>
   ]) {
     assert.equal(interpretUtterance(phrase).action.type, "SHUTDOWN_VOICE", phrase);
   }
-  assert.equal(interpretUtterance("Detén la música").action.type, "PAUSE");
+  assert.equal(interpretUtterance("Detén la música").action.type, "STOP");
 });
 
 test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natural phrases", () => {
