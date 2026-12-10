@@ -297,7 +297,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         hbgCore.setModule("vibra");
       }
 
-      let selected: { id: string; title: string } | null = null;
+      let selectedTitle: string | undefined;
       const workflow = await hbgCore.dispatchWorkflow([
         {
           id: "search",
@@ -311,11 +311,12 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
           payload: ({ results }) => {
             const rawResults = (results.search?.data as { results?: unknown } | undefined)?.results;
             const tracks = Array.isArray(rawResults) ? rawResults : [];
-            selected = selectVerifiedTrack(tracks, action.query);
-            if (!selected) {
+            const verifiedTrack = selectVerifiedTrack(tracks, action.query);
+            if (!verifiedTrack) {
               throw new Error("La búsqueda no produjo una coincidencia única y verificable.");
             }
-            return { id: selected.id };
+            selectedTitle = verifiedTrack.title;
+            return { id: verifiedTrack.id };
           },
           options: { timeoutMs: 5_000 },
         },
@@ -339,7 +340,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       }
 
       const playData = workflow.results.play?.data as { track?: { title?: string } } | undefined;
-      return `Reproduciendo ${playData?.track?.title ?? selected?.title ?? action.query}.`;
+      return `Reproduciendo ${playData?.track?.title ?? selectedTitle ?? action.query}.`;
     }
 
     default:
