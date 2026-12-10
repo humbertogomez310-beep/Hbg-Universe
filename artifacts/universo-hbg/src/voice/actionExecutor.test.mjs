@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hbgCore } from "../core/hbgCore.ts";
 import { executeVoiceAction } from "./actionExecutor.ts";
+import { parseIntent } from "./intentParser.ts";
 
 test("global voice executor navigates to public modules", async () => {
   const result = await executeVoiceAction({ type: "NAVIGATE", module: "instinto" });
@@ -384,6 +385,24 @@ test("voice CANCEL dispatches only the mounted VIBRA cancellation action", async
   try {
     assert.match(await executeVoiceAction({ type: "CANCEL" }), /Operación musical cancelada/i);
     assert.equal(calls, 1);
+  } finally {
+    unregister();
+  }
+});
+
+
+test("voice DJ-session request travels through LINGUA, HBG Core and the Music Director action", async () => {
+  const calls = [];
+  const unregister = hbgCore.registerAction("music.direct", (payload) => {
+    calls.push(payload);
+    return { success: true, data: { goal: "", autoDj: true, trackCount: 4 } };
+  });
+  try {
+    const action = parseIntent("Inicia una sesión de DJ");
+    assert.deepEqual(action, { type: "SET_DIRECTION", text: "Inicia una sesión de DJ" });
+    const response = await executeVoiceAction(action);
+    assert.match(response, /4 canciones/i);
+    assert.deepEqual(calls, [{ text: "Inicia una sesión de DJ" }]);
   } finally {
     unregister();
   }
