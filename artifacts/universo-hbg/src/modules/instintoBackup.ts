@@ -114,7 +114,8 @@ function isProject(value: unknown): value is InstintoProject {
     isText(value.description, 10_000) &&
     (value.status === "borrador" || value.status === "en_progreso" || value.status === "completado") &&
     isText(value.color, 100) && isDate(value.createdAt) &&
-    (value.workspace === undefined || isDraft(value.workspace));
+    (value.workspace === undefined || (isDraft(value.workspace) &&
+      (value.workspace.projectId === undefined || value.workspace.projectId === value.id)));
 }
 
 function isDraft(value: unknown): value is InstintoDraft {
