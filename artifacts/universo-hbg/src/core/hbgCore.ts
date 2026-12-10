@@ -233,8 +233,9 @@ export class HBGCore implements HBGActionRouter {
 
   /**
    * Execute a bounded, sequential workflow across registered engines.
-   * Every step is dispatched independently through the normal action router;
-   * this method does not grant permissions, bypass guards, or roll back side effects.
+   * Every step is dispatched independently through the normal action router.
+   * This method grants no permissions; sensitive handlers must enforce Authority.
+   * Side effects from completed steps are not rolled back.
    * A failed step stops the workflow and returns all completed step results.
    */
   async dispatchWorkflow(steps: HBGWorkflowStep[]): Promise<HBGWorkflowResult> {
@@ -271,6 +272,7 @@ export class HBGCore implements HBGActionRouter {
       const context: HBGWorkflowContext = {
         workflowId,
         results: Object.freeze({ ...results }),
+        sharedContext: Object.freeze(this.getContextSnapshot()),
         ...(Object.keys(results).length
           ? { previous: results[Object.keys(results).at(-1)!] }
           : {}),
