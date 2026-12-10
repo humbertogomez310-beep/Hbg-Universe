@@ -203,7 +203,7 @@ export function UniversoModule() {
                 : [],
             );
             response = names.length
-              ? "Aplicaciones registradas:\\n" + names.map((name) => "• " + name).join("\\n")
+              ? "Aplicaciones registradas:\n" + names.map((name) => "• " + name).join("\n")
               : "El registro está disponible, pero no devolvió aplicaciones.";
           } else {
             throw new Error("El Mediador devolvió una respuesta sin contenido utilizable.");
