@@ -663,7 +663,13 @@ export function VibraModule() {
             plannedNextTrackRef.current?.id !== candidate.id ||
             currentIdRef.current === candidate.id
           ) return;
-          const ready = await engine.prepareNext(blob);
+          const outgoingTrack = tracksRef.current.find((track) => track.id === currentIdRef.current);
+          const ready = await engine.prepareNext(blob, {
+            outgoingBpm: outgoingTrack?.bpm,
+            incomingBpm: candidate.bpm,
+            outgoingConfidence: outgoingTrack?.bpmConfidence,
+            incomingConfidence: candidate.bpmConfidence,
+          });
           if (ready && plannedNextTrackRef.current?.id === candidate.id && djTransitionEnabledRef.current) {
             djPreparedTrackIdRef.current = candidate.id;
             setDjMixStatus("ready");

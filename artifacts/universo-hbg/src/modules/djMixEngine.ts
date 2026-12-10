@@ -1,5 +1,61 @@
 export type DjDeckName = "A" | "B";
 
+export interface DjTempoMatchOptions {
+  outgoingBpm?: number;
+  incomingBpm?: number;
+  outgoingConfidence?: number;
+  incomingConfidence?: number;
+  maxRateDeviation?: number;
+}
+
+/**
+ * Return a conservative native playback-rate adjustment. Both BPM estimates
+ * must be confident, and the incoming track must be within the allowed range.
+ * The browser performs pitch preservation; unsupported browsers stay at 1x.
+ */
+export function calculatePitchPreservingTempoRate(options: DjTempoMatchOptions): number {
+  const {
+    outgoingBpm,
+    incomingBpm,
+    outgoingConfidence = 0,
+    incomingConfidence = 0,
+    maxRateDeviation = 0.06,
+  } = options;
+  if (
+    !Number.isFinite(outgoingBpm) || !Number.isFinite(incomingBpm) ||
+    !Number.isFinite(outgoingConfidence) || !Number.isFinite(incomingConfidence) ||
+    (outgoingBpm ?? 0) < 40 || (outgoingBpm ?? 0) > 220 ||
+    (incomingBpm ?? 0) < 40 || (incomingBpm ?? 0) > 220 ||
+    outgoingConfidence < 0.45 || incomingConfidence < 0.45
+  ) return 1;
+
+  const deviation = Number.isFinite(maxRateDeviation)
+    ? Math.max(0, Math.min(0.1, maxRateDeviation))
+    : 0.06;
+  const rate = (outgoingBpm as number) / (incomingBpm as number);
+  if (rate < 1 - deviation || rate > 1 + deviation) return 1;
+  return Math.round(rate * 10_000) / 10_000;
+}
+
+function setPitchPreservingRate(audio: HTMLAudioElement, rate: number): boolean {
+  const media = audio as HTMLAudioElement & {
+    webkitPreservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+  };
+  const key = ["preservesPitch", "webkitPreservesPitch", "mozPreservesPitch"]
+    .find((property) => property in media);
+  audio.playbackRate = 1;
+  if (!key) return false;
+  try {
+    if (!Reflect.set(media, key, true)) return false;
+    audio.playbackRate = rate;
+    return true;
+  } catch {
+    audio.playbackRate = 1;
+    return false;
+  }
+}
+
 export interface EqualPowerCurves {
   outgoing: Float32Array;
   incoming: Float32Array;
@@ -144,6 +200,7 @@ export class VibraDjMixEngine {
 
   private releaseDeck(deck: Deck): void {
     deck.audio.pause();
+    setPitchPreservingRate(deck.audio, 1);
     deck.audio.removeAttribute("src");
     deck.audio.load();
     if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
@@ -262,7 +319,7 @@ export class VibraDjMixEngine {
   }
 
   /** Load the inactive deck while the active deck continues playing. */
-  async prepareNext(blob: Blob): Promise<boolean> {
+  async prepareNext(blob: Blob, tempoMatch?: DjTempoMatchOptions): Promise<boolean> {
     if (this.destroyed || this.transitionTimer !== null) return false;
     this.prepareGeneration += 1;
     this.cancelPrepare?.();
@@ -297,8 +354,15 @@ export class VibraDjMixEngine {
       if (deck.objectUrl === objectUrl) this.releaseDeck(deck);
       return false;
     }
-    if (!ready) this.releaseDeck(deck);
-    return ready;
+    if (!ready) {
+      this.releaseDeck(deck);
+      return false;
+    }
+    // Native pitch preservation is required before changing playbackRate.
+    // Without browser support or reliable BPM metadata, the deck remains at 1x.
+    const tempoRate = tempoMatch ? calculatePitchPreservingTempoRate(tempoMatch) : 1;
+    setPitchPreservingRate(deck.audio, tempoRate);
+    return true;
   }
 
   /** Start the incoming deck, then crossfade without stopping either track early. */
