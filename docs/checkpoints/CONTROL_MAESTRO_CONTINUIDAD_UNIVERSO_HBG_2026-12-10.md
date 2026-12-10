@@ -158,3 +158,17 @@ Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registra
 - Workflows post-merge sobre el commit integrado: HBG Universe CI run `48666253481` y Android run `48666253410`; ambos estaban EN EJECUCIÓN al registrar este apunte. Deben verificarse sus conclusiones antes de afirmar que el CI post-merge está completamente validado.
 - La prueba física en un teléfono se reserva para el cierre global de UNIVERSO HBG. No es bloqueo de cierre individual de HBG-01 ni HBG-02.
 - Estado de trabajo: HBG-01 y HBG-02 integrados y sus PR cerrados como fusionados; sólo resta la confirmación automatizada post-merge en CI. No requieren una acción del OWNER ahora.
+
+
+## Actualización de continuidad — 2026-12-10, 22:59 UTC
+
+Esta sección supersede las referencias a ramas y PR activos anteriores cuando exista contradicción.
+
+- Rama de integración oficial: `integration/universe-hbg-mainline-2026-12-10`, HEAD `9e804a88ab9aefa25d847663d8cccdc2f024122d`.
+- HBG-01 Authority: PR #130 fusionado. CI y Android post-merge aprobados (runs `48666253481` y `48666253410`).
+- HBG-02 Mediador IA: PR #131 fusionado. CI y Android post-merge aprobados en los mismos runs del commit integrado.
+- HBG-04 Auditoría: PR #132 abierto, no fusionado. CI general y Android aprobados (runs `48664946231` y `48664946198`).
+- HBG-03 Code Tools: PR #133 se cerró sin fusionar por divergencia de base. Sustituido por PR #134, rama `codetools/route-guards-integrated-base-2026-12-10`. CI general y Android aprobados (runs `48667583795` y `48667583747`). Incluye pruebas de montaje y guards de las cinco rutas.
+- HBG-07 VIBRA ecualizador: PR #129 se cerró sin fusionar porque su rama no contenía el script de reintento de Gradle incorporado a integración. Sustituido por PR #135, rama `vibra/equalizer-rebased-integration-2026-12-10`. CI general y Android aprobados (runs `48667765246` y `48667765224`). Incluye contrato compartido de diez bandas y pruebas unitarias.
+- Los PR #132, #134 y #135 permanecen abiertos y no fusionados. No se ha autorizado publicar, desplegar ni activar infraestructura.
+- No se solicita prueba manual por módulo. La única validación manual pendiente para el OWNER sigue siendo ejecutar el ecosistema completo en un dispositivo real cuando todos los trabajos estén cerrados.
