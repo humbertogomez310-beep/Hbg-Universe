@@ -4,9 +4,7 @@ on:
   push:
     branches:
       - deploy/pwa-render
-      - integration/**
-      - authority/**
-      - test/**
+      - integration/universe-hbg-mainline-2026-12-10
   pull_request:
     branches:
       - deploy/pwa-render
