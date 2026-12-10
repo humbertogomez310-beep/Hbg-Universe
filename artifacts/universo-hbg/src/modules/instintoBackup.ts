@@ -49,6 +49,28 @@ export interface InstintoDraft {
   projectId?: string;
 }
 
+/** Snapshot the active editor into its owning project without mutating stored state. */
+export function snapshotInstintoProjectWorkspace(
+  projects: readonly InstintoProject[],
+  draft: InstintoDraft,
+): InstintoProject[] {
+  if (!draft.projectId) return [...projects];
+  return projects.map((project) => project.id === draft.projectId
+    ? { ...project, workspace: { ...draft, tags: [...draft.tags] } }
+    : project);
+}
+
+/** Keep the current editor content as a standalone draft when its project is removed. */
+export function detachInstintoProjectDraft(
+  draft: InstintoDraft,
+  projectId: string,
+): InstintoDraft {
+  if (draft.projectId !== projectId) return { ...draft, tags: [...draft.tags] };
+  const detached = { ...draft, tags: [...draft.tags] };
+  delete detached.projectId;
+  return detached;
+}
+
 export interface InstintoBackup {
   format: "hbg-instinto-backup-v1";
   exportedAt: string;

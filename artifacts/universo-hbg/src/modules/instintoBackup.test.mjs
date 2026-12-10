@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInstintoBackup, parseInstintoBackup } from "./instintoBackup.ts";
+import { createInstintoBackup, detachInstintoProjectDraft, parseInstintoBackup, snapshotInstintoProjectWorkspace } from "./instintoBackup.ts";
 
 const sample = () => createInstintoBackup(
   [{
@@ -95,4 +95,39 @@ test("INSTINTO backup rejects a workspace linked to a different project", () => 
     ...backup,
     projects: [{ ...backup.projects[0], workspace: { ...backup.projects[0].workspace, projectId: "another-project" } }],
   }), /respaldo válido/i);
+});
+
+
+test("INSTINTO backup snapshots the latest editor into the active project", () => {
+  const backup = sample();
+  const currentDraft = {
+    title: "Último título",
+    content: "Texto escrito justo antes de exportar",
+    category: "ideas",
+    tags: ["actual"],
+    projectId: "project-1",
+  };
+  const projects = snapshotInstintoProjectWorkspace(backup.projects, currentDraft);
+  const exported = createInstintoBackup(backup.notes, backup.lyrics, projects, currentDraft);
+  const restored = parseInstintoBackup(exported);
+  assert.equal(restored.draft.content, currentDraft.content);
+  assert.equal(restored.draft.projectId, "project-1");
+  assert.equal(restored.projects[0].workspace?.content, currentDraft.content);
+  assert.deepEqual(restored.projects[0].workspace?.tags, ["actual"]);
+});
+
+test("deleting an active INSTINTO project preserves the latest editor as an unlinked draft", () => {
+  const currentDraft = {
+    title: "Texto aún no auto guardado",
+    content: "No debe perderse al eliminar el proyecto",
+    category: "notas",
+    tags: ["pendiente"],
+    projectId: "project-1",
+  };
+  const detached = detachInstintoProjectDraft(currentDraft, "project-1");
+  assert.equal(detached.content, currentDraft.content);
+  assert.equal(detached.title, currentDraft.title);
+  assert.deepEqual(detached.tags, currentDraft.tags);
+  assert.equal("projectId" in detached, false);
+  assert.equal(detachInstintoProjectDraft(currentDraft, "other-project").projectId, "project-1");
 });
