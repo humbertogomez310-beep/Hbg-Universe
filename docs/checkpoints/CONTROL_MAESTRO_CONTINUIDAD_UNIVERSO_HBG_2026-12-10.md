@@ -184,5 +184,5 @@ Esta sección supersede las referencias a ramas y PR activos anteriores cuando e
 - Cobertura añadida: montaje POST de las cinco rutas, rechazo fail-closed ante Authority no disponible, anónimo, no-OWNER, contexto fuera de desarrollo y permiso ausente; autorización solo con OWNER + sesión de desarrollo + permiso exacto.
 - Cobertura existente verificada: traversal, archivos/segmentos protegidos, symlink escapes, límites de lectura/escritura, grants exactos, expiración/revocación, auditoría y ejecución de comandos bloqueada.
 - No se habilitó ejecución de scripts/comandos; `/tools/run` sigue bloqueada de forma explícita hasta verificar aislamiento de procesos.
-- Validación post-merge en curso al registrar este apunte: CI run `48669915319`; Android run `48669915185`. No declarar la validación post-merge completa hasta que ambos terminen en SUCCESS.
+- Validación post-merge completada: CI run `48669915319` SUCCESS; Android APK run `48669915185` SUCCESS. El commit integrado `87fef57f9e825d7595500095fe0e4cc3d1de23bc` queda validado en ambas pistas.
 - No requiere pruebas manuales por módulo. La única prueba manual del OWNER permanece al final, sobre el ecosistema completo en un dispositivo real.
