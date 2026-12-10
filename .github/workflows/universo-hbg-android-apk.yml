@@ -5,6 +5,7 @@ on:
     branches:
       - deploy/pwa-render
       - integration/**
+      - authority/**
       - test/**
   pull_request:
     branches:
