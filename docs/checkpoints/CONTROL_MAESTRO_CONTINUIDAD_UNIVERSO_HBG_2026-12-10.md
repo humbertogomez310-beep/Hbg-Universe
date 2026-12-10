@@ -75,3 +75,16 @@ El nuevo chat debe:
 
 ## Regla de actualización
 Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR, pruebas y resultado. Mantener IDs estables; nunca borrar historial ni marcar "CERRADO" solo porque exista un commit o un build.
+
+
+## Actualización verificada — 2026-12-10 (HBG-01 / Android CI)
+- PR #130 continúa ABIERTO y NO fusionado. Head: `5bb078ba5167e29766a96e2f8b1838e41c04c144`.
+- Causa del fallo Android anterior: Maven Central respondió HTTP 429 (Too Many Requests) al descargar `com.google.code.findbugs:jsr305:3.0.2`; no fue un error de compilación del código HBG.
+- Corrección incorporada en PR #130: `.github/scripts/gradle-retry.sh` reintenta hasta cuatro veces, con espera incremental, sólo ante HTTP 429/5xx; errores reales de compilación/pruebas conservan su fallo. El wrapper se aplica a tests Android y empaquetado APK.
+- Se redujeron disparadores de push Android para no compilar cada rama de PR; los PR a `integration/**` siguen ejecutando Android.
+- Evidencia final sobre el head exacto: workflow Android run `48659108292` COMPLETADO / SUCCESS. Pasaron los 14 pasos principales, incluidos tests de capacidades, `:app:assembleDebug`, comprobación de APK no vacío, checksum y publicación del artefacto.
+- Artefacto generado: `universo-hbg-android-debug-5bb078ba5167e29766a96e2f8b1838e41c04c144`, artifact ID `16460977669`, SHA-256 `bc45f7e0d0bfae01d764e986e99a756c5e35cdeb048ccc3ed18722f8047455f1`, disponible hasta 2026-12-24.
+- CI principal run `48659108303`: COMPLETADO / SUCCESS; API tests, tests de app, typecheck, build de producción y PWA aprobados.
+- Estado de HBG-01: el bloqueo específico de CI Android queda RESUELTO Y VALIDADO en la rama del PR #130. HBG-01 global permanece EN CURSO: falta revisión/integración del PR y completar el alcance de Authority. No fusionar sin autorización OWNER.
+- Estado HBG-15 Android: CI de APK debug VALIDADO para este commit; prueba física en dispositivo sigue pendiente.
+- Siguiente paso: continuar HBG-01 con la revisión del alcance restante de Authority; HBG-02 Mediador conserva su primer incremento en PR #131, abierto y sin fusionar. No repetir la corrección de HTTP 429 salvo que aparezca evidencia de un nuevo fallo.
