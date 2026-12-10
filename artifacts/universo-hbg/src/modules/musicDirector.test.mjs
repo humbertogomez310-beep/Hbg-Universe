@@ -247,3 +247,11 @@ test("music session planning reuses Auto DJ ranking and requires two available l
   assert.equal(plan?.firstTrack.id, "best");
   assert.equal(buildMusicSessionPlan([library[0]], null, [], { goal: "", energy: "steady" }), null);
 });
+
+
+test("session-only DJ commands preserve the current Music Director preferences", () => {
+  const current = { goal: "salsa", energy: "up", mood: "party" };
+  assert.equal(isExplicitMusicSessionRequest("Inicia una sesión de DJ"), true);
+  assert.deepEqual(interpretMusicDirection("Inicia una sesión de DJ", current), current);
+  assert.equal(isExplicitMusicSessionRequest("Más suave"), false);
+});
