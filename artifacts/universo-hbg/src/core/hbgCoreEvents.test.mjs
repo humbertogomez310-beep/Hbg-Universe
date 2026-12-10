@@ -146,3 +146,26 @@ test("HBG Core exposes INSTINTO capabilities without mounting them prematurely",
   assert.equal(core.getModule(), "universo");
   assert.deepEqual(core.getRegisteredActions(), []);
 });
+
+
+test("HBG Core lazily activates VIBRA for explicit stop and cancellation capabilities", async () => {
+  const core = new HBGCore();
+  const activated = [];
+  core.subscribe((module) => {
+    activated.push(module);
+    if (module === "vibra") {
+      core.registerAction("music.stop", () => ({ success: true, data: { stopped: true } }));
+      core.registerAction("music.cancel", () => ({ success: true, data: { cancelled: true } }));
+    }
+  });
+
+  const stop = await core.dispatchAction("music.stop");
+  const cancel = await core.dispatchAction("music.cancel");
+  assert.equal(stop.success, true);
+  assert.equal(cancel.success, true);
+  assert.deepEqual(stop.data, { stopped: true });
+  assert.deepEqual(cancel.data, { cancelled: true });
+  assert.deepEqual(activated, ["vibra"]);
+  assert.equal(core.getCapabilities().some((item) => item.action === "music.stop"), true);
+  assert.equal(core.getCapabilities().some((item) => item.action === "music.cancel"), true);
+});
