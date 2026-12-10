@@ -111,3 +111,5 @@ Cada vez que cambie un estado, registrar fecha, ID, cambio realizado, commit/PR,
 - Commits de esta extensión: `02460d90dbdcaf1a954a24f74de1052c58c70907`, `968a35836739d6a9841cf6b78e8a5d0a8a2be236`, `b7e4c6cea5ba7bba30baabb38e223548f9714948`.
 - Los workflows del commit `968a358...` (CI `48662655433`, Android `48662655353`) estaban PENDING al corte. Los anteriores de `94cb6e0...` fueron cancelados por actualización posterior y no cuentan como validación final.
 - Estado HBG-02: backend e interfaz conectados en PR #131; CI de la última revisión pendiente. No se declara integración validada hasta que los checks del último SHA finalicen.
+
+- Cobertura adicional Mediator: nuevo `artifacts/api-server/src/routes/core.test.mjs` verifica que `POST /core/mediate` esté montado y que la cadena de middleware de Authority preceda al handler. Se agregó al script de pruebas del API. Commits `309eea7d776ff2b95f32f423e76ddf4b39b96ed4` y `70b8a0310844f70b9e08d172e96976634ebf01f0`; CI debe validar estos commits.
