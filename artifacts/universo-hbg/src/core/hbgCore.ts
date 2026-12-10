@@ -292,7 +292,16 @@ export class HBGCore implements HBGActionRouter {
         return failure;
       }
 
-      const result = await this.dispatchAction(step.action, payload, step.options);
+      let result: HBGActionResult;
+      try {
+        result = await this.dispatchAction(step.action, payload, step.options);
+      } catch {
+        result = {
+          success: false,
+          code: "WORKFLOW_DISPATCH_FAILED",
+          error: "No se pudo completar el despacho del paso.",
+        };
+      }
       results[step.id] = result;
       if (!result.success) {
         const failure: HBGWorkflowResult = {
