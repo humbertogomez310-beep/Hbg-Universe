@@ -132,13 +132,9 @@ test(
         permission: "universe.code.modify",
         resourcePath: "artifacts/universo-hbg/src/modules/musicDirector.ts",
         reason: "OWNER-approved expiry integration test",
-        ttlMs: 60_000,
+        ttlMs: 1_000,
       });
-      const expiredAt = new Date(Date.now() - 1_000);
-      await db
-        .update(hbgPermissionGrants)
-        .set({ expiresAt: expiredAt })
-        .where(eq(hbgPermissionGrants.id, expiringGrant.id));
+      await new Promise((resolve) => setTimeout(resolve, 1_100));
       await assert.rejects(
         assertPermissionGrant(context, expiringGrant.resourcePath),
         (error) => error instanceof PermissionGrantError && error.code === "PERMISSION_GRANT_REQUIRED",
