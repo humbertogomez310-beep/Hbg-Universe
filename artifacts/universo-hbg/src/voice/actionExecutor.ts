@@ -328,7 +328,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         }
         if (workflow.failedStep === "play" && workflow.code === "WORKFLOW_PAYLOAD_FAILED") {
           const rawResults = (workflow.results.search?.data as { results?: unknown } | undefined)?.results;
-          const tracks = Array.isArray(rawResults) ? tracks : [];
+          const tracks = Array.isArray(rawResults) ? rawResults : [];
           return tracks.length === 0
             ? `No encontré ninguna canción que coincida con ${action.query}.`
             : "Encontré varias coincidencias o resultados incompletos. Indica el título exacto de la canción para evitar reproducir una pista equivocada.";
