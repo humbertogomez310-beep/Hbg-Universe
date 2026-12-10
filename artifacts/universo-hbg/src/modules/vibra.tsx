@@ -1413,6 +1413,7 @@ export function VibraModule() {
     setPartyMode(false);
     autoDjQueueIdsRef.current = null;
     setDjMixStatus("standby");
+    hbgCore.setContext("music.session", { active: false, endedAt: Date.now() });
     // Wait for any in-flight IndexedDB write so it cannot recreate the session after deletion.
     pendingAutoDjSessionCheckpointRef.current = null;
     await autoDjSessionWritePromiseRef.current?.catch(() => undefined);
@@ -1950,6 +1951,7 @@ export function VibraModule() {
         setAutoDjEnabled(false);
         setPartyMode(false);
         setDjMixStatus("standby");
+        hbgCore.setContext("music.session", { active: false, cancelledAt: Date.now() });
         return result(true, {
           cancelled: true,
           playbackContinues: audioRef.current?.paused === false,
