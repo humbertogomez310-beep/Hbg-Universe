@@ -15,7 +15,7 @@ test(
       hbgUsers,
       pool,
     } = await import("@workspace/db");
-    const { eq, and } = await import("drizzle-orm");
+    const { eq } = await import("drizzle-orm");
     const {
       hashSecret,
       permissionsFor,
@@ -215,11 +215,7 @@ test(
       const auditRows = await db
         .select({ action: hbgAuditEvents.action, resource: hbgAuditEvents.resource })
         .from(hbgAuditEvents)
-        .where(
-          and(
-            eq(hbgAuditEvents.actorUserId, owner.id),
-          ),
-        );
+        .where(eq(hbgAuditEvents.actorUserId, owner.id));
       const auditActions = new Set(auditRows.map((row) => row.action));
       assert.equal(auditActions.has("authority.permission_grant.created"), true);
       assert.equal(auditActions.has("authority.permission_grant.revoked"), true);
