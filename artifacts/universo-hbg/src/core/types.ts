@@ -144,6 +144,8 @@ export interface HBGWorkflowStep {
   id: string;
   action: HBGActionName;
   payload?: Record<string, unknown> | ((context: HBGWorkflowContext) => Record<string, unknown> | undefined);
+  /** Exact shared-context keys this step is allowed to read; defaults to none. */
+  contextKeys?: string[];
   options?: HBGDispatchOptions;
 }
 

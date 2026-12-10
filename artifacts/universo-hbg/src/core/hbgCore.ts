@@ -248,7 +248,9 @@ export class HBGCore implements HBGActionRouter {
     const invalid = !Array.isArray(steps) || steps.length === 0 || steps.length > 16 ||
       steps.some((step) => {
         if (!step || typeof step.id !== "string" || !/^[a-zA-Z0-9_-]{1,48}$/.test(step.id) ||
-          typeof step.action !== "string" || ids.has(step.id)) return true;
+          typeof step.action !== "string" || ids.has(step.id) ||
+          (step.contextKeys !== undefined && (!Array.isArray(step.contextKeys) || step.contextKeys.length > 32 ||
+            step.contextKeys.some((key) => typeof key !== "string" || key.trim().length === 0 || key.length > 128)))) return true;
         ids.add(step.id);
         return false;
       });
@@ -272,7 +274,11 @@ export class HBGCore implements HBGActionRouter {
       const context: HBGWorkflowContext = {
         workflowId,
         results: Object.freeze({ ...results }),
-        sharedContext: Object.freeze(this.getContextSnapshot()),
+        sharedContext: Object.freeze(Object.fromEntries(
+          [...new Set(step.contextKeys ?? [])]
+            .filter((key) => this.hasContext(key))
+            .map((key) => [key, this.getContext(key)]),
+        )),
         ...(Object.keys(results).length
           ? { previous: results[Object.keys(results).at(-1)!] }
           : {}),
