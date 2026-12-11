@@ -70,7 +70,8 @@ test("HBG Core validates workflow size and unique step identifiers", async () =>
   ]);
   assert.equal(workflow.success, false);
   assert.equal(workflow.code, "INVALID_WORKFLOW");
-  assert.deepEqual(workflow.results, {});
+  assert.equal(Object.getPrototypeOf(workflow.results), null);
+  assert.deepEqual(Object.keys(workflow.results), []);
 });
 
 test("HBG Core workflow lifecycle events expose metadata, not action payloads", async () => {
@@ -111,3 +112,51 @@ test("HBG Core stops safely when a step payload cannot be prepared", async () =>
   assert.equal(actionRan, false);
   assert.equal(workflow.error.includes("private detail"), false);
 });
+
+test("HBG Core treats prototype-sensitive workflow step IDs as ordinary data", async () => {
+  const core = new HBGCore();
+  const observed = [];
+  core.registerAction("music.search", () => ({
+    success: true,
+    data: { trackId: "track-safe" },
+  }));
+  core.registerAction("music.next", (payload) => {
+    observed.push(payload?.trackId);
+    return {
+      success: true,
+      data: {
+        trackId: payload?.trackId,
+        hasOwnProtoResult: payload?.hasOwnProtoResult,
+      },
+    };
+  });
+
+  const workflow = await core.dispatchWorkflow([
+    { id: "__proto__", action: "music.search" },
+    {
+      id: "constructor",
+      action: "music.next",
+      payload: ({ results }) => ({
+        trackId: results["__proto__"].data.trackId,
+        hasOwnProtoResult: Object.hasOwn(results, "__proto__"),
+      }),
+    },
+    {
+      id: "toString",
+      action: "music.next",
+      payload: ({ results }) => ({
+        trackId: results.constructor.data.trackId,
+      }),
+    },
+  ]);
+
+  assert.equal(workflow.success, true);
+  assert.deepEqual(observed, ["track-safe", "track-safe"]);
+  assert.equal(Object.getPrototypeOf(workflow.results), null);
+  assert.equal(Object.hasOwn(workflow.results, "__proto__"), true);
+  assert.equal(Object.hasOwn(workflow.results, "constructor"), true);
+  assert.equal(Object.hasOwn(workflow.results, "toString"), true);
+  assert.equal(workflow.results.constructor.data.hasOwnProtoResult, true);
+  assert.equal(Object.prototype.polluted, undefined);
+});
+

@@ -242,7 +242,10 @@ export class HBGCore implements HBGActionRouter {
     const workflowId = typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : `hbg-workflow-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const results: Record<string, HBGActionResult> = {};
+    // A workflow step ID is data, not an object property name. A null-prototype
+    // map prevents IDs such as __proto__, constructor, and toString from
+    // colliding with inherited Object properties or mutating the map prototype.
+    const results = Object.create(null) as Record<string, HBGActionResult>;
     const ids = new Set<string>();
 
     const invalid = !Array.isArray(steps) || steps.length === 0 || steps.length > 16 ||
