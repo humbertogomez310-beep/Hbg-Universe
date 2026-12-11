@@ -16,7 +16,7 @@ HBG-04 (Auditoría y hardening) está integrado en la rama oficial. Los cambios 
 
 La CI general del commit `818af6f2` terminó correctamente en el run `48696718218`. La compilación Android posterior a la fusión corresponde al run `48696718132`; su resultado debe consultarse antes de declarar validada la APK de ese commit.
 
-**Distinción de estado:** código integrado y CI general aprobada; la validación Android posterior a la fusión se registra por separado. No se declara despliegue, publicación ni verificación en un dispositivo físico.
+**Distinción de estado:** código integrado, CI general y compilación Android aprobadas. No se declara despliegue, publicación ni verificación en un dispositivo físico.
 
 ## 2. Propósito funcional de HBG-04
 
