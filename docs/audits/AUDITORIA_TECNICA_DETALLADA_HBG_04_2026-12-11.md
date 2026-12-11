@@ -155,7 +155,7 @@ Se corrigió una interacción sutil de entorno: la URL ficticia necesaria para i
 - PR #137, CI `48696474208`: SUCCESS.
 - PR #137, Android `48696474230`: SUCCESS.
 - Merge commit final de código `818af6f2`, CI post-merge `48696718218`: SUCCESS.
-- Android post-merge `48696718132`: registrar resultado final al cerrar esta ejecución.
+- Android post-merge `48696718132`: SUCCESS.
 
 CI incluye PostgreSQL efímero, migraciones, login runtime restringido, pruebas API, pruebas de aplicación, typecheck, build de producción y build PWA. La workflow Android compila la app web y genera el APK debug; su aprobación no equivale a prueba física en teléfono.
 
