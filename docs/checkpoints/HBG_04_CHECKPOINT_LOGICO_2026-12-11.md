@@ -14,7 +14,7 @@ HBG-04 (Auditoría y hardening) está integrado en la rama oficial. Los cambios 
 - PR #137 — [Audit: preserve database-backed test gating](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/137)
 - Merge commit vigente para este checkpoint: `818af6f2c1ecad132be8e499f517ea9592e020aa`
 
-La CI general del commit `818af6f2` terminó correctamente en el run `48696718218`. La compilación Android posterior a la fusión corresponde al run `48696718132`; su resultado debe consultarse antes de declarar validada la APK de ese commit.
+La CI general del commit `818af6f2` terminó correctamente en el run `48696718218`. La compilación Android posterior a la fusión terminó correctamente en el run `48696718132` — SUCCESS.
 
 **Distinción de estado:** código integrado, CI general y compilación Android aprobadas. No se declara despliegue, publicación ni verificación en un dispositivo físico.
 
@@ -78,4 +78,4 @@ La única prueba física del usuario permanece reservada para el cierre integral
 - PR #132: `https://github.com/humbertogomez310-beep/Hbg-Universe/pull/132`
 - PR #137: `https://github.com/humbertogomez310-beep/Hbg-Universe/pull/137`
 - CI general post-merge del commit `818af6f2`: run `48696718218` — SUCCESS.
-- Android post-merge del commit `818af6f2`: run `48696718132` — consultar estado final en GitHub Actions.
+- Android post-merge del commit `818af6f2`: run `48696718132` — SUCCESS.
