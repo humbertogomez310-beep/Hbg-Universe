@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-// These two unit tests inject a writer and do not need a live database.
-// The database package only creates a lazy pool at module load.
+// Capture real database availability before setting a lazy-import fallback.
+// Only the two injected-writer unit tests are database-independent.
+const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
 process.env.DATABASE_URL ??= "postgres://hbg_test:unused@127.0.0.1:5432/hbg_test";
 
 const isAppendOnlyViolation = (error) =>
@@ -105,7 +106,7 @@ test(
 
 test(
   "audit events reject update, delete and truncate while preserving historical actor IDs",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !hasDatabaseUrl },
   async () => {
     const { eq } = await import("drizzle-orm");
     const { db, hbgAuditEvents, hbgUsers } = await import("@workspace/db");
@@ -179,7 +180,7 @@ test(
 
 test(
   "audit mutation guards are ALWAYS enabled and PUBLIC has no mutation or trigger privileges",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !hasDatabaseUrl },
   async () => {
     const { pool } = await import("@workspace/db");
     const { rows } = await pool.query(`
@@ -219,7 +220,7 @@ test(
 
 test(
   "HBG runtime role is non-login and audit grants are append-only",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !hasDatabaseUrl },
   async () => {
     const { pool } = await import("@workspace/db");
     const { rows } = await pool.query(`
@@ -308,7 +309,7 @@ test(
   "privileged table owner or superuser can bypass triggers, while ALWAYS survives replica mode",
   {
     skip:
-      !process.env.DATABASE_URL ||
+      !hasDatabaseUrl ||
       process.env.NODE_ENV !== "test" ||
       !/localhost|127\\.0\\.0\\.1/.test(process.env.DATABASE_URL),
   },
