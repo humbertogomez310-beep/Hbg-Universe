@@ -70,7 +70,8 @@ test("HBG Core validates workflow size and unique step identifiers", async () =>
   ]);
   assert.equal(workflow.success, false);
   assert.equal(workflow.code, "INVALID_WORKFLOW");
-  assert.deepEqual(workflow.results, {});
+  assert.equal(Object.getPrototypeOf(workflow.results), null);
+  assert.deepEqual(Object.keys(workflow.results), []);
 });
 
 test("HBG Core workflow lifecycle events expose metadata, not action payloads", async () => {
@@ -121,7 +122,13 @@ test("HBG Core treats prototype-sensitive workflow step IDs as ordinary data", a
   }));
   core.registerAction("music.next", (payload) => {
     observed.push(payload?.trackId);
-    return { success: true, data: { trackId: payload?.trackId } };
+    return {
+      success: true,
+      data: {
+        trackId: payload?.trackId,
+        hasOwnProtoResult: payload?.hasOwnProtoResult,
+      },
+    };
   });
 
   const workflow = await core.dispatchWorkflow([
