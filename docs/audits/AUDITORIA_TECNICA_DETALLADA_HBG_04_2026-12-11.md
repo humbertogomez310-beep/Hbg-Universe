@@ -169,6 +169,8 @@ CI incluye PostgreSQL efímero, migraciones, login runtime restringido, pruebas 
 | AUD-04 | Fallo de escritura de auditoría después de una mutación de archivo puede dejar resultado incierto. | Media | Se registra intención antes y la API devuelve `AUDIT_RESULT_UNAVAILABLE`; revisar recurso antes de reintentar. |
 | AUD-05 | El login limiter es local al proceso, no compartido entre réplicas. | Media, adyacente | Mantenerlo como defensa local; evaluar limitador compartido antes de escalar API multi-instancia. |
 | AUD-06 | No hay base productiva desplegada ni checkpoint real firmado. | Operativo | No crear infraestructura sin autorización. El código y procedimiento están listos; la línea base real requiere OWNER y entorno productivo autorizado. |
+| AUD-07 | En logout, la revocación de sesión ocurre antes de insertar el evento de auditoría; si falla la escritura, la sesión puede quedar revocada aunque la respuesta sea 503. | Baja | La sesión queda invalidada (comportamiento seguro); si se requiere consistencia transaccional estricta, mover revocación y evento a una transacción compartida. |
+| AUD-08 | No se encontró una prueba de integración dedicada al endpoint GET /api/audit; su middleware de permisos se apoya en la cobertura general de HBG Authority. | Baja | Añadir prueba de ruta para OWNER/anónimo/usuario ordinario y límite máximo 250 cuando se amplíe la suite de rutas API. |
 
 Los puntos AUD-01 a AUD-06 son límites explícitos, no fallos ocultos ni evidencia de que la CI haya probado un entorno productivo.
 
