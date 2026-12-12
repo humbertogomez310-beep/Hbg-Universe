@@ -36,6 +36,22 @@ class SpeechLocaleSelectorTest {
     }
 
     @Test
+    fun preservesDeviceLocaleForDownloadWhenProviderSupportListIsEmpty() {
+        assertEquals(
+            "es-MX",
+            SpeechLocaleSelector.selectModelDownloadLanguage(listOf("es-MX"), emptyList()),
+        )
+    }
+
+    @Test
+    fun prefersProviderSupportedSpanishVariantForModelDownload() {
+        assertEquals(
+            "es-ES",
+            SpeechLocaleSelector.selectModelDownloadLanguage(listOf("es-MX"), listOf("en-US", "es-ES")),
+        )
+    }
+
+    @Test
     fun usesAnInstalledLanguageWhenDeviceLanguageIsUnavailable() {
         assertEquals(
             "fr-FR",

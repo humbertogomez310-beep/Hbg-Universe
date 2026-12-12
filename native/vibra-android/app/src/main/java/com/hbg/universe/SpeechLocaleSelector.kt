@@ -48,6 +48,12 @@ internal object SpeechLocaleSelector {
         return null
     }
 
+    /** Selects a provider-supported model when listed, otherwise preserves the
+     * device's requested locale so Android can decide whether to download it. */
+    fun selectModelDownloadLanguage(deviceLocaleTags: List<String>, supportedLanguageTags: List<String>): String? =
+        selectPreferredLanguage(deviceLocaleTags, supportedLanguageTags)
+            ?: deviceLocaleTags.firstNotNullOfOrNull(::normalizeLanguageTag)
+
     fun <T> selectBestVoice(
         voices: List<T>,
         preferredLocale: Locale,

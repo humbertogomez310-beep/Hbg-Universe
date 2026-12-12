@@ -53,6 +53,7 @@ export function UniversoModule() {
     return typeof saved === "string" && saved in MOOD_PROFILES ? saved : "enfocado";
   });
   const [chatInput, setChatInput] = useState("");
+  const [chatInputFocused, setChatInputFocused] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { from: "core", text: "HBG CORE está conectado al enrutador local. Puedo navegar módulos y ejecutar las acciones que estén registradas. No hay un modelo generativo externo configurado.", time: new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }) },
@@ -83,6 +84,26 @@ export function UniversoModule() {
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    if (!chatInputFocused) return;
+    const keepComposerVisible = () => {
+      window.requestAnimationFrame(() => {
+        inputRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
+        if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+      });
+    };
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", keepComposerVisible);
+    viewport?.addEventListener("scroll", keepComposerVisible);
+    window.addEventListener("resize", keepComposerVisible);
+    keepComposerVisible();
+    return () => {
+      viewport?.removeEventListener("resize", keepComposerVisible);
+      viewport?.removeEventListener("scroll", keepComposerVisible);
+      window.removeEventListener("resize", keepComposerVisible);
+    };
+  }, [chatInputFocused]);
 
   useEffect(() => {
     if (!remoteApiEnabled()) return;
@@ -335,7 +356,7 @@ export function UniversoModule() {
 
       {/* CORE IA — Chat */}
       {view === "core" && (
-        <div className="hbg-core-chat">
+        <div className={chatInputFocused ? "hbg-core-chat is-keyboard-open" : "hbg-core-chat"}>
           <div className="section-title">
             // HBG CORE — {remoteAIStatus.available ? `IA REMOTA · ${remoteAIStatus.model}` : "MODO LOCAL"}
           </div>
@@ -404,7 +425,8 @@ export function UniversoModule() {
               placeholder="Habla con HBG Core..."
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              onFocus={() => inputRef.current?.scrollIntoView({ block: "nearest" })}
+              onFocus={() => setChatInputFocused(true)}
+              onBlur={() => setChatInputFocused(false)}
             />
             <button type="submit" className="hbg-btn hbg-btn-primary" disabled={!chatInput.trim() || processing}>
               {processing ? "..." : "ENVIAR"}
