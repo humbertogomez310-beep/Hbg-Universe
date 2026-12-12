@@ -2938,7 +2938,7 @@ export function VibraModule() {
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700 }}>SESIÓN AUTO DJ GUARDADA</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 5 }}>
-                {tracks.find((track) => track.id === savedAutoDjSession.currentTrackId)?.title ?? "Pista no disponible"} · posición {formatDuration(savedAutoDjSession.currentTime)} · guardada {new Date(savedAutoDjSession.savedAt).toLocaleString()}
+                {tracks.find((track) => track.id === savedAutoDjSession?.currentTrackId)?.title ?? "Pista no disponible"} · posición {formatDuration(savedAutoDjSession?.currentTime ?? 0)} · guardada {new Date(savedAutoDjSession?.savedAt ?? 0).toLocaleString()}
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 9 }}>
                 <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => void resumeSavedAutoDjSession().then((ok) => { if (!ok) setError("No se pudo reanudar la sesión Auto DJ guardada."); })}>
