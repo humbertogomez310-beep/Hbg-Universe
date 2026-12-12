@@ -2044,14 +2044,22 @@ export function VibraModule() {
           ? result(true)
           : result(false, undefined, "No hay una canción anterior disponible");
       }),
-      hbgCore.registerAction("music.shuffle", (payload) => {
+      hbgCore.registerAction("music.shuffle", async (payload) => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.shuffle", { enabled: payload?.enabled });
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         if (typeof payload?.enabled !== "boolean") {
           return result(false, undefined, "El estado de reproducción aleatoria no es válido.");
         }
         setShuffleEnabled(payload.enabled);
         return result(true, { enabled: payload.enabled });
       }),
-      hbgCore.registerAction("music.repeat", (payload) => {
+      hbgCore.registerAction("music.repeat", async (payload) => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.repeat", { mode: payload?.mode });
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         const mode = payload?.mode;
         if (mode !== "off" && mode !== "all" && mode !== "one") {
           return result(false, undefined, "El modo de repetición no es válido.");
@@ -2129,6 +2137,10 @@ export function VibraModule() {
         return result(true, { query, results: matches });
       }),
       registerCancellableAction("music.playTrack", async (payload) => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.playTrack", { id: payload?.id });
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         const requested = String(payload?.id ?? "");
         const index = Number(payload?.index);
         const context = hbgCore.getContext<TrackMeta[]>("music.searchResults") ?? [];
@@ -2141,7 +2153,11 @@ export function VibraModule() {
           ? result(true, { track, isPlaying: true })
           : result(false, undefined, "No se pudo iniciar la canción");
       }),
-      hbgCore.registerAction("music.volume", (payload) => {
+      hbgCore.registerAction("music.volume", async (payload) => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.volume", payload?.volume === undefined || payload?.volume === null ? {} : { volume: payload.volume });
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         // An empty payload is a read-only query used by global voice controls.
         if (payload?.volume === undefined || payload?.volume === null) {
           return result(true, { volume });
