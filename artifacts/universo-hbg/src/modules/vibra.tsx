@@ -33,6 +33,7 @@ import {
   type MusicDirection,
 } from "./musicDirector";
 import { analyzeAudioBlob } from "./djAudioAnalysis";
+import { EQ_BANDS, equalizerValueToGainDb, getEqualizerFilterConfiguration, normalizeEqualizerValues } from "./audioEqualizer";
 import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanner";
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { classifyTrackMoods } from "./moodEngine";
@@ -208,8 +209,7 @@ const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, numbe
   { mode: "normal", label: "NORMAL", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
 ];
 
-const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
-const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+
 
 function formatDjAnalysis(track: TrackMeta | null): string {
   if (!track) return "SIN DATOS DE ANÁLISIS";
@@ -304,17 +304,11 @@ export function VibraModule() {
   const [searchQ, setSearchQ] = useState("");
   const [eqValues, setEqValues] = useState<Record<string, number>>(() => {
     try {
-      const parsed: unknown = JSON.parse(readStoredValue(STORAGE_KEYS.equalizer) ?? "null");
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        return Object.fromEntries(EQ_BANDS.map((band) => {
-          const value = (parsed as Record<string, unknown>)[band];
-          return [band, typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 50];
-        }));
-      }
+      return normalizeEqualizerValues(JSON.parse(readStoredValue(STORAGE_KEYS.equalizer) ?? "null"));
     } catch {
       // Corrupt EQ preferences fall back to a flat response.
+      return normalizeEqualizerValues(null);
     }
-    return Object.fromEntries(EQ_BANDS.map((band) => [band, 50]));
   });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
@@ -862,7 +856,7 @@ export function VibraModule() {
     equalizerFiltersRef.current.forEach((filter, index) => {
       const band = EQ_BANDS[index];
       const value = eqValues[band] ?? 50;
-      filter.gain.value = ((value - 50) / 50) * 12;
+      filter.gain.value = equalizerValueToGainDb(value);
     });
   }, [eqValues]);
 
@@ -965,10 +959,11 @@ export function VibraModule() {
       context = new AudioContext({ latencyHint: "playback" });
       filters = EQ_BANDS.map((band, index) => {
         const filter = context!.createBiquadFilter();
-        filter.frequency.value = EQ_FREQUENCIES[index];
-        filter.type = index === 0 ? "lowshelf" : index === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
-        filter.Q.value = filter.type === "peaking" ? 1 : 0.7;
-        filter.gain.value = ((eqValues[band] - 50) / 50) * 12;
+        const configuration = getEqualizerFilterConfiguration(index);
+        filter.frequency.value = configuration.frequency;
+        filter.type = configuration.type;
+        filter.Q.value = configuration.q;
+        filter.gain.value = equalizerValueToGainDb(eqValues[band] ?? 50);
         return filter;
       });
       const analyser = context.createAnalyser();
