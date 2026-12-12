@@ -329,13 +329,18 @@ body,
 /* Android keyboard and navigation-bar fit for HBG Core. */
 @media (max-width: 800px) {
   .hbg-core-chat {
-    height: min(54dvh, 440px);
+    height: min(66dvh, 520px);
     min-height: 0;
-    max-height: calc(100dvh - 220px);
+    max-height: calc(100dvh - 160px);
     gap: 6px;
+    scroll-margin-bottom: 12px;
+  }
+  .hbg-core-chat.is-keyboard-open {
+    height: min(68dvh, calc(100dvh - 132px));
+    max-height: calc(100dvh - 132px);
   }
   .hbg-core-chat-history {
-    min-height: 72px;
+    min-height: 56px;
     padding-block: 6px;
   }
   .hbg-core-chat-quick {
@@ -350,9 +355,15 @@ body,
   }
   .hbg-core-chat-quick::-webkit-scrollbar { display: none; }
   .hbg-core-chat-composer {
+    position: sticky;
+    bottom: 0;
     gap: 6px;
     padding-top: 8px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom: 12px;
+  }
+  .hbg-core-chat-composer .hbg-input {
+    scroll-margin-bottom: 16px;
   }
   .hbg-core-chat-composer .hbg-input {
     min-width: 0;
