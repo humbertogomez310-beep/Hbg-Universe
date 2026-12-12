@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hbgCore, HBG_CORE_EVENTS } from "../core/hbgCore.ts";
 import { executeVoiceAction } from "./actionExecutor.ts";
+import { registerInstintoActions } from "../modules/instintoActions.ts";
 import { interpretUtterance } from "./lingua.ts";
 import { parseIntent } from "./intentParser.ts";
 
@@ -440,60 +441,86 @@ test("voice track playback is coordinated as one HBG Core workflow", async () =>
 });
 
 
-test("HBG-08 INSTINTO E2E: LINGUA ideas and hooks reach the registered module actions", async () => {
-  const calls = [];
-  const unregisterIdea = hbgCore.registerAction("instinto.generateIdea", (payload) => {
-    calls.push({ action: "idea", payload });
-    return { success: true, data: { category: "ideas" } };
-  });
-  const unregisterHook = hbgCore.registerAction("instinto.generateHook", (payload) => {
-    calls.push({ action: "hook", payload });
-    return { success: true, data: { category: "letras" } };
+test("HBG-08 production handlers: LINGUA ideas and hooks dispatch through the real INSTINTO registrations", async () => {
+  const state = { content: "", category: "", view: "", events: [] };
+  const unregister = registerInstintoActions({
+    registerAction: (name, handler) => hbgCore.registerAction(name, handler),
+    publishEvent: (event, payload) => state.events.push({ event, payload }),
+    mood: "focused",
+    setNewContent: (content) => { state.content = content; },
+    setNewCategory: (category) => { state.category = category; },
+    setView: (view) => { state.view = view; },
+    setNewLyricTitle: () => {},
+    generateSong: async () => ({ success: false, error: "not used in this test" }),
   });
 
   try {
     const idea = interpretUtterance("Oye HBG, genera una idea sobre mi próximo proyecto");
     assert.equal(idea.action.type, "INSTINTO_IDEA");
-    const ideaResponse = await executeVoiceAction(idea.action);
-    assert.match(ideaResponse, /idea en el borrador/i);
+    assert.match(await executeVoiceAction(idea.action), /idea en el borrador/i);
+    assert.equal(state.category, "ideas");
+    assert.equal(state.view, "bloc");
+    assert.ok(state.content.length > 0);
+    assert.match(state.content.toLowerCase(), /próximo/);
+    assert.match(state.content.toLowerCase(), /proyecto/);
 
     const hook = interpretUtterance("Oye INSTINTO, prepara un coro");
     assert.equal(hook.action.type, "INSTINTO_HOOK");
-    const hookResponse = await executeVoiceAction(hook.action);
-    assert.match(hookResponse, /hook en el borrador/i);
-
-    assert.deepEqual(calls, [
-      { action: "idea", payload: { context: "mi próximo proyecto" } },
-      { action: "hook", payload: {} },
+    assert.match(await executeVoiceAction(hook.action), /hook en el borrador/i);
+    assert.equal(state.category, "letras");
+    assert.equal(state.view, "bloc");
+    assert.ok(state.content.length > 0);
+    assert.deepEqual(state.events.map((entry) => entry.event), [
+      "instinto.idea_generated",
+      "instinto.rhyme_generated",
     ]);
     assert.equal(hbgCore.getModule(), "instinto");
   } finally {
-    unregisterIdea();
-    unregisterHook();
+    unregister();
     hbgCore.setModule("universo");
   }
 });
 
-test("HBG-08 INSTINTO E2E: LINGUA song creation reaches the module action with the original concept", async () => {
-  const received = [];
-  const unregister = hbgCore.registerAction("instinto.createSong", (payload) => {
-    received.push(payload);
-    return {
-      success: true,
-      data: { message: "Canción creada y guardada en INSTINTO." },
-    };
+test("HBG-08 production song handler forwards the original concept to the module generation workflow", async () => {
+  const requests = [];
+  const unregister = registerInstintoActions({
+    registerAction: (name, handler) => hbgCore.registerAction(name, handler),
+    publishEvent: () => {},
+    mood: "focused",
+    setNewContent: () => {},
+    setNewCategory: () => {},
+    setView: () => {},
+    setNewLyricTitle: () => {},
+    generateSong: async (request) => {
+      requests.push(request);
+      return {
+        success: true,
+        data: {
+          title: request.title,
+          saved: true,
+          generatedWithAI: false,
+          message: "Borrador guardado en INSTINTO.",
+        },
+      };
+    },
   });
 
   try {
     const interpretation = interpretUtterance("Oye HBG, crea una canción sobre volver a empezar después de una caída");
     assert.equal(interpretation.action.type, "CREATE_SONG");
     const response = await executeVoiceAction(interpretation.action);
-    assert.match(response, /Canción creada y guardada/i);
-    assert.deepEqual(received, [{
+    assert.match(response, /Borrador guardado en INSTINTO/i);
+    assert.equal(requests.length, 1);
+    assert.deepEqual({
+      title: requests[0].title,
+      concept: requests[0].concept,
+      genre: requests[0].genre,
+    }, {
       title: "Nueva canción",
       concept: "volver a empezar después de una caída",
-    }]);
-    assert.equal(hbgCore.getModule(), "instinto");
+      genre: "pop",
+    });
+    assert.ok(requests[0].signal instanceof AbortSignal);
   } finally {
     unregister();
     hbgCore.setModule("universo");
