@@ -1,5 +1,5 @@
 import type { HBGActionHandler, HBGActionName } from "../core/types";
-import { generateInstintoHook, generateInstintoIdea, type InstintoMood } from "./instintoInspiration";
+import { generateInstintoHook, generateInstintoIdea, type InstintoMood } from "./instintoInspiration.ts";
 
 type SongGenerationResult = {
   success: boolean;
