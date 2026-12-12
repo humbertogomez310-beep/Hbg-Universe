@@ -327,11 +327,22 @@ class VoiceWakeService : Service() {
                         // to an unrelated English/French model and pretend it is ready.
                         val primaryDeviceLanguage = deviceLocaleTags.firstOrNull()
                             ?.let { Locale.forLanguageTag(it).language }
-                        val fallback = if (primaryDeviceLanguage.equals("es", ignoreCase = true)) {
-                            null
-                        } else {
-                            SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
+                        if (primaryDeviceLanguage.equals("es", ignoreCase = true)) {
+                            // Some Android speech providers return an empty supported-language
+                            // list until a model is requested. Do not mistake that incomplete
+                            // inventory for device incompatibility: ask the on-device provider
+                            // to prepare the primary Spanish locale and let it accept/reject.
+                            val spanishLocale = deviceLocaleTags.firstOrNull {
+                                Locale.forLanguageTag(it).language.equals("es", ignoreCase = true)
+                            } ?: "es"
+                            val downloadLocale = SpeechLocaleSelector.selectModelDownloadLanguage(
+                                listOf(spanishLocale),
+                                support.supportedOnDeviceLanguages.orEmpty(),
+                            ) ?: spanishLocale
+                            requestOnDeviceModelDownload(downloadLocale)
+                            return
                         }
+                        val fallback = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
                         if (fallback != null) {
                             recognitionLanguage = fallback
                             sendStatus("offline-language-ready-$recognitionLanguage")
@@ -610,8 +621,10 @@ class VoiceWakeService : Service() {
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
 
+        // This answers whether Android exposes the on-device recognition API,
+        // not whether the current provider has a model installed. The provider
+        // and language model are checked after the user explicitly starts HBG.
         fun isOnDeviceRecognitionAvailable(context: Context): Boolean =
-            Build.VERSION.SDK_INT >= 31 &&
-                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+            Build.VERSION.SDK_INT >= 31
     }
 }
