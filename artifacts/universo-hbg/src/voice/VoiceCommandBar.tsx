@@ -61,6 +61,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
+  const [nativeVoiceNotice, setNativeVoiceNotice] = useState<string | null>(null);
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
@@ -372,12 +373,31 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       setNativeVoiceStatus(status || "unknown");
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
+        setNativeVoiceNotice(null);
+        setPersistentError((current) => current?.includes("modelo de voz") || current?.includes("descargar el modelo") ? null : current);
+      }
+      if (status.startsWith("offline-language-download-requested-")) {
+        setNativeVoiceNotice("Android está solicitando el modelo de voz español para reconocimiento local. Si aparece una confirmación del sistema, acéptala.");
+      }
+      if (status.startsWith("offline-language-download-progress-")) {
+        const progress = status.slice("offline-language-download-progress-".length);
+        setNativeVoiceNotice("Descargando el modelo de voz local… " + progress + "%");
+      }
+      if (status.startsWith("offline-language-download-scheduled-")) {
+        const language = status.slice("offline-language-download-scheduled-".length);
+        setNativeVoiceNotice("Android programó la descarga del modelo " + language + ". Cuando termine, vuelve a pulsar el micrófono.");
+      }
+      if (status.startsWith("offline-language-download-failed-")) {
+        const code = status.slice("offline-language-download-failed-".length);
+        setNativeVoiceNotice(null);
+        setDismissedError(false);
+        setPersistentError("Android no pudo descargar el modelo de voz local (código " + code + "). Revisa la conexión y los servicios de reconocimiento del dispositivo. El audio no se envió a servicios externos.");
       }
       if (status === "listening-wake-word" || status === "listening-command") {
         setHandsFreeEnabled(true);
         setPersistentError((current) => current?.startsWith("El motor local Android reportó: recognition-error") ? null : current);
       }
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("offline-language-download-requested-") || status.startsWith("offline-language-download-scheduled-") || status.startsWith("offline-language-download-failed-") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
@@ -475,7 +495,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  const handleMicClick = () => {
+  const handleMicClick = useCallback(() => {
     if (!supported) return;
     // Let the user interrupt a long spoken answer instead of disabling the
     // microphone control for the entire TTS/action lifecycle.
@@ -492,6 +512,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
     setBrowserWakeArmed(false);
     setPersistentError(null);
+    setNativeVoiceNotice(null);
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
       if (!nativeVoiceSupported) {
@@ -514,12 +535,44 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       ensureVoiceAudioSession();
       browserVoice.start();
     }
+  }, [
+    supported,
+    isAndroidApp,
+    androidBridge,
+    nativeVoiceSupported,
+    handsFreeEnabled,
+    browserVoice.listening,
+    browserVoice.cancel,
+    browserVoice.start,
+    ensureVoiceAudioSession,
+  ]);
+
+  useEffect(() => {
+    window.addEventListener("hbg:voice-toggle", handleMicClick);
+    return () => window.removeEventListener("hbg:voice-toggle", handleMicClick);
+  }, [handleMicClick]);
+
+  useEffect(() => {
+    if (!commandsOpen) return;
+    const currentState = window.history.state && typeof window.history.state === "object"
+      ? window.history.state as Record<string, unknown>
+      : {};
+    window.history.pushState({ ...currentState, hbgVoiceCommands: true }, "", window.location.href);
+    const closeOnBack = () => setCommandsOpen(false);
+    window.addEventListener("popstate", closeOnBack);
+    return () => window.removeEventListener("popstate", closeOnBack);
+  }, [commandsOpen]);
+
+  const closeCommands = () => {
+    const state = window.history.state as { hbgVoiceCommands?: boolean } | null;
+    if (state?.hbgVoiceCommands) window.history.back();
+    else setCommandsOpen(false);
   };
 
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : processing ? lastResponseText : null;
+    : nativeVoiceNotice ?? (processing ? lastResponseText : null);
 
   return (
     <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
@@ -533,7 +586,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
-          onClick={() => setCommandsOpen((open) => !open)}
+          onClick={() => commandsOpen ? closeCommands() : setCommandsOpen(true)}
           aria-label="Mostrar comandos de voz"
           aria-expanded={commandsOpen}
           aria-controls="hbg-voice-command-catalog"
@@ -644,6 +697,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           id="hbg-voice-command-catalog"
           role="dialog"
           aria-label="Catálogo de comandos de voz"
+          aria-modal="true"
+          data-hbg-back-layer="voice-commands"
           style={{
             position: "absolute",
             right: 0,
@@ -664,7 +719,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             <strong style={{ fontSize: 12 }}>COMANDOS DE VOZ</strong>
             <button
               type="button"
-              onClick={() => setCommandsOpen(false)}
+              onClick={closeCommands}
               aria-label="Cerrar catálogo de comandos"
               style={{ border: 0, background: "transparent", color: "var(--text-muted)", cursor: "pointer", fontSize: 16 }}
             >
@@ -701,10 +756,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           </div>
         </div>
       )}
-      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+      <div className="hbg-voice-engine-label" aria-live="polite">
         ENTRADA: {voiceEngineLabel}
       </div>
-      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+      <div className="hbg-voice-engine-label" aria-live="polite">
         SALIDA: {ttsEngineLabel}
       </div>
       {!supported && (

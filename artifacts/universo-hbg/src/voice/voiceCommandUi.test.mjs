@@ -80,3 +80,52 @@ test("voice commands retain browser capture and add native Android hands-free", 
   assert.match(source, /window\.speechSynthesis\.speak/);
   assert.match(source, /no garantiza procesamiento local/);
 });
+
+
+test("Android requests the preferred offline speech model instead of failing when Spanish is missing", () => {
+  const nativeService = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  const localeSelector = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/SpeechLocaleSelector.kt", import.meta.url), "utf8");
+  assert.match(nativeService, /getSupportedOnDeviceLanguages/);
+  assert.match(nativeService, /triggerModelDownload/);
+  assert.match(nativeService, /ModelDownloadListener/);
+  assert.match(nativeService, /offline-language-download-progress/);
+  assert.match(nativeService, /offline-language-ready-/);
+  assert.match(localeSelector, /selectPreferredLanguage/);
+  assert.match(nativeService, /createOnDeviceSpeechRecognizer/);
+  assert.doesNotMatch(nativeService, /createSpeechRecognizer\(this\)/);
+});
+
+test("HBG Core chat keeps a reachable text composer and can request the voice console", () => {
+  const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(core, /className="hbg-core-chat-history"/);
+  assert.match(core, /className="hbg-core-chat-composer"/);
+  assert.match(core, /enterKeyHint="send"/);
+  assert.match(core, /Hablar con HBG Core/);
+  assert.match(core, /hbg:voice-toggle/);
+  assert.match(voice, /addEventListener\("hbg:voice-toggle"/);
+  assert.match(core, /onSubmit=\{\(event\) =>/);
+});
+
+test("Android Back closes the voice command catalog and HBG Core panel before leaving the app", () => {
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(voice, /hbgVoiceCommands: true/);
+  assert.match(voice, /data-hbg-back-layer="voice-commands"/);
+  assert.match(voice, /const closeCommands = \(\) =>/);
+  assert.match(shell, /data-hbg-back-layer="voice-commands"/);
+  assert.match(landing, /hbgCorePanel: true/);
+  assert.match(landing, /const closeCore = \(\) =>/);
+});
+
+test("Android keyboard resize and IME insets are applied to the WebView", () => {
+  const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
+  const manifest = readFileSync(new URL("../../../../native/vibra-android/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+  const mobile = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
+  assert.match(activity, /SOFT_INPUT_ADJUST_RESIZE/);
+  assert.match(activity, /WindowInsetsCompat\.Type\.ime\(\)/);
+  assert.match(manifest, /windowSoftInputMode="adjustResize"/);
+  assert.match(mobile, /hbg-core-chat-composer/);
+  assert.match(mobile, /safe-area-inset-bottom/);
+});

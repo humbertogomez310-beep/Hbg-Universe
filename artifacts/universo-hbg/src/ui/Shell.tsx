@@ -170,7 +170,10 @@ export function Shell() {
     if (!isMobile || showMenu) return;
 
     window.history.pushState({ hbgModuleNavigation: true }, "", window.location.href);
-    const handlePopState = () => setShowMenu(true);
+    const handlePopState = () => {
+      if (document.querySelector('[data-hbg-back-layer="voice-commands"]')) return;
+      setShowMenu(true);
+    };
     window.addEventListener("popstate", handlePopState);
 
     return () => window.removeEventListener("popstate", handlePopState);

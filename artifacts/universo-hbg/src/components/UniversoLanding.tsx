@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ModuleId } from "../core/hbgCore";
 import { UniversoModule } from "../modules/universo";
 
@@ -56,10 +56,27 @@ function RestaurantMark() {
 export function UniversoLanding({ onSelect }: UniversoLandingProps) {
   const [showCore, setShowCore] = useState(false);
 
+  useEffect(() => {
+    if (!showCore) return;
+    const currentState = window.history.state && typeof window.history.state === "object"
+      ? window.history.state as Record<string, unknown>
+      : {};
+    window.history.pushState({ ...currentState, hbgCorePanel: true }, "", window.location.href);
+    const closeOnBack = () => setShowCore(false);
+    window.addEventListener("popstate", closeOnBack);
+    return () => window.removeEventListener("popstate", closeOnBack);
+  }, [showCore]);
+
+  const closeCore = () => {
+    const state = window.history.state as { hbgCorePanel?: boolean } | null;
+    if (state?.hbgCorePanel) window.history.back();
+    else setShowCore(false);
+  };
+
   if (showCore) {
     return (
       <section className="hbg-landing-core">
-        <button className="hbg-landing-back" onClick={() => setShowCore(false)}>
+        <button className="hbg-landing-back" onClick={closeCore}>
           ← VOLVER A UNIVERSO HBG
         </button>
         <UniversoModule />

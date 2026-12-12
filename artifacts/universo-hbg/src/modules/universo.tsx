@@ -335,7 +335,7 @@ export function UniversoModule() {
 
       {/* CORE IA — Chat */}
       {view === "core" && (
-        <div>
+        <div className="hbg-core-chat">
           <div className="section-title">
             // HBG CORE — {remoteAIStatus.available ? `IA REMOTA · ${remoteAIStatus.model}` : "MODO LOCAL"}
           </div>
@@ -346,7 +346,7 @@ export function UniversoModule() {
           )}
           <div
             ref={chatRef}
-            style={{ height: 300, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "12px 0", marginBottom: 14 }}
+            className="hbg-core-chat-history"
           >
             {messages.map((msg, i) => (
               <div key={i} style={{ display: "flex", flexDirection: msg.from === "user" ? "row-reverse" : "row", gap: 10, alignItems: "flex-end" }}>
@@ -372,7 +372,7 @@ export function UniversoModule() {
           </div>
 
           {/* Quick commands */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          <div className="hbg-core-chat-quick">
             {QUICK_CMDS.map((cmd) => (
               <button key={cmd} className="hbg-badge" style={{ cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: 9, padding: "5px 10px" }} onClick={() => sendMessage(cmd)}>
                 {cmd}
@@ -380,18 +380,36 @@ export function UniversoModule() {
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <form
+            className="hbg-core-chat-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              sendMessage();
+            }}
+          >
+            <button
+              type="button"
+              className="hbg-core-chat-mic"
+              aria-label="Hablar con HBG Core"
+              title="Activar micrófono"
+              onClick={() => window.dispatchEvent(new Event("hbg:voice-toggle"))}
+            >
+              🎙
+            </button>
             <input
               ref={inputRef}
+              type="text"
+              enterKeyHint="send"
               className="hbg-input"
               placeholder="Habla con HBG Core..."
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-              style={{ flex: 1 }}
+              onFocus={() => inputRef.current?.scrollIntoView({ block: "nearest" })}
             />
-            <button className="hbg-btn hbg-btn-primary" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
-          </div>
+            <button type="submit" className="hbg-btn hbg-btn-primary" disabled={!chatInput.trim() || processing}>
+              {processing ? "..." : "ENVIAR"}
+            </button>
+          </form>
         </div>
       )}
 
