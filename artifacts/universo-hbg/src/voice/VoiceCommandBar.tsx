@@ -397,7 +397,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setHandsFreeEnabled(true);
         setPersistentError((current) => current?.startsWith("El motor local Android reportó: recognition-error") ? null : current);
       }
-      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("offline-language-download-requested-") || status.startsWith("offline-language-download-scheduled-") || status.startsWith("offline-language-download-failed-") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
+      if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("offline-language-download-requested-") || status.startsWith("offline-language-download-progress-") || status.startsWith("offline-language-download-scheduled-") || status.startsWith("offline-language-download-failed-") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }

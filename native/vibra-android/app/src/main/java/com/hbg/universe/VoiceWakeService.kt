@@ -171,7 +171,11 @@ class VoiceWakeService : Service() {
                             sendStatus("microphone-permission-denied")
                             stopSelf()
                         }
-                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
+                            // Android reports this when the requested language is
+                            // supported but its offline model is not ready yet.
+                            requestOnDeviceModelDownload(recognitionLanguage)
+                        }
                         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
                             sendStatus("offline-language-unavailable")
                             stopSelf()
