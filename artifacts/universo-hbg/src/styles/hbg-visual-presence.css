@@ -1,0 +1,128 @@
+/* HBG VISUAL PRESENCE — additive polish, preserving the approved layout and palette. */
+
+/* A more dimensional command surface without changing shell geometry. */
+.hbg-topbar {
+  background:
+    linear-gradient(105deg, rgba(11, 29, 58, .98), rgba(5, 15, 34, .97) 62%, rgba(20, 16, 49, .96));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .035);
+  backdrop-filter: blur(16px);
+}
+
+.hbg-sidebar {
+  background:
+    radial-gradient(ellipse at 0 0, rgba(24, 200, 255, .075), transparent 48%),
+    linear-gradient(180deg, #07162f, #050d20 78%);
+  box-shadow: inset -1px 0 rgba(255, 255, 255, .025);
+}
+
+.hbg-nav-item {
+  transition:
+    background-color .2s ease,
+    border-color .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
+}
+
+.hbg-nav-item:hover {
+  transform: translateX(2px);
+  box-shadow: inset 0 0 18px rgba(24, 200, 255, .045);
+}
+
+.hbg-nav-item.active {
+  box-shadow: inset 0 0 22px rgba(24, 200, 255, .055), 0 0 18px rgba(24, 200, 255, .045);
+}
+
+/* The landing cards keep their approved proportions; depth comes from light,
+   not from extra decoration or altered content hierarchy. */
+.hbg-cover-app {
+  transform: translateZ(0);
+  transition:
+    transform .28s cubic-bezier(.2,.75,.25,1),
+    border-color .28s ease,
+    box-shadow .28s ease,
+    filter .28s ease;
+}
+
+button.hbg-cover-app:hover {
+  filter: saturate(1.08) brightness(1.06);
+}
+
+.hbg-cover-app:focus-visible,
+button.hbg-cover-service:focus-visible,
+.hbg-nav-item:focus-visible,
+.hbg-btn:focus-visible,
+.hbg-topbar-back:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(24, 200, 255, .13), 0 0 24px rgba(24, 200, 255, .2);
+}
+
+.hbg-cover-hero h1 {
+  text-shadow:
+    0 0 18px rgba(40, 185, 255, .22),
+    0 0 54px rgba(128, 94, 255, .12);
+}
+
+.hbg-cover-signal {
+  box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 0 22px rgba(49, 232, 255, .055);
+}
+
+.hbg-app-experience .mod-header {
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, .075),
+    0 12px 34px rgba(0, 0, 0, .2),
+    0 0 26px rgba(var(--app-accent-rgb), .045);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hbg-cover-nebula-one {
+    animation: hbg-nebula-drift-one 24s ease-in-out infinite alternate;
+  }
+
+  .hbg-cover-nebula-two {
+    animation: hbg-nebula-drift-two 29s ease-in-out infinite alternate;
+  }
+
+  .hbg-cover-app-art {
+    transition: transform .3s cubic-bezier(.2,.75,.25,1), filter .3s ease;
+  }
+
+  button.hbg-cover-app:hover .hbg-cover-app-art {
+    transform: perspective(240px) rotateX(0deg) translateY(-2px) scale(1.035);
+    filter: brightness(1.1);
+  }
+}
+
+@keyframes hbg-nebula-drift-one {
+  from { transform: rotate(-24deg) translate3d(-1%, 0, 0) scale(.98); }
+  to { transform: rotate(-20deg) translate3d(2%, 3%, 0) scale(1.04); }
+}
+
+@keyframes hbg-nebula-drift-two {
+  from { transform: rotate(28deg) translate3d(1%, 0, 0) scale(1); }
+  to { transform: rotate(23deg) translate3d(-2%, 2%, 0) scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hbg-nav-item,
+  .hbg-cover-app,
+  .hbg-cover-app-art {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .hbg-nav-item:hover,
+  button.hbg-cover-app:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .hbg-topbar {
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
+  }
+
+  .hbg-nav-item:hover {
+    transform: none;
+  }
+}
