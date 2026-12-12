@@ -322,9 +322,16 @@ class VoiceWakeService : Service() {
                             return
                         }
 
-                        // Keep a local fallback only when no preferred-language
-                        // model is installed, pending or supported by this engine.
-                        val fallback = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
+                        // Spanish is the command language of the current HBG
+                        // voice experience. Never silently switch a Spanish device
+                        // to an unrelated English/French model and pretend it is ready.
+                        val primaryDeviceLanguage = deviceLocaleTags.firstOrNull()
+                            ?.let { Locale.forLanguageTag(it).language }
+                        val fallback = if (primaryDeviceLanguage.equals("es", ignoreCase = true)) {
+                            null
+                        } else {
+                            SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
+                        }
                         if (fallback != null) {
                             recognitionLanguage = fallback
                             sendStatus("offline-language-ready-$recognitionLanguage")
