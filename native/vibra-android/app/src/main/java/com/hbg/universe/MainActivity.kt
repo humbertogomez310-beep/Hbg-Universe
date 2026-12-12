@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
@@ -78,6 +79,9 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Route the phone's physical volume-up/down keys to media playback while
+        // HBG is foregrounded, using Android's native volume UI and behavior.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC)
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -320,7 +324,7 @@ class MainActivity : Activity() {
     }
 
     private fun startVoiceWakeService(): Boolean {
-        if (Build.VERSION.SDK_INT < 31 || !VoiceWakeService.isOnDeviceRecognitionAvailable(this)) {
+        if (!VoiceWakeService.isOnDeviceRecognitionAvailable(this)) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "offline-recognition-unavailable"))
             return false
         }
