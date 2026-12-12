@@ -407,8 +407,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         const response = target === "vibra" ? "VIBRA está lista. Dime."
           : target === "instinto" ? "INSTINTO está listo. Dime qué necesitas."
             : "Sí, dime.";
+        // The native Android service plays a short local confirmation tone.
+        // Keep the visual acknowledgement here without interrupting the user with TTS.
         showRecentInteraction(`Oye ${target.toUpperCase()}`, response);
-        void speak(response);
       }
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
