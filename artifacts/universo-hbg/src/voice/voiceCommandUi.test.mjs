@@ -116,6 +116,8 @@ test("Android Back closes the voice command catalog and HBG Core panel before le
   assert.match(voice, /data-hbg-back-layer="voice-commands"/);
   assert.match(voice, /const closeCommands = \(\) =>/);
   assert.match(shell, /data-hbg-back-layer="voice-commands"/);
+  assert.match(shell, /data-hbg-back-layer="core-panel"/);
+  assert.match(landing, /data-hbg-back-layer="core-panel"/);
   assert.match(landing, /hbgCorePanel: true/);
   assert.match(landing, /const closeCore = \(\) =>/);
 });

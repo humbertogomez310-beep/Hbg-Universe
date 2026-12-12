@@ -58,7 +58,10 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
 
   useEffect(() => {
     if (!showCore) return;
-    const closeOnBack = () => setShowCore(false);
+    const closeOnBack = () => {
+      if (document.querySelector('[data-hbg-back-layer="voice-commands"]')) return;
+      setShowCore(false);
+    };
     window.addEventListener("popstate", closeOnBack);
     return () => window.removeEventListener("popstate", closeOnBack);
   }, [showCore]);
@@ -79,7 +82,7 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
 
   if (showCore) {
     return (
-      <section className="hbg-landing-core">
+      <section className="hbg-landing-core" data-hbg-back-layer="core-panel">
         <button className="hbg-landing-back" onClick={closeCore}>
           ← VOLVER A UNIVERSO HBG
         </button>

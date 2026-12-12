@@ -171,7 +171,7 @@ export function Shell() {
 
     window.history.pushState({ hbgModuleNavigation: true }, "", window.location.href);
     const handlePopState = () => {
-      if (document.querySelector('[data-hbg-back-layer="voice-commands"]')) return;
+      if (document.querySelector('[data-hbg-back-layer="voice-commands"], [data-hbg-back-layer="core-panel"]')) return;
       setShowMenu(true);
     };
     window.addEventListener("popstate", handlePopState);
