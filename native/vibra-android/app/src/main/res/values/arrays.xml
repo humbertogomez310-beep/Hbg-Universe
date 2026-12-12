@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="hbg_voice_biasing_strings">
+        <item>Oye HBG</item>
+        <item>Oye VIBRA</item>
+        <item>Oye INSTINTO</item>
+        <item>Auto DJ</item>
+        <item>modo fiesta</item>
+        <item>sube el volumen</item>
+        <item>baja el volumen</item>
+        <item>ajusta el volumen</item>
+        <item>pausa</item>
+        <item>reanuda</item>
+        <item>siguiente canción</item>
+        <item>canción anterior</item>
+        <item>playlist</item>
+        <item>lista de reproducción</item>
+        <item>música para bailar</item>
+        <item>música para cantar</item>
+        <item>música de antes</item>
+        <item>música viejita</item>
+        <item>más bailable</item>
+        <item>más para cantar</item>
+        <item>más suave</item>
+        <item>más energía</item>
+        <item>salsa</item>
+        <item>bachata</item>
+        <item>merengue</item>
+        <item>cumbia</item>
+        <item>reggaetón</item>
+        <item>rock</item>
+        <item>pop</item>
+        <item>karaoke</item>
+        <item>INSTINTO</item>
+        <item>VIBRA</item>
+        <item>HBG</item>
+    </string-array>
+</resources>
