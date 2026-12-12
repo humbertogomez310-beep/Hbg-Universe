@@ -3,30 +3,51 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+const djSource = readFileSync(new URL("./VibraDjModule.tsx", import.meta.url), "utf8");
+const djEngineSource = readFileSync(new URL("./vibraDjIndependentEngine.ts", import.meta.url), "utf8");
 
 test("DJ VIBRA has its own navigation view", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
   assert.match(source, /\{ id: "dj", label: "DJ VIBRA" \}/);
 });
 
-test("Auto DJ and Fiesta PRO share one DJ console", () => {
-  const panelIndex = source.indexOf('aria-label="Consola DJ VIBRA"');
-  const djGateIndex = source.lastIndexOf('{view === "dj" && (', panelIndex);
-  const panelCloseIndex = source.indexOf("</section>", panelIndex);
-  const gateCloseIndex = source.indexOf("      )}", panelCloseIndex);
-  const playerIndex = source.indexOf('{/* PLAYER */}');
-  assert.ok(panelIndex >= 0, "unified DJ console exists");
-  assert.ok(djGateIndex >= 0 && djGateIndex < panelIndex, "console is gated by DJ view");
-  assert.ok(panelCloseIndex > panelIndex && gateCloseIndex > panelCloseIndex, "console closes inside its conditional");
-  assert.ok(gateCloseIndex < playerIndex, "console closes before player view");
-  assert.match(source, /AUTO DJ/);
-  assert.match(source, /FIESTA PRO/);
-  assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
+test("Auto DJ and Fiesta PRO render from the independent DJ module", () => {
+  assert.match(source, /import \{ VibraDjModule \} from "\.\/VibraDjModule"/);
+  assert.match(source, /<VibraDjModule tracks=\{tracks\} active=\{view === "dj"\} \/>/);
+  assert.match(djSource, /display: active \? "block" : "none"/);
+  assert.match(djSource, /DECK A · ACTIVO/);
+  assert.match(djSource, /DECK B · ENTRANTE/);
+  assert.match(djSource, /CROSSFADE/);
+  assert.match(djSource, /AUTO DJ/);
+  assert.match(djSource, /FIESTA PRO/);
+  assert.match(djSource, /EQ PRO · SOLO DECKS DJ/);
+  assert.match(djSource, /DIRECCIÓN MUSICAL · SOLO AUTO DJ/);
 });
 
-test("voice and HBG Core activation open the shared DJ console", () => {
-  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?if \(enabled\) setView\("dj"\)/);
-  assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
+test("voice and HBG Core activation route Auto DJ and Fiesta to the independent module", () => {
+  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?dispatchAction\("music\.dj\.autoDj"/);
+  assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?dispatchAction\("music\.dj\.party"/);
+  assert.match(djSource, /registerAction\("music\.dj\.autoDj"/);
+  assert.match(djSource, /registerAction\("music\.dj\.party"/);
+  assert.match(djSource, /registerAction\("music\.dj\.direct"/);
+});
+
+test("normal and DJ playback engines hand off ownership without sharing audio elements", () => {
+  assert.match(source, /registerAction\("music\.normal\.pause"/);
+  assert.match(source, /dispatchAction\("music\.dj\.pause"/);
+  assert.match(djSource, /dispatchAction\("music\.normal\.pause"/);
+  assert.match(djSource, /from "\.\/vibraDjIndependentEngine"/);
+  assert.match(djEngineSource, /creates and owns both audio elements/);
+  assert.match(djEngineSource, /options\.audioFactory\?\.\(\) \?\? new Audio\(\)/);
+  assert.doesNotMatch(source, /<VibraDjModule[^>]*audioRef=/);
+});
+
+test("voice capture ducks both playback engines without pausing either", () => {
+  assert.match(source, /dispatchAction\("music\.dj\.voiceCapture", \{ active: true \}\)/);
+  assert.match(source, /dispatchAction\("music\.dj\.voiceCapture", \{ active: false \}\)/);
+  assert.match(djSource, /engineRef\.current\?\.setInteractionActive\(payload\.active\)/);
+  assert.match(djEngineSource, /setInteractionActive\(active: boolean\)/);
+  assert.match(djEngineSource, /active \? 0\.25 : 1/);
 });
 
 test("other VIBRA screens retain compact playback controls", () => {
@@ -35,27 +56,17 @@ test("other VIBRA screens retain compact playback controls", () => {
   assert.match(source, /onClick=\{togglePlay\}/);
 });
 
-test("Auto DJ has fixed 10-second back/play/forward controls above the visualizer", () => {
-  const stageIndex = source.indexOf('<div className="vibra-dj-stage">');
-  const stageTopEnd = source.indexOf('</div>', source.indexOf('<div className="vibra-dj-stage-top">', stageIndex)) + '</div>'.length;
-  const controlsIndex = source.indexOf('aria-label="Controles de reproducción y navegación de Auto DJ"', stageTopEnd);
-  const spectrumIndex = source.indexOf('<div className="vibra-dj-spectrum">', stageTopEnd);
-  const controls = source.slice(controlsIndex, spectrumIndex);
-  assert.ok(stageIndex >= 0, "DJ stage exists");
-  assert.ok(stageTopEnd > stageIndex, "player header exists");
-  assert.ok(controlsIndex > stageTopEnd && controlsIndex < spectrumIndex, "transport controls stay directly below the player header and before the visualizer");
-  assert.match(controls, /aria-label="Retroceder 10 segundos"/);
-  assert.match(controls, /aria-label=\{isPlaying \? "Pausar música" : "Reproducir música"\}/);
-  assert.match(controls, /aria-label="Adelantar 10 segundos"/);
-  assert.ok(controls.indexOf('aria-label="Retroceder 10 segundos"') < controls.indexOf('aria-label={isPlaying ? "Pausar música" : "Reproducir música"}'));
-  assert.ok(controls.indexOf('aria-label={isPlaying ? "Pausar música" : "Reproducir música"}') < controls.indexOf('aria-label="Adelantar 10 segundos"'));
-  assert.match(controls, /startAutoDjSeekHold\(-1\)/);
-  assert.match(controls, /startAutoDjSeekHold\(1\)/);
-  assert.match(controls, /Un toque salta 10 segundos; mantén presionado para repetir saltos de 10 segundos/);
-  assert.doesNotMatch(controls, /PASO:|5 SEG|autoDjSeekStep/);
-  assert.doesNotMatch(source.slice(source.indexOf('<div className="vibra-dj-controls">'), source.indexOf('</div>', source.indexOf('<div className="vibra-dj-controls">'))), /REPRODUCIR|PAUSAR/);
+test("independent DJ console exposes manual deck, crossfade and Auto DJ controls", () => {
+  assert.match(djSource, /CARGAR A/);
+  assert.match(djSource, /▶ PLAY/);
+  assert.match(djSource, /Ⅱ PAUSA/);
+  assert.match(djSource, /■ STOP/);
+  assert.match(djSource, /PREPARAR B/);
+  assert.match(djSource, /CROSSFADE/);
+  assert.match(djSource, /SIGUIENTE/);
+  assert.match(djSource, /ALEATORIO/);
+  assert.match(djSource, /REPETIR COLA/);
 });
-
 
 test("device scan metadata reads are muted, bounded and release their media resources", () => {
   const dbSource = readFileSync(new URL("../core/vibraDB.ts", import.meta.url), "utf8");
@@ -73,7 +84,6 @@ test("library analysis uses an offline context and passes known track duration",
   assert.match(analysisSource, /MAX_ANALYSIS_DURATION_SECONDS = 15 \* 60/);
   assert.match(source, /analyzeAudioBlob\(blob, meta\.duration\)/);
 });
-
 
 test("VIBRA keeps browser folder scanning and Android MediaStore import available", () => {
   assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
