@@ -205,3 +205,38 @@ test(
     }
   },
 );
+
+
+test("HBG-05 Mediator route fails closed when Authority identity is absent or unavailable", () => {
+  const route = (coreRouter.stack ?? []).find(
+    (layer) => layer.route?.path === "/core/mediate",
+  );
+  assert.ok(route);
+  const guard = route.route.stack[0];
+
+  for (const fixture of [
+    { auth: undefined, unavailable: false, status: 401, code: "AUTH_REQUIRED" },
+    { auth: undefined, unavailable: true, status: 503, code: "AUTH_UNAVAILABLE" },
+  ]) {
+    const response = {
+      statusCode: 200,
+      body: undefined,
+      status(code) { this.statusCode = code; return this; },
+      json(value) { this.body = value; return this; },
+    };
+    let nextCalled = false;
+    guard.handle(
+      {
+        body: { messages: [{ role: "user", content: "Consulta las aplicaciones registradas" }] },
+        hbgAuth: fixture.auth,
+        hbgAuthUnavailable: fixture.unavailable,
+        log: { error() {} },
+      },
+      response,
+      () => { nextCalled = true; },
+    );
+    assert.equal(response.statusCode, fixture.status);
+    assert.equal(response.body.code, fixture.code);
+    assert.equal(nextCalled, false);
+  }
+});
