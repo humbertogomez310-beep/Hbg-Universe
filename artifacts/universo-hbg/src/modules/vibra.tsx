@@ -2088,6 +2088,11 @@ export function VibraModule() {
         const sessionDirection = sessionRequested && !nextDirection.mood && activeMode !== "normal"
           ? { ...nextDirection, mood: activeMode }
           : nextDirection;
+        if (!sessionRequested && hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.direct", { text });
+          if (djResult.success) setView("dj");
+          return finishOperation(result(djResult.success, djResult.data, djResult.error));
+        }
         setMusicDirection(sessionDirection);
 
         if (sessionRequested) {
