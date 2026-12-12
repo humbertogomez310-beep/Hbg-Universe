@@ -220,7 +220,7 @@ test("destroy releases both decks and their local object URLs", async () => {
 
 
 test("DJ recovery only skips after playback has actually started", async () => {
-  const { shouldRecoverDjPlaybackError } = await import("./djMixEngine.ts");
+  const { shouldRecoverDjPlaybackError } = await import("./vibraDjIndependentEngine.ts");
   assert.equal(shouldRecoverDjPlaybackError(false, 0), false);
   assert.equal(shouldRecoverDjPlaybackError(false, 0.1), false);
   assert.equal(shouldRecoverDjPlaybackError(false, 0.26), true);
