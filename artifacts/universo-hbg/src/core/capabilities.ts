@@ -4,7 +4,7 @@ const MODULE_CAPABILITIES: HBGModuleCapability[] = [
   ...([
     "music.play", "music.pause", "music.stop", "music.cancel", "music.next", "music.previous", "music.shuffle",
     "music.repeat", "music.search", "music.mood", "music.playTrack", "music.volume",
-    "music.direct", "music.autoDj", "music.party", "music.favorite", "music.playlist",
+    "music.direct", "music.autoDj", "music.party", "music.normal.pause", "music.dj.pause", "music.dj.stop", "music.dj.play", "music.dj.playTrack", "music.dj.next", "music.dj.previous", "music.dj.volume", "music.dj.shuffle", "music.dj.repeat", "music.dj.voiceCapture", "music.dj.autoDj", "music.dj.party", "music.dj.direct", "music.favorite", "music.playlist",
   ] as HBGActionName[]).map((action) => ({
     name: action,
     action,
