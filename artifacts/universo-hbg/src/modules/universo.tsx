@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { hbgCore, MODULES, type ModuleId } from "../core/hbgCore";
-import { remoteApiEnabled } from "../core/apiConfig";
+import { hbgApiUrl, remoteApiEnabled } from "../core/apiConfig";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { interpretUtterance } from "../voice/lingua";
 import { executeVoiceAction } from "../voice/actionExecutor";
@@ -87,7 +87,7 @@ export function UniversoModule() {
   useEffect(() => {
     if (!remoteApiEnabled()) return;
     const controller = new AbortController();
-    void fetch("/api/core/status", {
+    void fetch(hbgApiUrl("/api/core/status"), {
       credentials: "include",
       signal: controller.signal,
     })
@@ -155,7 +155,7 @@ export function UniversoModule() {
             ...messages,
             { from: "user" as const, text: input, time },
           ].slice(-12);
-          const apiResponse = await fetch("/api/core/mediate", {
+          const apiResponse = await fetch(hbgApiUrl("/api/core/mediate"), {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
