@@ -937,10 +937,13 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
           if (!changed) {
             return { success: false, error: "No se pudo cambiar Auto DJ porque el motor no pudo iniciar la reproducción." };
           }
+        } else if (payload.enabled && (!engineRef.current || engineRef.current.activeAudio.paused)) {
+          const started = await play();
+          if (!started) return { success: false, error: "Auto DJ está habilitado, pero no pudo reanudar el motor independiente." };
         } else if (!payload.enabled && partyMode) {
           setPartyMode(false);
         }
-        return { success: true, data: { enabled: autoDjRef.current, isolatedEngine: true } };
+        return { success: true, data: { enabled: autoDjRef.current, isolatedEngine: true, owner: "dj" } };
       }),
       hbgCore.registerAction("music.dj.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
@@ -959,7 +962,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         setDirection(nextDirection);
         setDirectionInput(nextDirection.goal);
         const started = autoDjRef.current
-          ? (engineRef.current?.activeAudio.paused ? await play() : true)
+          ? (!engineRef.current || engineRef.current.activeAudio.paused ? await play() : true)
           : await toggleAutoDj();
         if (!started) return { success: false, error: "La dirección se guardó, pero Auto DJ no pudo iniciar la sesión." };
         hbgCore.setContext("music.playbackOwner", "dj");
