@@ -510,12 +510,17 @@ test("HBG-08 production song handler forwards the original concept to the module
     assert.equal(interpretation.action.type, "CREATE_SONG");
     const response = await executeVoiceAction(interpretation.action);
     assert.match(response, /Borrador guardado en INSTINTO/i);
-    assert.deepEqual(requests, [{
+    assert.equal(requests.length, 1);
+    assert.deepEqual({
+      title: requests[0].title,
+      concept: requests[0].concept,
+      genre: requests[0].genre,
+    }, {
       title: "Nueva canción",
       concept: "volver a empezar después de una caída",
       genre: "pop",
-      signal: undefined,
-    }]);
+    });
+    assert.ok(requests[0].signal instanceof AbortSignal);
   } finally {
     unregister();
     hbgCore.setModule("universo");
