@@ -15,40 +15,39 @@ Durante este sprint quedan congeladas las nuevas funciones que no sean necesaria
 
 ## Secuencia de cierre
 
-### 11 de diciembre — Integración y seguridad HBG-05
+### 11 de diciembre — Integración y seguridad HBG-05 (trabajo interno)
 - Verificar el HEAD real de integración y no repetir pruebas ya aprobadas.
-- Revisar PR #140: mapas de resultados sin prototipo y límites Authority del Mediador.
-- CI y Android APK del HEAD de PR #140 están registrados como SUCCESS; mantener el PR sin fusionar hasta revisar su base/estado de integración y obtener autorización de merge.
-- Completar la matriz de E2E real: Authority → Mediator → HBG Core → acciones/módulos. Distinguir endpoint remoto de Mediator de HBG Core local; no afirmar que son un puente integrado si no existe una prueba real que lo demuestre.
-- Probar denegaciones, permisos, errores, timeout, desconexión y no ejecución de operaciones denegadas.
+- Revisar PR #140: mapas de resultados sin prototipo y límites Authority del Mediador. CI y Android APK del HEAD de PR #140 están registrados como SUCCESS; mantenerlo sin fusionar hasta resolver la condición de mergeability y la decisión de integración.
+- Completar implementación, inspección de código, pruebas unitarias y CI interno de la matriz Authority → Mediator → HBG Core → acciones/módulos. Distinguir endpoint remoto de Mediator de HBG Core local; no afirmar que son un puente integrado si no existe una prueba real que lo demuestre.
+- Preparar guion de aceptación para que el OWNER ejecute y marque los recorridos completos el 14 de diciembre. No consumir ese día en desarrollo planificado.
+- Antes del día 14, usar CI como control continuo de cambios, no como sustituto de las pruebas integrales del OWNER.
 
-### 12 de diciembre — VIBRA PRO
+### 12 de diciembre — VIBRA PRO (implementación)
 - Revisar PR #105 (Player normal independiente de Auto DJ) y su base: hoy apunta a `replit-agent`, no a la rama de integración; no fusionar directamente.
-- Revisar PR #135 (contrato EQ 10 bandas) sobre su base actual y CI; no fusionar hasta comprobar HEAD/base y regresiones.
-- Verificar Player normal y Party Mode/Auto DJ como motores separados con handoff explícito, biblioteca compartida y ausencia de doble reproducción.
-- Verificar biblioteca, importación, ecualizador 10 bandas, Focus, Relax, perfil y conexión HBG.
-- Probar Auto DJ con biblioteca grande y pequeña, historial entre cambios de Mood Engine, no repetición inmediata y fallback compatible.
+- Revisar PR #135 (contrato EQ 10 bandas): requiere reconciliar su base SHA con la integración actual y validar el diff antes de incorporarlo.
+- Implementar/corregir la separación Player normal / Party Mode-Auto DJ con handoff explícito, biblioteca compartida y sin doble reproducción.
+- Completar el contrato de ecualizador 10 bandas, Focus, Relax, perfil y conexión HBG; preparar datos y guion para aceptación OWNER del día 14.
+- No pedir al OWNER que ejecute pruebas integrales antes del día 14.
 
-### 13 de diciembre — Experiencia UNIVERSO HBG y módulos
+### 13 de diciembre — Experiencia UNIVERSO HBG y preparación de aceptación
 - Ajustar el escritorio existente a las referencias visuales aprobadas, sin reemplazarlas por imágenes genéricas ni reconstruir la aplicación.
 - Confirmar marca HBG, firma abstracta H-B-G no legible, ausencia de TERMINADOR en navegación pública y reserva de TERMINADOR al OWNER.
-- Verificar navegación/datos reales para INSTINTO, VIBRA, UNIVERSO MUSICAL, HBG CORE, Perfil HBG, ADN Digital, Logros, Laboratorio HBG, Comunidad y Novedades.
-- Verificar estados vacíos, carga, errores, responsive y accesibilidad básica.
+- Completar conexiones y estados de navegación/datos para INSTINTO, VIBRA, UNIVERSO MUSICAL, HBG CORE, Perfil HBG, ADN Digital, Logros, Laboratorio HBG, Comunidad y Novedades.
+- Preparar versión candidata y checklist de pruebas con pasos reproducibles, resultado esperado y espacio de resultado observado.
 
-### 14 de diciembre — Regresión de plataforma y seguridad
-- Ejecutar CI completo sobre el commit candidato exacto.
-- Typecheck, tests API/app, build de producción, PWA y Android APK.
-- Pruebas de regresión de Authority, default-deny, guards, sesión de desarrollo, auditoría y protección de Terminador.
-- Prueba E2E web y prueba física Android de reproducción/audio, permisos, persistencia y recuperación.
-- Verificar iconos/manifiesto PWA, instalación, service worker, rutas, configuración de producción, health checks, backups/rollback y ausencia de secretos en cliente/logs.
-- Registrar evidencia por commit y cerrar todos los bloqueantes P0/P1.
+### 14 de diciembre — Jornada completa de pruebas integrales con el OWNER
+- Este día queda reservado para que el OWNER pruebe el Universo completo: escritorio, navegación, cada módulo, acciones, integraciones, VIBRA, audio, Auto DJ/Mood Engines, web/PWA y Android.
+- El OWNER reportará cada caso como APROBADO (✓) o FALLIDO (✗), describiendo qué ocurrió. No se le pedirá ejecutar pruebas técnicas internas ni interpretar logs.
+- Registrar cada fallo con ID, módulo, pasos, resultado esperado/observado, severidad y evidencia; corregirlo inmediatamente, crear una nueva compilación y repetir el caso afectado y sus regresiones.
+- CI, typecheck, tests unitarios, builds, análisis de seguridad y preparación de artefactos se realizan durante los días 11–13 y se mantienen como controles internos cada vez que cambie el código.
+- Cerrar la jornada con una matriz de aceptación completa y lista de bloqueantes P0/P1. El 14 no se reserva para desarrollo planificado: es para pruebas del OWNER y correcciones reactivas.
 
-### 15 de diciembre — Release candidate
-- Congelar el commit candidato.
-- Repetir o verificar checks obligatorios sobre ese mismo SHA; no reutilizar resultados de otro commit.
-- Confirmar que no hay bloqueantes de seguridad, integridad de datos, autenticación, reproducción, navegación ni instalación.
-- Entregar checklist de publicación, artefactos, hashes, instrucciones de rollback, limitaciones conocidas y decisión go/no-go.
-- Solo después de aprobación expresa del OWNER se autoriza publicación en masa.
+### 15 de diciembre — Cierre y versión lista para publicación
+- Resolver los fallos que queden de la jornada de aceptación y repetir las pruebas afectadas.
+- Congelar el commit candidato final y ejecutar/confirmar CI, typecheck, build, PWA y APK sobre ese SHA exacto.
+- Confirmar cero bloqueantes P0/P1 de seguridad, integridad de datos, autenticación, reproducción, navegación e instalación.
+- Entregar artefactos, hashes, checklist firmado por resultados, limitaciones conocidas, instrucciones de despliegue y rollback.
+- La aplicación debe quedar técnicamente lista para publicación masiva. La publicación efectiva sigue requiriendo autorización expresa del OWNER.
 
 ## Gates de publicación (todos obligatorios)
 
@@ -62,14 +61,16 @@ Durante este sprint quedan congeladas las nuevas funciones que no sean necesaria
 8. **Costes:** sin servicios pagados ni compromisos financieros no aprobados.
 9. **Autorización:** no desplegar ni publicar en masa sin decisión expresa del OWNER.
 
-## Estado de partida verificado el 11 de diciembre
+## Estado de partida verificado el 12 de diciembre
 
-- Rama de integración `integration/universe-hbg-mainline-2026-12-10`: HEAD `ab2f789f377f13addefb89e27711c470bcf89dd2`.
-- CI y Android APK de ese HEAD: SUCCESS.
-- PR #140 HBG-05: abierto en draft; HEAD `a22569beb7591a700a30e3628a223dcf60680162`; CI y Android APK: SUCCESS. No fusionado.
+- Rama de integración `integration/universe-hbg-mainline-2026-12-10`: HEAD `d4b9cf9b8a7884a6c79bf44f1fb2ddf5030e3524` tras registrar el plan de cierre.
+- CI y Android APK del HEAD anterior `ab2f789f377f13addefb89e27711c470bcf89dd2`: SUCCESS; el commit de documentación `d4b9cf9` no tenía runs de push asociados al momento de esta revisión.
+- PR #140 HBG-05: abierto en draft; HEAD `a22569beb7591a700a30e3628a223dcf60680162`; CI y Android APK de PR: SUCCESS; GitHub reporta `mergeable=false`, por lo que requiere resolver base/mergeabilidad y revisar de nuevo. No fusionado.
 - PR #135 EQ 10 bandas: abierto; base SHA no coincide con HEAD actual de integración; requiere revisión/rebase y validación actual.
 - PR #105 separación Player/Auto DJ: abierto y dirigido a `replit-agent`, no a integración; requiere migración controlada y validación.
+- PR #105 Player/Auto DJ sigue dirigido a `replit-agent`, no a integración; no fusionar directamente.
 - HBG-05 no está cerrado: las pruebas actuales cubren límites de Authority y seguridad de workflow, pero no certifican por sí solas todo el recorrido E2E entre Mediator remoto, HBG Core local y módulos reales.
+- La aceptación integral manual del OWNER se reserva explícitamente para el 14 de diciembre.
 - No se declara validada la interfaz final ni la publicación masiva hasta superar sus gates.
 
 ## Regla de ejecución
