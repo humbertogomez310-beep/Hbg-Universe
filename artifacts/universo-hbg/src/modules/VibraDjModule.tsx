@@ -652,7 +652,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     djPlaybackStartedRef.current = false;
     engine.pauseAll();
     setIsPlaying(false);
-    if (hbgCore.getContext<string>("music.playbackOwner") === "dj") hbgCore.setContext("music.playbackOwner", null);
+    // Keep DJ as the selected owner while paused so global voice "play" resumes DJ, not the normal player.
     setStatus("Reproducción DJ pausada");
   }, [cancelDjRecovery, cancelDjVoice]);
 
@@ -860,7 +860,7 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
     const unregister = [
       hbgCore.registerAction("music.dj.pause", () => {
         pause();
-        return { success: true, data: { isPlaying: false, owner: null } };
+        return { success: true, data: { isPlaying: false, owner: "dj" } };
       }),
       hbgCore.registerAction("music.dj.stop", () => {
         stop();
