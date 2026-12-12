@@ -3596,7 +3596,7 @@ export function VibraModule() {
             <div style={{ display: "flex", gap: 12, alignItems: "flex-end", height: 180, padding: "16px 8px 8px" }}>
               {EQ_BANDS.map((band) => {
                 const val = eqValues[band];
-                const db = ((val - 50) / 50 * 12).toFixed(1);
+                const db = equalizerValueToGainDb(val).toFixed(1);
                 return (
                   <div key={band} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                     <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: val !== 50 ? mood.color : "var(--text-muted)" }}>
