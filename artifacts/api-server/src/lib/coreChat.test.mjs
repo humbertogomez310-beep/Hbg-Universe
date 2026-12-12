@@ -171,3 +171,48 @@ test("HBG Core applies task-specific songwriter instructions and expanded output
   assert.match(request.instructions, /compositor profesional de INSTINTO/);
   assert.match(request.instructions, /No agregues INTRO/);
 });
+
+
+test("HBG Core maps provider timeouts, network loss, and malformed replies to safe errors", async () => {
+  const messages = [{ role: "user", content: "Ayúdame a organizar una idea." }];
+
+  await assert.rejects(
+    generateCoreReply(messages, {
+      apiKey: "test-secret",
+      remoteEnabled: true,
+      fetcher: async () => {
+        const error = new Error("fixture timeout");
+        error.name = "TimeoutError";
+        throw error;
+      },
+    }),
+    (error) => error instanceof CoreChatError && error.status === 504 && error.code === "AI_PROVIDER_TIMEOUT",
+  );
+
+  await assert.rejects(
+    generateCoreReply(messages, {
+      apiKey: "test-secret",
+      remoteEnabled: true,
+      fetcher: async () => { throw new Error("fixture network loss"); },
+    }),
+    (error) => error instanceof CoreChatError && error.status === 502 && error.code === "AI_PROVIDER_UNAVAILABLE",
+  );
+
+  await assert.rejects(
+    generateCoreReply(messages, {
+      apiKey: "test-secret",
+      remoteEnabled: true,
+      fetcher: async () => new Response("not-json", { status: 200 }),
+    }),
+    (error) => error instanceof CoreChatError && error.status === 502 && error.code === "AI_PROVIDER_INVALID_RESPONSE",
+  );
+
+  await assert.rejects(
+    generateCoreReply(messages, {
+      apiKey: "test-secret",
+      remoteEnabled: true,
+      fetcher: async () => new Response("{}", { status: 500 }),
+    }),
+    (error) => error instanceof CoreChatError && error.status === 502 && error.code === "AI_PROVIDER_ERROR",
+  );
+});
