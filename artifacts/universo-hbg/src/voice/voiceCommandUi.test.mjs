@@ -92,6 +92,7 @@ test("Android requests the preferred offline speech model instead of failing whe
   assert.match(nativeService, /offline-language-ready-/);
   assert.match(localeSelector, /selectPreferredLanguage/);
   assert.match(nativeService, /createOnDeviceSpeechRecognizer/);
+  assert.match(nativeService, /primaryDeviceLanguage.equals\("es"/);
   assert.doesNotMatch(nativeService, /createSpeechRecognizer\(this\)/);
 });
 
