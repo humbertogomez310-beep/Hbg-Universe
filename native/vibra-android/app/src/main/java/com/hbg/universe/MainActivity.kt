@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.WindowManager
 import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -88,6 +89,7 @@ class MainActivity : Activity() {
         // display-cutout insets to the WebView so HBG content never sits under
         // the camera cutout/status bar or the gesture/three-button navigation bar.
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.statusBarColor = android.graphics.Color.rgb(2, 8, 23)
         window.navigationBarColor = android.graphics.Color.rgb(2, 8, 23)
         setContentView(webView)
@@ -95,7 +97,9 @@ class MainActivity : Activity() {
             val safeInsets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom)
+            val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomInset = maxOf(safeInsets.bottom, imeInsets.bottom)
+            view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, bottomInset)
             windowInsets
         }
         ViewCompat.requestApplyInsets(webView)

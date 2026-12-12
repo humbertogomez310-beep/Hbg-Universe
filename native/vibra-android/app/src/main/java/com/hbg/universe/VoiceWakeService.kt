@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
@@ -26,9 +27,9 @@ import java.util.Locale
 
 /**
  * Explicitly enabled, on-device-only wake-word listener.
- * Uses the offline language model already installed on this device, selecting
- * the best match for the device locale and falling back to another installed
- * on-device language when necessary. It never requests a model download.
+ * Uses only Android's on-device recognizer. If the preferred offline language
+ * is supported but missing, it asks Android to download that model after the
+ * user explicitly enables the microphone. Captured audio is never sent remotely.
  */
 class VoiceWakeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -282,41 +283,113 @@ class VoiceWakeService : Service() {
                 mainExecutor,
                 object : RecognitionSupportCallback {
                     override fun onSupportResult(support: RecognitionSupport) {
+                        val deviceLocaleTags = android.os.LocaleList.getDefault()
+                            .toLanguageTags().split(",").filter { it.isNotBlank() }
+                            .ifEmpty { listOf(Locale.getDefault().toLanguageTag()) }
                         val installed = support.installedOnDeviceLanguages.orEmpty()
                             .map { it.replace('_', '-') }
                             .filter { it.isNotBlank() }
 
-                        if (installed.isEmpty()) {
-                            sendStatus("offline-language-unavailable")
+                        val preferredInstalled = SpeechLocaleSelector.selectPreferredLanguage(deviceLocaleTags, installed)
+                        if (preferredInstalled != null) {
+                            recognitionLanguage = preferredInstalled
+                            sendStatus("offline-language-ready-$recognitionLanguage")
+                            startListening()
+                            return
+                        }
+
+                        val pending = SpeechLocaleSelector.selectPreferredLanguage(
+                            deviceLocaleTags,
+                            support.pendingOnDeviceLanguages.orEmpty(),
+                        )
+                        if (pending != null) {
+                            recognitionLanguage = pending
+                            sendStatus("offline-language-download-scheduled-$recognitionLanguage")
                             stopSelf()
                             return
                         }
 
-                        val deviceLocaleTags = android.os.LocaleList.getDefault().toLanguageTags().split(",")
-                        val selected = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
-                        if (selected == null) {
-                            sendStatus("offline-language-unavailable")
-                            stopSelf()
+                        val supported = SpeechLocaleSelector.selectPreferredLanguage(
+                            deviceLocaleTags,
+                            support.supportedOnDeviceLanguages.orEmpty(),
+                        )
+                        if (supported != null) {
+                            requestOnDeviceModelDownload(supported)
                             return
                         }
 
-                        recognitionLanguage = selected
-                        sendStatus("offline-language-ready-$recognitionLanguage")
-                        startListening()
+                        // Keep a local fallback only when no preferred-language
+                        // model is installed, pending or supported by this engine.
+                        val fallback = SpeechLocaleSelector.selectInstalledLanguage(deviceLocaleTags, installed)
+                        if (fallback != null) {
+                            recognitionLanguage = fallback
+                            sendStatus("offline-language-ready-$recognitionLanguage")
+                            startListening()
+                        } else {
+                            sendStatus("offline-language-unavailable")
+                            stopSelf()
+                        }
                     }
 
                     override fun onError(error: Int) {
-                        // Some device recognizers cannot enumerate installed models.
-                        // Keep using the on-device recognizer with the system locale;
-                        // never switch to a network recognizer.
-                        recognitionLanguage = Locale.getDefault().toLanguageTag()
-                        sendStatus("offline-language-check-failed-$error")
-                        startListening()
+                        // Some providers cannot enumerate model support. The
+                        // explicit microphone action still permits Android to
+                        // request the device-language model through its own UI.
+                        val preferredLocale = android.os.LocaleList.getDefault()
+                            .toLanguageTags().split(",").firstOrNull { it.isNotBlank() }
+                            ?: Locale.getDefault().toLanguageTag()
+                        requestOnDeviceModelDownload(preferredLocale)
                     }
                 },
             )
         } catch (_: Exception) {
-            sendStatus("offline-language-check-failed")
+            requestOnDeviceModelDownload(Locale.getDefault().toLanguageTag())
+        }
+    }
+
+    @android.annotation.TargetApi(33)
+    private fun requestOnDeviceModelDownload(languageTag: String) {
+        val speechRecognizer = recognizer ?: return
+        recognitionLanguage = SpeechLocaleSelector.normalizeLanguageTag(languageTag)
+            ?: Locale.getDefault().toLanguageTag()
+        val requestIntent = buildRecognitionIntent()
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                sendStatus("offline-language-download-requested-$recognitionLanguage")
+                speechRecognizer.triggerModelDownload(
+                    requestIntent,
+                    mainExecutor,
+                    object : ModelDownloadListener {
+                        override fun onProgress(progress: Int) {
+                            sendStatus("offline-language-download-progress-$progress")
+                        }
+
+                        override fun onSuccess() {
+                            if (stopping || pausedForSpeech) return
+                            sendStatus("offline-language-ready-$recognitionLanguage")
+                            startListening()
+                        }
+
+                        override fun onScheduled() {
+                            sendStatus("offline-language-download-scheduled-$recognitionLanguage")
+                            stopSelf()
+                        }
+
+                        override fun onError(error: Int) {
+                            sendStatus("offline-language-download-failed-$error")
+                            stopSelf()
+                        }
+                    },
+                )
+            } else {
+                // API 33 exposes the request but not download progress callbacks.
+                // The user can retry after Android completes its scheduled download.
+                speechRecognizer.triggerModelDownload(requestIntent)
+                sendStatus("offline-language-download-requested-$recognitionLanguage")
+                stopSelf()
+            }
+        } catch (_: Exception) {
+            sendStatus("offline-language-download-failed")
             stopSelf()
         }
     }
