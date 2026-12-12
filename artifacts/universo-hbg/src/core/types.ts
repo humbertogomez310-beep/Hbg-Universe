@@ -20,6 +20,7 @@ export type HBGActionName =
   | "music.dj.pause"
   | "music.dj.stop"
   | "music.dj.play"
+  | "music.dj.playTrack"
   | "music.dj.next"
   | "music.dj.previous"
   | "music.dj.volume"
