@@ -554,14 +554,18 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   useEffect(() => {
     if (!commandsOpen) return;
-    const currentState = window.history.state && typeof window.history.state === "object"
-      ? window.history.state as Record<string, unknown>
-      : {};
-    window.history.pushState({ ...currentState, hbgVoiceCommands: true }, "", window.location.href);
     const closeOnBack = () => setCommandsOpen(false);
     window.addEventListener("popstate", closeOnBack);
     return () => window.removeEventListener("popstate", closeOnBack);
   }, [commandsOpen]);
+
+  const openCommands = () => {
+    const currentState = window.history.state && typeof window.history.state === "object"
+      ? window.history.state as Record<string, unknown>
+      : {};
+    window.history.pushState({ ...currentState, hbgVoiceCommands: true }, "", window.location.href);
+    setCommandsOpen(true);
+  };
 
   const closeCommands = () => {
     const state = window.history.state as { hbgVoiceCommands?: boolean } | null;
@@ -586,7 +590,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
-          onClick={() => commandsOpen ? closeCommands() : setCommandsOpen(true)}
+          onClick={() => commandsOpen ? closeCommands() : openCommands()}
           aria-label="Mostrar comandos de voz"
           aria-expanded={commandsOpen}
           aria-controls="hbg-voice-command-catalog"
