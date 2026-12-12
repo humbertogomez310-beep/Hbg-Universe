@@ -870,6 +870,14 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         const started = await play();
         return started ? { success: true, data: { isPlaying: true, owner: "dj" } } : { success: false, error: "No se pudo iniciar Auto DJ." };
       }),
+      hbgCore.registerAction("music.dj.playTrack", async (payload) => {
+        const id = typeof payload?.id === "string" ? payload.id : "";
+        if (!id || !tracksRef.current.some((track) => track.id === id)) {
+          return { success: false, error: "La canción solicitada no existe en la biblioteca DJ." };
+        }
+        const started = await loadTrackRef.current(id, true);
+        return started ? { success: true, data: { trackId: id, owner: "dj" } } : { success: false, error: "No se pudo cargar la canción en el motor DJ." };
+      }),
       hbgCore.registerAction("music.dj.next", async () => {
         const started = await next();
         return started ? { success: true } : { success: false, error: "No se pudo iniciar la siguiente pista DJ." };
@@ -887,7 +895,10 @@ export function VibraDjModule({ tracks, active }: { tracks: TrackMeta[]; active:
         return started ? { success: true, data: { trackId: previousId } } : { success: false, error: "No se pudo cargar la pista anterior." };
       }),
       hbgCore.registerAction("music.dj.volume", (payload) => {
-        const requested = Number(payload?.volume);
+        if (payload?.volume === undefined || payload?.volume === null) {
+          return { success: true, data: { volume: volumeRef.current } };
+        }
+        const requested = Number(payload.volume);
         if (!Number.isFinite(requested) || requested < 0 || requested > 100) {
           return { success: false, error: "El volumen DJ debe estar entre 0 y 100." };
         }
