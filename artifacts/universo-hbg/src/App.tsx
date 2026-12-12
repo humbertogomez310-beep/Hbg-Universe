@@ -5,6 +5,7 @@ import "./styles/cyber.css";
 import "./styles/mobile.css";
 import "./styles/universe-landing.css";
 import "./styles/hbg-living-experience.css";
+import "./styles/hbg-visual-presence.css";
 
 export default function App() {
   useEffect(() => {
