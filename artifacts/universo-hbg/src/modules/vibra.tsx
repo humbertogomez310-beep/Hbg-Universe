@@ -41,6 +41,7 @@ import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStore
 import { VibraDjMixEngine } from "./djMixEngine";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { VibraDjModule } from "./VibraDjModule";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -271,8 +272,8 @@ export function VibraModule() {
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
   const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
-  const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
-  const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
+  const [autoDjEnabled, setAutoDjEnabled] = useState(false);
+  const [partyMode, setPartyMode] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -841,13 +842,11 @@ export function VibraModule() {
   useEffect(() => {
     const saved =
       writeStoredValue("hbg_vibra_music_direction", JSON.stringify(musicDirection)) &&
-      writeStoredValue(STORAGE_KEYS.autoDj, String(autoDjEnabled)) &&
-      writeStoredValue(STORAGE_KEYS.partyMode, String(partyMode)) &&
       writeStoredValue(STORAGE_KEYS.shuffle, String(shuffleEnabled)) &&
       writeStoredValue(STORAGE_KEYS.repeat, repeatMode) &&
       writeStoredValue(STORAGE_KEYS.recentTrackIds, JSON.stringify(recentTrackIds));
     if (!saved) setError("No se pudieron guardar las preferencias de sesión musical.");
-  }, [autoDjEnabled, musicDirection, partyMode, recentTrackIds, repeatMode, shuffleEnabled]);
+  }, [musicDirection, recentTrackIds, repeatMode, shuffleEnabled]);
 
   useEffect(() => {
     if (!writeStoredValue(STORAGE_KEYS.equalizer, JSON.stringify(eqValues))) {
@@ -877,6 +876,10 @@ export function VibraModule() {
       if (requestId !== loadGenerationRef.current) return false;
       if (!blob) throw new Error("Archivo no encontrado en la biblioteca");
 
+      if (autoPlay) {
+        const djPause = await hbgCore.dispatchAction("music.dj.pause");
+        if (!djPause.success) throw new Error(djPause.error ?? "No se pudo pausar Auto DJ antes de iniciar el reproductor normal.");
+      }
       const engine = djMixEngineRef.current;
       let audio = audioRef.current;
       if (!audio) throw new Error("El reproductor de audio no está disponible");
@@ -933,6 +936,7 @@ export function VibraModule() {
       }
 
       setDuration(audio.duration || 0);
+      if (autoPlay) hbgCore.setContext("music.playbackOwner", "normal");
       return true;
     } catch (e) {
       if (requestId !== loadGenerationRef.current) return false;
@@ -1094,6 +1098,20 @@ export function VibraModule() {
   // Register VIBRA once. The callback reads the latest user volume through volumeRef.
   useEffect(() => registerAudioOutput("vibra.playback", applyVibraVolume), []);
 
+  useEffect(() => hbgCore.registerAction("music.normal.pause", () => {
+    const audio = audioRef.current;
+    if (audio) {
+      backgroundResumeSuppressedRef.current = true;
+      lastKnownPlayingRef.current = false;
+      persistPlaybackCheckpoint(audio, false);
+      if (djMixEngineRef.current) djMixEngineRef.current.pauseAll();
+      else audio.pause();
+    }
+    setIsPlaying(false);
+    if (hbgCore.getContext<string>("music.playbackOwner") === "normal") hbgCore.setContext("music.playbackOwner", null);
+    return { success: true, data: { isPlaying: false, owner: null } };
+  }), []);
+
   // Mobile speech capture can interrupt browser media focus. Remember whether VIBRA
   // was playing and restore that same media position when the complete voice session ends.
   useEffect(() => registerAudioSessionLifecycle("vibra.playback", {
@@ -1105,6 +1123,7 @@ export function VibraModule() {
         djSpeechActiveRef.current = false;
       }
       djMixEngineRef.current?.setInteractionActive(true);
+      void hbgCore.dispatchAction("music.dj.voiceCapture", { active: true });
       const audio = audioRef.current;
       voicePlaybackSnapshotRef.current = audio
         ? { wasPlaying: !audio.paused && !audio.ended, currentTime: audio.currentTime || 0, audio }
@@ -1115,6 +1134,7 @@ export function VibraModule() {
       voiceSessionActiveRef.current = false;
       setVoiceSessionActive(false);
       djMixEngineRef.current?.setInteractionActive(djSpeechActiveRef.current);
+      void hbgCore.dispatchAction("music.dj.voiceCapture", { active: false });
       const snapshot = voicePlaybackSnapshotRef.current;
       voicePlaybackSnapshotRef.current = null;
       const audio = audioRef.current;
@@ -1435,6 +1455,11 @@ export function VibraModule() {
   const resumePlayback = async (): Promise<boolean> => {
     const audio = audioRef.current;
     if (!audio) return false;
+    const djPause = await hbgCore.dispatchAction("music.dj.pause");
+    if (!djPause.success) {
+      setError(djPause.error ?? "No se pudo pausar Auto DJ antes de reanudar el reproductor normal.");
+      return false;
+    }
 
     if (audio.src && audio.src !== window.location.href) {
       try {
@@ -1446,6 +1471,7 @@ export function VibraModule() {
         backgroundResumeSuppressedRef.current = false;
         writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "false");
         setIsPlaying(true);
+        hbgCore.setContext("music.playbackOwner", "normal");
         return true;
       } catch {
         setError("No se pudo reanudar la canción desde su posición actual.");
@@ -1886,6 +1912,10 @@ export function VibraModule() {
 
     const unregister = [
       registerCancellableAction("music.play", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.play");
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         const alreadyPlaying = audioRef.current?.paused === false;
         let started = alreadyPlaying;
         if (!started) {
@@ -1917,6 +1947,10 @@ export function VibraModule() {
         return result(started && playing, { isPlaying: playing }, started && playing ? undefined : failure);
       }),
       hbgCore.registerAction("music.stop", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.stop");
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         musicOperationGenerationRef.current += 1;
         activeMusicOperationRef.current = null;
         voiceActionGenerationRef.current += 1;
@@ -1971,7 +2005,11 @@ export function VibraModule() {
           playbackContinues: audioRef.current?.paused === false,
         });
       }),
-      hbgCore.registerAction("music.pause", () => {
+      hbgCore.registerAction("music.pause", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.pause");
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         backgroundResumeSuppressedRef.current = true;
         lastKnownPlayingRef.current = false;
         writeStoredValue(STORAGE_KEYS.resumeAfterInterruption, "false");
@@ -1987,12 +2025,20 @@ export function VibraModule() {
         return result(paused, { isPlaying: !paused }, paused ? undefined : "No se pudo pausar");
       }),
       registerCancellableAction("music.next", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.next");
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         const started = await nextTrack();
         return started
           ? result(true)
           : result(false, undefined, "No hay una siguiente canción disponible");
       }),
       registerCancellableAction("music.previous", async () => {
+        if (hbgCore.getContext<string>("music.playbackOwner") === "dj") {
+          const djResult = await hbgCore.dispatchAction("music.dj.previous");
+          return result(djResult.success, djResult.data, djResult.error);
+        }
         const started = await prevTrack();
         return started
           ? result(true)
@@ -2037,60 +2083,15 @@ export function VibraModule() {
         setMusicDirection(sessionDirection);
 
         if (sessionRequested) {
-          let availableTracks = tracksRef.current;
-          if (availableTracks.length === 0) {
-            try {
-              availableTracks = (await getAllTrackMeta()).sort((a, b) => a.importedAt - b.importedAt);
-              tracksRef.current = availableTracks;
-              setTracks(availableTracks);
-            } catch {
-              availableTracks = [];
-            }
-            if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
-          }
-          const plan = buildMusicSessionPlan(
-            availableTracks,
-            currentIdRef.current,
-            readStoredRecentTracks(),
-            sessionDirection,
-          );
-          if (!plan) {
-            startLibraryScan();
-            return finishOperation(result(false, undefined, availableTracks.length < 2
-              ? "Para dirigir una sesión automática necesito al menos dos canciones disponibles en tu biblioteca local. Importa más música y vuelve a pedírmelo."
-              : "No pude preparar una siguiente canción reproducible para esta sesión."));
-          }
-
-          const previousTrack = availableTracks.find((track) => track.id === currentIdRef.current) ?? null;
-          autoDjQueueIdsRef.current = plan.queueIds;
-          activeSequenceRef.current = null;
-          const started = await playTrack(plan.firstTrack.id);
+          const djResult = await hbgCore.dispatchAction("music.dj.direct", { text });
           if (activeMusicOperationRef.current !== operationId) return result(false, undefined, "La operación musical fue cancelada.");
-          if (!started) {
-            autoDjQueueIdsRef.current = null;
-            return finishOperation(result(false, undefined, "No pude iniciar la primera canción de la sesión. La biblioteca se conserva sin cambios."));
+          if (djResult.success) {
+            setView("dj");
+            hbgCore.setContext("music.currentTrackReason", "Sesión musical dirigida por Auto DJ en el motor independiente.");
+            hbgCore.setContext("music.session", { active: true, goal: sessionDirection.goal, mood: sessionDirection.mood ?? null, startedAt: Date.now(), owner: "dj" });
+            startLibraryScan();
           }
-
-          autoDjSessionActiveRef.current = true;
-          setAutoDjEnabled(true);
-          setPartyMode(false);
-          setView("dj");
-          hbgCore.setContext("music.currentTrackReason", explainAutoDjSelection(previousTrack, plan.firstTrack, sessionDirection));
-          hbgCore.setContext("music.session", {
-            active: true,
-            goal: sessionDirection.goal,
-            mood: sessionDirection.mood ?? null,
-            startedAt: Date.now(),
-            queueSize: plan.queueIds.length,
-          });
-          void learnFromModuleInteraction("vibra", text).catch(() => undefined);
-          startLibraryScan();
-          return finishOperation(result(true, {
-            ...sessionDirection,
-            autoDj: true,
-            trackCount: plan.queueIds.length,
-            selectedTrack: { id: plan.firstTrack.id, title: plan.firstTrack.title },
-          }));
+          return finishOperation(result(djResult.success, djResult.data, djResult.error));
         }
 
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
@@ -2109,49 +2110,16 @@ export function VibraModule() {
         return finishOperation(result(true, { ...sessionDirection }));
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        autoDjSessionActiveRef.current = enabled;
-        if (enabled && !autoDjQueueIdsRef.current) autoDjQueueIdsRef.current = tracks.map((track) => track.id);
-        setAutoDjEnabled(enabled);
-        if (enabled) setView("dj");
-        else setPartyMode(false);
-        if (enabled && audioRef.current?.paused !== false && tracks.length > 0) {
-          if (audioRef.current?.src) {
-            await togglePlay();
-            if (audioRef.current && !audioRef.current.paused) return result(true, { enabled, isPlaying: true });
-          }
-          const next = selectNextAutoDjTrack(tracks, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
-          if (!next) return result(false, undefined, tracks.length <= 1
-            ? "Auto DJ necesita al menos dos canciones en la biblioteca para evitar repetir la misma pista."
-            : "No se pudo encontrar una pista alternativa reproducible en la biblioteca.");
-          const previousTrack = tracks.find((track) => track.id === currentId) ?? null;
-          const playing = await playTrack(next.id);
-          if (!playing) return result(false, undefined, "Auto DJ no pudo cargar la canción seleccionada.");
-          hbgCore.setContext("music.currentTrackReason", explainAutoDjSelection(previousTrack, next, musicDirection));
-        }
-        return result(true, { enabled });
+        if (typeof payload?.enabled !== "boolean") return result(false, undefined, "Indica si Auto DJ debe activarse o desactivarse.");
+        const outcome = await hbgCore.dispatchAction("music.dj.autoDj", { enabled: payload.enabled });
+        if (outcome.success) setView(payload.enabled ? "dj" : "player");
+        return result(outcome.success, outcome.data, outcome.error);
       }),
       registerCancellableAction("music.party", async (payload) => {
-        if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
-        }
-        const enabled = payload.enabled;
-        autoDjSessionActiveRef.current = enabled || autoDjEnabled;
-        setPartyMode(enabled);
-        void learnFromModuleInteraction("vibra", enabled ? "modo fiesta activado" : "modo fiesta desactivado").catch(() => undefined);
-        if (enabled) {
-          setView("dj");
-          setAutoDjEnabled(true);
-          setMusicDirection((current) => ({ ...current, energy: "up" }));
-          const autoDjResult = await hbgCore.dispatchAction("music.autoDj", { enabled: true });
-          if (!autoDjResult.success) {
-            return result(false, undefined, autoDjResult.error ?? "No se pudo iniciar Auto DJ para Modo Fiesta PRO.");
-          }
-        }
-        return result(true, { enabled, autoDj: enabled || autoDjEnabled, view: enabled ? "dj" : undefined });
+        if (typeof payload?.enabled !== "boolean") return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
+        const outcome = await hbgCore.dispatchAction("music.dj.party", { enabled: payload.enabled });
+        if (outcome.success) setView(payload.enabled ? "dj" : "player");
+        return result(outcome.success, outcome.data, outcome.error);
       }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
@@ -2928,7 +2896,10 @@ export function VibraModule() {
         </div>
       )}
 
-      {view === "dj" && (
+      <div style={{ display: view === "dj" ? "block" : "none" }}>
+        <VibraDjModule tracks={tracks} active={view === "dj"} />
+      </div>
+      {false && view === "dj" && (
         <section className={`hbg-card vibra-dj-console ${partyMode ? "is-party" : ""}`} aria-label="Consola DJ VIBRA">
           <header className="vibra-dj-header">
             <div>
