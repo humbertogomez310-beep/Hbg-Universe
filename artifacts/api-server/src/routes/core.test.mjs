@@ -89,7 +89,7 @@ test(
     const [
       { default: app },
       { db, hbgUsers, pool },
-      { createSession },
+      { createSession, revokeSession },
       { ensureDefaultApplications },
       { inArray },
     ] = await Promise.all([
@@ -103,6 +103,8 @@ test(
     const suffix = crypto.randomUUID().replaceAll("-", "");
     let owner;
     let user;
+    let ownerToken;
+    let userToken;
     let server;
 
     try {
@@ -114,10 +116,8 @@ test(
         ])
         .returning();
 
-      const [ownerToken, userToken] = await Promise.all([
-        createSession(owner.id),
-        createSession(user.id),
-      ]);
+      ownerToken = await createSession(owner.id);
+      userToken = await createSession(user.id);
       await ensureDefaultApplications();
 
       server = app.listen(0, "127.0.0.1");
@@ -197,6 +197,7 @@ test(
           server.close((error) => error ? reject(error) : resolve());
         });
       }
+      await Promise.all([revokeSession(ownerToken), revokeSession(userToken)]);
       if (owner?.id && user?.id) {
         await db.delete(hbgUsers).where(inArray(hbgUsers.id, [owner.id, user.id]));
       }
