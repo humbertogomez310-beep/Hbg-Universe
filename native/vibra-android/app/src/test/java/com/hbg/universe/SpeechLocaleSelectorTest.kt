@@ -23,6 +23,19 @@ class SpeechLocaleSelectorTest {
     }
 
     @Test
+    fun prefersSupportedSpanishModelBeforeAnInstalledEnglishFallback() {
+        assertEquals(
+            "es-ES",
+            SpeechLocaleSelector.selectPreferredLanguage(listOf("es-MX"), listOf("en-US", "es-ES")),
+        )
+    }
+
+    @Test
+    fun doesNotTreatAnUnrelatedInstalledLanguageAsThePreferredModel() {
+        assertNull(SpeechLocaleSelector.selectPreferredLanguage(listOf("es-MX"), listOf("en-US", "fr-FR")))
+    }
+
+    @Test
     fun usesAnInstalledLanguageWhenDeviceLanguageIsUnavailable() {
         assertEquals(
             "fr-FR",

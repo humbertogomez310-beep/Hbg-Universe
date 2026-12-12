@@ -324,3 +324,46 @@ body,
   .hbg-main { min-height: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .hbg-topbar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
 }
+
+
+/* Android keyboard and navigation-bar fit for HBG Core. */
+@media (max-width: 800px) {
+  .hbg-core-chat {
+    height: min(54dvh, 440px);
+    min-height: 0;
+    max-height: calc(100dvh - 220px);
+    gap: 6px;
+  }
+  .hbg-core-chat-history {
+    min-height: 72px;
+    padding-block: 6px;
+  }
+  .hbg-core-chat-quick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: 38px;
+    padding-bottom: 3px;
+    white-space: nowrap;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .hbg-core-chat-quick::-webkit-scrollbar { display: none; }
+  .hbg-core-chat-composer {
+    gap: 6px;
+    padding-top: 8px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .hbg-core-chat-composer .hbg-input {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .hbg-core-chat-composer .hbg-btn {
+    flex: 0 0 auto;
+    padding: 9px 10px;
+    font-size: 8px;
+    letter-spacing: .04em;
+  }
+  .hbg-voice-engine-label { display: none; }
+  .hbg-topbar-voice { padding-bottom: 0; }
+}

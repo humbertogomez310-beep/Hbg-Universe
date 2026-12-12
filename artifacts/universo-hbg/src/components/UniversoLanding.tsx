@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ModuleId } from "../core/hbgCore";
 import { UniversoModule } from "../modules/universo";
 
@@ -56,10 +56,34 @@ function RestaurantMark() {
 export function UniversoLanding({ onSelect }: UniversoLandingProps) {
   const [showCore, setShowCore] = useState(false);
 
+  useEffect(() => {
+    if (!showCore) return;
+    const closeOnBack = () => {
+      if (document.querySelector('[data-hbg-back-layer="voice-commands"]')) return;
+      setShowCore(false);
+    };
+    window.addEventListener("popstate", closeOnBack);
+    return () => window.removeEventListener("popstate", closeOnBack);
+  }, [showCore]);
+
+  const openCore = () => {
+    const currentState = window.history.state && typeof window.history.state === "object"
+      ? window.history.state as Record<string, unknown>
+      : {};
+    window.history.pushState({ ...currentState, hbgCorePanel: true }, "", window.location.href);
+    setShowCore(true);
+  };
+
+  const closeCore = () => {
+    const state = window.history.state as { hbgCorePanel?: boolean } | null;
+    if (state?.hbgCorePanel) window.history.back();
+    else setShowCore(false);
+  };
+
   if (showCore) {
     return (
-      <section className="hbg-landing-core">
-        <button className="hbg-landing-back" onClick={() => setShowCore(false)}>
+      <section className="hbg-landing-core" data-hbg-back-layer="core-panel">
+        <button className="hbg-landing-back" onClick={closeCore}>
           ← VOLVER A UNIVERSO HBG
         </button>
         <UniversoModule />
@@ -137,7 +161,7 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
       <section className="hbg-cover-foundation" aria-label="Tecnología del ecosistema">
         <div className="hbg-cover-foundation-heading"><span>LA TECNOLOGÍA DETRÁS</span><i /></div>
         <div className="hbg-cover-foundation-grid">
-          <button type="button" onClick={() => setShowCore(true)} className="hbg-cover-service hbg-cover-service-core">
+          <button type="button" onClick={openCore} className="hbg-cover-service hbg-cover-service-core">
             <span className="hbg-cover-service-icon">⌘</span><strong>HBG CORE</strong><small>CENTRO DE CONEXIÓN</small>
           </button>
           <div className="hbg-cover-service hbg-cover-service-authority">
