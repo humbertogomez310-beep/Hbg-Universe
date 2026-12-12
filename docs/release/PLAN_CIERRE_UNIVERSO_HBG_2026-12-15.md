@@ -66,8 +66,10 @@ Durante este sprint quedan congeladas las nuevas funciones que no sean necesaria
 - Rama de integración `integration/universe-hbg-mainline-2026-12-10`: HEAD `d4b9cf9b8a7884a6c79bf44f1fb2ddf5030e3524` tras registrar el plan de cierre.
 - CI y Android APK del HEAD anterior `ab2f789f377f13addefb89e27711c470bcf89dd2`: SUCCESS; el commit de documentación `d4b9cf9` no tenía runs de push asociados al momento de esta revisión.
 - PR #140 HBG-05: abierto en draft; HEAD `a22569beb7591a700a30e3628a223dcf60680162`; CI y Android APK de PR: SUCCESS; GitHub reporta `mergeable=false`, por lo que requiere resolver base/mergeabilidad y revisar de nuevo. No fusionado.
-- PR #135 EQ 10 bandas: abierto; base SHA no coincide con HEAD actual de integración; requiere revisión/rebase y validación actual.
-- PR #105 separación Player/Auto DJ: abierto y dirigido a `replit-agent`, no a integración; requiere migración controlada y validación.
+- PR #135 EQ 10 bandas: abierto; diff acotado a contrato EQ, VIBRA y pruebas, pero base SHA no coincide con HEAD actual de integración y GitHub reporta mergeability false; requiere rebase/reconciliación y CI antes de integrar.
+- PR #105 separación Player/Auto DJ: abierto y dirigido a `replit-agent`, no a integración. Su diff incluye decenas de archivos ajenos al alcance (workflow, PWA, entitlements, snapshots/inspecciones y otros), además del reproductor; no se debe fusionar como está. Hay que extraer solo cambios VIBRA necesarios tras revisar dependencias.
+- PR #141 HBG-05 API origin: abierto en draft; HEAD `3354458c3a2d3e3902d91606bb273619b82955c3`; CI y APK estaban en ejecución en la última consulta. El cambio hace que HBG Core respete `VITE_HBG_API_BASE_URL` al consultar estado y Mediator; aún no está aprobado ni fusionado.
+- Checklist de aceptación OWNER del 14 de diciembre: `docs/release/HBG_OWNER_ACCEPTANCE_CHECKLIST_2026-12-14.md` (43 casos preparados).
 - PR #105 Player/Auto DJ sigue dirigido a `replit-agent`, no a integración; no fusionar directamente.
 - HBG-05 no está cerrado: las pruebas actuales cubren límites de Authority y seguridad de workflow, pero no certifican por sí solas todo el recorrido E2E entre Mediator remoto, HBG Core local y módulos reales.
 - La aceptación integral manual del OWNER se reserva explícitamente para el 14 de diciembre.
