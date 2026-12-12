@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hbgCore, HBG_CORE_EVENTS } from "../core/hbgCore.ts";
 import { executeVoiceAction } from "./actionExecutor.ts";
+import { interpretUtterance } from "./lingua.ts";
 import { parseIntent } from "./intentParser.ts";
 
 test("global voice executor navigates to public modules", async () => {
