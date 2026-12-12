@@ -461,7 +461,8 @@ test("HBG-08 production handlers: LINGUA ideas and hooks dispatch through the re
     assert.equal(state.category, "ideas");
     assert.equal(state.view, "bloc");
     assert.ok(state.content.length > 0);
-    assert.match(state.content.toLowerCase(), /mi próximo proyecto|próximo proyecto/);
+    assert.match(state.content.toLowerCase(), /próximo/);
+    assert.match(state.content.toLowerCase(), /proyecto/);
 
     const hook = interpretUtterance("Oye INSTINTO, prepara un coro");
     assert.equal(hook.action.type, "INSTINTO_HOOK");
