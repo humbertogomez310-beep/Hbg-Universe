@@ -385,7 +385,7 @@ class VoiceWakeService : Service() {
                 // API 33 exposes the request but not download progress callbacks.
                 // The user can retry after Android completes its scheduled download.
                 speechRecognizer.triggerModelDownload(requestIntent)
-                sendStatus("offline-language-download-requested-$recognitionLanguage")
+                sendStatus("offline-language-download-scheduled-$recognitionLanguage")
                 stopSelf()
             }
         } catch (_: Exception) {

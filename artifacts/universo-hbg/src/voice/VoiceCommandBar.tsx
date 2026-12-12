@@ -387,7 +387,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         const language = status.slice("offline-language-download-scheduled-".length);
         setNativeVoiceNotice("Android programó la descarga del modelo " + language + ". Cuando termine, vuelve a pulsar el micrófono.");
       }
-      if (status.startsWith("offline-language-download-failed-")) {
+      if (status.startsWith("offline-language-download-failed")) {
         const code = status.slice("offline-language-download-failed-".length);
         setNativeVoiceNotice(null);
         setDismissedError(false);
