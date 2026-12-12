@@ -227,3 +227,18 @@ test("DJ recovery only skips after playback has actually started", async () => {
   assert.equal(shouldRecoverDjPlaybackError(true, 0), true);
   assert.equal(shouldRecoverDjPlaybackError(false, Number.NaN), false);
 });
+
+
+test("independent DJ engine instances never share audio elements or deck ownership", () => {
+  const first = createHarness();
+  const second = createHarness();
+  assert.equal(first.audio.length, 2);
+  assert.equal(second.audio.length, 2);
+  for (const firstDeck of first.audio) {
+    for (const secondDeck of second.audio) {
+      assert.notEqual(firstDeck, secondDeck);
+    }
+  }
+  first.engine.destroy();
+  second.engine.destroy();
+});
