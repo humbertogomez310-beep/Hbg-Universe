@@ -550,6 +550,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     androidBridge,
     nativeVoiceSupported,
     handsFreeEnabled,
+    nativeVoiceStatus,
     browserVoice.listening,
     browserVoice.cancel,
     browserVoice.start,
@@ -586,6 +587,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
     : nativeVoiceNotice ?? (processing ? lastResponseText : null);
+  const nativeModelDownloading = isAndroidApp && (
+    nativeVoiceStatus.startsWith("offline-language-download-requested-") ||
+    nativeVoiceStatus.startsWith("offline-language-download-progress-")
+  );
 
   return (
     <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
@@ -631,9 +636,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             opacity: supported ? 1 : 0.4,
             fontSize: 20,
           }}
-          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-label={nativeModelDownloading ? "Cancelar preparación del modelo de voz" : processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
         >
-          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
+          {nativeModelDownloading ? "×" : useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
       {recentInteraction && (
