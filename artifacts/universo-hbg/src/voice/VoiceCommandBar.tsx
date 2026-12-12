@@ -519,6 +519,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setPersistentError("El reconocimiento de voz local no está disponible o no hay un modelo de idioma instalado. Revisa los idiomas de voz del dispositivo. HBG no enviará el audio a un servicio externo.");
         return;
       }
+      if (!handsFreeEnabled && (
+        nativeVoiceStatus.startsWith("offline-language-download-requested-") ||
+        nativeVoiceStatus.startsWith("offline-language-download-progress-")
+      )) {
+        androidBridge.stopVoiceWake();
+        setWakePending(false);
+        setNativeVoiceNotice("Se detuvo la escucha mientras Android prepara el modelo. Si la descarga ya comenzó, Android puede completarla en segundo plano.");
+        return;
+      }
       if (handsFreeEnabled) {
         androidBridge.stopVoiceWake();
         setHandsFreeEnabled(false);

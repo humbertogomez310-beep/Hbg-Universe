@@ -85,7 +85,7 @@ test("voice commands retain browser capture and add native Android hands-free", 
 test("Android requests the preferred offline speech model instead of failing when Spanish is missing", () => {
   const nativeService = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
   const localeSelector = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/SpeechLocaleSelector.kt", import.meta.url), "utf8");
-  assert.match(nativeService, /getSupportedOnDeviceLanguages/);
+  assert.match(nativeService, /supportedOnDeviceLanguages/);
   assert.match(nativeService, /triggerModelDownload/);
   assert.match(nativeService, /ModelDownloadListener/);
   assert.match(nativeService, /offline-language-download-progress/);
