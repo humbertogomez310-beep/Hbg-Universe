@@ -309,3 +309,30 @@ test("HBG Core exposes additive memory backup and restore methods", () => {
     else globalThis.BroadcastChannel = previousChannel;
   }
 });
+
+
+test("memory backup restore rejects unsupported versioned envelopes", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("local.value", "keep");
+    const before = memory.exportBackup();
+    const unsupported = JSON.stringify({
+      version: 99,
+      entries: {
+        "remote.value": {
+          value: "must-not-import",
+          deleted: false,
+          revision: 1,
+          updatedAt: 10,
+          writerId: "future-version",
+        },
+      },
+    });
+    assert.throws(() => memory.restoreBackup(unsupported));
+    assert.equal(memory.recall("local.value"), "keep");
+    assert.equal(memory.recall("remote.value"), undefined);
+    assert.equal(memory.exportBackup(), before);
+    memory.dispose();
+  });
+});
