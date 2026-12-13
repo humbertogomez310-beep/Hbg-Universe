@@ -483,3 +483,76 @@ export async function assertPermissionGrant(
     );
   }
 }
+
+
+/**
+ * Hold the exact grant and its owner/session rows while a filesystem mutation runs.
+ * A concurrent revoke or session termination must wait until the authorized
+ * operation has completed; the permission check is not a detached preflight.
+ */
+export async function withPermissionGrant<T>(
+  context: HBGAuthContext,
+  resourcePathInput: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const binding = requireOwnerDevelopment(context);
+  const resourcePath = normalizeResourcePath(resourcePathInput);
+
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const [grant] = await tx
+      .select({ id: hbgPermissionGrants.id })
+      .from(hbgPermissionGrants)
+      .innerJoin(
+        hbgDevelopmentSessions,
+        eq(
+          hbgDevelopmentSessions.tokenHash,
+          hbgPermissionGrants.developmentSessionTokenHash,
+        ),
+      )
+      .innerJoin(
+        hbgSessions,
+        and(
+          eq(hbgSessions.tokenHash, binding.sessionTokenHash),
+          eq(hbgSessions.userId, hbgPermissionGrants.ownerUserId),
+        ),
+      )
+      .innerJoin(
+        hbgUsers,
+        eq(hbgUsers.id, hbgPermissionGrants.ownerUserId),
+      )
+      .where(
+        and(
+          eq(hbgPermissionGrants.ownerUserId, context.user.id),
+          eq(hbgPermissionGrants.grantedByUserId, context.user.id),
+          eq(hbgPermissionGrants.permission, REQUIRED_PERMISSION),
+          eq(hbgPermissionGrants.resourcePath, resourcePath),
+          eq(
+            hbgPermissionGrants.developmentSessionTokenHash,
+            binding.developmentSessionTokenHash,
+          ),
+          isNull(hbgPermissionGrants.revokedAt),
+          gt(hbgPermissionGrants.expiresAt, now),
+          gt(hbgDevelopmentSessions.expiresAt, now),
+          isNull(hbgDevelopmentSessions.endedAt),
+          eq(hbgDevelopmentSessions.userId, context.user.id),
+          gt(hbgSessions.expiresAt, now),
+          eq(hbgUsers.active, true),
+          eq(hbgUsers.role, "owner"),
+          sql`${hbgPermissionGrants.createdAt} <= ${now}`,
+        ),
+      )
+      .for("update")
+      .limit(1);
+
+    if (!grant) {
+      throw new PermissionGrantError(
+        "No existe una concesión vigente para esta ruta y sesión.",
+        403,
+        "PERMISSION_GRANT_REQUIRED",
+      );
+    }
+
+    return operation();
+  });
+}
