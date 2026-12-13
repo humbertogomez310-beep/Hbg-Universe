@@ -113,6 +113,8 @@ jobs:
         run: pnpm build
 
       - name: Build static Local-first PWA
+        env:
+          RENDER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           VITE_HBG_API_ENABLED=false pnpm --dir artifacts/universo-hbg run build
           test -f artifacts/universo-hbg/dist/public/index.html
@@ -120,3 +122,27 @@ jobs:
           test -f artifacts/universo-hbg/dist/public/manifest.webmanifest
           test -s artifacts/universo-hbg/dist/public/hbg-offline-assets.json
           test -f artifacts/universo-hbg/dist/public/_headers
+
+      - name: Package immutable Local-first PWA candidate
+        run: |
+          set -euo pipefail
+          mkdir -p build-artifacts/pwa
+          tar -czf build-artifacts/pwa/Universo-HBG-PWA.tar.gz -C artifacts/universo-hbg/dist/public .
+          sha256sum build-artifacts/pwa/Universo-HBG-PWA.tar.gz > build-artifacts/pwa/SHA256SUMS.txt
+          {
+            echo "Repository: ${GITHUB_REPOSITORY}"
+            echo "Commit: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "Ref: ${GITHUB_REF}"
+            echo "Build type: Local-first PWA candidate (not deployed)"
+            echo "Remote API: disabled (VITE_HBG_API_ENABLED=false)"
+            echo "Service worker: included"
+            echo "Offline asset manifest: included"
+          } > build-artifacts/pwa/BUILD-INFO.txt
+
+      - name: Upload Local-first PWA candidate artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: universo-hbg-pwa-${{ github.sha }}
+          path: build-artifacts/pwa/*
+          if-no-files-found: error
+          retention-days: 14
