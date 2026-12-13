@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
+import { eq } from "drizzle-orm";
 import path from "node:path";
 import test from "node:test";
 import toolsRouter from "./tools.ts";
@@ -112,7 +113,7 @@ test(
   async () => {
     const [
       { default: app },
-      { db, hbgUsers, pool },
+      { db, hbgUsers, hbgPermissionGrants, pool },
       {
         createSession,
         createDevelopmentSession,
@@ -193,21 +194,10 @@ test(
       assert.equal(readResponse.status, 200);
       assert.equal((await readResponse.json()).file.content, "OWNER-authorized content");
 
-      const grant = await createPermissionGrant(context, {
-        permission: "universe.code.modify",
-        resourcePath: `${resourcePath}.other`,
-        reason: "HBG-16 separate-path denial fixture",
-        ttlMs: 60_000,
-      });
-      await revokePermissionGrant(context, grant.id);
-
       const [activeGrant] = await db
         .select()
-        .from((await import("@workspace/db")).hbgPermissionGrants)
-        .where((await import("drizzle-orm")).eq(
-          (await import("@workspace/db")).hbgPermissionGrants.resourcePath,
-          resourcePath,
-        ))
+        .from(hbgPermissionGrants)
+        .where(eq(hbgPermissionGrants.resourcePath, resourcePath))
         .limit(1);
       assert.ok(activeGrant);
 
@@ -219,6 +209,7 @@ test(
       });
       assert.equal(deniedDelete.status, 403);
       assert.equal((await deniedDelete.json()).code, "PERMISSION_GRANT_REQUIRED");
+      assert.equal(await readFile(absolutePath, "utf8"), "OWNER-authorized content");
 
       const replacementGrant = await createPermissionGrant(context, {
         permission: "universe.code.modify",
@@ -235,9 +226,7 @@ test(
       });
       assert.equal(deleteResponse.status, 200);
       assert.equal((await deleteResponse.json()).success, true);
-      await assert.rejects(rm(absolutePath, { force: false }).then(() => {
-        throw new Error("Expected Code Tools delete to remove the fixture");
-      }), /ENOENT|Expected Code Tools delete/);
+      await assert.rejects(readFile(absolutePath, "utf8"), { code: "ENOENT" });
     } finally {
       if (server) {
         await new Promise((resolve, reject) => {
@@ -247,7 +236,7 @@ test(
       await rm(absolutePath, { force: true });
       await revokeSession(sessionToken);
       await revokeDevelopmentSession(developmentToken);
-      await db.delete(hbgUsers).where((await import("drizzle-orm")).eq(hbgUsers.id, owner.id));
+      await db.delete(hbgUsers).where(eq(hbgUsers.id, owner.id));
       await pool.end();
     }
   },
