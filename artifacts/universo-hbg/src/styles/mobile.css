@@ -97,7 +97,8 @@ body,
   max-width: 100%;
   min-width: 0;
   grid-template-columns: minmax(0, var(--sidebar-w)) minmax(0, 1fr);
-  grid-template-rows: var(--header-h) minmax(0, 1fr);
+  /* The topbar contains wrapped voice controls; let its content define row 1. */
+  grid-template-rows: max-content minmax(0, 1fr);
 }
 
 .hbg-topbar,
