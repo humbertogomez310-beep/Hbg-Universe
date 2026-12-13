@@ -17,6 +17,7 @@ test(
       db,
       hbgApplications,
       hbgAuditEvents,
+      hbgUsers,
       pool,
     } = await import("@workspace/db");
     const { ensureDefaultApplications, isProtectedApplication } = await import("./registry.ts");
@@ -66,7 +67,7 @@ test(
       ]);
       const suffix = randomUUID().replaceAll("-", "");
       [registryOwner, registryUser] = await db
-        .insert((await import("@workspace/db")).hbgUsers)
+        .insert(hbgUsers)
         .values([
           { username: `registry_owner_${suffix}`, role: "owner" },
           { username: `registry_user_${suffix}`, role: "user" },
@@ -131,8 +132,8 @@ test(
       const { revokeSession } = await import("../lib/hbgAuth.ts");
       await Promise.all([revokeSession(ownerToken), revokeSession(userToken)]);
       if (registryOwner?.id && registryUser?.id) {
-        await db.delete((await import("@workspace/db")).hbgUsers).where(
-          inArray((await import("@workspace/db")).hbgUsers.id, [registryOwner.id, registryUser.id]),
+        await db.delete(hbgUsers).where(
+          inArray(hbgUsers.id, [registryOwner.id, registryUser.id]),
         );
       }
       const previousInstinto = existingById.get("instinto");
