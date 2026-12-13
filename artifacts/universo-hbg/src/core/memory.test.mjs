@@ -263,3 +263,25 @@ test("memory backup restore merges only newer records and preserves newer local 
     memory.dispose();
   });
 });
+
+
+test("memory backup restore enforces the 500-key limit before merging", () => {
+  let backup;
+  withWindow({ localStorage: createStorage() }, () => {
+    const source = new HBGMemoryStore();
+    source.init();
+    source.remember("remote.only", true);
+    backup = source.exportBackup();
+    source.dispose();
+  });
+  withWindow({ localStorage: createStorage() }, () => {
+    const target = new HBGMemoryStore();
+    target.init();
+    for (let index = 0; index < 500; index += 1) target.remember(`local.${index}`, index);
+    const before = target.exportBackup();
+    assert.throws(() => target.restoreBackup(backup), /500 claves/);
+    assert.equal(target.exportBackup(), before);
+    assert.equal(Object.keys(JSON.parse(target.exportBackup()).entries).length, 500);
+    target.dispose();
+  });
+});
