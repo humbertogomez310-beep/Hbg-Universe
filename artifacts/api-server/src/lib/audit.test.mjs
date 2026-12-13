@@ -387,3 +387,40 @@ test(
     }
   },
 );
+
+
+test("audit metadata has bounded depth, collections, strings, and serialized size", async () => {
+  const { recordAudit } = await import("./audit.ts");
+  let inserted;
+  const writer = {
+    insert() {
+      return {
+        values(value) {
+          inserted = value;
+          return Promise.resolve();
+        },
+      };
+    },
+  };
+  let deeplyNested = { value: "bottom" };
+  for (let index = 0; index < 30; index += 1) deeplyNested = { child: deeplyNested };
+  const metadata = {
+    longText: "x".repeat(50_000),
+    deep: deeplyNested,
+    largeArray: Array.from({ length: 1_000 }, (_, index) => ({ index, label: "item" })),
+    largeObject: Object.fromEntries(
+      Array.from({ length: 1_000 }, (_, index) => [`field_${index}`, index]),
+    ),
+  };
+  await recordAudit({
+    action: "authority.audit.bounded_metadata.test",
+    resource: "bounded-metadata-fixture",
+    result: "success",
+    metadata,
+  }, writer);
+
+  const serialized = JSON.stringify(inserted.metadata);
+  assert.ok(Buffer.byteLength(serialized, "utf8") <= 16 * 1024);
+  assert.match(serialized, /TRUNCATED|__hbg_truncated__/);
+  assert.equal(serialized.includes("x".repeat(2_000)), false);
+});
