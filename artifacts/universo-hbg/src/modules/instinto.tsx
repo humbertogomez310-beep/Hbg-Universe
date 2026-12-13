@@ -20,6 +20,7 @@ import {
   snapshotInstintoProjectWorkspace,
   parseInstintoBackup,
   serializeInstintoBackup,
+  MAX_INSTINTO_BACKUP_BYTES,
   type InstintoCategory as Category,
   type InstintoNote as Note,
   type InstintoLyric as Lyric,
@@ -658,7 +659,7 @@ export function InstintoModule() {
   const importFullBackup = async (file?: File) => {
     if (!file) return;
     try {
-      if (file.size > 10 * 1024 * 1024) {
+      if (file.size > MAX_INSTINTO_BACKUP_BYTES) {
         throw new Error("El respaldo supera el límite de 10 MB.");
       }
       const parsed: unknown = JSON.parse(await file.text());
