@@ -1,4 +1,4 @@
-import { remoteApiEnabled } from "./apiConfig";
+import { remoteApiEnabled, hbgApiUrl } from "./apiConfig";
 import { useSyncExternalStore } from "react";
 
 export interface OwnerSessionState {
@@ -37,7 +37,7 @@ async function checkSession(): Promise<void> {
   }
   let owner = false;
   try {
-    const response = await fetch("/api/auth/me", { credentials: "include" });
+    const response = await fetch(hbgApiUrl("/api/auth/me"), { credentials: "include" });
     const body = (await response.json().catch(() => null)) as {
       authenticated?: boolean;
       user?: { role?: string } | null;
@@ -57,7 +57,7 @@ async function login(credential: string): Promise<OwnerLoginResult> {
   }
   let response: Response;
   try {
-    response = await fetch("/api/auth/login", {
+    response = await fetch(hbgApiUrl("/api/auth/login"), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -78,7 +78,7 @@ async function logout(): Promise<void> {
   version += 1;
   try {
     if (remoteApiEnabled()) {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      await fetch(hbgApiUrl("/api/auth/logout"), { method: "POST", credentials: "include" });
     }
   } catch {
     // Aunque falle la red, la interfaz se bloquea.
