@@ -213,9 +213,29 @@ test(
         (error) => error instanceof PermissionGrantError && error.code === "OWNER_REQUIRED",
       );
 
+      // Use a fresh session: the preceding cases deliberately revoked the original session.
+      const lockedSessionTokenHash = hashSecret(randomUUID());
+      const lockedDevelopmentTokenHash = hashSecret(randomUUID());
+      await db.insert(hbgSessions).values({
+        tokenHash: lockedSessionTokenHash,
+        userId: owner.id,
+        expiresAt: sessionExpiresAt,
+      });
+      await db.insert(hbgDevelopmentSessions).values({
+        tokenHash: lockedDevelopmentTokenHash,
+        userId: owner.id,
+        purpose: "concurrent grant revocation serialization test",
+        expiresAt: sessionExpiresAt,
+      });
+      const lockedContext = {
+        ...context,
+        sessionTokenHash: lockedSessionTokenHash,
+        developmentSessionTokenHash: lockedDevelopmentTokenHash,
+      };
+
       // A revoke cannot pass an in-flight filesystem operation that holds the grant row lock.
       const lockedResourcePath = "artifacts/universo-hbg/src/modules/locked-grant-test.ts";
-      const lockedGrant = await createPermissionGrant(context, {
+      const lockedGrant = await createPermissionGrant(lockedContext, {
         permission: "universe.code.modify",
         resourcePath: lockedResourcePath,
         reason: "OWNER-approved concurrent revoke serialization test",
@@ -227,7 +247,7 @@ test(
       const operationStarted = new Promise((resolve) => { markOperationStarted = resolve; });
       let revokeCompleted = false;
       const protectedOperation = withPermissionGrant(
-        context,
+        lockedContext,
         lockedResourcePath,
         async () => {
           markOperationStarted();
@@ -237,7 +257,7 @@ test(
       );
       try {
         await operationStarted;
-        const revokeInFlight = revokePermissionGrant(context, lockedGrant.id).then((value) => {
+        const revokeInFlight = revokePermissionGrant(lockedContext, lockedGrant.id).then((value) => {
           revokeCompleted = true;
           return value;
         });
@@ -253,7 +273,7 @@ test(
       }
 
       await assert.rejects(
-        withPermissionGrant(context, lockedResourcePath, async () => "must-not-run"),
+        withPermissionGrant(lockedContext, lockedResourcePath, async () => "must-not-run"),
         (error) => error instanceof PermissionGrantError && error.code === "PERMISSION_GRANT_REQUIRED",
       );
 
