@@ -41,6 +41,50 @@ async function expectNoHorizontalOverflow(page, location) {
   );
 }
 
+async function verifyOfflinePwa(page, context) {
+  await page.waitForLoadState("load");
+  await page.waitForFunction(
+    () => "serviceWorker" in navigator && navigator.serviceWorker.controller !== null,
+    null,
+    { timeout: 20000 }
+  );
+
+  const forbiddenCacheEntries = await page.evaluate(async () => {
+    const cacheNames = await caches.keys();
+    const entries = (await Promise.all(cacheNames.map(async (name) => {
+      const cache = await caches.open(name);
+      return cache.keys();
+    }))).flat();
+    return entries
+      .map((request) => new URL(request.url).pathname)
+      .filter((pathname) =>
+        pathname === "/version.json" ||
+        pathname.startsWith("/api/") ||
+        pathname.startsWith("/auth/")
+      );
+  });
+  assert.deepEqual(
+    forbiddenCacheEntries,
+    [],
+    `PWA cached a dynamic API/auth/version resource: ${forbiddenCacheEntries.join(", ")}`
+  );
+
+  await context.setOffline(true);
+  const offlineResponse = await page.reload({ waitUntil: "domcontentloaded" });
+  assert.ok(offlineResponse && offlineResponse.ok(), "PWA landing did not reload from offline cache");
+  await expectVisible(page.locator(".hbg-cover-hero h1"), "PWA landing is unavailable offline");
+
+  await page.locator(".hbg-cover-app-instinto").click();
+  await expectVisible(page.locator(".hbg-app-experience-instinto"), "INSTINTO lazy chunk is unavailable offline");
+  await page.getByRole("button", { name: "Volver a Universo HBG" }).click();
+  await page.locator(".hbg-cover-app-vibra").click();
+  await expectVisible(page.locator(".hbg-app-experience-vibra"), "VIBRA lazy chunk is unavailable offline");
+  await page.getByRole("button", { name: "Volver a Universo HBG" }).click();
+  await expectVisible(page.locator(".hbg-cover-hero h1"), "PWA did not return to landing offline");
+
+  await context.setOffline(false);
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const failures = [];
@@ -69,6 +113,7 @@ async function run() {
         }
 
         await expectNoHorizontalOverflow(page, `${viewport.name} landing`);
+        if (viewport.name === "compact-mobile") await verifyOfflinePwa(page, context);
 
         await page.locator(".hbg-cover-app-instinto").click();
         await expectVisible(page.locator(".hbg-app-experience-instinto"), "INSTINTO module did not mount");
