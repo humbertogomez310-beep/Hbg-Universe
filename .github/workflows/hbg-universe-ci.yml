@@ -128,8 +128,7 @@ jobs:
           set -euo pipefail
           mkdir -p build-artifacts/pwa
           tar -czf build-artifacts/pwa/Universo-HBG-PWA.tar.gz -C artifacts/universo-hbg/dist/public .
-          sha256sum build-artifacts/pwa/Universo-HBG-PWA.tar.gz > build-artifacts/pwa/SHA256SUMS.txt
-          (cd build-artifacts/pwa && sha256sum --check SHA256SUMS.txt)
+          (cd build-artifacts/pwa && sha256sum Universo-HBG-PWA.tar.gz > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
           tar -tzf build-artifacts/pwa/Universo-HBG-PWA.tar.gz > /dev/null
           {
             echo "Repository: ${GITHUB_REPOSITORY}"
