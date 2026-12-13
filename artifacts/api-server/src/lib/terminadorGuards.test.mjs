@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+// These tests inject their audit writer and only inspect route registration;
+// neither needs a live database connection. Keep imports lazy and provide a
+// syntactically valid URL for the database package during module initialization.
+process.env.DATABASE_URL ??= "postgres://hbg_test:unused@127.0.0.1:5432/hbg_test";
+
 test(
   "Terminador permission guard denies by default and blocks when audit is unavailable",
-  { skip: !process.env.DATABASE_URL },
   async () => {
     const { createTerminadorPermissionGuard } = await import("../routes/terminador.ts");
     const audits = [];
@@ -80,7 +84,6 @@ test(
 
 test(
   "Code Tools filesystem routes are mounted for server-side Authority enforcement",
-  { skip: !process.env.DATABASE_URL },
   async () => {
     const { default: router } = await import("../routes/index.ts");
     const routePaths = [];
