@@ -61,7 +61,7 @@ test(
       assert.ok(auditRows.length >= existingAuditRows.length + firstSeed.length);
 
       // Exercise the real Express routes with persisted sessions and seeded registry rows.
-      const [{ default: app }, { createSession, revokeSession }] = await Promise.all([
+      const [{ default: app }, { createSession }] = await Promise.all([
         import("../app.ts"),
         import("../lib/hbgAuth.ts"),
       ]);
