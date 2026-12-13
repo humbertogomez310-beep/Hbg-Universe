@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import test from "node:test";
 import registryRouter, { isPublicRegistryApplication } from "../routes/registry.ts";
 
@@ -29,6 +31,11 @@ test(
       .from(hbgAuditEvents)
       .where(eq(hbgAuditEvents.action, "registry.application.seeded"));
     let insertedIds = [];
+    let registryOwner;
+    let registryUser;
+    let ownerToken;
+    let userToken;
+    let server;
 
     try {
       const firstSeed = await ensureDefaultApplications();
@@ -52,6 +59,56 @@ test(
         .where(eq(hbgAuditEvents.action, "registry.application.seeded"));
       assert.ok(auditRows.length >= existingAuditRows.length + firstSeed.length);
 
+      // Exercise the real Express routes with persisted sessions and seeded registry rows.
+      const [{ default: app }, { createSession, revokeSession }] = await Promise.all([
+        import("../app.ts"),
+        import("../lib/hbgAuth.ts"),
+      ]);
+      const suffix = randomUUID().replaceAll("-", "");
+      [registryOwner, registryUser] = await db
+        .insert((await import("@workspace/db")).hbgUsers)
+        .values([
+          { username: `registry_owner_${suffix}`, role: "owner" },
+          { username: `registry_user_${suffix}`, role: "user" },
+        ])
+        .returning();
+      ownerToken = await createSession(registryOwner.id);
+      userToken = await createSession(registryUser.id);
+      server = app.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      const address = server.address();
+      assert.ok(address && typeof address === "object");
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      const publicResponse = await fetch(`${baseUrl}/api/registry`);
+      assert.equal(publicResponse.status, 200);
+      const publicRegistry = await publicResponse.json();
+      const publicIds = publicRegistry.applications.map((application) => application.id);
+      assert.ok(publicIds.includes("hbg-core"));
+      assert.ok(publicIds.includes("instinto"));
+      assert.ok(!publicIds.includes("hbg-auth"));
+      assert.ok(!publicIds.includes("terminador"));
+
+      const userPrivateResponse = await fetch(`${baseUrl}/api/registry/private`, {
+        headers: { Cookie: `hbg_session=${userToken}` },
+      });
+      assert.equal(userPrivateResponse.status, 403);
+
+      const ownerPrivateResponse = await fetch(`${baseUrl}/api/registry/private`, {
+        headers: { Cookie: `hbg_session=${ownerToken}` },
+      });
+      assert.equal(ownerPrivateResponse.status, 200);
+      const ownerRegistry = await ownerPrivateResponse.json();
+      const privateTerminator = ownerRegistry.applications.find(
+        (application) => application.id === "terminador",
+      );
+      const privateAuthority = ownerRegistry.applications.find(
+        (application) => application.id === "hbg-auth",
+      );
+      assert.ok(privateTerminator);
+      assert.ok(privateAuthority?.restrictedCapabilities.includes("code-tools"));
+      assert.ok(privateAuthority?.restrictedCapabilities.includes("development-sessions"));
+
       await db
         .update(hbgApplications)
         .set({ status: "disabled" })
@@ -66,6 +123,18 @@ test(
         .where(eq(hbgApplications.id, "instinto"));
       assert.equal(preserved.status, "disabled");
     } finally {
+      if (server) {
+        await new Promise((resolve, reject) => {
+          server.close((error) => error ? reject(error) : resolve());
+        });
+      }
+      const { revokeSession } = await import("../lib/hbgAuth.ts");
+      await Promise.all([revokeSession(ownerToken), revokeSession(userToken)]);
+      if (registryOwner?.id && registryUser?.id) {
+        await db.delete((await import("@workspace/db")).hbgUsers).where(
+          inArray((await import("@workspace/db")).hbgUsers.id, [registryOwner.id, registryUser.id]),
+        );
+      }
       const previousInstinto = existingById.get("instinto");
       if (previousInstinto) {
         await db
