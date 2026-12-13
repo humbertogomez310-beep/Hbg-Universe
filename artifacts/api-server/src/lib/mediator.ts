@@ -51,7 +51,10 @@ export function createMediatorPlan(input: unknown): MediatorPlan {
     };
   }
 
-  // A mention of INSTINTO is not itself a songwriting command. Informational\n  // questions about the module stay in HBG Core; only explicit creative terms\n  // are routed to the songwriter capability.\n  if (/\b(canci[oó]n|letra|componer|composici[oó]n|songwriter)\b/.test(text)) {
+  // A mention of INSTINTO is not itself a songwriting command. Informational
+  // questions about the module stay in HBG Core; only explicit creative terms
+  // are routed to the songwriter capability.
+  if (/\b(canci[oó]n|letra|componer|composici[oó]n|songwriter)\b/.test(text)) {
     return {
       decision: "proposed",
       operation: "instinto.songwriter",
