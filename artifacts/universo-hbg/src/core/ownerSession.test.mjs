@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canAccessOwnerOnlyModule } from "./ownerSession.ts";
+import { canAccessOwnerOnlyModule } from "./ownerModuleAccess.ts";
 
 test("TERMINADOR remains hidden while OWNER identity is unresolved", () => {
   assert.equal(canAccessOwnerOnlyModule(true, true), false);
