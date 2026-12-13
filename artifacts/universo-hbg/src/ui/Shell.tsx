@@ -1,7 +1,8 @@
 
 import { lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import { hbgCore, type ModuleId } from "../core/hbgCore";
-import { canAccessOwnerOnlyModule, ownerSession, useOwnerSession } from "../core/ownerSession";
+import { ownerSession, useOwnerSession } from "../core/ownerSession";
+import { canAccessOwnerOnlyModule } from "../core/ownerModuleAccess";
 import { hbgConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { useLogoGesture } from "./useLogoGesture";
