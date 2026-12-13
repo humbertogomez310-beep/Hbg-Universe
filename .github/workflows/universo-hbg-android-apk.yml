@@ -118,6 +118,9 @@ jobs:
           (
             cd build-artifacts/candidate
             sha256sum Universo-HBG-PWA.tar.gz Universo-HBG-Android-debug.apk > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+            tar -tzf Universo-HBG-PWA.tar.gz > /dev/null
+            test -s Universo-HBG-Android-debug.apk
           )
           {
             echo "Repository: ${GITHUB_REPOSITORY}"
