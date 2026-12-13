@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import registryRouter, { isPublicRegistryApplication } from "../routes/registry.ts";
 
 const isolatedTestDatabase =
   process.env.NODE_ENV === "test" &&
@@ -80,3 +81,54 @@ test(
     }
   },
 );
+
+
+test("public registry never exposes HBG Authority or OWNER-only Terminador", () => {
+  const applications = [
+    { id: "hbg-core", capabilities: ["core", "voice", "memory", "operator"] },
+    { id: "universo", capabilities: ["dashboard", "pwa", "operator"] },
+    { id: "instinto", capabilities: ["notes", "lyrics", "projects", "offline"] },
+    { id: "vibra", capabilities: ["audio", "library", "playlists", "offline"] },
+    { id: "hbg-auth", capabilities: ["authority", "code-tools", "development-sessions", "operator"] },
+    // Terminador is OWNER-only even though its current manifest has no restricted capability marker.
+    { id: "terminador", capabilities: ["automation", "registry", "operator"] },
+    { id: "future-private", capabilities: ["notes", "development-sessions"] },
+  ];
+  const visible = applications.filter(isPublicRegistryApplication).map((application) => application.id);
+  assert.deepEqual(visible, ["hbg-core", "universo", "instinto", "vibra"]);
+});
+
+test("registry routes keep the private registry behind the dedicated Authority permission", () => {
+  const publicRoute = (registryRouter.stack ?? []).find(
+    (layer) => layer.route?.path === "/registry",
+  );
+  const privateRoute = (registryRouter.stack ?? []).find(
+    (layer) => layer.route?.path === "/registry/private",
+  );
+  assert.ok(publicRoute);
+  assert.ok(privateRoute);
+  assert.equal(publicRoute.route.methods.get, true);
+  assert.equal(publicRoute.route.stack.length, 1);
+  assert.equal(privateRoute.route.methods.get, true);
+  assert.equal(privateRoute.route.stack.length, 2);
+
+  const guard = privateRoute.route.stack[0].handle;
+  const response = {
+    statusCode: 200,
+    body: undefined,
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; },
+  };
+  let nextCalled = false;
+  guard(
+    {
+      hbgAuthUnavailable: false,
+      hbgAuth: { role: "user", permissions: new Set() },
+    },
+    response,
+    () => { nextCalled = true; },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(response.body.code, "FORBIDDEN");
+  assert.equal(nextCalled, false);
+});
