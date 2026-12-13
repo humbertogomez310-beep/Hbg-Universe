@@ -24,6 +24,7 @@ test(
     } = await import("./hbgAuth.ts");
     const {
       assertPermissionGrant,
+      withPermissionGrant,
       createPermissionGrant,
       PermissionGrantError,
       revokePermissionGrant,
@@ -210,6 +211,50 @@ test(
           reason: "Must reject non-OWNER",
         }),
         (error) => error instanceof PermissionGrantError && error.code === "OWNER_REQUIRED",
+      );
+
+      // A revoke cannot pass an in-flight filesystem operation that holds the grant row lock.
+      const lockedResourcePath = "artifacts/universo-hbg/src/modules/locked-grant-test.ts";
+      const lockedGrant = await createPermissionGrant(context, {
+        permission: "universe.code.modify",
+        resourcePath: lockedResourcePath,
+        reason: "OWNER-approved concurrent revoke serialization test",
+        ttlMs: 60_000,
+      });
+      let releaseOperation;
+      let markOperationStarted;
+      const operationGate = new Promise((resolve) => { releaseOperation = resolve; });
+      const operationStarted = new Promise((resolve) => { markOperationStarted = resolve; });
+      let revokeCompleted = false;
+      const protectedOperation = withPermissionGrant(
+        context,
+        lockedResourcePath,
+        async () => {
+          markOperationStarted();
+          await operationGate;
+          return "operation-completed";
+        },
+      );
+      try {
+        await operationStarted;
+        const revokeInFlight = revokePermissionGrant(context, lockedGrant.id).then((value) => {
+          revokeCompleted = true;
+          return value;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        assert.equal(revokeCompleted, false, "revocation must wait for the in-flight grant lease");
+        releaseOperation();
+        assert.equal(await protectedOperation, "operation-completed");
+        const serializedRevoke = await revokeInFlight;
+        assert.equal(serializedRevoke.id, lockedGrant.id);
+        assert.ok(serializedRevoke.revokedAt);
+      } finally {
+        releaseOperation();
+      }
+
+      await assert.rejects(
+        withPermissionGrant(context, lockedResourcePath, async () => "must-not-run"),
+        (error) => error instanceof PermissionGrantError && error.code === "PERMISSION_GRANT_REQUIRED",
       );
 
       const auditRows = await db
