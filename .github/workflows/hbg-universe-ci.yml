@@ -123,6 +123,29 @@ jobs:
           test -s artifacts/universo-hbg/dist/public/hbg-offline-assets.json
           test -f artifacts/universo-hbg/dist/public/_headers
 
+      - name: Install pinned browser-test runner
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/hbg-playwright" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          node "$RUNNER_TEMP/hbg-playwright/node_modules/playwright/cli.js" install --with-deps chromium
+
+      - name: Run HBG-16 browser navigation and viewport acceptance
+        run: |
+          set -euo pipefail
+          PORT=4173 pnpm --dir artifacts/universo-hbg run serve -- --host 127.0.0.1 > "$RUNNER_TEMP/hbg-preview.log" 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:4173/ > /dev/null
+          HBG_PLAYWRIGHT_MODULE="$RUNNER_TEMP/hbg-playwright/node_modules/playwright" \
+          HBG_BROWSER_BASE_URL="http://127.0.0.1:4173" \
+            node scripts/hbg-browser-smoke.cjs
+
       - name: Package immutable Local-first PWA candidate
         run: |
           set -euo pipefail
