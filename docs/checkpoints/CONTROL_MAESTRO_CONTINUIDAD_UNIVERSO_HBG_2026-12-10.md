@@ -420,3 +420,21 @@ Esta actualización prevalece sobre los estados anteriores de HBG-16/HBG-17 cuan
 
 ### Próxima acción
 Continuar HBG-16 con cobertura browser de recorridos transversales restantes y revisión UI/OWNER, sin declarar aceptación física. Mantener el candidato del commit `cb64a8916d608e337cfb347a1165b2b9163eb29a` como base de pruebas hasta que las pruebas físicas del OWNER generen hallazgos. No iniciar HBG-18 sin autorización expresa.
+
+
+---
+
+## Actualización verificada — 2026-12-13 (HBG-16 overflow de módulos)
+
+- PR #192 integrado por squash en la rama oficial; commit: `fc35f83ce74062698a4fef2ae76219be6acf4935`.
+- Se amplió la suite Playwright para medir overflow horizontal en el documento y en el panel principal no solo en landing, sino también después de abrir INSTINTO, VIBRA y HBG CORE, en cada uno de los seis viewports.
+- CI pre-merge run `49123450056`: SUCCESS; Android pre-merge run `49123450037`: SUCCESS.
+- CI post-merge del commit oficial `fc35f83ce74062698a4fef2ae76219be6acf4935`: SUCCESS (run `49123788205`).
+- Android post-merge del mismo commit: SUCCESS (run `49123788149`).
+- Se generó un candidato unificado nuevo desde ese commit: artifact ID `16679684297`; APK separado artifact ID `16680710176`.
+- SHA-256 ZIP unificado: `b2d02ffd5e79ddb93e980806a2aef5c7d52e6d2d8aeb67db7a8a6da3d003f8c7`.
+- SHA-256 APK: `bd04e7d1d4dbcf5e62c76f78d325fdce5e2b99b3e75995bfe96d035202052eb5`.
+- SHA-256 PWA: `beabb7cd300a8d3a1599ea5095ff47141828dadd7d48b63836ae94677874d3fb`.
+- Los checksums internos del paquete se verificaron correctamente; el APK se identificó como paquete Android válido y el archivo PWA superó la comprobación de integridad del tar.
+- Este candidato sustituye al candidato anterior `cb64a891...` como artefacto de pruebas más reciente. Sigue siendo APK debug y PWA Local-first con API remota deshabilitada.
+- HBG-16 permanece EN CURSO: la cobertura browser automatizada ampliada está validada; aceptación OWNER, pruebas físicas y recorridos adicionales transversales siguen pendientes.
