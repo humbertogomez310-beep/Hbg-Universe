@@ -155,3 +155,70 @@ La versión candidata solo se prepara cuando:
 4. Se genera el artefacto candidato y se registra su checksum.
 
 La generación de RC no equivale a autorización para publicar producción.
+
+
+## 9. Compatibilidad por gama y perfiles de pantalla (HBG-16)
+
+El Samsung Galaxy A05s es el primer dispositivo físico de referencia disponible para la aceptación. Es un filtro inicial exigente, no el único dispositivo objetivo ni evidencia suficiente para afirmar compatibilidad universal.
+
+La aceptación debe cubrir perfiles de **gama baja, media y alta**. Cuando no haya equipos físicos de cada perfil disponibles, se registrará explícitamente qué se validó mediante emulador/viewport y qué requiere dispositivo físico; una emulación no se presentará como prueba térmica, de batería, audio ni rendimiento físico.
+
+### 9.1 Perfiles de hardware
+
+| Perfil | Cobertura requerida | Resultado | Evidencia / notas |
+|---|---|---|---|
+| LOW-01 | Android de gama baja: CPU/RAM limitadas, almacenamiento disponible reducido y presión de memoria | PENDIENTE | |
+| MID-01 | Android de gama media: multitarea, navegación y reproducción simultánea en uso normal | PENDIENTE | |
+| HIGH-01 | Android de gama alta: pantallas de alta densidad, mayor tasa de refresco y recursos amplios sin degradar compatibilidad | PENDIENTE | |
+| REF-01 | Samsung Galaxy A05s: instalación, navegación, audio, voz local, persistencia y offline | PENDIENTE | |
+
+Para cada equipo físico registrar modelo exacto, SoC/CPU, RAM, espacio libre, versión Android, resolución/densidad, nivel de batería y temperatura inicial/final cuando el sistema permita medirla. No inventar especificaciones ni extrapolar resultados de un perfil a otro.
+
+### 9.2 Viewports y densidades
+
+Ejecutar pruebas responsive en los siguientes tamaños CSS de referencia y registrar DPR/escala del entorno. Son viewports de prueba, no afirmaciones sobre modelos concretos:
+
+| ID | Viewport CSS | Clase | Resultado | Evidencia / notas |
+|---|---:|---|---|---|
+| VP-01 | 320 × 640 | móvil compacto | PENDIENTE | |
+| VP-02 | 360 × 800 | móvil estándar | PENDIENTE | |
+| VP-03 | 412 × 915 | móvil amplio | PENDIENTE | |
+| VP-04 | 768 × 1024 | tablet vertical | PENDIENTE | |
+| VP-05 | 1024 × 768 | tablet horizontal | PENDIENTE | |
+| VP-06 | 1366 × 768 | escritorio | PENDIENTE | |
+
+Verificar que no haya scroll horizontal accidental, controles cortados, diálogos fuera de pantalla, teclado que tape el composer, texto ilegible ni objetivos táctiles inaccesibles. Repetir con densidades/escala distintas cuando el dispositivo o emulador lo permita.
+
+### 9.3 Rendimiento, batería y estabilidad
+
+| ID | Prueba | Resultado | Evidencia / notas |
+|---|---|---|---|
+| PERF-LOW-01 | Arranque en frío y navegación bajo perfil de recursos limitados | PENDIENTE | |
+| PERF-LOW-02 | Presión de memoria/cambio entre módulos; verificar recuperación sin pantalla en blanco ni pérdida de datos | PENDIENTE | |
+| PERF-01 | Registrar tiempo de arranque, fluidez percibida y errores de consola/logs en cada perfil | PENDIENTE | |
+| PERF-02 | Reproducción prolongada y navegación simultánea; vigilar cortes, cierres y doble reproducción | PENDIENTE | |
+| PERF-03 | Registrar consumo de batería durante una sesión reproducible y su duración | PENDIENTE | |
+| PERF-04 | Registrar temperatura inicial/final y cualquier throttling o cierre térmico observable | PENDIENTE | |
+| PERF-05 | Verificar espacio libre, instalación, actualización y recuperación tras falta de espacio en entorno controlado | PENDIENTE | |
+
+No establecer umbrales numéricos retroactivos sin una línea base medida. Registrar duración, condiciones, herramienta y valores observados para fijar umbrales verificables en una iteración posterior.
+
+### 9.4 Matriz de cobertura de plataforma
+
+| Área | Gama baja | Gama media | Gama alta | A05s físico |
+|---|---|---|---|---|
+| Android: instalar/actualizar/volver | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| PWA: instalar/actualizar/offline | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| Permisos y ciclo de vida | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| Audio: Player, DJ y EQ | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| Voz local en español, sin fallback remoto | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| Persistencia y recuperación offline | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+| Responsive/teclado/viewport | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
+
+### 9.5 Reglas de interpretación
+
+1. Un PASS en el A05s solo acredita ese equipo, versión, build y condiciones registrados.
+2. Un viewport/emulador acredita comportamiento visual y funcional dentro de ese entorno; no acredita batería, temperatura, acústica, micrófono ni rendimiento físico.
+3. La compatibilidad de gama baja/media/alta requiere evidencia por perfil; si falta un equipo físico, el estado será BLOCKED o PENDIENTE, nunca PASS por inferencia.
+4. Toda corrección de HBG-16 debe repetir los casos afectados y la regresión transversal sobre el mismo SHA candidato.
+5. No declarar compatibilidad universal. Publicar una matriz de equipos/versiones realmente probados y sus limitaciones.
