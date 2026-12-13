@@ -18,6 +18,29 @@ async function expectVisible(locator, message) {
   assert.equal(await locator.isVisible(), true, message);
 }
 
+async function expectNoHorizontalOverflow(page, location) {
+  const metrics = await page.evaluate(() => {
+    const main = document.querySelector(".hbg-main");
+    const panel = document.querySelector(".hbg-panel");
+    return {
+      viewport: window.innerWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      mainClientWidth: main?.clientWidth ?? null,
+      mainScrollWidth: main?.scrollWidth ?? null,
+      panelClientWidth: panel?.clientWidth ?? null,
+      panelScrollWidth: panel?.scrollWidth ?? null,
+    };
+  });
+  assert.ok(
+    metrics.documentScrollWidth <= metrics.viewport + 1,
+    `Document horizontal overflow at ${location}: ${JSON.stringify(metrics)}`
+  );
+  assert.ok(
+    metrics.mainScrollWidth === null || metrics.mainClientWidth === null || metrics.mainScrollWidth <= metrics.mainClientWidth + 1,
+    `Main panel horizontal overflow at ${location}: ${JSON.stringify(metrics)}`
+  );
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const failures = [];
@@ -45,14 +68,12 @@ async function run() {
           assert.ok(!/TERMINADOR/i.test(sidebarText), "TERMINADOR leaked into public sidebar");
         }
 
-        const initialOverflow = await page.evaluate(() =>
-          document.documentElement.scrollWidth > window.innerWidth + 1
-        );
-        assert.equal(initialOverflow, false, `Horizontal overflow on landing at ${viewport.name}`);
+        await expectNoHorizontalOverflow(page, `${viewport.name} landing`);
 
         await page.locator(".hbg-cover-app-instinto").click();
         await expectVisible(page.locator(".hbg-app-experience-instinto"), "INSTINTO module did not mount");
         assert.match(await page.locator(".hbg-topbar-module").innerText(), /INSTINTO/i);
+        await expectNoHorizontalOverflow(page, `${viewport.name} INSTINTO`);
 
         await page.getByRole("button", { name: "Volver a Universo HBG" }).click();
         await expectVisible(page.locator(".hbg-cover-hero h1"), "Return from INSTINTO failed");
@@ -60,12 +81,14 @@ async function run() {
         await page.locator(".hbg-cover-app-vibra").click();
         await expectVisible(page.locator(".hbg-app-experience-vibra"), "VIBRA module did not mount");
         assert.match(await page.locator(".hbg-topbar-module").innerText(), /VIBRA/i);
+        await expectNoHorizontalOverflow(page, `${viewport.name} VIBRA`);
 
         await page.getByRole("button", { name: "Volver a Universo HBG" }).click();
         await expectVisible(page.locator(".hbg-cover-hero h1"), "Return from VIBRA failed");
 
         await page.locator(".hbg-cover-service-core").click();
         await expectVisible(page.locator('[data-hbg-back-layer="core-panel"]'), "HBG CORE panel did not open");
+        await expectNoHorizontalOverflow(page, `${viewport.name} HBG CORE`);
         await page.getByRole("button", { name: /VOLVER A UNIVERSO HBG/i }).click();
         await expectVisible(page.locator(".hbg-cover-hero h1"), "Return from HBG CORE failed");
 
