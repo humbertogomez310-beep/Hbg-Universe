@@ -208,3 +208,27 @@ Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registra
 3. Mantener HBG-03/HBG-04 y los demás frentes para su turno en la secuencia de cierre; HBG-16/HBG-17 después de estabilizar los módulos.
 4. Reservar pruebas físicas de audio y voz para el dispositivo indicado; no confundir APK CI con validación de hardware.
 5. HBG-18 permanece sujeto a autorización soberana del OWNER.
+
+
+## Actualización verificada — 2026-12-13 (post-merge y preparación RC)
+
+### HBG-05 — HBG Core
+- PR #153 quedó fusionado en la rama oficial mediante el commit `a2b243be6c438176003cfb3775f6b45519b7531c`.
+- Se corrigió la clasificación de menciones informativas/navegación de INSTINTO para que permanezcan en `core.chat`; la composición explícita conserva `instinto.songwriter`.
+- Workflows post-merge sobre el commit integrado: HBG Universe CI run `49048021218` (#1556) y Android APK run `49048021205` (#443), ambos COMPLETADOS / SUCCESS.
+- La cobertura de `dispatchWorkflow`, eventos, secuenciación, límites, fallo seguro y contexto compartido ya existe en pruebas de HBG Core. HBG-05 conserva estado EN CURSO hasta completar la validación integral del recorrido HBG Core → Mediador → Authority → módulos y regresión.
+
+### HBG-04 — auditoría y hardening
+- Hallazgo: `artifacts/api-server/src/lib/terminadorGuards.test.mjs` omitía dos pruebas sin necesidad cuando no existía `DATABASE_URL`, aunque ambas usan writer simulado/contextos sintéticos o solo inspeccionan el montaje de rutas.
+- PR #155: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/155. Se eliminó el skip de esas dos pruebas y se añadió una URL local sintáctica para inicialización lazy del paquete DB. No se modificó runtime ni permisos.
+- CI y Android del PR #155 deben finalizar SUCCESS sobre el SHA exacto antes de integrar el cambio. HBG-04 continúa EN CURSO; siguen pendientes las pruebas adversariales y de integración DB/TOCTOU.
+
+### HBG-07, HBG-08 y HBG-09
+- HBG-07: PR #143 integrado; CI/typecheck/build/PWA/APK aprobados. La escucha física del EQ de diez bandas queda reservada para el 14 de diciembre.
+- HBG-08: PR #145 integrado; los handlers reales se ejercitan mediante LINGUA y HBG Core. No se declara E2E de montaje React/navegador/dispositivo ni persistencia integral.
+- HBG-09: la UI del shell bloquea el montaje de TERMINADOR sin sesión OWNER confirmada y HBG Authority asigna `terminador.use` solo al rol OWNER. Las propuestas de administración exigen además permiso y sesión de desarrollo OWNER vigentes. La validación DB-backed del ciclo de autorización/consumo sigue pendiente; no cerrar HBG-09 todavía.
+
+### Calendario de aceptación
+- 14 de diciembre: pruebas físicas en Samsung Galaxy A05s, incluyendo voz local, teclado/viewport, teclas de volumen, tono de confirmación y escucha del EQ VIBRA PRO de diez bandas.
+- 15 de diciembre: objetivo de preparar la versión candidata (RC) después de consolidar CI, pruebas físicas, regresión y checklist. La RC no equivale a publicación pública.
+- HBG-18 continúa NO INICIADO; cualquier despliegue/publicación de producción requiere autorización expresa del OWNER.
