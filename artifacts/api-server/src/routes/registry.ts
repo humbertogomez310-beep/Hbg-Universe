@@ -7,6 +7,20 @@ const RESTRICTED_CAPABILITIES = new Set([
   "code-tools",
   "development-sessions",
 ]);
+const PRIVATE_APPLICATION_IDS = new Set(["hbg-auth", "terminador"]);
+
+export function isPublicRegistryApplication(application: {
+  id: string;
+  capabilities: unknown;
+}): boolean {
+  if (PRIVATE_APPLICATION_IDS.has(application.id)) return false;
+  const capabilities = Array.isArray(application.capabilities)
+    ? application.capabilities
+    : [];
+  return !capabilities.some((capability) =>
+    typeof capability === "string" && RESTRICTED_CAPABILITIES.has(capability)
+  );
+}
 
 async function getRegistryView() {
   const applications = await listApplications();
@@ -29,7 +43,7 @@ async function getRegistryView() {
 router.get("/registry", async (req, res) => {
   try {
     const applications = (await getRegistryView()).filter(
-      (application) => application.restrictedCapabilities.length === 0,
+      (application) => isPublicRegistryApplication(application),
     );
     res.json({ success: true, applications });
   } catch (error) {
