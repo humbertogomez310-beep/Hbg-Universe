@@ -166,6 +166,18 @@ export function createInstintoBackup(
   };
 }
 
+export const MAX_INSTINTO_BACKUP_BYTES = 10 * 1024 * 1024;
+
+/** Serialize only a validated full backup and keep exports within the import size limit. */
+export function serializeInstintoBackup(value: unknown): string {
+  const backup = parseInstintoBackup(value);
+  const serialized = JSON.stringify(backup, null, 2);
+  if (new TextEncoder().encode(serialized).byteLength > MAX_INSTINTO_BACKUP_BYTES) {
+    throw new Error("El respaldo completo supera el límite de 10 MB y no se puede restaurar desde INSTINTO.");
+  }
+  return serialized;
+}
+
 export function parseInstintoBackup(value: unknown): InstintoBackup {
   if (
     !isRecord(value) ||

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInstintoBackup, detachInstintoProjectDraft, parseInstintoBackup, snapshotInstintoProjectWorkspace } from "./instintoBackup.ts";
+import { createInstintoBackup, detachInstintoProjectDraft, parseInstintoBackup, snapshotInstintoProjectWorkspace, serializeInstintoBackup, MAX_INSTINTO_BACKUP_BYTES } from "./instintoBackup.ts";
 
 const sample = () => createInstintoBackup(
   [{
@@ -130,4 +130,31 @@ test("deleting an active INSTINTO project preserves the latest editor as an unli
   assert.deepEqual(detached.tags, currentDraft.tags);
   assert.equal("projectId" in detached, false);
   assert.equal(detachInstintoProjectDraft(currentDraft, "other-project").projectId, "project-1");
+});
+
+
+test("full backup serialization stays within the same 10 MB limit enforced by import", () => {
+  const backup = sample();
+  const serialized = serializeInstintoBackup(backup);
+  assert.deepEqual(JSON.parse(serialized), backup);
+  assert.ok(new TextEncoder().encode(serialized).byteLength <= MAX_INSTINTO_BACKUP_BYTES);
+
+  const oversized = createInstintoBackup(
+    Array.from({ length: 110 }, (_, index) => ({
+      id: `large-note-${index}`,
+      title: "Large note",
+      content: "x".repeat(100_000),
+      category: "notas",
+      createdAt: "2026-12-13T00:00:00.000Z",
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      pinned: false,
+      favorite: false,
+      tags: [],
+      deleted: false,
+    })),
+    [],
+    [],
+    { title: "", content: "", category: "notas", tags: [] },
+  );
+  assert.throws(() => serializeInstintoBackup(oversized), /límite de 10 MB/);
 });
