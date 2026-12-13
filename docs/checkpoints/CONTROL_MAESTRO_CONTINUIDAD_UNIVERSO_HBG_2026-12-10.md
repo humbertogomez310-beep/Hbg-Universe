@@ -278,3 +278,48 @@ Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registra
 - 14 de diciembre: pruebas físicas de audio EQ, voz local y controles Android en Samsung Galaxy A05s; registrar PASS/FAIL y observaciones, sin inferir resultados.
 - 15 de diciembre: objetivo de generar la versión candidata RC solo después de integrar los checks post-merge pendientes, completar pruebas físicas y ejecutar regresión/checklist.
 - HBG-18 sigue NO INICIADO. No hay autorización de publicación pública ni despliegue de producción.
+
+
+## Actualización de cierre y memoria — 2026-12-13 (HBG-05 / HBG-11)
+
+### HBG-05 — HBG Core: CERRADO en su alcance técnico
+- El OWNER solicitó el cierre del punto 5; se confirma el cierre técnico tras integración y evidencia automatizada.
+- PR #153 integrado en commit `a2b243be6c438176003cfb3775f6b45519b7531c`; CI post-merge #1556 SUCCESS y Android #443 SUCCESS.
+- CI API #1557 validó el recorrido E2E Mediador → cookie/sesión → Authority → permiso → Registry; la suite de HBG Core valida workflow secuencial, contexto compartido, eventos, fail-safe y activación lazy de capacidades.
+- La regresión transversal en navegador/dispositivo permanece en HBG-16 y no reabre el cierre técnico de HBG-05.
+
+### HBG-11 — Memoria y persistencia: integrado; validado en PR
+- PR #158 fusionado: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/158.
+- Commit de integración: `6e89839baf42f2545bb1acb6fa6f073e90cbfe1a`.
+- HBG Core expone `exportMemoryBackup()` y `restoreMemoryBackup()`. El respaldo conserva valores y tombstones, usa envelope versionado, valida esquema, limita 256 KB y 500 claves, y fusiona por revisión/timestamp/writer sin borrar datos locales ni reemplazar registros más recientes.
+- Pruebas nuevas: round-trip, tombstones, entradas corruptas/oversized, conflicto obsoleto, límite de claves, versión desconocida y API pública de HBG Core.
+- CI de PR #158 sobre SHA `4fad640a669a789f36ef775d78cc2bbe2ab050a7`: run #1568 SUCCESS; API 56/56 y aplicación 346/346, cero fallos y cero omitidas; typecheck, build de producción y PWA SUCCESS.
+- Android del mismo SHA: run #455 SUCCESS, APK debug empaquetado.
+- Workflows post-merge del commit integrado: CI #1569 y Android #456 estaban EN EJECUCIÓN al registrar esta actualización. HBG-11 queda VALIDADO en el head del PR e INTEGRADO; confirmar post-merge antes de cerrar formalmente.
+- El respaldo nuevo cubre la memoria transversal de HBG Core; no sustituye los backups específicos de datos de INSTINTO ni representa un backup completo del ecosistema.
+
+### Estado actualizado de HBG-07, HBG-08 y HBG-09
+- HBG-07: VALIDADO EN PRUEBAS AUTOMATIZADAS; PR #143 integrado. La escucha física de las diez bandas, persistencia y reset queda pendiente para el 14 de diciembre en Samsung Galaxy A05s; no cerrar antes de esa prueba.
+- HBG-08: VALIDADO EN PRUEBAS AUTOMATIZADAS. Handlers reales LINGUA/HBG Core, songwriting, aprendizaje, IndexedDB/fallback, migraciones y backups pasan en la suite de aplicación. El recorrido montado de navegador/dispositivo sigue en HBG-16; no marcar CERRADO aún.
+- HBG-09: VALIDADO EN PRUEBAS AUTOMATIZADAS. Guard niega rol user, fail-closed ante auditoría indisponible, ciclo DB-backed de propuestas OWNER con expiración/revocación/consumo atómico, planner, ejecución controlada y memoria pasan. El shell solo monta TERMINADOR con sesión OWNER confirmada y Authority reserva `terminador.use` al OWNER. Falta aceptación UI/browser de HBG-16; no marcar CERRADO todavía.
+
+### Estado actualizado de los demás frentes
+- HBG-03 sigue EN CURSO: Code Tools conserva ejecución de comandos bloqueada hasta verificar aislamiento de procesos; quedan revisión adversarial de grants y concurrencia/TOCTOU.
+- HBG-04 sigue EN CURSO: PR #155 integrado en commit `36eae5fc9b60a8a5f9d5dd47335cd1890d3f0639`; las dos pruebas antes omitidas pasaron en CI #1557 y Android #444. El hardening integral no se declara cerrado.
+- HBG-10: pruebas automatizadas de voz/catálogo/normalización/watchdog aprobadas; prueba física local en español, teclas de volumen, tono y teclado/viewport pendiente el 14 de diciembre.
+- HBG-14: pruebas de service worker/versionado y build PWA aprobados; instalación/offline real en dispositivo pendiente.
+- HBG-15: APK debug CI aprobado; validación física pendiente.
+- HBG-16: falta recorrido completo navegador-dispositivo y regresión integral.
+- HBG-17: RC aún no emitida; objetivo 15 de diciembre condicionado a pruebas físicas y regresión.
+- HBG-18: NO INICIADO; no hay autorización de publicación pública ni despliegue de producción.
+
+### Limpieza de PR
+- PR #135 cerrado como duplicado de #143.
+- PR #154 fusionado: restauración de HBG-CONTROL-001.
+- PR #155 fusionado: reactivación de dos pruebas de HBG-04.
+- PR #156 fusionado: actualización de evidencia y estados.
+- PR #157 cerrado como supersedido por #158.
+
+### Calendario de aceptación
+- 14 de diciembre: prueba física Samsung Galaxy A05s: EQ diez bandas, playback/DJ, reconocimiento local en español sin fallback remoto, volumen físico, tono de confirmación, watchdog, teclado/viewport, instalación PWA y persistencia de INSTINTO.
+- 15 de diciembre: objetivo de emitir RC después de que las pruebas físicas, regresión, CI post-merge y checklist resulten satisfactorios. La RC no autoriza publicación pública.
