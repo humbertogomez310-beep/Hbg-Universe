@@ -172,7 +172,21 @@ export class HBGMemoryStore {
     }
     let parsed: ReturnType<typeof parseEnvelope> = null;
     try {
-      parsed = parseEnvelope(serialized);
+      const decoded: unknown = JSON.parse(serialized);
+      const isVersionedEnvelope =
+        typeof decoded === "object" &&
+        decoded !== null &&
+        !Array.isArray(decoded) &&
+        Object.prototype.hasOwnProperty.call(decoded, "version") &&
+        Object.prototype.hasOwnProperty.call(decoded, "entries");
+      if (
+        isVersionedEnvelope &&
+        (decoded as Record<string, unknown>).version !== MEMORY_VERSION
+      ) {
+        parsed = null;
+      } else {
+        parsed = parseEnvelope(serialized);
+      }
     } catch {
       parsed = null;
     }
