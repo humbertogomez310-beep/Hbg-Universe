@@ -66,7 +66,29 @@ async function run() {
 
         await page.locator(".hbg-cover-service-core").click();
         await expectVisible(page.locator('[data-hbg-back-layer="core-panel"]'), "HBG CORE panel did not open");
-        await page.getByRole("button", { name: /VOLVER A UNIVERSO HBG/i }).click();
+        const coreBack = page.getByRole("button", { name: /VOLVER A UNIVERSO HBG/i });
+        const layoutDiagnostic = await page.evaluate(() => {
+          const rect = (selector) => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const r = element.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+          };
+          const back = document.querySelector(".hbg-landing-back");
+          const r = back?.getBoundingClientRect();
+          const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+          return {
+            viewport: { width: innerWidth, height: innerHeight },
+            shellRows: getComputedStyle(document.querySelector(".hbg-shell")).gridTemplateRows,
+            header: rect(".hbg-topbar"),
+            main: rect(".hbg-main"),
+            panel: rect(".hbg-panel"),
+            back: rect(".hbg-landing-back"),
+            hitTarget: hit ? { tag: hit.tagName, className: typeof hit.className === "string" ? hit.className : "", text: hit.textContent?.trim().slice(0, 80) } : null,
+          };
+        });
+        process.stdout.write(`LAYOUT ${JSON.stringify(layoutDiagnostic)}\\n`);
+        await coreBack.click();
         await expectVisible(page.locator(".hbg-cover-hero h1"), "Return from HBG CORE failed");
 
         assert.deepEqual(pageErrors, [], `Uncaught browser errors at ${viewport.name}: ${pageErrors.join("; ")}`);
