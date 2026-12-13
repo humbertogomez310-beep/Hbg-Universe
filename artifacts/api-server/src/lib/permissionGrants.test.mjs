@@ -24,6 +24,7 @@ test(
     } = await import("./hbgAuth.ts");
     const {
       assertPermissionGrant,
+      withPermissionGrant,
       createPermissionGrant,
       PermissionGrantError,
       revokePermissionGrant,
@@ -210,6 +211,70 @@ test(
           reason: "Must reject non-OWNER",
         }),
         (error) => error instanceof PermissionGrantError && error.code === "OWNER_REQUIRED",
+      );
+
+      // Use a fresh session: the preceding cases deliberately revoked the original session.
+      const lockedSessionTokenHash = hashSecret(randomUUID());
+      const lockedDevelopmentTokenHash = hashSecret(randomUUID());
+      await db.insert(hbgSessions).values({
+        tokenHash: lockedSessionTokenHash,
+        userId: owner.id,
+        expiresAt: sessionExpiresAt,
+      });
+      await db.insert(hbgDevelopmentSessions).values({
+        tokenHash: lockedDevelopmentTokenHash,
+        userId: owner.id,
+        purpose: "concurrent grant revocation serialization test",
+        expiresAt: sessionExpiresAt,
+      });
+      const lockedContext = {
+        ...context,
+        sessionTokenHash: lockedSessionTokenHash,
+        developmentSessionTokenHash: lockedDevelopmentTokenHash,
+      };
+
+      // A revoke cannot pass an in-flight filesystem operation that holds the grant row lock.
+      const lockedResourcePath = "artifacts/universo-hbg/src/modules/locked-grant-test.ts";
+      const lockedGrant = await createPermissionGrant(lockedContext, {
+        permission: "universe.code.modify",
+        resourcePath: lockedResourcePath,
+        reason: "OWNER-approved concurrent revoke serialization test",
+        ttlMs: 60_000,
+      });
+      let releaseOperation;
+      let markOperationStarted;
+      const operationGate = new Promise((resolve) => { releaseOperation = resolve; });
+      const operationStarted = new Promise((resolve) => { markOperationStarted = resolve; });
+      let revokeCompleted = false;
+      const protectedOperation = withPermissionGrant(
+        lockedContext,
+        lockedResourcePath,
+        async () => {
+          markOperationStarted();
+          await operationGate;
+          return "operation-completed";
+        },
+      );
+      try {
+        await operationStarted;
+        const revokeInFlight = revokePermissionGrant(lockedContext, lockedGrant.id).then((value) => {
+          revokeCompleted = true;
+          return value;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        assert.equal(revokeCompleted, false, "revocation must wait for the in-flight grant lease");
+        releaseOperation();
+        assert.equal(await protectedOperation, "operation-completed");
+        const serializedRevoke = await revokeInFlight;
+        assert.equal(serializedRevoke.id, lockedGrant.id);
+        assert.ok(serializedRevoke.revokedAt);
+      } finally {
+        releaseOperation();
+      }
+
+      await assert.rejects(
+        withPermissionGrant(lockedContext, lockedResourcePath, async () => "must-not-run"),
+        (error) => error instanceof PermissionGrantError && error.code === "PERMISSION_GRANT_REQUIRED",
       );
 
       const auditRows = await db
