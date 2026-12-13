@@ -38,9 +38,13 @@ function serializedBytes(value: string): number { return new TextEncoder().encod
 function isEntryRecord(value: unknown): value is EntryRecord {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  return typeof record.deleted === "boolean" && Number.isSafeInteger(record.revision) &&
+  return typeof record.deleted === "boolean" &&
+    (record.deleted || Object.prototype.hasOwnProperty.call(record, "value")) &&
+    Number.isSafeInteger(record.revision) &&
     Number(record.revision) >= 1 && Number.isFinite(record.updatedAt) &&
-    typeof record.writerId === "string" && record.writerId.length > 0;
+    Number(record.updatedAt) >= 0 &&
+    typeof record.writerId === "string" && record.writerId.length > 0 &&
+    record.writerId.length <= 128;
 }
 function compareRecords(left: EntryRecord, right: EntryRecord): number {
   if (left.revision !== right.revision) return left.revision - right.revision;
@@ -139,6 +143,83 @@ export class HBGMemoryStore {
   }
   isPersistenceAvailable(): boolean { return this.persistenceAvailable; }
 
+  /** Export the versioned memory envelope, including tombstones needed for safe sync. */
+  exportBackup(): string {
+    this.ensureInitialized();
+    const serialized = JSON.stringify({
+      version: MEMORY_VERSION,
+      entries: Object.fromEntries(this.records),
+    } satisfies MemoryEnvelope);
+    if (serializedBytes(serialized) > MAX_SERIALIZED_BYTES) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "El respaldo de memoria supera el límite permitido.",
+      );
+    }
+    return serialized;
+  }
+
+  /** Merge a validated backup without replacing newer local revisions. */
+  restoreBackup(serialized: string): {
+    mergedEntries: number;
+    persistenceAvailable: boolean;
+  } {
+    if (typeof serialized !== "string" || serializedBytes(serialized) > MAX_SERIALIZED_BYTES) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "El respaldo de memoria no es válido o supera el límite permitido.",
+      );
+    }
+    let parsed: ReturnType<typeof parseEnvelope> = null;
+    try {
+      const decoded: unknown = JSON.parse(serialized);
+      const isVersionedEnvelope =
+        typeof decoded === "object" &&
+        decoded !== null &&
+        !Array.isArray(decoded) &&
+        Object.prototype.hasOwnProperty.call(decoded, "version") &&
+        Object.prototype.hasOwnProperty.call(decoded, "entries");
+      if (
+        isVersionedEnvelope &&
+        (decoded as Record<string, unknown>).version !== MEMORY_VERSION
+      ) {
+        parsed = null;
+      } else {
+        parsed = parseEnvelope(serialized);
+      }
+    } catch {
+      parsed = null;
+    }
+    if (!parsed) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "No se pudo validar el contenido del respaldo de memoria.",
+      );
+    }
+
+    this.ensureInitialized();
+    const incomingEntries = Object.entries(parsed.envelope.entries);
+    const newKeys = incomingEntries.filter(([key]) => !this.records.has(key)).length;
+    if (this.records.size + newKeys > MAX_ENTRIES) {
+      throw new HBGError(
+        "MEMORY_LIMIT_EXCEEDED",
+        "El respaldo supera el máximo de 500 claves conocidas.",
+      );
+    }
+    const mergedEntries = incomingEntries.filter(([key, candidate]) => {
+      const current = this.records.get(key);
+      return !current || compareRecords(candidate, current) > 0;
+    }).length;
+    if (mergedEntries > 0 && this.mergeRecords(parsed.envelope.entries, true)) {
+      this.persistenceAvailable = this.persist();
+      this.broadcast();
+    }
+    return {
+      mergedEntries,
+      persistenceAvailable: this.persistenceAvailable,
+    };
+  }
+
   dispose(): void {
     const win = browserWindow();
     if (win && this.storageListener) win.removeEventListener?.("storage", this.storageListener);
@@ -183,6 +264,7 @@ export class HBGMemoryStore {
     for (const [key, candidate] of Object.entries(incoming)) {
       if (!isEntryRecord(candidate)) continue;
       const current = this.records.get(key);
+      if (!current && this.records.size >= MAX_ENTRIES) continue;
       if (current && compareRecords(candidate, current) <= 0) continue;
       this.records.set(key, candidate);
       this.applyVisibleValue(key, candidate);
