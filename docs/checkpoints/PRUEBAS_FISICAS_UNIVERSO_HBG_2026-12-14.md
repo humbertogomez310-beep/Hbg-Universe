@@ -180,12 +180,12 @@ Ejecutar pruebas responsive en los siguientes tamaños CSS de referencia y regis
 
 | ID | Viewport CSS | Clase | Resultado | Evidencia / notas |
 |---|---:|---|---|---|
-| VP-01 | 320 × 640 | móvil compacto | PENDIENTE | |
-| VP-02 | 360 × 800 | móvil estándar | PENDIENTE | |
-| VP-03 | 412 × 915 | móvil amplio | PENDIENTE | |
-| VP-04 | 768 × 1024 | tablet vertical | PENDIENTE | |
-| VP-05 | 1024 × 768 | tablet horizontal | PENDIENTE | |
-| VP-06 | 1366 × 768 | escritorio | PENDIENTE | |
+| VP-01 | 320 × 640 | móvil compacto | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-02 | 360 × 800 | móvil estándar | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-03 | 412 × 915 | móvil amplio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-04 | 768 × 1024 | tablet vertical | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-05 | 1024 × 768 | tablet horizontal | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-06 | 1366 × 768 | escritorio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
 
 Verificar que no haya scroll horizontal accidental, controles cortados, diálogos fuera de pantalla, teclado que tape el composer, texto ilegible ni objetivos táctiles inaccesibles. Repetir con densidades/escala distintas cuando el dispositivo o emulador lo permita.
 
@@ -222,3 +222,10 @@ No establecer umbrales numéricos retroactivos sin una línea base medida. Regis
 3. La compatibilidad de gama baja/media/alta requiere evidencia por perfil; si falta un equipo físico, el estado será BLOCKED o PENDIENTE, nunca PASS por inferencia.
 4. Toda corrección de HBG-16 debe repetir los casos afectados y la regresión transversal sobre el mismo SHA candidato.
 5. No declarar compatibilidad universal. Publicar una matriz de equipos/versiones realmente probados y sus limitaciones.
+
+
+## Registro de validación automatizada de viewports — 2026-12-13
+
+Las filas VP-01 a VP-06 se marcan PASS únicamente para su ejecución en Chromium/Playwright sobre la PWA de producción, con API remota deshabilitada, en CI post-merge run 49122239259 y commit oficial `cb64a8916d608e337cfb347a1165b2b9163eb29a`. Se cubrieron también navegación INSTINTO/VIBRA, apertura/cierre HBG CORE, ausencia de TERMINADOR en la landing pública, overflow horizontal y errores JS no capturados.
+
+**Límite:** estos PASS son de viewport/browser automatizado. No acreditan instalación física, DPR real, rendimiento CPU/RAM, batería, temperatura, audio, micrófono, voz local ni funcionamiento offline en dispositivos físicos. LOW-01, MID-01, HIGH-01 y REF-01 permanecen PENDIENTES.
