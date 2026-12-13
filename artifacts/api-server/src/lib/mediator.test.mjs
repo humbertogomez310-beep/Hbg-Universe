@@ -10,6 +10,16 @@ test("Mediador proposes a bounded conversation or INSTINTO task", () => {
   assert.equal(createMediatorPlan("Compón una canción de esperanza").operation, "instinto.songwriter");
 });
 
+test("Mediador keeps informational INSTINTO requests in HBG Core", () => {
+  for (const request of [
+    "¿Qué es INSTINTO?",
+    "Explícame las funciones de INSTINTO",
+    "Abre INSTINTO",
+  ]) {
+    assert.equal(createMediatorPlan(request).operation, "core.chat", request);
+  }
+});
+
 test("Mediador maps registry reads to the dedicated Authority permission", () => {
   const plan = createMediatorPlan("Consulta las aplicaciones registradas");
   assert.equal(plan.operation, "registry.read");
