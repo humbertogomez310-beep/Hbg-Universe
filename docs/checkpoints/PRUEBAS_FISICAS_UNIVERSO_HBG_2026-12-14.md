@@ -180,12 +180,12 @@ Ejecutar pruebas responsive en los siguientes tamaños CSS de referencia y regis
 
 | ID | Viewport CSS | Clase | Resultado | Evidencia / notas |
 |---|---:|---|---|---|
-| VP-01 | 320 × 640 | móvil compacto | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
-| VP-02 | 360 × 800 | móvil estándar | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
-| VP-03 | 412 × 915 | móvil amplio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
-| VP-04 | 768 × 1024 | tablet vertical | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
-| VP-05 | 1024 × 768 | tablet horizontal | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
-| VP-06 | 1366 × 768 | escritorio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49122239259; commit cb64a8916d608e337cfb347a1165b2b9163eb29a. No es prueba física. |
+| VP-01 | 320 × 640 | móvil compacto | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
+| VP-02 | 360 × 800 | móvil estándar | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
+| VP-03 | 412 × 915 | móvil amplio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
+| VP-04 | 768 × 1024 | tablet vertical | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
+| VP-05 | 1024 × 768 | tablet horizontal | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
+| VP-06 | 1366 × 768 | escritorio | PASS (browser CI) | Playwright Chromium; CI post-merge run 49123788205; commit fc35f83ce74062698a4fef2ae76219be6acf4935. No es prueba física. |
 
 Verificar que no haya scroll horizontal accidental, controles cortados, diálogos fuera de pantalla, teclado que tape el composer, texto ilegible ni objetivos táctiles inaccesibles. Repetir con densidades/escala distintas cuando el dispositivo o emulador lo permita.
 
@@ -229,3 +229,8 @@ No establecer umbrales numéricos retroactivos sin una línea base medida. Regis
 Las filas VP-01 a VP-06 se marcan PASS únicamente para su ejecución en Chromium/Playwright sobre la PWA de producción, con API remota deshabilitada, en CI post-merge run 49122239259 y commit oficial `cb64a8916d608e337cfb347a1165b2b9163eb29a`. Se cubrieron también navegación INSTINTO/VIBRA, apertura/cierre HBG CORE, ausencia de TERMINADOR en la landing pública, overflow horizontal y errores JS no capturados.
 
 **Límite:** estos PASS son de viewport/browser automatizado. No acreditan instalación física, DPR real, rendimiento CPU/RAM, batería, temperatura, audio, micrófono, voz local ni funcionamiento offline en dispositivos físicos. LOW-01, MID-01, HIGH-01 y REF-01 permanecen PENDIENTES.
+
+
+## Ampliación de aceptación responsive en módulos — 2026-12-13
+
+La suite CI post-merge run 49123788205 en el commit oficial `fc35f83ce74062698a4fef2ae76219be6acf4935` comprobó overflow horizontal tanto en el documento como en el panel principal después de abrir INSTINTO, VIBRA y HBG CORE en cada viewport VP-01 a VP-06. Todos los recorridos pasaron. Esta validación amplía el PASS automatizado de viewport, sin cambiar el estado PENDIENTE de perfiles físicos LOW-01, MID-01, HIGH-01 y REF-01.
