@@ -184,7 +184,15 @@ export class HBGMemoryStore {
     }
 
     this.ensureInitialized();
-    const mergedEntries = Object.entries(parsed.envelope.entries).filter(([key, candidate]) => {
+    const incomingEntries = Object.entries(parsed.envelope.entries);
+    const newKeys = incomingEntries.filter(([key]) => !this.records.has(key)).length;
+    if (this.records.size + newKeys > MAX_ENTRIES) {
+      throw new HBGError(
+        "MEMORY_LIMIT_EXCEEDED",
+        "El respaldo supera el máximo de 500 claves conocidas.",
+      );
+    }
+    const mergedEntries = incomingEntries.filter(([key, candidate]) => {
       const current = this.records.get(key);
       return !current || compareRecords(candidate, current) > 0;
     }).length;
@@ -242,6 +250,7 @@ export class HBGMemoryStore {
     for (const [key, candidate] of Object.entries(incoming)) {
       if (!isEntryRecord(candidate)) continue;
       const current = this.records.get(key);
+      if (!current && this.records.size >= MAX_ENTRIES) continue;
       if (current && compareRecords(candidate, current) <= 0) continue;
       this.records.set(key, candidate);
       this.applyVisibleValue(key, candidate);
