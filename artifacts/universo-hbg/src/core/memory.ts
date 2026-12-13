@@ -38,9 +38,13 @@ function serializedBytes(value: string): number { return new TextEncoder().encod
 function isEntryRecord(value: unknown): value is EntryRecord {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  return typeof record.deleted === "boolean" && Number.isSafeInteger(record.revision) &&
+  return typeof record.deleted === "boolean" &&
+    (record.deleted || Object.prototype.hasOwnProperty.call(record, "value")) &&
+    Number.isSafeInteger(record.revision) &&
     Number(record.revision) >= 1 && Number.isFinite(record.updatedAt) &&
-    typeof record.writerId === "string" && record.writerId.length > 0;
+    Number(record.updatedAt) >= 0 &&
+    typeof record.writerId === "string" && record.writerId.length > 0 &&
+    record.writerId.length <= 128;
 }
 function compareRecords(left: EntryRecord, right: EntryRecord): number {
   if (left.revision !== right.revision) return left.revision - right.revision;
@@ -138,6 +142,61 @@ export class HBGMemoryStore {
     return () => this.subscribers.delete(subscriber);
   }
   isPersistenceAvailable(): boolean { return this.persistenceAvailable; }
+
+  /** Export the versioned memory envelope, including tombstones needed for safe sync. */
+  exportBackup(): string {
+    this.ensureInitialized();
+    const serialized = JSON.stringify({
+      version: MEMORY_VERSION,
+      entries: Object.fromEntries(this.records),
+    } satisfies MemoryEnvelope);
+    if (serializedBytes(serialized) > MAX_SERIALIZED_BYTES) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "El respaldo de memoria supera el límite permitido.",
+      );
+    }
+    return serialized;
+  }
+
+  /** Merge a validated backup without replacing newer local revisions. */
+  restoreBackup(serialized: string): {
+    mergedEntries: number;
+    persistenceAvailable: boolean;
+  } {
+    if (typeof serialized !== "string" || serializedBytes(serialized) > MAX_SERIALIZED_BYTES) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "El respaldo de memoria no es válido o supera el límite permitido.",
+      );
+    }
+    let parsed: ReturnType<typeof parseEnvelope> = null;
+    try {
+      parsed = parseEnvelope(serialized);
+    } catch {
+      parsed = null;
+    }
+    if (!parsed) {
+      throw new HBGError(
+        "MEMORY_SERIALIZATION_FAILED",
+        "No se pudo validar el contenido del respaldo de memoria.",
+      );
+    }
+
+    this.ensureInitialized();
+    const mergedEntries = Object.entries(parsed.envelope.entries).filter(([key, candidate]) => {
+      const current = this.records.get(key);
+      return !current || compareRecords(candidate, current) > 0;
+    }).length;
+    if (mergedEntries > 0 && this.mergeRecords(parsed.envelope.entries, true)) {
+      this.persistenceAvailable = this.persist();
+      this.broadcast();
+    }
+    return {
+      mergedEntries,
+      persistenceAvailable: this.persistenceAvailable,
+    };
+  }
 
   dispose(): void {
     const win = browserWindow();
