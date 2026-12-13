@@ -232,3 +232,49 @@ Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registra
 - 14 de diciembre: pruebas físicas en Samsung Galaxy A05s, incluyendo voz local, teclado/viewport, teclas de volumen, tono de confirmación y escucha del EQ VIBRA PRO de diez bandas.
 - 15 de diciembre: objetivo de preparar la versión candidata (RC) después de consolidar CI, pruebas físicas, regresión y checklist. La RC no equivale a publicación pública.
 - HBG-18 continúa NO INICIADO; cualquier despliegue/publicación de producción requiere autorización expresa del OWNER.
+
+
+## Actualización de validación automatizada — 2026-12-13 (HBG-04 / HBG-05 / HBG-07 a HBG-10)
+
+### HBG-04 — Auditoría y hardening
+- PR #155 fusionado en la rama oficial; commit: `36eae5fc9b60a8a5f9d5dd47335cd1890d3f0639`.
+- Se reactivaron dos pruebas de guard de Terminador y montaje de rutas que no necesitaban DB real y estaban omitidas innecesariamente en entornos sin `DATABASE_URL`.
+- En el head de PR #155, CI run #1557: SUCCESS; Android run #444: SUCCESS. Los dos tests reactivados pasaron. Los workflows post-merge del commit integrado (#1561 CI y #448 Android) estaban pendientes al registrar esta actualización.
+- HBG-04 sigue EN CURSO: faltan revisión adversarial, hardening integral y cierre de TOCTOU/auditoría operacional.
+
+### HBG-05 — HBG Core
+- Estado: VALIDADO EN PRUEBAS AUTOMATIZADAS para el alcance actual. CI post-merge de PR #153: run #1556 SUCCESS y Android #443 SUCCESS.
+- La suite de aplicación valida workflows secuenciales entre motores, contexto compartido explícito, eventos de ciclo de vida sin payload privado, fallos seguros y activación lazy de capacidades.
+- La suite API valida el recorrido E2E del Mediador con origen permitido, cookie de sesión, permisos Authority y lectura real del Registry; también prueba que preguntas informativas y navegación de INSTINTO no se desvíen al compositor.
+- La aceptación de recorridos de navegador/dispositivo y regresión transversal se mantiene en HBG-16; no confundir validación automatizada con cierre global.
+
+### HBG-07 — VIBRA PRO / EQ
+- Estado: VALIDADO EN PRUEBAS AUTOMATIZADAS; PR #143 integrado y sus CI/typecheck/build/PWA/APK aprobados.
+- Contrato de diez bandas: 60Hz, 170Hz, 310Hz, 600Hz, 1kHz, 3kHz, 6kHz, 12kHz, 14kHz y 16kHz. El valor 50 representa 0 dB; 0 y 100 delimitan -12 dB y +12 dB.
+- Pendiente obligatorio: escucha física de las diez bandas y persistencia/reset en Samsung Galaxy A05s el 14 de diciembre. No marcar CERRADO antes de esa prueba.
+
+### HBG-08 — INSTINTO
+- Estado: VALIDADO EN PRUEBAS AUTOMATIZADAS para handlers y persistencia. PR #145 integrado.
+- CI de PR #155 ejecutó 340 pruebas de aplicación: 340 SUCCESS, 0 fallidas, 0 omitidas. Entre ellas: handlers reales de INSTINTO por LINGUA/HBG Core, songwriter, aprendizaje, IndexedDB/fallback, migraciones y backups completos.
+- Falta aceptación de la experiencia montada en navegador/dispositivo y su recorrido integral, registrada en HBG-16. No declarar CERRADO sin esa aceptación.
+
+### HBG-09 — TERMINADOR IA
+- Estado: VALIDADO EN PRUEBAS AUTOMATIZADAS para guard, planificación, ejecución controlada, memoria y ciclo de autorización.
+- CI de PR #155: 56 pruebas API SUCCESS, 0 fallidas, 0 omitidas; pasó el guard que niega al rol user, bloquea cuando auditoría falla y permite al OWNER con permiso. También pasó la prueba DB-backed de HBG Authority que verifica propuestas ligadas a identidad/sesión, expiración, revocación y consumo atómico.
+- CI de aplicación: planner, bloqueo de ejecución de desarrollo desde uso normal, reproducción solo de pista verificada y memoria persistente/rollback/límites aprobados.
+- Inspección de UI: `Shell.tsx` no monta TERMINADOR sin sesión OWNER confirmada; `hbgAuth.ts` reserva `terminador.use` al rol OWNER. La UI de administración exige sesión de desarrollo para las operaciones sensibles.
+- Falta recorrido UI/browser de la sesión OWNER en HBG-16 y aceptación del OWNER; no declarar CERRADO todavía.
+
+### HBG-10, HBG-14 y HBG-15 — límites de validación
+- Voz/Comandos: pruebas automatizadas aprobadas en la suite de aplicación; el reconocimiento local, teclas físicas, tono y watchdog siguen sujetos a prueba física del 14 de diciembre.
+- PWA: pruebas unitarias de service worker/versionado y build aprobados; instalación y uso offline real deben comprobarse en dispositivo.
+- Android: workflow APK #444 SUCCESS en el head de PR #155. Es un artefacto debug de CI, no prueba física ni release candidate certificado.
+
+### Limpieza de ramas/PR
+- PR #135 quedó cerrado como supersedido por PR #143; ambos tocaban exactamente los mismos cuatro archivos del EQ y el PR #143 ya está integrado.
+- PR #154 restauró y fusionó este documento maestro; commit de integración `0643df037c72c7159150645d9c40b64b3ee139f2`.
+
+### Fechas de aceptación y release
+- 14 de diciembre: pruebas físicas de audio EQ, voz local y controles Android en Samsung Galaxy A05s; registrar PASS/FAIL y observaciones, sin inferir resultados.
+- 15 de diciembre: objetivo de generar la versión candidata RC solo después de integrar los checks post-merge pendientes, completar pruebas físicas y ejecutar regresión/checklist.
+- HBG-18 sigue NO INICIADO. No hay autorización de publicación pública ni despliegue de producción.
