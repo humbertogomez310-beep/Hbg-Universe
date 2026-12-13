@@ -50,8 +50,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the local-first Universo HBG web application
+        env:
+          VITE_HBG_API_ENABLED: "false"
+          RENDER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          VITE_HBG_API_ENABLED=false pnpm --dir artifacts/universo-hbg run build
+          pnpm --dir artifacts/universo-hbg run build
           test -s artifacts/universo-hbg/dist/public/index.html
           test -s artifacts/universo-hbg/dist/public/sw.js
           test -s artifacts/universo-hbg/dist/public/manifest.webmanifest
@@ -103,5 +106,33 @@ jobs:
         with:
           name: universo-hbg-android-debug-${{ github.event.pull_request.head.sha || github.sha }}
           path: build-artifacts/android/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Package unified Local-first PWA and Android candidate
+        run: |
+          set -euo pipefail
+          mkdir -p build-artifacts/candidate
+          tar -czf build-artifacts/candidate/Universo-HBG-PWA.tar.gz -C artifacts/universo-hbg/dist/public .
+          cp native/vibra-android/app/build/outputs/apk/debug/app-debug.apk build-artifacts/candidate/Universo-HBG-Android-debug.apk
+          (
+            cd build-artifacts/candidate
+            sha256sum Universo-HBG-PWA.tar.gz Universo-HBG-Android-debug.apk > SHA256SUMS.txt
+          )
+          {
+            echo "Repository: ${GITHUB_REPOSITORY}"
+            echo "Commit: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "Branch/ref: ${{ github.head_ref || github.ref_name }}"
+            echo "Candidate: Local-first PWA + Android debug APK"
+            echo "Remote API: disabled (VITE_HBG_API_ENABLED=false)"
+            echo "Android build: debug / installable test package"
+            echo "PWA includes: index, static assets, service worker, offline manifest and icons"
+          } > build-artifacts/candidate/BUILD-INFO.txt
+
+      - name: Upload unified HBG candidate bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: universo-hbg-candidate-${{ github.event.pull_request.head.sha || github.sha }}
+          path: build-artifacts/candidate/*
           if-no-files-found: error
           retention-days: 14
