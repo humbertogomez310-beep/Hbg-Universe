@@ -50,8 +50,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build the local-first Universo HBG web application
+        env:
+          VITE_HBG_API_ENABLED: "false"
+          RENDER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          VITE_HBG_API_ENABLED=false pnpm --dir artifacts/universo-hbg run build
+          pnpm --dir artifacts/universo-hbg run build
           test -s artifacts/universo-hbg/dist/public/index.html
           test -s artifacts/universo-hbg/dist/public/sw.js
           test -s artifacts/universo-hbg/dist/public/manifest.webmanifest
