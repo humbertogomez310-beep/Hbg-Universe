@@ -1,7 +1,7 @@
 
 import { lazy, Suspense, useState, useEffect, type ReactNode } from "react";
 import { hbgCore, type ModuleId } from "../core/hbgCore";
-import { ownerSession, useOwnerSession } from "../core/ownerSession";
+import { canAccessOwnerOnlyModule, ownerSession, useOwnerSession } from "../core/ownerSession";
 import { hbgConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { useLogoGesture } from "./useLogoGesture";
@@ -104,7 +104,7 @@ function ModulePanel({
   }, [module]);
 
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
-  if (displayModule === "terminador" && (!isOwner || checking)) {
+  if (displayModule === "terminador" && !canAccessOwnerOnlyModule(isOwner, checking)) {
     return <UniversoLanding onSelect={onSelect} />;
   }
 
@@ -196,7 +196,7 @@ export function Shell() {
   }, [activeModule, checking, isOwner]);
 
   const selectModule = (module: ModuleId) => {
-    if (module === "terminador" && (!isOwner || checking)) {
+    if (module === "terminador" && !canAccessOwnerOnlyModule(isOwner, checking)) {
       setShowOwnerGate(true);
       return;
     }
@@ -219,7 +219,7 @@ export function Shell() {
   const logoGesture = useLogoGesture(handleLogoUnlock);
 
   const config = hbgCore.getModuleConfig(
-    activeModule === "terminador" && (!isOwner || checking)
+    activeModule === "terminador" && !canAccessOwnerOnlyModule(isOwner, checking)
       ? "universo"
       : activeModule
   );
