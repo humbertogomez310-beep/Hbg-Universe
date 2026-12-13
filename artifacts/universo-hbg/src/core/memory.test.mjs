@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HBGMemoryStore } from "./memory.ts";
+import { HBGCore } from "./hbgCore.ts";
 
 function withWindow(value, run) {
   const previous = globalThis.window;
@@ -189,4 +190,149 @@ test("BroadcastChannel replicates memory changes between tabs and closes on disp
   });
   if (previousChannel === undefined) delete globalThis.BroadcastChannel;
   else globalThis.BroadcastChannel = previousChannel;
+});
+
+
+test("memory backup round-trips values and tombstones into a fresh store", () => {
+  let backup;
+  withWindow({ localStorage: createStorage() }, () => {
+    const source = new HBGMemoryStore();
+    source.init();
+    source.remember("profile.theme", "dark");
+    source.remember("temporary.flag", true);
+    source.forget("temporary.flag");
+    backup = source.exportBackup();
+    assert.equal(JSON.parse(backup).version, 2);
+    source.dispose();
+  });
+
+  withWindow({ localStorage: createStorage() }, () => {
+    const restored = new HBGMemoryStore();
+    restored.init();
+    const result = restored.restoreBackup(backup);
+    assert.equal(result.mergedEntries, 2);
+    assert.equal(result.persistenceAvailable, true);
+    assert.equal(restored.recall("profile.theme"), "dark");
+    assert.equal(restored.recall("temporary.flag"), undefined);
+    assert.equal(JSON.parse(restored.exportBackup()).entries["temporary.flag"].deleted, true);
+    restored.dispose();
+  });
+});
+
+test("memory backup restore rejects malformed and oversized input without mutating state", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("local.value", "keep");
+    const before = memory.exportBackup();
+    assert.throws(() => memory.restoreBackup("{broken"));
+    assert.throws(() => memory.restoreBackup("x".repeat(300 * 1024)));
+    assert.equal(memory.recall("local.value"), "keep");
+    assert.equal(memory.exportBackup(), before);
+    memory.dispose();
+  });
+});
+
+test("memory backup restore merges only newer records and preserves newer local values", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("shared.value", "local-newer");
+    const backup = JSON.stringify({
+      version: 2,
+      entries: {
+        "shared.value": {
+          value: "stale-backup",
+          deleted: false,
+          revision: 1,
+          updatedAt: 1,
+          writerId: "backup",
+        },
+        "remote.value": {
+          value: "imported",
+          deleted: false,
+          revision: 1,
+          updatedAt: 10,
+          writerId: "backup",
+        },
+      },
+    });
+    const result = memory.restoreBackup(backup);
+    assert.equal(result.mergedEntries, 1);
+    assert.equal(memory.recall("shared.value"), "local-newer");
+    assert.equal(memory.recall("remote.value"), "imported");
+    memory.dispose();
+  });
+});
+
+
+test("memory backup restore enforces the 500-key limit before merging", () => {
+  let backup;
+  withWindow({ localStorage: createStorage() }, () => {
+    const source = new HBGMemoryStore();
+    source.init();
+    source.remember("remote.only", true);
+    backup = source.exportBackup();
+    source.dispose();
+  });
+  withWindow({ localStorage: createStorage() }, () => {
+    const target = new HBGMemoryStore();
+    target.init();
+    for (let index = 0; index < 500; index += 1) target.remember(`local.${index}`, index);
+    const before = target.exportBackup();
+    assert.throws(() => target.restoreBackup(backup), /500 claves/);
+    assert.equal(target.exportBackup(), before);
+    assert.equal(Object.keys(JSON.parse(target.exportBackup()).entries).length, 500);
+    target.dispose();
+  });
+});
+
+
+test("HBG Core exposes additive memory backup and restore methods", () => {
+  const previousChannel = globalThis.BroadcastChannel;
+  globalThis.BroadcastChannel = undefined;
+  try {
+    const source = new HBGCore();
+    source.remember("shared.preference", "dark");
+    const backup = source.exportMemoryBackup();
+
+    const target = new HBGCore();
+    target.remember("local.preference", "keep");
+    const result = target.restoreMemoryBackup(backup);
+
+    assert.equal(result.mergedEntries, 1);
+    assert.equal(target.recall("shared.preference"), "dark");
+    assert.equal(target.recall("local.preference"), "keep");
+    assert.equal(JSON.parse(target.exportMemoryBackup()).version, 2);
+  } finally {
+    if (previousChannel === undefined) delete globalThis.BroadcastChannel;
+    else globalThis.BroadcastChannel = previousChannel;
+  }
+});
+
+
+test("memory backup restore rejects unsupported versioned envelopes", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("local.value", "keep");
+    const before = memory.exportBackup();
+    const unsupported = JSON.stringify({
+      version: 99,
+      entries: {
+        "remote.value": {
+          value: "must-not-import",
+          deleted: false,
+          revision: 1,
+          updatedAt: 10,
+          writerId: "future-version",
+        },
+      },
+    });
+    assert.throws(() => memory.restoreBackup(unsupported));
+    assert.equal(memory.recall("local.value"), "keep");
+    assert.equal(memory.recall("remote.value"), undefined);
+    assert.equal(memory.exportBackup(), before);
+    memory.dispose();
+  });
 });

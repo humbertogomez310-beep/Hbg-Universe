@@ -478,6 +478,17 @@ export class HBGCore implements HBGActionRouter {
     return this.memory.snapshot();
   }
 
+  exportMemoryBackup(): string {
+    return this.memory.exportBackup();
+  }
+
+  restoreMemoryBackup(serialized: string): {
+    mergedEntries: number;
+    persistenceAvailable: boolean;
+  } {
+    return this.memory.restoreBackup(serialized);
+  }
+
   isMemoryPersistenceAvailable(): boolean {
     return this.memory.isPersistenceAvailable();
   }
