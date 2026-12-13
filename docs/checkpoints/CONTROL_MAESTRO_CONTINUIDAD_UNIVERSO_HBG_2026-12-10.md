@@ -375,3 +375,48 @@ Esta actualización sustituye los estados anteriores de HBG-01 y HBG-02 registra
 - 14 de diciembre: ejecutar la matriz física, registrar PASS/FAIL/BLOCKED, corregir defectos y repetir regresión.
 - 15 de diciembre: generar la RC final desde un SHA integrado con CI + Android SUCCESS y pruebas físicas críticas aprobadas.
 - No publicar producción sin autorización OWNER expresa.
+
+
+---
+
+## Actualización verificada — 2026-12-13 (HBG-16 browser E2E y candidato integrado)
+
+Esta actualización prevalece sobre los estados anteriores de HBG-16/HBG-17 cuando describan el browser E2E como pendiente de implementación.
+
+### Integración HBG-16
+- PR #190 integrado por squash en la rama oficial.
+- Commit oficial resultante: `cb64a8916d608e337cfb347a1165b2b9163eb29a`.
+- El PR incorporó:
+  - Suite Playwright/Chromium de navegador sobre el build PWA de producción, con API remota deshabilitada.
+  - Cobertura de seis viewports: 320×640, 360×800, 412×915, 768×1024, 1024×768 y 1366×768.
+  - Navegación landing → INSTINTO → landing, landing → VIBRA → landing y apertura/cierre de HBG CORE.
+  - Verificación de que TERMINADOR no aparezca en la UI pública, ausencia de overflow horizontal en landing y ausencia de excepciones JS no capturadas.
+  - Runner CI fijado en Ubuntu 24.04, compatible con Playwright 1.57.0.
+  - Corrección responsive: la fila superior de `.hbg-shell` toma la altura intrínseca del topbar con controles de voz envueltos; evita que el topbar invada el área de contenido en tablet horizontal y escritorio.
+- CI pre-merge del SHA `054fdc60823106aefa37a1fc72a3570ed5110f78`: SUCCESS (run 49121915242).
+- Android pre-merge del mismo SHA: SUCCESS (run 49121915257).
+- CI post-merge del commit oficial `cb64a8916d608e337cfb347a1165b2b9163eb29a`: SUCCESS (run 49122239259).
+- Android post-merge del mismo commit oficial: SUCCESS (run 49122239346).
+- Los seis recorridos de navegador pasaron. Esto acredita viewport/browser E2E automatizado, no aceptación física de batería, temperatura, audio, micrófono ni rendimiento en equipos reales.
+
+### Artefactos del commit oficial
+- Artefacto unificado descargable: `universo-hbg-candidate-cb64a8916d608e337cfb347a1165b2b9163eb29a`, artifact ID `16679956281`.
+- APK Android debug: `universo-hbg-android-debug-cb64a8916d608e337cfb347a1165b2b9163eb29a`, artifact ID `16679916229`.
+- El ZIP unificado contiene `Universo-HBG-Android-debug.apk`, `Universo-HBG-PWA.tar.gz`, `BUILD-INFO.txt` y `SHA256SUMS.txt`.
+- SHA-256 APK: `4c00026be8efe87c707b853d4892cdebd925007a7aa0fc4180cf8431d48e3723`.
+- SHA-256 PWA: `ad81dddb7e3ab814836c090569f674ddb2cca33eac04c8f5a711c9115eb75113`.
+- SHA-256 del ZIP unificado descargado: `d9f678f597e145e77799fb45b8c7ffdd319ac32ca1ee13a70edbdfc57ea81161`.
+- Checksums internos verificados contra los binarios del ZIP; el APK se identificó como paquete Android válido y el archivo PWA pasó la prueba de integridad del tar.
+- Configuración del candidato: Local-first; API remota deshabilitada; APK debug instalable para pruebas, no APK release firmado para publicación.
+
+### Estado actualizado de continuidad
+- HBG-16: suite browser/viewport automatizada integrada y VALIDADA en CI; permanece EN CURSO para aceptación transversal de UI/OWNER, recorridos funcionales más amplios y regresión física posterior.
+- HBG-17: candidato PWA + Android debug generado desde el mismo commit oficial y checksums verificados; sigue siendo candidato de pruebas, no RC final certificada hasta completar pruebas físicas y correcciones.
+- HBG-14: build PWA y comprobaciones automatizadas validadas; instalación, actualización y comportamiento offline físico siguen pendientes.
+- HBG-15: APK debug generado y compilación/tests Android CI validados; instalación y aceptación en Samsung Galaxy A05s y otros perfiles físicos siguen pendientes.
+- LOW-01, MID-01, HIGH-01 y REF-01: continúan PENDIENTES de evidencia física. Los viewports automatizados no sustituyen esa cobertura.
+- HBG-03: ejecución arbitraria de comandos sigue bloqueada hasta disponer de runner realmente aislado.
+- HBG-18: NO INICIADO; no hay autorización para publicar ni desplegar producción.
+
+### Próxima acción
+Continuar HBG-16 con cobertura browser de recorridos transversales restantes y revisión UI/OWNER, sin declarar aceptación física. Mantener el candidato del commit `cb64a8916d608e337cfb347a1165b2b9163eb29a` como base de pruebas hasta que las pruebas físicas del OWNER generen hallazgos. No iniciar HBG-18 sin autorización expresa.
