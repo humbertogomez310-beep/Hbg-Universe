@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInstintoBackup, detachInstintoProjectDraft, parseInstintoBackup, snapshotInstintoProjectWorkspace } from "./instintoBackup.ts";
+import { createInstintoBackup, detachInstintoProjectDraft, parseInstintoBackup, snapshotInstintoProjectWorkspace, serializeInstintoBackup, MAX_INSTINTO_BACKUP_BYTES } from "./instintoBackup.ts";
 
 const sample = () => createInstintoBackup(
   [{
