@@ -114,7 +114,7 @@ function safeMetadata(
   if (Buffer.byteLength(serialized, "utf8") <= MAX_AUDIT_METADATA_BYTES) return plain;
   return {
     __hbg_truncated__: true,
-    preview: serialized.slice(0, MAX_AUDIT_METADATA_BYTES - 128),
+    originalBytes: Buffer.byteLength(serialized, "utf8"),
   };
 }
 
