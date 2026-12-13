@@ -289,16 +289,23 @@ test("memory backup restore enforces the 500-key limit before merging", () => {
 
 
 test("HBG Core exposes additive memory backup and restore methods", () => {
-  const source = new HBGCore();
-  source.remember("shared.preference", "dark");
-  const backup = source.exportMemoryBackup();
+  const previousChannel = globalThis.BroadcastChannel;
+  globalThis.BroadcastChannel = undefined;
+  try {
+    const source = new HBGCore();
+    source.remember("shared.preference", "dark");
+    const backup = source.exportMemoryBackup();
 
-  const target = new HBGCore();
-  target.remember("local.preference", "keep");
-  const result = target.restoreMemoryBackup(backup);
+    const target = new HBGCore();
+    target.remember("local.preference", "keep");
+    const result = target.restoreMemoryBackup(backup);
 
-  assert.equal(result.mergedEntries, 1);
-  assert.equal(target.recall("shared.preference"), "dark");
-  assert.equal(target.recall("local.preference"), "keep");
-  assert.equal(JSON.parse(target.exportMemoryBackup()).version, 2);
+    assert.equal(result.mergedEntries, 1);
+    assert.equal(target.recall("shared.preference"), "dark");
+    assert.equal(target.recall("local.preference"), "keep");
+    assert.equal(JSON.parse(target.exportMemoryBackup()).version, 2);
+  } finally {
+    if (previousChannel === undefined) delete globalThis.BroadcastChannel;
+    else globalThis.BroadcastChannel = previousChannel;
+  }
 });
