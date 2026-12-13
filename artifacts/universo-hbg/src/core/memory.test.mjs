@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HBGMemoryStore } from "./memory.ts";
+import { HBGCore } from "./hbgCore.ts";
 
 function withWindow(value, run) {
   const previous = globalThis.window;
@@ -284,4 +285,20 @@ test("memory backup restore enforces the 500-key limit before merging", () => {
     assert.equal(Object.keys(JSON.parse(target.exportBackup()).entries).length, 500);
     target.dispose();
   });
+});
+
+
+test("HBG Core exposes additive memory backup and restore methods", () => {
+  const source = new HBGCore();
+  source.remember("shared.preference", "dark");
+  const backup = source.exportMemoryBackup();
+
+  const target = new HBGCore();
+  target.remember("local.preference", "keep");
+  const result = target.restoreMemoryBackup(backup);
+
+  assert.equal(result.mergedEntries, 1);
+  assert.equal(target.recall("shared.preference"), "dark");
+  assert.equal(target.recall("local.preference"), "keep");
+  assert.equal(JSON.parse(target.exportMemoryBackup()).version, 2);
 });
