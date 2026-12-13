@@ -190,3 +190,76 @@ test("BroadcastChannel replicates memory changes between tabs and closes on disp
   if (previousChannel === undefined) delete globalThis.BroadcastChannel;
   else globalThis.BroadcastChannel = previousChannel;
 });
+
+
+test("memory backup round-trips values and tombstones into a fresh store", () => {
+  let backup;
+  withWindow({ localStorage: createStorage() }, () => {
+    const source = new HBGMemoryStore();
+    source.init();
+    source.remember("profile.theme", "dark");
+    source.remember("temporary.flag", true);
+    source.forget("temporary.flag");
+    backup = source.exportBackup();
+    assert.equal(JSON.parse(backup).version, 2);
+    source.dispose();
+  });
+
+  withWindow({ localStorage: createStorage() }, () => {
+    const restored = new HBGMemoryStore();
+    restored.init();
+    const result = restored.restoreBackup(backup);
+    assert.equal(result.mergedEntries, 2);
+    assert.equal(result.persistenceAvailable, true);
+    assert.equal(restored.recall("profile.theme"), "dark");
+    assert.equal(restored.recall("temporary.flag"), undefined);
+    assert.equal(JSON.parse(restored.exportBackup()).entries["temporary.flag"].deleted, true);
+    restored.dispose();
+  });
+});
+
+test("memory backup restore rejects malformed and oversized input without mutating state", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("local.value", "keep");
+    const before = memory.exportBackup();
+    assert.throws(() => memory.restoreBackup("{broken"));
+    assert.throws(() => memory.restoreBackup("x".repeat(300 * 1024)));
+    assert.equal(memory.recall("local.value"), "keep");
+    assert.equal(memory.exportBackup(), before);
+    memory.dispose();
+  });
+});
+
+test("memory backup restore merges only newer records and preserves newer local values", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    memory.remember("shared.value", "local-newer");
+    const backup = JSON.stringify({
+      version: 2,
+      entries: {
+        "shared.value": {
+          value: "stale-backup",
+          deleted: false,
+          revision: 1,
+          updatedAt: 1,
+          writerId: "backup",
+        },
+        "remote.value": {
+          value: "imported",
+          deleted: false,
+          revision: 1,
+          updatedAt: 10,
+          writerId: "backup",
+        },
+      },
+    });
+    const result = memory.restoreBackup(backup);
+    assert.equal(result.mergedEntries, 1);
+    assert.equal(memory.recall("shared.value"), "local-newer");
+    assert.equal(memory.recall("remote.value"), "imported");
+    memory.dispose();
+  });
+});
