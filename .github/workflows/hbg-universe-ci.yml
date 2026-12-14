@@ -1,6 +1,7 @@
 name: HBG Universe CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - replit-agent
