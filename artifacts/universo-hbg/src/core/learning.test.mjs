@@ -47,7 +47,7 @@ test("learned DJ directions preserve the new wording for the real music director
   assert.equal(matchLearnedIntent("ponme algo cantable", profile), "SET_DIRECTION");
 });
 
-// ── 2 tests nuevos (uno corregido) ────────────────────────────────
+// ── 2 tests nuevos (uno corregido con aislamiento de hbgCore) ────
 
 test("saveSharedLearningProfile devuelve ok:false si IndexedDB falla (no silencia el error)", async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
@@ -94,6 +94,19 @@ test("saveSharedLearningProfile devuelve ok:false si IndexedDB falla (no silenci
 });
 
 test("loadSharedLearningProfile NO cachea el fallo de IndexedDB (reintenta en la siguiente lectura)", async () => {
+  // Importamos dinámicamente para stubear hbgCore ANTES de importar learning.ts
+  const { hbgCore } = await import("./hbgCore.ts");
+  const { loadSharedLearningProfile, _resetForTests } = await import("./learning.ts");
+
+  // Aislamiento: forzar hbgCore.recall a undefined durante este test.
+  // Sin esto, si un test anterior guardó SHARED_LEARNING_KEY en hbgCore,
+  // la lectura retorna antes de tocar IndexedDB y el test falla.
+  const originalRecall = hbgCore.recall;
+  const originalRemember = hbgCore.remember;
+  hbgCore.recall = () => undefined;
+  hbgCore.remember = () => {};
+
+  // Guardar indexedDB original
   const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
   let openCount = 0;
   const failure = new Error("indexeddb unavailable");
@@ -114,27 +127,32 @@ test("loadSharedLearningProfile NO cachea el fallo de IndexedDB (reintenta en la
   });
 
   try {
-    const { loadSharedLearningProfile, _resetForTests } = await import("./learning.ts");
     _resetForTests();
 
-    // Primera lectura: debe intentar IndexedDB y fallar
-    const firstOpenCount = openCount;
+    // ── Primera lectura: debe intentar IndexedDB y fallar ──────────
+    const initialOpenCount = openCount;
     const profile = await loadSharedLearningProfile();
     assert.equal(profile.version, 1);
     assert.deepEqual(profile.words, []);
-    assert.ok(openCount > firstOpenCount, "primera lectura debe haber intentado IndexedDB");
+    assert.ok(
+      openCount > initialOpenCount,
+      \`primera lectura debe haber intentado IndexedDB \` +
+        \`(openCount antes: \${initialOpenCount}, después: \${openCount})\`,
+    );
 
-    // Segunda lectura: NO debe usar caché del fallo. Debe reintentar IndexedDB.
+    // ── Segunda lectura: debe REINTENTAR IndexedDB, no usar caché ──
     const afterFirst = openCount;
     await loadSharedLearningProfile();
     assert.ok(
       openCount > afterFirst,
-      "segunda lectura debe reintentar IndexedDB (no usar caché del fallo)",
+      \`segunda lectura debe reintentar IndexedDB (no usar caché del fallo) \` +
+        \`(openCount antes: \${afterFirst}, después: \${openCount})\`,
     );
   } finally {
+    hbgCore.recall = originalRecall;
+    hbgCore.remember = originalRemember;
     if (original) Object.defineProperty(globalThis, "indexedDB", original);
     else delete globalThis.indexedDB;
-    const { _resetForTests } = await import("./learning.ts");
     _resetForTests();
   }
 });
