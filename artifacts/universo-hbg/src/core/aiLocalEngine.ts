@@ -186,9 +186,8 @@ export async function askLocal(
   options: LocalAIRequestOptions = {},
 ): Promise<string> {
   const normalizedPrompt = requirePrompt(prompt);
-  const activeEngine = engine ?? (await initLocalAI()).state === "ready"
-    ? engine
-    : null;
+  if (!engine) await initLocalAI();
+  const activeEngine = engine;
   if (!activeEngine) {
     throw new Error("La IA local no está disponible en este dispositivo.");
   }
