@@ -8,6 +8,8 @@ import {
   parseInstintoLearningProfile,
 } from "../modules/instintoLearning.ts";
 
+// ── 6 tests originales (sin cambios) ──────────────────────────────
+
 test("confirmed voice examples are stored with their originating module", () => {
   const profile = recordConfirmedIntent(createInstintoLearningProfile(), "ponme la rola", "PLAY", "vibra");
   assert.equal(profile.learnedIntents[0].moduleId, "vibra");
@@ -44,6 +46,8 @@ test("learned DJ directions preserve the new wording for the real music director
   const profile = recordConfirmedIntent(createInstintoLearningProfile(), "pon algo para cantar", "SET_DIRECTION", "vibra");
   assert.equal(matchLearnedIntent("ponme algo cantable", profile), "SET_DIRECTION");
 });
+
+// ── 2 tests nuevos (uno corregido) ────────────────────────────────
 
 test("saveSharedLearningProfile devuelve ok:false si IndexedDB falla (no silencia el error)", async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
@@ -84,16 +88,21 @@ test("saveSharedLearningProfile devuelve ok:false si IndexedDB falla (no silenci
   } finally {
     if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
     else delete globalThis.indexedDB;
+    const { _resetForTests } = await import("./learning.ts");
+    _resetForTests();
   }
 });
 
-test("loadSharedLearningProfile no persiste perfil vacío en HBG Core si IndexedDB falla", async () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+test("loadSharedLearningProfile NO cachea el fallo de IndexedDB (reintenta en la siguiente lectura)", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  let openCount = 0;
   const failure = new Error("indexeddb unavailable");
+
   Object.defineProperty(globalThis, "indexedDB", {
     configurable: true,
     value: {
       open() {
+        openCount++;
         const request = {};
         queueMicrotask(() => {
           request.error = failure;
@@ -105,29 +114,25 @@ test("loadSharedLearningProfile no persiste perfil vacío en HBG Core si Indexed
   });
 
   try {
-    const {
-      loadSharedLearningProfile,
-      getSharedLearningProfile,
-      _resetForTests,
-    } = await import("./learning.ts");
+    const { loadSharedLearningProfile, _resetForTests } = await import("./learning.ts");
     _resetForTests();
 
-    // Primer load: IndexedDB falla, debe devolver un perfil temporal.
+    // Primera lectura: debe intentar IndexedDB y fallar
+    const firstOpenCount = openCount;
     const profile = await loadSharedLearningProfile();
     assert.equal(profile.version, 1);
     assert.deepEqual(profile.words, []);
+    assert.ok(openCount > firstOpenCount, "primera lectura debe haber intentado IndexedDB");
 
-    // La clave importante: no se cachea. getSharedLearningProfile()
-    // debe devolver un perfil nuevo (no el de la lectura fallida).
-    // Si se hubiera cacheado, la próxima llamada a loadSharedLearningProfile
-    // devolvería el mismo objeto sin reintentar IndexedDB.
-    _resetForTests();
-    // Ahora restauramos IndexedDB y comprobamos que la próxima lectura
-    // vuelve a intentar IndexedDB (no usa caché del fallo anterior).
-    const profile2 = await loadSharedLearningProfile();
-    assert.equal(profile2.version, 1);
+    // Segunda lectura: NO debe usar caché del fallo. Debe reintentar IndexedDB.
+    const afterFirst = openCount;
+    await loadSharedLearningProfile();
+    assert.ok(
+      openCount > afterFirst,
+      "segunda lectura debe reintentar IndexedDB (no usar caché del fallo)",
+    );
   } finally {
-    if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+    if (original) Object.defineProperty(globalThis, "indexedDB", original);
     else delete globalThis.indexedDB;
     const { _resetForTests } = await import("./learning.ts");
     _resetForTests();

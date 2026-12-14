@@ -18,7 +18,6 @@ export type LearningPersistResult =
   | { ok: true }
   | { ok: false; error: unknown };
 
-/** One shared, device-local learning profile for every current and future HBG module. */
 export async function loadSharedLearningProfile(): Promise<InstintoLearningProfile> {
   hbgCore.init();
   if (cachedProfile) {
@@ -47,9 +46,7 @@ export async function loadSharedLearningProfile(): Promise<InstintoLearningProfi
       })
       .catch((error) => {
         // Un fallo de IndexedDB NO se convierte en perfil vacío persistido.
-        // Devolvemos lo que haya en HBG Core (si existe), o un perfil
-        // temporal sin cachear ni persistir. El próximo loadSharedLearningProfile
-        // volverá a intentar IndexedDB.
+        // legacyMigration se resetea para que la próxima llamada reintente.
         legacyMigration = null;
         const existingCore = hbgCore.recall<unknown>(SHARED_LEARNING_KEY);
         if (existingCore) {
@@ -98,26 +95,32 @@ export async function saveSharedLearningProfile(
   }
 }
 
-/** Modules call this only after an explicit user preference, correction, or confirmed result. */
 export async function learnFromModuleInteraction(
   moduleId: string,
   confirmedText: string,
 ): Promise<InstintoLearningProfile> {
   const current = await loadSharedLearningProfile();
   const next = recordModuleKnowledge(current, moduleId, confirmedText);
-  await saveSharedLearningProfile(next);
+  const result = await saveSharedLearningProfile(next);
+  // [FIX B2] Inspeccionar el resultado; antes se ignoraba.
+  if (!result.ok) {
+    console.warn("[HBG] learning: no se pudo persistir moduleKnowledge.", result.error);
+  }
   return next;
 }
 
-/** Voice examples are learned only after a successful, non-ambiguous action. */
 export function learnConfirmedVoiceIntent(
   phrase: string,
   intent: LearnableVoiceIntent,
   moduleId: string,
 ): InstintoLearningProfile {
   const next = recordConfirmedIntent(getSharedLearningProfile(), phrase, intent, moduleId);
-  void saveSharedLearningProfile(next).catch((error) => {
-    console.warn("[HBG] learning: no se pudo persistir intent confirmado.", error);
+  // [FIX B2] saveSharedLearningProfile devuelve {ok:false}, no rechaza.
+  // El .catch() anterior era código muerto.
+  void saveSharedLearningProfile(next).then((result) => {
+    if (!result.ok) {
+      console.warn("[HBG] learning: no se pudo persistir intent confirmado.", result.error);
+    }
   });
   return next;
 }
@@ -140,17 +143,19 @@ function ensureLifecycleLearning(): void {
       { moduleId, terms, phrases: existing?.phrases ?? [], updatedAt: new Date().toISOString() },
       ...profile.moduleKnowledge.filter((entry) => entry.moduleId !== moduleId),
     ].slice(0, 100);
+    // [FIX B2] saveSharedLearningProfile devuelve {ok:false}, no rechaza.
     void saveSharedLearningProfile({
       ...profile,
       moduleKnowledge,
       updatedAt: new Date().toISOString(),
-    }).catch((error) => {
-      console.warn("[HBG] learning: no se pudo persistir moduleKnowledge.", error);
+    }).then((result) => {
+      if (!result.ok) {
+        console.warn("[HBG] learning: no se pudo persistir moduleKnowledge.", result.error);
+      }
     });
   });
 }
 
-/** Solo para pruebas: resetea el estado de módulo para aislar tests. */
 export function _resetForTests(): void {
   cachedProfile = null;
   legacyMigration = null;
