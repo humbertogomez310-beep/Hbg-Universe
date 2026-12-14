@@ -1,4 +1,4 @@
-import { remoteApiEnabled } from "../core/apiConfig.ts";
+import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig.ts";
 
 export interface TerminadorApplication {
   id: string;
@@ -63,7 +63,7 @@ export async function requestTerminadorApi<T>(
   try {
     const headers = new Headers(init?.headers);
     headers.set("Content-Type", "application/json");
-    const response = await fetch(`/api${path}`, {
+    const response = await fetch(hbgApiUrl(`/api${path}`), {
       credentials: "include",
       ...init,
       headers,
