@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getCapabilitiesAsTools } from "./capabilitiesAsTools.ts";
-import { hbgCore, type HBGModuleCapability } from "./hbgCore.ts";
+import { hbgCore } from "./hbgCore.ts";
 
-function registerTemporaryCapability(
-  overrides: Partial<HBGModuleCapability> & Pick<HBGModuleCapability, "action">,
-): () => void {
+function registerTemporaryCapability(overrides) {
   return hbgCore.registerCapability({
     name: overrides.name ?? `test capability ${overrides.action}`,
     action: overrides.action,
