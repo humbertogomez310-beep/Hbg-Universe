@@ -1,0 +1,50 @@
+name: P1R lockfile
+
+on:
+  push:
+    branches:
+      - core/p1r-setup
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout setup branch
+        uses: actions/checkout@v4
+        with:
+          ref: core/p1r-setup
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Regenerate workspace lockfile
+        run: |
+          cd artifacts/universo-hbg
+          pnpm install --lockfile-only --ignore-scripts
+
+      - name: Commit lockfile
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add pnpm-lock.yaml
+          git commit -m "chore(p1r): regenerate lockfile with @mlc-ai/web-llm" || echo "sin cambios"
+          git push origin HEAD:core/p1r-setup
+
+      - name: Dispatch normal HBG CI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run hbg-universe-ci.yml --ref core/p1r-setup
