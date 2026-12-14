@@ -1,3 +1,4 @@
+# Temporary P1-R bootstrap workflow; remove after lockfile validation.
 name: P1R lockfile
 
 on:
