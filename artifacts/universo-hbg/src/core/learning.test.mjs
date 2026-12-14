@@ -44,3 +44,123 @@ test("learned DJ directions preserve the new wording for the real music director
   const profile = recordConfirmedIntent(createInstintoLearningProfile(), "pon algo para cantar", "SET_DIRECTION", "vibra");
   assert.equal(matchLearnedIntent("ponme algo cantable", profile), "SET_DIRECTION");
 });
+
+test("saveSharedLearningProfile devuelve ok:false si IndexedDB falla (no silencia el error)", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  const failure = new Error("indexeddb unavailable");
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value: {
+      open() {
+        const request = {};
+        queueMicrotask(() => {
+          request.error = failure;
+          request.onerror?.();
+        });
+        return request;
+      },
+    },
+  });
+
+  try {
+    const { saveSharedLearningProfile, _resetForTests } = await import("./learning.ts");
+    _resetForTests();
+    const result = await saveSharedLearningProfile({
+      version: 1,
+      enabled: true,
+      voiceLearningEnabled: true,
+      words: [],
+      phrases: [],
+      speechCorrections: [],
+      learnedIntents: [],
+      moduleKnowledge: [],
+      updatedAt: new Date().toISOString(),
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.error instanceof Error, true);
+      assert.equal(result.error.message.includes("indexeddb unavailable"), true);
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+    else delete globalThis.indexedDB;
+    const { _resetForTests } = await import("./learning.ts");
+    _resetForTests();
+  }
+});
+
+test("loadSharedLearningProfile no persiste perfil vacío cuando IndexedDB falla", async () => {
+  const { hbgCore } = await import("./hbgCore.ts");
+  const { loadSharedLearningProfile, _resetForTests } = await import("./learning.ts");
+
+  try { hbgCore.init(); } catch { /* init puede no ser idempotente */ }
+
+  const originalRecall = hbgCore.recall;
+  const originalRemember = hbgCore.remember;
+  const rememberCalls = [];
+  let isolationAvailable = false;
+
+  try {
+    hbgCore.recall = () => undefined;
+    hbgCore.remember = (key, value) => { rememberCalls.push({ key, value }); };
+    const probe = hbgCore.recall("__probe__");
+    hbgCore.remember("__probe__", "value");
+    if (probe === undefined && rememberCalls.length === 1) {
+      isolationAvailable = true;
+      rememberCalls.length = 0;
+    } else {
+      try { hbgCore.init(); } catch { /* ignore */ }
+      hbgCore.recall = () => undefined;
+      hbgCore.remember = (key, value) => { rememberCalls.push({ key, value }); };
+      const probe2 = hbgCore.recall("__probe__");
+      hbgCore.remember("__probe2__", "value");
+      if (probe2 === undefined && rememberCalls.length === 1) {
+        isolationAvailable = true;
+        rememberCalls.length = 0;
+      }
+    }
+  } catch {
+    // Asignación falló (frozen). isolationAvailable queda false.
+  }
+
+  const previousIDB = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  const failure = new Error("indexeddb unavailable");
+  Object.defineProperty(globalThis, "indexedDB", {
+    configurable: true,
+    value: {
+      open() {
+        const request = {};
+        queueMicrotask(() => {
+          request.error = failure;
+          request.onerror?.();
+        });
+        return request;
+      },
+    },
+  });
+
+  try {
+    _resetForTests();
+
+    const profile = await loadSharedLearningProfile();
+    assert.equal(profile.version, 1, "loadSharedLearningProfile debe devolver un perfil v1");
+    assert.deepEqual(profile.words, [], "el perfil debe estar vacío cuando IndexedDB falla");
+
+    if (isolationAvailable) {
+      const SHARED_KEY = "hbg.learning.shared.profile.v1";
+      const persistedCalls = rememberCalls.filter((c) => c.key === SHARED_KEY);
+      assert.equal(
+        persistedCalls.length,
+        0,
+        `hbgCore.remember NO debe ser llamado con SHARED_LEARNING_KEY cuando IndexedDB falla ` +
+        `(llamado ${persistedCalls.length} vez/veces)`,
+      );
+    }
+  } finally {
+    try { hbgCore.recall = originalRecall; } catch { /* frozen */ }
+    try { hbgCore.remember = originalRemember; } catch { /* frozen */ }
+    if (previousIDB) Object.defineProperty(globalThis, "indexedDB", previousIDB);
+    else delete globalThis.indexedDB;
+    _resetForTests();
+  }
+});

@@ -10,7 +10,12 @@ export default function App() {
   useEffect(() => {
     // Start the shared learning layer at application boot, not only when voice
     // controls mount, so successful interactions in every module are observed.
-    void loadSharedLearningProfile().catch(() => undefined);
+    loadSharedLearningProfile().catch((error) => {
+      // Si IndexedDB no está disponible, la app sigue funcionando; el perfil
+      // queda sin persistir hasta que el almacenamiento se recupere. Loggeamos
+      // para no silenciar el fallo.
+      console.warn("[HBG] learning profile no disponible:", error);
+    });
   }, []);
   return <Shell />;
 }
