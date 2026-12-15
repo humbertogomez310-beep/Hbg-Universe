@@ -130,3 +130,46 @@ test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remot
   assert.equal(getAIStatusLabel("error", true), "IA LOCAL ERROR · usa OpenAI si disponible");
   assert.equal(getAIStatusLabel("error", false), "IA LOCAL ERROR · usa OpenAI si disponible");
 });
+
+test("learning detection only accepts the seven approved playback intents", () => {
+  for (const intent of ["PLAY", "PAUSE", "RESUME", "NEXT", "PREVIOUS", "STOP", "SET_DIRECTION"]) {
+    assert.equal(getLearnableIntent(intent), intent);
+    assert.equal(resolveModuleForIntent(intent), "vibra");
+  }
+  assert.equal(getLearnableIntent("UNKNOWN"), null);
+  assert.equal(getLearnableIntent("GREETING"), null);
+  assert.equal(getLearnableIntent("DELETE_FILES"), null);
+});
+
+test("learning detection recognizes failed action responses without learning them", () => {
+  for (const response of ["No pude reproducir.", "No se pudo pausar.", "No encontré la canción.", "Falló la acción."]) {
+    assert.equal(isFailedResponse(response), true);
+  }
+  assert.equal(isFailedResponse("Reproducción iniciada."), false);
+  const profile = createInstintoLearningProfile();
+  assert.equal(applyLearningIfEligible({
+    recognizedText: "pon la rola",
+    intent: "PLAY",
+    response: "No pude reproducir.",
+    profile,
+  }), null);
+  assert.equal(applyLearningIfEligible({
+    recognizedText: "pon la rola",
+    intent: "PLAY",
+    response: "Reproducción iniciada.",
+    profile: { ...profile, enabled: false },
+  }), null);
+  assert.equal(applyLearningIfEligible({
+    recognizedText: "pon la rola",
+    intent: "PLAY",
+    response: "Reproducción iniciada.",
+    profile: { ...profile, voiceLearningEnabled: false },
+  }), null);
+});
+
+test("text chat LINGUA uses learned examples only when fixed rules cannot classify the phrase", () => {
+  const learned = recordConfirmedIntent(createInstintoLearningProfile(), "pon la rola", "PLAY", "vibra");
+  assert.equal(interpretUtterance("quiero que suene la rola", learned).action.type, "PLAY");
+  assert.equal(interpretUtterance("hola", learned).action.type, "GREETING");
+  assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
+});
