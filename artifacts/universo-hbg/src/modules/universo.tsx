@@ -223,7 +223,7 @@ export function UniversoModule() {
       const coreMessage: ChatMessage = { from: "core", text: response, time: responseTime };
       // TODO (tradeoff Variante C): si la app se cierra durante la generación,
       // el turno en curso no se persiste y se pierde.
-      const completedHistory = persistCompletedChatTurn(
+      persistCompletedChatTurn(
         messages,
         userMessage,
         coreMessage,
