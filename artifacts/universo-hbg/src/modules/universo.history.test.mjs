@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+// TODO: test de integración con montaje real de UniversoModule: verificar restore y wiring de chat.
+// Requiere @testing-library/react + jsdom; reservarlo para un bloque propio.
 import {
   buildRemoteConversation,
   CHAT_HISTORY_KEY,
