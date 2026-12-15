@@ -9,6 +9,7 @@ export interface ChatMessage {
 
 export const CHAT_HISTORY_KEY = "universo.chat.history";
 export const CHAT_HISTORY_LIMIT = 50;
+const CHAT_WELCOME_TEXT = "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.";
 
 export function parseChatHistory(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) return [];
@@ -28,7 +29,7 @@ export function parseChatHistory(value: unknown): ChatMessage[] {
 export function createWelcomeMessage(now = new Date()): ChatMessage {
   return {
     from: "core",
-    text: "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.",
+    text: CHAT_WELCOME_TEXT,
     time: now.toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }),
   };
 }
@@ -45,7 +46,11 @@ export function persistCompletedChatTurn(
   setMessages: (messages: ChatMessage[]) => void,
   remember: (key: string, value: unknown) => void,
 ): ChatMessage[] {
-  const completedHistory = [...history, userMessage, coreMessage].slice(-CHAT_HISTORY_LIMIT);
+  const completedHistory = [
+    ...history.filter((message) => !(message.from === "core" && message.text === CHAT_WELCOME_TEXT)),
+    userMessage,
+    coreMessage,
+  ].slice(-CHAT_HISTORY_LIMIT);
   setMessages(completedHistory);
   try {
     remember(CHAT_HISTORY_KEY, completedHistory);
