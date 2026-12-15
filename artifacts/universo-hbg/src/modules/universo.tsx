@@ -9,7 +9,7 @@ import { askLocal, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import { getAIStatusLabel, resolveChatResponse, shouldShowInstallBanner } from "./universoAI";
+import { getAIStatusLabel, requestRemoteChat, resolveChatResponse, shouldShowInstallBanner } from "./universoAI";
 
 type ViewMode = "core" | "memoria" | "mood" | "recomendaciones" | "nodos" | "sincronizacion" | "universo";
 
@@ -211,34 +211,13 @@ export function UniversoModule() {
               ...messages,
               { from: "user" as const, text: input, time },
             ].slice(-12);
-            const apiResponse = await fetch(hbgApiUrl("/api/core/chat"), {
-              method: "POST",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                messages: conversation.map((message) => ({
-                  role: message.from === "user" ? "user" : "assistant",
-                  content: message.text,
-                })),
-              }),
-            });
-            const result: unknown = await apiResponse.json().catch(() => null);
-            if (
-              !apiResponse.ok ||
-              typeof result !== "object" ||
-              result === null ||
-              !("success" in result) ||
-              result.success !== true ||
-              !("text" in result) ||
-              typeof result.text !== "string"
-            ) {
-              const message =
-                typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
-                  ? result.error
-                  : "No se pudo completar la respuesta de HBG CORE.";
-              throw new Error(message);
-            }
-            return result.text;
+            return requestRemoteChat(
+              hbgApiUrl("/api/core/chat"),
+              conversation.map((message) => ({
+                role: message.from === "user" ? "user" : "assistant",
+                content: message.text,
+              })),
+            );
           },
         });
       } catch (cause) {
