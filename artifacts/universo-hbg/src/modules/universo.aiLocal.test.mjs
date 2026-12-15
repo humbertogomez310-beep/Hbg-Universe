@@ -7,6 +7,8 @@ import test from "node:test";
 import { requestRemoteChat, resolveChatResponse, getAIStatusLabel, shouldShowInstallBanner } from "./universoAI.ts";
 import { interpretUtterance, clarifyUtterance } from "../voice/lingua.ts";
 import { executeVoiceAction } from "../voice/actionExecutor.ts";
+import { applyLearningIfEligible, getLearnableIntent, isFailedResponse, resolveModuleForIntent } from "../voice/learningDetection.ts";
+import { createInstintoLearningProfile, recordConfirmedIntent } from "./instintoLearning.ts";
 
 const unknownAction = (raw = "Explícame la teoría de cuerdas") => ({
   type: "UNKNOWN",
