@@ -7,7 +7,7 @@ import { executeVoiceAction } from "../voice/actionExecutor";
 import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
-import { askLocal, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
+import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -63,6 +63,9 @@ export function UniversoModule() {
   // usuario quiere que la elección sobreviva recarga.
   const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const pendingTokensRef = useRef("");
+  const rafRef = useRef<number | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
@@ -88,9 +91,51 @@ export function UniversoModule() {
     { type: "MÓDULO ACTIVO", text: `${hbgCore.getModuleConfig(activeNode).label} es el módulo seleccionado.`, icon: "⬡", color: "var(--neon-green)" },
   ];
 
+  const flushTokens = () => {
+    if (pendingTokensRef.current.length === 0) return;
+    const tokens = pendingTokensRef.current;
+    pendingTokensRef.current = "";
+    setStreamingText(prev => (prev ?? "") + tokens);
+    rafRef.current = null;
+  };
+
+  const handleToken = (token: string) => {
+    pendingTokensRef.current += token;
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(flushTokens);
+    }
+  };
+
+  const finalizeStreaming = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    flushTokens();
+  };
+
+  const resetStreaming = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    pendingTokensRef.current = "";
+    setStreamingText(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      pendingTokensRef.current = "";
+    };
+  }, []);
+
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
-  }, [messages]);
+  }, [messages, streamingText]);
 
   useEffect(() => {
     if (!remoteApiEnabled()) return;
@@ -208,63 +253,75 @@ export function UniversoModule() {
       let learningProfile = learningProfileRef.current;
       let learnableIntent: LearnableIntent | null = null;
       try {
-        // Load once in the background; the first message waits for the profile if needed.
-        if (!learningProfile) {
-          learningProfile = await loadSharedLearningProfile();
-          learningProfileRef.current = learningProfile;
-        }
-        // Chat and microphone share LINGUA and its confirmed, closed-set learned intents.
-        const interpretation = interpretUtterance(input, learningProfile);
-        learnableIntent = getLearnableIntent(interpretation.action.type);
-        const action = interpretation.action;
-        response = await resolveChatResponse({
-          action,
-          prompt: input,
-          localStatus: localAIStatus.state,
-          remoteAvailable: remoteApiEnabled() && remoteAIStatus.available,
-          preferRemote: preferRemoteForSession,
-          executeVoiceAction,
-          askLocal,
-          clarify: clarifyUtterance,
-          requestRemote: async () => {
-            return requestRemoteChat(
-              hbgApiUrl("/api/core/chat"),
-              buildRemoteConversation(messages, userMessage),
-            );
-          },
-        });
-        executionSucceeded = true;
-      } catch (cause) {
-        response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
-      }
-
-      // Exceptions never teach; the helper also rejects known failure responses.
-      if (executionSucceeded && learnableIntent && learningProfile) {
         try {
-          const updated = applyLearningIfEligible({
-            recognizedText: input,
-            intent: learnableIntent,
-            response,
-            profile: learningProfile,
+          // Load once in the background; the first message waits for the profile if needed.
+          if (!learningProfile) {
+            learningProfile = await loadSharedLearningProfile();
+            learningProfileRef.current = learningProfile;
+          }
+          // Chat and microphone share LINGUA and its confirmed, closed-set learned intents.
+          const interpretation = interpretUtterance(input, learningProfile);
+          learnableIntent = getLearnableIntent(interpretation.action.type);
+          const action = interpretation.action;
+          response = await resolveChatResponse({
+            action,
+            prompt: input,
+            localStatus: localAIStatus.state,
+            remoteAvailable: remoteApiEnabled() && remoteAIStatus.available,
+            preferRemote: preferRemoteForSession,
+            executeVoiceAction,
+            askLocal,
+            clarify: clarifyUtterance,
+            requestRemote: async () => {
+              return requestRemoteChat(
+                hbgApiUrl("/api/core/chat"),
+                buildRemoteConversation(messages, userMessage),
+              );
+            },
+            streaming: {
+              askLocalStream,
+              onToken: handleToken,
+              onReset: resetStreaming,
+            },
           });
-          if (updated) learningProfileRef.current = updated;
-        } catch {
-          // A learning-storage problem must never replace a completed chat response.
+          executionSucceeded = true;
+        } catch (cause) {
+          response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
+        } finally {
+          if (executionSucceeded) finalizeStreaming();
+          else resetStreaming();
         }
-      }
 
-      const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
-      const coreMessage: ChatMessage = { from: "core", text: response, time: responseTime };
-      // TODO (tradeoff Variante C): si la app se cierra durante la generación,
-      // el turno en curso no se persiste y se pierde.
-      persistCompletedChatTurn(
-        messages,
-        userMessage,
-        coreMessage,
-        setMessages,
-        (key, value) => hbgCore.remember(key, value),
-      );
-      setProcessing(false);
+        // Exceptions never teach; the helper also rejects known failure responses.
+        if (executionSucceeded && learnableIntent && learningProfile) {
+          try {
+            const updated = applyLearningIfEligible({
+              recognizedText: input,
+              intent: learnableIntent,
+              response,
+              profile: learningProfile,
+            });
+            if (updated) learningProfileRef.current = updated;
+          } catch {
+            // A learning-storage problem must never replace a completed chat response.
+          }
+        }
+
+        const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
+        const coreMessage: ChatMessage = { from: "core", text: response, time: responseTime };
+        // TODO (tradeoff Variante C): si la app se cierra durante la generación,
+        // el turno en curso no se persiste y se pierde.
+        persistCompletedChatTurn(
+          messages,
+          userMessage,
+          coreMessage,
+          setMessages,
+          (key, value) => hbgCore.remember(key, value),
+        );
+      } finally {
+        resetStreaming();
+        setProcessing(false);
+      }
     })();
   };
 
@@ -489,6 +546,31 @@ export function UniversoModule() {
                 </div>
               </div>
             ))}
+            {streamingText !== null && (
+              <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                <div style={{ width: 28, height: 28, borderRadius: "50%", background: "rgba(124,77,255,0.2)", border: "1px solid var(--neon-purple)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}>
+                  ◈
+                </div>
+                <div
+                  style={{
+                    maxWidth: "70%",
+                    padding: "9px 14px",
+                    borderRadius: "2px 10px 10px 10px",
+                    background: "rgba(124,77,255,0.12)",
+                    border: "1px solid rgba(124,77,255,0.25)",
+                    fontFamily: "var(--font-ui)",
+                    fontSize: 13,
+                    color: "var(--text-primary)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--neon-purple)", marginBottom: 4, letterSpacing: "0.1em" }}>
+                    HBG CORE
+                  </div>
+                  {streamingText}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick commands */}

@@ -173,3 +173,110 @@ test("text chat LINGUA uses learned examples only when fixed rules cannot classi
   assert.equal(interpretUtterance("hola", learned).action.type, "GREETING");
   assert.equal(interpretUtterance("borra mis archivos", learned).action.type, "UNKNOWN");
 });
+
+test("UNKNOWN + ready usa StreamingAdapter y conserva el orden de tokens", async () => {
+  const tokens = [];
+  const { calls, options } = dependencies({
+    localStatus: "ready",
+    streaming: {
+      askLocalStream: async (_prompt, onToken) => {
+        onToken("respuesta ");
+        onToken("en ");
+        onToken("streaming");
+        return "respuesta en streaming";
+      },
+      onToken: (token) => tokens.push(token),
+      onReset: () => {},
+    },
+  });
+
+  const response = await resolveChatResponse(options);
+
+  assert.equal(response, "respuesta en streaming");
+  assert.deepEqual(tokens, ["respuesta ", "en ", "streaming"]);
+  assert.equal(calls.local, 0);
+  assert.equal(calls.remote, 0);
+});
+
+test("streaming local fallido limpia el parcial antes del fallback remoto", async () => {
+  const events = [];
+  const { calls, options } = dependencies({
+    localStatus: "ready",
+    remoteAvailable: true,
+    streaming: {
+      askLocalStream: async (_prompt, onToken) => {
+        onToken("texto parcial");
+        throw new Error("fallo de streaming");
+      },
+      onToken: (token) => events.push(`token:${token}`),
+      onReset: () => events.push("reset"),
+    },
+  });
+
+  const response = await resolveChatResponse(options);
+
+  assert.equal(response, "respuesta remota");
+  assert.deepEqual(events, ["reset", "token:texto parcial", "reset"]);
+  assert.equal(calls.remote, 1);
+  assert.equal(calls.local, 0);
+});
+
+test("preferRemote no activa streaming", async () => {
+  let streamCalls = 0;
+  const { calls, options } = dependencies({
+    localStatus: "ready",
+    remoteAvailable: true,
+    preferRemote: true,
+    streaming: {
+      askLocalStream: async () => {
+        streamCalls += 1;
+        return "no debe ejecutarse";
+      },
+      onToken: () => {},
+      onReset: () => {},
+    },
+  });
+
+  const response = await resolveChatResponse(options);
+
+  assert.equal(response, "respuesta remota");
+  assert.equal(streamCalls, 0);
+  assert.equal(calls.remote, 1);
+});
+
+test("acciones deterministas no activan streaming", async () => {
+  let streamCalls = 0;
+  const { options } = dependencies({
+    action: { type: "GREETING", raw: "hola" },
+    streaming: {
+      askLocalStream: async () => {
+        streamCalls += 1;
+        return "no debe ejecutarse";
+      },
+      onToken: () => {},
+      onReset: () => {},
+    },
+  });
+
+  const response = await resolveChatResponse(options);
+
+  assert.equal(response, "acción");
+  assert.equal(streamCalls, 0);
+});
+
+test("streaming vacío conserva fallback remoto", async () => {
+  const { calls, options } = dependencies({
+    localStatus: "ready",
+    remoteAvailable: true,
+    streaming: {
+      askLocalStream: async () => " ",
+      onToken: () => {},
+      onReset: () => {},
+    },
+  });
+
+  const response = await resolveChatResponse(options);
+
+  assert.equal(response, "respuesta remota");
+  assert.equal(calls.remote, 1);
+});

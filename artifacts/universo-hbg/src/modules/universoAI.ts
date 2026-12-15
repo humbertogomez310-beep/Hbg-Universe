@@ -133,6 +133,12 @@ export async function requestRemoteChat(
   return result.text;
 }
 
+export interface StreamingAdapter {
+  askLocalStream: (prompt: string, onToken: (t: string) => void) => Promise<string>;
+  onToken: (token: string) => void;
+  onReset: () => void;
+}
+
 interface ResolveChatResponseOptions {
   action: VoiceAction;
   prompt: string;
@@ -143,6 +149,7 @@ interface ResolveChatResponseOptions {
   askLocal: (prompt: string) => Promise<string>;
   requestRemote: (prompt: string) => Promise<string>;
   clarify: (prompt: string) => string;
+  streaming?: StreamingAdapter;
 }
 
 async function tryRemote(
@@ -167,15 +174,28 @@ export async function resolveChatResponse({
   askLocal,
   requestRemote,
   clarify,
+  streaming,
 }: ResolveChatResponseOptions): Promise<string> {
   if (action.type !== "UNKNOWN") return executeVoiceAction(action);
 
   if (localStatus === "ready" && !preferRemote) {
-    try {
-      const localResponse = await askLocal(prompt);
-      if (localResponse.trim()) return localResponse.trim();
-    } catch {
-      // A failed local inference may fall through to the configured remote provider.
+    if (streaming) {
+      streaming.onReset();
+      try {
+        const localResponse = await streaming.askLocalStream(prompt, streaming.onToken);
+        if (localResponse.trim()) return localResponse.trim();
+        streaming.onReset();
+      } catch {
+        streaming.onReset();
+        // A failed stream is discarded before falling through to the remote provider.
+      }
+    } else {
+      try {
+        const localResponse = await askLocal(prompt);
+        if (localResponse.trim()) return localResponse.trim();
+      } catch {
+        // A failed local inference may fall through to the configured remote provider.
+      }
     }
     if (remoteAvailable) {
       const remoteResponse = await tryRemote(requestRemote, prompt);
