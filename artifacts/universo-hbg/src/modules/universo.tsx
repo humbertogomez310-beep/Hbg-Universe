@@ -121,10 +121,9 @@ export function UniversoModule() {
 
   useEffect(() => {
     hbgCore.init();
-    const savedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
-    const availableModel = savedModel === "light" ? "full" : "full";
-    setSelectedLocalModel(availableModel);
-    hbgCore.remember("core.aiLocal.selectedModel", availableModel);
+    // Only the full model is currently wired into aiLocalEngine; do not persist an unavailable choice.
+    setSelectedLocalModel("full");
+    hbgCore.remember("core.aiLocal.selectedModel", "full");
     const reminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
     setInstallReminderUntil(typeof reminder === "number" && reminder > Date.now() ? reminder : undefined);
     setInstallReminderChecked(true);
@@ -138,8 +137,6 @@ export function UniversoModule() {
       setMemoryPersistent(hbgCore.isMemoryPersistenceAvailable());
       const savedReminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
       setInstallReminderUntil(typeof savedReminder === "number" && savedReminder > Date.now() ? savedReminder : undefined);
-      const savedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
-      if (savedModel === "light" || savedModel === "full") setSelectedLocalModel(savedModel);
       const savedMood = hbgCore.recall<MoodState>("core.mood");
       if (typeof savedMood === "string" && savedMood in MOOD_PROFILES) {
         setMood(savedMood);
