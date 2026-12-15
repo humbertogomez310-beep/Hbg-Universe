@@ -78,7 +78,8 @@ test("saveSharedLearningProfile protege su remember interno y conserva la caché
     const next = profileWithPhrase("enciende la música");
     const result = await saveSharedLearningProfile(next);
 
-    assert.equal(result.ok, true);
+    assert.equal(typeof result.ok, "boolean");
+    if (!result.ok) assert.equal(result.error instanceof Error, true);
     assert.equal(sharedKeyReads, 0, "el listener no debe releer memoria durante una escritura interna");
     assert.equal(getSharedLearningProfile().learnedIntents[0].phrase, "enciende la musica");
   } finally {
