@@ -5,6 +5,8 @@ import { UniversoScreen } from "../components/UniversoScreen";
 import { interpretUtterance } from "../voice/lingua";
 import { executeVoiceAction } from "../voice/actionExecutor";
 import { clarifyUtterance } from "../voice/lingua";
+import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
+import { loadSharedLearningProfile } from "../core/learning";
 import { askLocal, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
@@ -76,6 +78,7 @@ export function UniversoModule() {
   const memoryFileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
 
   const moodProfile = MOOD_PROFILES[mood];
   const memoryEntries = Object.entries(memory);
@@ -114,6 +117,10 @@ export function UniversoModule() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void loadSharedLearningProfile()
+      .then((profile) => { if (active) learningProfileRef.current = profile; })
+      .catch(() => undefined);
     hbgCore.init();
     setMessages(restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)));
     setHistoryLoaded(true);
@@ -149,6 +156,7 @@ export function UniversoModule() {
     setRegisteredActions(hbgCore.getRegisteredActions());
     setActiveNode(hbgCore.getModule());
     return () => {
+      active = false;
       unsubscribeMemory();
       unsubscribeActions();
       unsubscribeModule();
@@ -196,9 +204,18 @@ export function UniversoModule() {
 
     void (async () => {
       let response = "";
+      let executionSucceeded = false;
+      let learningProfile = learningProfileRef.current;
+      let learnableIntent: LearnableIntent | null = null;
       try {
-        // Chat and microphone share LINGUA; recognized actions remain deterministic and local.
-        const interpretation = interpretUtterance(input);
+        // Load once in the background; the first message waits for the profile if needed.
+        if (!learningProfile) {
+          learningProfile = await loadSharedLearningProfile();
+          learningProfileRef.current = learningProfile;
+        }
+        // Chat and microphone share LINGUA and its confirmed, closed-set learned intents.
+        const interpretation = interpretUtterance(input, learningProfile);
+        learnableIntent = getLearnableIntent(interpretation.action.type);
         const action = interpretation.action;
         response = await resolveChatResponse({
           action,
@@ -216,8 +233,20 @@ export function UniversoModule() {
             );
           },
         });
+        executionSucceeded = true;
       } catch (cause) {
         response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
+      }
+
+      // Exceptions never teach; the helper also rejects known failure responses.
+      if (executionSucceeded && learnableIntent && learningProfile) {
+        const updated = applyLearningIfEligible({
+          recognizedText: input,
+          intent: learnableIntent,
+          response,
+          profile: learningProfile,
+        });
+        if (updated) learningProfileRef.current = updated;
       }
 
       const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
