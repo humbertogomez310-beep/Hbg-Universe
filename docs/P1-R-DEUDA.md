@@ -22,6 +22,7 @@ Estado del Bloque 5: cerrado y aprobado por OWNER.
 | 5 | Test de que el botón de limpiar historial permanece deshabilitado durante `processing`. | Bloque 4 | `artifacts/universo-hbg/src/modules/universo.tsx:391-392` | Baja | Sprint de infraestructura de testing con montaje React. |
 | 6 | Test de integración real de `VoiceCommandBar` con React Testing Library y jsdom. | Bloque 5 | `artifacts/universo-hbg/src/voice/VoiceCommandBar.tsx:13-15` | Alta | Sprint post P1-R, una vez disponible la infraestructura de testing. |
 | 7 | Recuperación/persistencia del turno de chat si la aplicación se cierra durante la generación; actualmente el turno en curso no se persiste. | Bloque 5 | `artifacts/universo-hbg/src/modules/universo.tsx:258-259` | Media | Mantener como tradeoff de Variante C durante P1-R; evaluar una solución durable en una fase posterior, sin introducir escrituras parciales ahora. |
+| 8 | Defensa en profundidad: limpiar `rafRef.current = null` también en el early return cuando `pendingTokensRef` está vacío. No es alcanzable con el flujo actual; protege ante futuras manipulaciones de refs. | Bloque 7 | `artifacts/universo-hbg/src/modules/universo.tsx:95` | Baja | Sprint post P1-R. |
 
 ## Criterio de seguimiento
 
