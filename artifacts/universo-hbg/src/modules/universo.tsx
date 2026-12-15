@@ -61,6 +61,7 @@ export function UniversoModule() {
   // usuario quiere que la elección sobreviva recarga.
   const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
@@ -115,6 +116,7 @@ export function UniversoModule() {
   useEffect(() => {
     hbgCore.init();
     setMessages(restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)));
+    setHistoryLoaded(true);
     // Only the full model is wired into aiLocalEngine in this block.
     const storedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
     const normalizedModel = storedModel === "full" ? storedModel : "full";
@@ -353,7 +355,8 @@ export function UniversoModule() {
             <Button
               size="sm"
               variant="ghost"
-              disabled={processing}
+              // TODO: test de disabled del botón durante processing (requiere montaje React).
+              disabled={!historyLoaded || processing}
               onClick={() => clearChatHistory(
                 (key) => hbgCore.forgetMemory(key),
                 setMessages,
@@ -425,6 +428,9 @@ export function UniversoModule() {
               Las acciones reconocidas siguen ejecutándose localmente. Las consultas desconocidas priorizan la IA local cuando está lista y usan OpenAI como alternativa disponible.
             </div>
           )}
+          {/* No mostrar welcome ni controles hasta terminar la restauración síncrona del historial. */}
+          {historyLoaded && (
+            <>
           <div
             ref={chatRef}
             style={{ height: 300, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "12px 0", marginBottom: 14 }}
@@ -473,6 +479,8 @@ export function UniversoModule() {
             />
             <button className="hbg-btn hbg-btn-primary" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
           </div>
+            </>
+          )}
         </div>
       )}
 
