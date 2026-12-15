@@ -398,7 +398,9 @@ export function UniversoModule() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   <Button size="sm" variant="outline" onClick={handleInstallLocalAI}>Reintentar</Button>
                   {remoteApiEnabled() && remoteAIStatus.available && (
-                    <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar OpenAI</Button>
+                    preferRemoteForSession
+                      ? <span role="status" style={{ fontSize: 11 }}>Preferencia OpenAI activa para esta sesión.</span>
+                      : <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar OpenAI</Button>
                   )}
                 </div>
                 {localAIStatus.error && <p style={{ marginTop: 8 }}>{localAIStatus.error}</p>}
