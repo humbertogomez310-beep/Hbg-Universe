@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveChatResponse, getAIStatusLabel, shouldShowInstallBanner } from "./universoAI.ts";
+import { requestRemoteChat, resolveChatResponse, getAIStatusLabel, shouldShowInstallBanner } from "./universoAI.ts";
 import { interpretUtterance, clarifyUtterance } from "../voice/lingua.ts";
 import { executeVoiceAction } from "../voice/actionExecutor.ts";
 
@@ -47,8 +47,17 @@ test('"hola" se resuelve con LINGUA y el ejecutor; no llama askLocal', async () 
 
 test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   const { calls, options } = dependencies({ localStatus: "idle", remoteAvailable: true });
+  let requestedUrl = "";
+  options.requestRemote = async () => {
+    calls.remote += 1;
+    return requestRemoteChat("/api/core/chat", [], async (url) => {
+      requestedUrl = url;
+      return { ok: true, json: async () => ({ success: true, text: "respuesta remota" }) };
+    });
+  };
   const response = await resolveChatResponse(options);
   assert.equal(response, "respuesta remota");
+  assert.equal(requestedUrl, "/api/core/chat");
   assert.equal(calls.remote, 1);
   assert.equal(calls.local, 0);
 });
