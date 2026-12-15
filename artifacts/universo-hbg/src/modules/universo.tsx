@@ -356,6 +356,10 @@ export function UniversoModule() {
               <AlertDescription>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <span>Elige el modelo a instalar:</span>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "not-allowed", opacity: 0.65 }}>
+                    <input type="radio" name="hbg-local-model" value="light" checked={selectedLocalModel === "light"} disabled readOnly />
+                    Ligero — SmolLM2-360M (≈207 MB; ≈376 MB VRAM) · pendiente de integrar
+                  </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "default" }}>
                     <input
                       type="radio"
@@ -367,10 +371,10 @@ export function UniversoModule() {
                         hbgCore.remember("core.aiLocal.selectedModel", "full");
                       }}
                     />
-                    Completo (≈880 MB) — único modelo integrado actualmente
+                    Completo — Llama 3.2 1B (≈880 MB) · disponible
                   </label>
                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    Hay alternativas ligeras en el catálogo WebLLM; se habilitarán cuando el motor HBG admita seleccionar su identificador.
+                    El modelo ligero está verificado en WebLLM 0.2.89, pero este motor HBG todavía solo inicializa el modelo completo. No se ofrecerá su instalación hasta integrar la selección real del modelId.
                   </span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     <Button size="sm" onClick={handleInstallLocalAI}>Instalar</Button>
