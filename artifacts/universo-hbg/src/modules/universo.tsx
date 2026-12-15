@@ -121,9 +121,13 @@ export function UniversoModule() {
 
   useEffect(() => {
     hbgCore.init();
-    // Only the full model is currently wired into aiLocalEngine; do not persist an unavailable choice.
-    setSelectedLocalModel("full");
-    hbgCore.remember("core.aiLocal.selectedModel", "full");
+    // Only the full model is wired into aiLocalEngine in this block.
+    const storedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
+    const normalizedModel = storedModel === "full" ? storedModel : "full";
+    setSelectedLocalModel(normalizedModel);
+    if (storedModel !== normalizedModel) {
+      hbgCore.remember("core.aiLocal.selectedModel", normalizedModel);
+    }
     const reminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
     setInstallReminderUntil(typeof reminder === "number" && reminder > Date.now() ? reminder : undefined);
     setInstallReminderChecked(true);
