@@ -1,5 +1,7 @@
 import { DEFAULT_OPENAI_MODEL } from "./aiProviders/openaiProvider.ts";
 import { getActiveProvider } from "./aiProviders/index.ts";
+import type { OpenAIProviderOptions } from "./aiProviders/openaiProvider.ts";
+import type { AIProvider } from "./aiProviders/types.ts";
 
 export interface CoreChatMessage {
   role: "user" | "assistant";
@@ -113,56 +115,66 @@ export function parseCoreChatMessages(value: unknown): CoreChatMessage[] {
 
 export { extractCoreResponseText } from "./aiProviders/openaiProvider.ts";
 
-export async function generateCoreReply(
-  messages: CoreChatMessage[],
-  options: {
-    apiKey?: string;
-    model?: string;
-    remoteEnabled?: boolean;
-    fetcher?: typeof fetch;
-    additionalInstructions?: string;
-    maxOutputTokens?: number;
-  } = {},
-): Promise<CoreChatReply> {
-  // A configured API key must never activate paid remote AI by itself.
-  // The owner must explicitly enable the provider in the server environment.
-  const remoteEnabled =
-    options.remoteEnabled ?? process.env.HBG_AI_REMOTE_ENABLED === "true";
-  if (!remoteEnabled) {
-    throw new CoreChatError(
-      "La IA remota está desactivada. HBG CORE continúa en modo local.",
-      503,
-      "AI_REMOTE_DISABLED",
-    );
-  }
+type GenerateCoreReplyOptions = {
+  apiKey?: string;
+  model?: string;
+  remoteEnabled?: boolean;
+  fetcher?: typeof fetch;
+  additionalInstructions?: string;
+  maxOutputTokens?: number;
+};
 
-  const provider = getActiveProvider({
-    apiKey: options.apiKey,
-    model: options.model,
-    fetcher: options.fetcher,
-  });
-  if (provider.name === "local") {
+type AIProviderResolver = (options: OpenAIProviderOptions) => AIProvider;
+
+export function createCoreReplyGenerator(
+  resolveProvider: AIProviderResolver = getActiveProvider,
+) {
+  return async function generateCoreReply(
+    messages: CoreChatMessage[],
+    options: GenerateCoreReplyOptions = {},
+  ): Promise<CoreChatReply> {
+    // A configured API key must never activate paid remote AI by itself.
+    // The owner must explicitly enable the provider in the server environment.
+    const remoteEnabled =
+      options.remoteEnabled ?? process.env.HBG_AI_REMOTE_ENABLED === "true";
+    if (!remoteEnabled) {
+      throw new CoreChatError(
+        "La IA remota está desactivada. HBG CORE continúa en modo local.",
+        503,
+        "AI_REMOTE_DISABLED",
+      );
+    }
+
+    const provider = resolveProvider({
+      apiKey: options.apiKey,
+      model: options.model,
+      fetcher: options.fetcher,
+    });
+    if (provider.name === "local") {
+      return provider.chat(messages, {
+        additionalInstructions: options.additionalInstructions,
+        maxOutputTokens: options.maxOutputTokens,
+      });
+    }
+    if (provider.name !== "openai") {
+      throw new Error(`AI_PROVIDER desconocido: "${provider.name}". Valores permitidos: openai, local.`);
+    }
+    if (!provider.isAvailable()) {
+      throw new CoreChatError(
+        "La IA remota no está configurada. HBG CORE continúa en modo local.",
+        503,
+        "AI_PROVIDER_NOT_CONFIGURED",
+      );
+    }
+
     return provider.chat(messages, {
       additionalInstructions: options.additionalInstructions,
       maxOutputTokens: options.maxOutputTokens,
     });
-  }
-  if (provider.name !== "openai") {
-    throw new Error(`AI_PROVIDER desconocido: "${provider.name}". Valores permitidos: openai, local.`);
-  }
-  if (!provider.isAvailable()) {
-    throw new CoreChatError(
-      "La IA remota no está configurada. HBG CORE continúa en modo local.",
-      503,
-      "AI_PROVIDER_NOT_CONFIGURED",
-    );
-  }
-
-  return provider.chat(messages, {
-    additionalInstructions: options.additionalInstructions,
-    maxOutputTokens: options.maxOutputTokens,
-  });
+  };
 }
+
+export const generateCoreReply = createCoreReplyGenerator();
 
 export function coreAIStatus(
   env: NodeJS.ProcessEnv = process.env,
