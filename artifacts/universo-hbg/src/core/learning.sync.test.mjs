@@ -182,7 +182,7 @@ test("suscribirse antes de init no notifica la carga inicial de memoria", () => 
     core.remember("hbg.learning.after-init.test", { value: true });
     assert.equal(notifications, 1);
   } finally {
-    core.dispose();
+    // La instancia es local al test; HBGCore no expone dispose().
     if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
     else delete globalThis.window;
     if (previousBroadcastChannel) Object.defineProperty(globalThis, "BroadcastChannel", previousBroadcastChannel);
@@ -190,17 +190,24 @@ test("suscribirse antes de init no notifica la carga inicial de memoria", () => 
   }
 });
 
-test("learnConfirmedVoiceIntent parte del perfil actualizado y no pierde datos externos", () => {
-  hbgCore.remember(SHARED_LEARNING_KEY, profileWithPhrase("pon la rola"));
-  getSharedLearningProfile();
+test("learnConfirmedVoiceIntent parte del perfil actualizado y no pierde datos externos", async () => {
+  const originalWarn = console.warn;
+  console.warn = () => undefined;
+  try {
+    hbgCore.remember(SHARED_LEARNING_KEY, profileWithPhrase("pon la rola"));
+    getSharedLearningProfile();
 
-  const external = profileWithPhrase("enciende la música");
-  hbgCore.remember(SHARED_LEARNING_KEY, external);
+    const external = profileWithPhrase("enciende la música");
+    hbgCore.remember(SHARED_LEARNING_KEY, external);
 
-  const learned = learnConfirmedVoiceIntent("otra rola", "PLAY", "vibra");
+    const learned = learnConfirmedVoiceIntent("otra rola", "PLAY", "vibra");
 
-  assert.deepEqual(
-    learned.learnedIntents.map((item) => item.phrase).sort(),
-    ["enciende la musica", "otra rola"].sort(),
-  );
+    assert.deepEqual(
+      learned.learnedIntents.map((item) => item.phrase).sort(),
+      ["enciende la musica", "otra rola"].sort(),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    console.warn = originalWarn;
+  }
 });
