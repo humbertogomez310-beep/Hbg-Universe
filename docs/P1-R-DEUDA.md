@@ -29,3 +29,9 @@ Estado del Bloque 5: cerrado y aprobado por OWNER.
 - Cada TODO se cierra únicamente con implementación, pruebas y verificación correspondientes.
 - Los TODOs de integración React dependen de incorporar y validar la infraestructura de testing.
 - Revisar y actualizar este documento al cerrar cada bloque P1-R que agregue, resuelva o reclasifique deuda.
+
+## Conteo de tests — nota de reconciliación
+
+CI #1752 (bloque 6): 40 API server + 340 Universo HBG + 23 adicionales = 403 tests aprobados.
+
+El conteo histórico de "33 tests API" era una estimación inicial, no un conteo verificado. 40 es el número real actual ejecutado en CI.
