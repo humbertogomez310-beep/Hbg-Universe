@@ -22,6 +22,37 @@ export function shouldShowInstallBanner(
   return localState === "idle" && !(typeof reminderUntil === "number" && reminderUntil > now);
 }
 
+
+export async function requestRemoteChat(
+  endpoint: string,
+  conversation: Array<{ role: "user" | "assistant"; content: string }>,
+  fetcher: typeof fetch = fetch,
+): Promise<string> {
+  const response = await fetcher(endpoint, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: conversation }),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    typeof result !== "object" ||
+    result === null ||
+    !("success" in result) ||
+    result.success !== true ||
+    !("text" in result) ||
+    typeof result.text !== "string"
+  ) {
+    const message =
+      typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
+        ? result.error
+        : "No se pudo completar la respuesta de HBG CORE.";
+    throw new Error(message);
+  }
+  return result.text;
+}
+
 interface ResolveChatResponseOptions {
   action: VoiceAction;
   prompt: string;
