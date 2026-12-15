@@ -50,11 +50,12 @@ test("restoreChatHistory usa welcome ante memoria corrupta sin lanzar error", ()
 
 test("un turno completo persiste exactamente una vez con user + core", () => {
   const writes = [];
+  const welcome = createWelcomeMessage(new Date("2026-12-15T12:34:00"));
   const user = message("user", "hola");
   const core = message("core", "Hola...");
   const order = [];
   const completed = persistCompletedChatTurn(
-    [],
+    [welcome],
     user,
     core,
     (messages) => order.push({ type: "state", messages }),
