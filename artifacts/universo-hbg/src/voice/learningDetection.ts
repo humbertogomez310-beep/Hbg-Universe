@@ -1,5 +1,5 @@
 import type { InstintoLearningProfile } from "../modules/instintoLearning";
-import { learnConfirmedVoiceIntent } from "../core/learning";
+import { learnConfirmedVoiceIntent } from "../core/learning.ts";
 
 export type LearnableIntent =
   | "PLAY" | "PAUSE" | "RESUME" | "NEXT" | "PREVIOUS" | "STOP" | "SET_DIRECTION";
