@@ -52,7 +52,15 @@ test("un turno completo persiste exactamente una vez con user + core", () => {
   const writes = [];
   const user = message("user", "hola");
   const core = message("core", "Hola...");
-  const completed = persistCompletedChatTurn([], user, core, (key, value) => writes.push({ key, value }));
+  const order = [];
+  const completed = persistCompletedChatTurn(
+    [],
+    user,
+    core,
+    (messages) => order.push({ type: "state", messages }),
+    (key, value) => { order.push({ type: "remember", key, value }); writes.push({ key, value }); },
+  );
+  assert.deepEqual(order.map((entry) => entry.type), ["state", "remember"]);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].key, CHAT_HISTORY_KEY);
   assert.deepEqual(writes[0].value, [user, core]);
@@ -60,9 +68,13 @@ test("un turno completo persiste exactamente una vez con user + core", () => {
 });
 
 test("un fallo de remember no rompe la finalización del turno", () => {
-  const completed = persistCompletedChatTurn([], message("user", "hola"), message("core", "Hola"), () => {
-    throw new Error("storage unavailable");
-  });
+  const completed = persistCompletedChatTurn(
+    [],
+    message("user", "hola"),
+    message("core", "Hola"),
+    () => {},
+    () => { throw new Error("storage unavailable"); },
+  );
   assert.equal(completed.length, 2);
 });
 
@@ -74,6 +86,7 @@ test("30 turnos mantienen y persisten solo los últimos 50 mensajes", () => {
       history,
       message("user", `user-${turn}`),
       message("core", `core-${turn}`),
+      () => {},
       (_key, value) => { lastPersisted = value; },
     );
   }
