@@ -356,10 +356,6 @@ export function UniversoModule() {
               <AlertDescription>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <span>Elige el modelo a instalar:</span>
-                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "not-allowed", opacity: 0.65 }}>
-                    <input type="radio" name="hbg-local-model" value="light" checked={selectedLocalModel === "light"} disabled readOnly />
-                    Ligero — SmolLM2-360M (≈207 MB; ≈376 MB VRAM) · pendiente de integrar
-                  </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "default" }}>
                     <input
                       type="radio"
