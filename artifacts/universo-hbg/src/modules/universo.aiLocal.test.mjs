@@ -1,3 +1,7 @@
+// TODO: añadir test de integración que monte UniversoModule y
+// verifique que sendMessage pasa args correctos a resolveChatResponse
+// (localStatus, remoteAvailable, preferRemote).
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestRemoteChat, resolveChatResponse, getAIStatusLabel, shouldShowInstallBanner } from "./universoAI.ts";
