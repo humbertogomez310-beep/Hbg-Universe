@@ -1,6 +1,77 @@
 import type { VoiceAction } from "../voice/lingua.ts";
 import type { LocalAIState } from "../core/aiLocalEngine.ts";
 
+export interface ChatMessage {
+  from: "user" | "core";
+  text: string;
+  time: string;
+}
+
+export const CHAT_HISTORY_KEY = "universo.chat.history";
+export const CHAT_HISTORY_LIMIT = 50;
+
+export function parseChatHistory(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+  const isValid = value.every((message: unknown) => {
+    if (typeof message !== "object" || message === null || Array.isArray(message)) return false;
+    const candidate = message as Record<string, unknown>;
+    return (
+      (candidate.from === "user" || candidate.from === "core") &&
+      typeof candidate.text === "string" &&
+      typeof candidate.time === "string"
+    );
+  });
+  if (!isValid) return [];
+  return (value as ChatMessage[]).slice(-CHAT_HISTORY_LIMIT);
+}
+
+export function createWelcomeMessage(now = new Date()): ChatMessage {
+  return {
+    from: "core",
+    text: "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.",
+    time: now.toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }),
+  };
+}
+
+export function restoreChatHistory(value: unknown, welcome = createWelcomeMessage()): ChatMessage[] {
+  const history = parseChatHistory(value);
+  return history.length > 0 ? history : [welcome];
+}
+
+export function persistCompletedChatTurn(
+  history: ChatMessage[],
+  userMessage: ChatMessage,
+  coreMessage: ChatMessage,
+  remember: (key: string, value: unknown) => void,
+): ChatMessage[] {
+  const completedHistory = [...history, userMessage, coreMessage].slice(-CHAT_HISTORY_LIMIT);
+  try {
+    remember(CHAT_HISTORY_KEY, completedHistory);
+  } catch {
+    // A storage failure must never interrupt the chat response.
+  }
+  return completedHistory;
+}
+
+export function clearChatHistory(
+  forget: (key: string) => unknown,
+  setMessages: (messages: ChatMessage[]) => void,
+  welcome = createWelcomeMessage(),
+): void {
+  forget(CHAT_HISTORY_KEY);
+  setMessages([welcome]);
+}
+
+export function buildRemoteConversation(
+  history: ChatMessage[],
+  currentUserMessage: ChatMessage,
+): Array<{ role: "user" | "assistant"; content: string }> {
+  return [...history, currentUserMessage].slice(-12).map((message) => ({
+    role: message.from === "user" ? "user" : "assistant",
+    content: message.text,
+  }));
+}
+
 export function getAIStatusLabel(
   localState: LocalAIState,
   remoteAvailable: boolean,
