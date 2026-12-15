@@ -10,6 +10,8 @@ export interface ChatMessage {
 export const CHAT_HISTORY_KEY = "universo.chat.history";
 export const CHAT_HISTORY_LIMIT = 50;
 const CHAT_WELCOME_TEXT = "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.";
+// TODO: identificación de welcome por texto es frágil. Considerar añadir campo isWelcome?: boolean
+// al tipo ChatMessage o migrar historiales si el texto cambia; requiere backwards compatibility.
 
 export function parseChatHistory(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) return [];
