@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   coreAIStatus,
   CoreChatError,
+  createCoreReplyGenerator,
   buildCoreSongPrompt,
   parseCoreSongRequest,
   SONGWRITER_INSTRUCTIONS,
@@ -206,35 +207,48 @@ test("coreAIStatus reports local provider as frontend-only", () => {
   );
 });
 
-test("generateCoreReply delegates to the selected provider transport and preserves the reply contract", async () => {
-  const previous = process.env.AI_PROVIDER;
-  try {
-    process.env.AI_PROVIDER = "openai";
-    let requestCount = 0;
-    const reply = await generateCoreReply(
-      [{ role: "user", content: "Hola" }],
-      {
-        apiKey: "test-secret",
-        remoteEnabled: true,
+test("generateCoreReply delegates to a mock AIProvider and preserves the reply contract", async () => {
+  const messages = [{ role: "user", content: "Hola" }];
+  let chatCalls = 0;
+  let receivedMessages;
+  let receivedOptions;
+  const mockProvider = {
+    name: "openai",
+    isAvailable: () => true,
+    async chat(nextMessages, options) {
+      chatCalls += 1;
+      receivedMessages = nextMessages;
+      receivedOptions = options;
+      return {
+        text: "Respuesta del provider simulado.",
         model: "mock-provider-model",
-        fetcher: async (_url, init) => {
-          requestCount += 1;
-          assert.equal(init.method, "POST");
-          return new Response(JSON.stringify({ output_text: "Respuesta del provider simulado." }), {
-            status: 200,
-            headers: { "x-request-id": "req_provider_mock" },
-          });
-        },
-      },
-    );
-    assert.equal(requestCount, 1);
-    assert.deepEqual(reply, {
-      text: "Respuesta del provider simulado.",
-      model: "mock-provider-model",
-      requestId: "req_provider_mock",
-    });
-  } finally {
-    if (previous === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous;
-  }
+        requestId: "req_provider_mock",
+      };
+    },
+  };
+  const generateWithMockProvider = createCoreReplyGenerator((providerOptions) => {
+    assert.equal(providerOptions.apiKey, "test-secret");
+    assert.equal(providerOptions.model, "mock-provider-model");
+    return mockProvider;
+  });
+
+  const reply = await generateWithMockProvider(messages, {
+    apiKey: "test-secret",
+    remoteEnabled: true,
+    model: "mock-provider-model",
+    additionalInstructions: "instrucciones de prueba",
+    maxOutputTokens: 1_200,
+  });
+
+  assert.equal(chatCalls, 1);
+  assert.deepEqual(receivedMessages, messages);
+  assert.deepEqual(receivedOptions, {
+    additionalInstructions: "instrucciones de prueba",
+    maxOutputTokens: 1_200,
+  });
+  assert.deepEqual(reply, {
+    text: "Respuesta del provider simulado.",
+    model: "mock-provider-model",
+    requestId: "req_provider_mock",
+  });
 });
