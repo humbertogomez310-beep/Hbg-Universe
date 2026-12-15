@@ -64,6 +64,8 @@ export function UniversoModule() {
   const [selectedLocalModel, setSelectedLocalModel] = useState<"light" | "full">("full");
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
+  // TODO: persistir preferRemoteForSession en hbgCore.remember si
+  // usuario quiere que la elección sobreviva recarga.
   const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { from: "core", text: "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.", time: new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }) },
@@ -181,6 +183,8 @@ export function UniversoModule() {
       .catch(() => setLocalAIStatus(getAIStatus()));
   };
 
+  // TODO: botón 'Instalar IA local' en Settings que resetee
+  // core.aiLocal.remindLaterUntil.
   const rememberInstallLater = () => {
     const reminderUntil = Date.now() + 24 * 60 * 60 * 1000;
     hbgCore.remember("core.aiLocal.remindLaterUntil", reminderUntil);
