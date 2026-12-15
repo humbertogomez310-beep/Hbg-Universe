@@ -48,16 +48,21 @@ test('"hola" se resuelve con LINGUA y el ejecutor; no llama askLocal', async () 
 test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   const { calls, options } = dependencies({ localStatus: "idle", remoteAvailable: true });
   let requestedUrl = "";
+  let requestInit;
   options.requestRemote = async () => {
     calls.remote += 1;
-    return requestRemoteChat("/api/core/chat", [], async (url) => {
-      requestedUrl = url;
+    return requestRemoteChat("/api/core/chat", [{ role: "user", content: options.prompt }], async (url, init) => {
+      requestedUrl = String(url);
+      requestInit = init;
       return { ok: true, json: async () => ({ success: true, text: "respuesta remota" }) };
     });
   };
   const response = await resolveChatResponse(options);
   assert.equal(response, "respuesta remota");
   assert.equal(requestedUrl, "/api/core/chat");
+  assert.equal(requestInit.method, "POST");
+  assert.equal(requestInit.credentials, "include");
+  assert.deepEqual(JSON.parse(requestInit.body), { messages: [{ role: "user", content: options.prompt }] });
   assert.equal(calls.remote, 1);
   assert.equal(calls.local, 0);
 });
@@ -80,6 +85,14 @@ test("UNKNOWN + ready + fallo local hace fallback remoto", async () => {
   assert.equal(response, "respuesta remota");
   assert.equal(calls.local, 1);
   assert.equal(calls.remote, 1);
+});
+
+test("UNKNOWN + loading + sin remoto devuelve una respuesta temporal", async () => {
+  const { calls, options } = dependencies({ localStatus: "loading", remoteAvailable: false });
+  const response = await resolveChatResponse(options);
+  assert.match(response, /preparando la IA local/i);
+  assert.equal(calls.local, 0);
+  assert.equal(calls.remote, 0);
 });
 
 test("UNKNOWN + error + sin remoto usa clarifyUtterance", async () => {
