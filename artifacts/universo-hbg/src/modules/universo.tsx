@@ -9,18 +9,11 @@ import { askLocal, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import { getAIStatusLabel, requestRemoteChat, resolveChatResponse, shouldShowInstallBanner } from "./universoAI";
+import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
 
 type ViewMode = "core" | "memoria" | "mood" | "recomendaciones" | "nodos" | "sincronizacion" | "universo";
 
 type MoodState = "relajado" | "feliz" | "nostalgico" | "triste" | "energia" | "enfocado" | "creativo" | "neutral";
-
-interface ChatMessage {
-  from: "user" | "core";
-  text: string;
-  time: string;
-}
-
 
 const MOOD_PROFILES: Record<MoodState, { label: string; color: string; icon: string; bpm: string; palette: string }> = {
   relajado: { label: "RELAJADO", color: "var(--neon-green)", icon: "◉", bpm: "50–75", palette: "verde frío" },
@@ -67,9 +60,9 @@ export function UniversoModule() {
   // TODO: persistir preferRemoteForSession en hbgCore.remember si
   // usuario quiere que la elección sobreviva recarga.
   const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { from: "core", text: "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.", time: new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }) },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)),
+  );
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
@@ -195,7 +188,8 @@ export function UniversoModule() {
     const input = text ?? chatInput.trim();
     if (!input || processing) return;
     const time = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
-    setMessages((prev) => [...prev, { from: "user", text: input, time }]);
+    const userMessage: ChatMessage = { from: "user", text: input, time };
+    setMessages((prev) => [...prev, userMessage]);
     setChatInput("");
     setProcessing(true);
 
@@ -215,16 +209,9 @@ export function UniversoModule() {
           askLocal,
           clarify: clarifyUtterance,
           requestRemote: async () => {
-            const conversation = [
-              ...messages,
-              { from: "user" as const, text: input, time },
-            ].slice(-12);
             return requestRemoteChat(
               hbgApiUrl("/api/core/chat"),
-              conversation.map((message) => ({
-                role: message.from === "user" ? "user" : "assistant",
-                content: message.text,
-              })),
+              buildRemoteConversation(messages, userMessage),
             );
           },
         });
@@ -233,7 +220,16 @@ export function UniversoModule() {
       }
 
       const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
-      setMessages((prev) => [...prev, { from: "core", text: response, time: responseTime }]);
+      const coreMessage: ChatMessage = { from: "core", text: response, time: responseTime };
+      // TODO (tradeoff Variante C): si la app se cierra durante la generación,
+      // el turno en curso no se persiste y se pierde.
+      const completedHistory = persistCompletedChatTurn(
+        messages,
+        userMessage,
+        coreMessage,
+        (key, value) => hbgCore.remember(key, value),
+      );
+      setMessages(completedHistory);
       setProcessing(false);
     })();
   };
@@ -351,8 +347,21 @@ export function UniversoModule() {
       {/* CORE IA — Chat */}
       {view === "core" && (
         <div>
-          <div className="section-title">
-            // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+            <div className="section-title" style={{ marginBottom: 0 }}>
+              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => clearChatHistory(
+                (key) => hbgCore.forgetMemory(key),
+                setMessages,
+                createWelcomeMessage(),
+              )}
+            >
+              Borrar historial
+            </Button>
           </div>
           {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
             <Alert style={{ marginBottom: 10 }}>
