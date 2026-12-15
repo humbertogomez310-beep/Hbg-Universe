@@ -42,9 +42,11 @@ export function persistCompletedChatTurn(
   history: ChatMessage[],
   userMessage: ChatMessage,
   coreMessage: ChatMessage,
+  setMessages: (messages: ChatMessage[]) => void,
   remember: (key: string, value: unknown) => void,
 ): ChatMessage[] {
   const completedHistory = [...history, userMessage, coreMessage].slice(-CHAT_HISTORY_LIMIT);
+  setMessages(completedHistory);
   try {
     remember(CHAT_HISTORY_KEY, completedHistory);
   } catch {
