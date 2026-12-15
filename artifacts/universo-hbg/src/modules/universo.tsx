@@ -240,13 +240,17 @@ export function UniversoModule() {
 
       // Exceptions never teach; the helper also rejects known failure responses.
       if (executionSucceeded && learnableIntent && learningProfile) {
-        const updated = applyLearningIfEligible({
-          recognizedText: input,
-          intent: learnableIntent,
-          response,
-          profile: learningProfile,
-        });
-        if (updated) learningProfileRef.current = updated;
+        try {
+          const updated = applyLearningIfEligible({
+            recognizedText: input,
+            intent: learnableIntent,
+            response,
+            profile: learningProfile,
+          });
+          if (updated) learningProfileRef.current = updated;
+        } catch {
+          // A learning-storage problem must never replace a completed chat response.
+        }
       }
 
       const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
