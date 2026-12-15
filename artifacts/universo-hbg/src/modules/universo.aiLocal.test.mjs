@@ -96,9 +96,13 @@ test("UNKNOWN + loading + sin remoto devuelve una respuesta temporal", async () 
 });
 
 test("UNKNOWN + error + sin remoto usa clarifyUtterance", async () => {
-  const { calls, options } = dependencies({ localStatus: "error", remoteAvailable: false });
+  const { calls, options } = dependencies({
+    localStatus: "error",
+    remoteAvailable: false,
+    clarify: clarifyUtterance,
+  });
   const response = await resolveChatResponse(options);
-  assert.equal(response, "aclaración");
+  assert.equal(response, clarifyUtterance(options.prompt));
   assert.equal(calls.local, 0);
   assert.equal(calls.remote, 0);
 });
