@@ -1,7 +1,4 @@
-import {
-  createOpenAIProvider,
-  DEFAULT_OPENAI_MODEL,
-} from "./aiProviders/openaiProvider.ts";
+import { DEFAULT_OPENAI_MODEL } from "./aiProviders/openaiProvider.ts";
 import { getActiveProvider } from "./aiProviders/index.ts";
 
 export interface CoreChatMessage {
@@ -139,16 +136,21 @@ export async function generateCoreReply(
     );
   }
 
-  const provider = getActiveProvider();
+  const provider = getActiveProvider({
+    apiKey: options.apiKey,
+    model: options.model,
+    fetcher: options.fetcher,
+  });
   if (provider.name === "local") {
-    throw new CoreChatError("use local frontend", 409, "AI_LOCAL_FRONTEND_REQUIRED");
+    return provider.chat(messages, {
+      additionalInstructions: options.additionalInstructions,
+      maxOutputTokens: options.maxOutputTokens,
+    });
   }
   if (provider.name !== "openai") {
     throw new Error(`AI_PROVIDER desconocido: "${provider.name}". Valores permitidos: openai, local.`);
   }
-
-  const apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  if (!provider.isAvailable()) {
     throw new CoreChatError(
       "La IA remota no está configurada. HBG CORE continúa en modo local.",
       503,
@@ -156,12 +158,7 @@ export async function generateCoreReply(
     );
   }
 
-  const model = options.model ?? process.env.OPENAI_MODEL ?? DEFAULT_OPENAI_MODEL;
-  return createOpenAIProvider({
-    apiKey,
-    model,
-    fetcher: options.fetcher,
-  }).chat(messages, {
+  return provider.chat(messages, {
     additionalInstructions: options.additionalInstructions,
     maxOutputTokens: options.maxOutputTokens,
   });
