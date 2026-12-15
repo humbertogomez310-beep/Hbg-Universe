@@ -10,6 +10,9 @@ import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
 import { applySpeechCorrections } from "../modules/instintoLearning";
 import { loadSharedLearningProfile } from "../core/learning";
 import { applyLearningIfEligible, getLearnableIntent } from "./learningDetection";
+// TODO: test de integración real con @testing-library/react
+// + jsdom. Pendiente de infraestructura de testing.
+// Prioridad: alta. Sprint post P1-R.
 
 const WAKE_FOLLOWUP_DELAY_MS = 120;
 
