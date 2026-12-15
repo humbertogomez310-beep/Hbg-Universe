@@ -60,9 +60,7 @@ export function UniversoModule() {
   // TODO: persistir preferRemoteForSession en hbgCore.remember si
   // usuario quiere que la elección sobreviva recarga.
   const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)),
-  );
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
@@ -116,6 +114,7 @@ export function UniversoModule() {
 
   useEffect(() => {
     hbgCore.init();
+    setMessages(restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)));
     // Only the full model is wired into aiLocalEngine in this block.
     const storedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
     const normalizedModel = storedModel === "full" ? storedModel : "full";
