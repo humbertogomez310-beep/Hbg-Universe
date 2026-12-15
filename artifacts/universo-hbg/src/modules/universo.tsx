@@ -227,9 +227,9 @@ export function UniversoModule() {
         messages,
         userMessage,
         coreMessage,
+        setMessages,
         (key, value) => hbgCore.remember(key, value),
       );
-      setMessages(completedHistory);
       setProcessing(false);
     })();
   };
@@ -354,6 +354,7 @@ export function UniversoModule() {
             <Button
               size="sm"
               variant="ghost"
+              disabled={processing}
               onClick={() => clearChatHistory(
                 (key) => hbgCore.forgetMemory(key),
                 setMessages,
