@@ -503,7 +503,6 @@ export function UniversoModule() {
                 </div>
                 {localAIStatus.error && (
                   <p style={{ marginTop: 8 }}>
-                    {localAIStatus.modelId === EXPERIMENTAL_SMOLLM2_MODEL_ID ? "Modelo experimental SmolLM2: " : ""}
                     {localAIStatus.error}
                   </p>
                 )}

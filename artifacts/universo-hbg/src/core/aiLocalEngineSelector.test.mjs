@@ -8,7 +8,7 @@ function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, w
   const port = (kind) => ({
     init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return {}; },
     ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
-    stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
+    stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
     dispose: async () => {},
     status: () => ({ state: "ready", modelId: kind === "web" ? "llama-webgpu" : "smollm-cpu", progress: 1, progressText: "ready" }),
   });

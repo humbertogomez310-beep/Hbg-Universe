@@ -36,7 +36,7 @@ interface EnginePort {
   ask(prompt: string, options?: LocalAIRequestOptions): Promise<string>;
   stream(prompt: string, onToken: (token: string) => void, options?: LocalAIRequestOptions): Promise<string>;
   dispose(): Promise<void>;
-  status(): { state: string; modelId: string; progress: number; progressText: string; error?: string };
+  status(): { state: "idle" | "loading" | "ready" | "error"; modelId: string; progress: number; progressText: string; error?: string };
 }
 interface SelectorDependencies {
   checkWebGpu: () => Promise<{ supported: boolean; message?: string }>;
