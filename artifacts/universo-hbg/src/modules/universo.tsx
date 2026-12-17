@@ -482,11 +482,12 @@ export function UniversoModule() {
                     <input
                       type="radio"
                       name="hbg-local-model"
-                      value="full"
-                      checked={selectedLocalModel === "full"}
+                      value={localAICapability.supported ? "full" : "light"}
+                      checked={selectedLocalModel === (localAICapability.supported ? "full" : "light")}
                       onChange={() => {
-                        setSelectedLocalModel("full");
-                        hbgCore.remember("core.aiLocal.selectedModel", "full");
+                        const model = localAICapability.supported ? "full" : "light";
+                        setSelectedLocalModel(model);
+                        hbgCore.remember("core.aiLocal.selectedModel", model);
                       }}
                     />
                     {localAICapability.supported ? "Completo — Llama 3.2 1B (≈880 MB) · compatible" : "Prueba OWNER — SmolLM2 360M (experimental; sin validación de dispositivo)"}
