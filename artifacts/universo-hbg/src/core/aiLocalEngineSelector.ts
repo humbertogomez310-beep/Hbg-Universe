@@ -98,7 +98,12 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
       lastError = CPU_UNAVAILABLE;
       throw new Error(CPU_UNAVAILABLE);
     }
-    await deps.wllama.init(progress);
+    try {
+      await deps.wllama.init(progress);
+    } catch {
+      lastError = CPU_DOWNLOAD_FAILED;
+      throw new Error(CPU_DOWNLOAD_FAILED);
+    }
     active = "wllama";
     lastError = undefined;
     return getAIStatus();
@@ -116,17 +121,19 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
       } catch {
         try {
           return await startCpu(progress);
-        } catch {
-          lastError = BOTH_ENGINES_FAILED;
-          throw new Error(BOTH_ENGINES_FAILED);
+        } catch (error) {
+          lastError = error instanceof Error && error.message === CPU_DOWNLOAD_FAILED
+            ? `${BOTH_ENGINES_FAILED} ${CPU_DOWNLOAD_FAILED}`
+            : BOTH_ENGINES_FAILED;
+          throw new Error(lastError);
         }
       }
     }
     try {
       return await startCpu(progress);
-    } catch {
-      lastError = CPU_UNAVAILABLE;
-      throw new Error(CPU_UNAVAILABLE);
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : CPU_UNAVAILABLE;
+      throw new Error(lastError);
     }
   }
 
@@ -138,9 +145,11 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
     try {
       await startCpu(progress);
       return true;
-    } catch {
+    } catch (error) {
       active = null;
-      lastError = BOTH_ENGINES_FAILED;
+      lastError = error instanceof Error && error.message === CPU_DOWNLOAD_FAILED
+        ? `${BOTH_ENGINES_FAILED} ${CPU_DOWNLOAD_FAILED}`
+        : BOTH_ENGINES_FAILED;
       return false;
     }
   }
@@ -154,7 +163,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
         if (await fallbackToCpu()) {
           try { return await deps.wllama.ask(prompt, options); } catch { /* Generic error below. */ }
         }
-        throw new Error(BOTH_ENGINES_FAILED);
+        throw new Error(lastError ?? BOTH_ENGINES_FAILED);
       }
     }
     if (active === "wllama") {
@@ -179,7 +188,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
         if (await fallbackToCpu()) {
           try { return await deps.wllama.stream(prompt, onToken, options); } catch { /* Generic error below. */ }
         }
-        throw new Error(BOTH_ENGINES_FAILED);
+        throw new Error(lastError ?? BOTH_ENGINES_FAILED);
       }
     }
     if (active === "wllama") {

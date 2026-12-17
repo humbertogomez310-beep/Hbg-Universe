@@ -120,3 +120,8 @@ test("voice action pipeline remains outside the model selector", () => {
   assert.match(moduleSource, /resolveChatResponse/);
   assert.match(actionSource, /dispatchAction/);
 });
+
+test("CPU model download failure exposes only the safe CORS guidance", async () => {
+  const { selector } = setup({ gpuLimit: null, cpuFail: true });
+  await assert.rejects(selector.initLocalAI(), /No se pudo descargar el modelo.*restricciones CORS.*Prueba otra red o usa OpenAI/);
+});

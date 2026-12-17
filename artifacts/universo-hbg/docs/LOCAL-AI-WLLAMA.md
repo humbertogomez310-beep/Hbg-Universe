@@ -28,7 +28,7 @@ La comprobación de memoria del dispositivo es necesariamente conservadora: el n
 
 Antes de instalar, la interfaz muestra el tamaño estimado y recomienda WiFi. El usuario confirma la instalación mediante click; no se bloquea el uso de datos móviles.
 
-Si la descarga falla, la interfaz informa: “No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado.”
+Si la descarga falla en el flujo CPU, el selector conserva el mensaje de error seguro del adaptador y la interfaz informa: “No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado.”
 
 ## WASM y bundle
 
