@@ -123,10 +123,17 @@ test("WebLLM stream failure after emitting a token does not mix engines", async 
     wllama: cpuPort,
   });
   await isolated.initLocalAI();
-  await assert.rejects(isolated.askLocalStream("hola", (token) => tokens.push(token)), /Fallaron los motores IA local/);
+  await assert.rejects(isolated.askLocalStream("hola", (token) => tokens.push(token)), /generación IA local WebGPU se interrumpió durante el streaming/);
   assert.deepEqual(tokens, ["partial"]);
   assert.equal(calls.cpuInit, 0);
   assert.equal(calls.cpuStream, 0);
+});
+
+
+test("CPU runtime initialization errors are not mislabeled as CORS failures", async () => {
+  const { selector } = setup({ gpuLimit: null, cpuFail: true });
+  await assert.rejects(selector.initLocalAI(), /No se pudo iniciar el motor IA local CPU/);
+  assert.doesNotMatch(selector.getAIStatus().error, /CORS|restricciones/);
 });
 
 test("dispose clears the selected engine", async () => {

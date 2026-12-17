@@ -63,6 +63,10 @@ export function isWasmSimdAvailable(): boolean {
 
 const CPU_UNAVAILABLE =
   "Este dispositivo no ofrece WebAssembly SIMD o memoria suficiente para ejecutar la IA local CPU. Puedes usar OpenAI si está configurado.";
+const CPU_INIT_FAILED =
+  "No se pudo iniciar el motor IA local CPU en este dispositivo. Libera memoria y vuelve a intentarlo.";
+const STREAM_FAILURE_AFTER_TOKEN =
+  "La generación IA local WebGPU se interrumpió durante el streaming. Intenta de nuevo o usa OpenAI si está configurado.";
 
 export function hasSufficientCpuMemory(deviceMemory?: number): boolean {
   // deviceMemory is optional and rounded by browsers; unknown is not treated as a failure.
@@ -103,9 +107,10 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
     }
     try {
       await deps.wllama.init(progress);
-    } catch {
-      lastError = CPU_DOWNLOAD_FAILED;
-      throw new Error(CPU_DOWNLOAD_FAILED);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      lastError = message === CPU_DOWNLOAD_FAILED ? CPU_DOWNLOAD_FAILED : CPU_INIT_FAILED;
+      throw new Error(lastError);
     }
     active = "wllama";
     lastError = undefined;
@@ -192,8 +197,8 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
         if (emitted) {
           await deps.webllm.dispose().catch(() => undefined);
           active = null;
-          lastError = BOTH_ENGINES_FAILED;
-          throw new Error(BOTH_ENGINES_FAILED);
+          lastError = STREAM_FAILURE_AFTER_TOKEN;
+          throw new Error(STREAM_FAILURE_AFTER_TOKEN);
         }
         if (await fallbackToCpu()) {
           try { return await deps.wllama.stream(prompt, onToken, options); } catch { /* Generic error below. */ }
