@@ -13,7 +13,7 @@ function mockModule({ loadError = null } = {}) {
     constructor(paths, options) { calls.constructor = { paths, options }; }
     async loadModelFromHF(model, params) {
       calls.load = { model, params };
-      params.progressCallback?.({ loaded: 100, total: 200 });
+      params.progressCallback?.({ loaded: 100 * 1024 * 1024, total: 200 * 1024 * 1024 });
       if (loadError) throw loadError;
     }
     async createChatCompletion(options) {
@@ -115,4 +115,13 @@ test("insufficient memory is surfaced as an actionable local-model error without
   const adapter = createWllamaAdapter(loader(mock.module));
   await assert.rejects(adapter.initWllama(), /Memoria o espacio insuficiente/);
   assert.doesNotMatch(adapter.getWllamaStatus().error, /CORS|memory allocation/);
+});
+
+
+test("initWllama forwards AbortSignal to the model downloader", async () => {
+  const mock = mockModule();
+  const adapter = createWllamaAdapter(loader(mock.module));
+  const controller = new AbortController();
+  await adapter.initWllama(undefined, controller.signal);
+  assert.equal(mock.calls.load.params.signal, controller.signal);
 });

@@ -25,6 +25,7 @@ interface WllamaInstance {
       n_gpu_layers: number;
       n_threads: number;
       progressCallback?: (progress: { loaded: number; total: number }) => void;
+      signal?: AbortSignal;
     },
   ): Promise<void>;
   createChatCompletion(options: Record<string, unknown>): Promise<unknown>;
@@ -107,7 +108,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
     };
   };
 
-  async function initWllama(onProgress?: WllamaProgressListener): Promise<WllamaStatus> {
+  async function initWllama(onProgress?: WllamaProgressListener, signal?: AbortSignal): Promise<WllamaStatus> {
     if (instance) return getWllamaStatus();
     if (!initPromise) {
       status = {
@@ -132,6 +133,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
             {
               n_gpu_layers: 0,
               n_threads: 1,
+              signal,
               progressCallback: ({ loaded, total }) => {
                 const progress = total > 0 ? loaded / total : 0;
                 const now = Date.now();

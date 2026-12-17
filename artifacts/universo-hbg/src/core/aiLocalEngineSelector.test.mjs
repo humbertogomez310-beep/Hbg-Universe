@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { createLocalAIEngineSelector, hasSufficientCpuMemory } from "./aiLocalEngineSelector.ts";
 
 function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, webAskFail = false, cpuFail = false, cpuDownloadFail = false } = {}) {
-  const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0 };
+  const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0, cpuSignal: null };
   const port = (kind) => ({
-    init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error(cpuDownloadFail ? "No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado." : "cpu fail"); return {}; },
+    init: async (_progress, signal) => { calls[kind + "Init"]++; if (kind === "cpu") calls.cpuSignal = signal ?? null; if (signal?.aborted) throw new Error("Descarga cancelada. Puedes volver a intentarlo."); if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error(cpuDownloadFail ? "No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado." : "cpu fail"); return {}; },
     ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
     stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
     dispose: async () => {},
@@ -263,4 +263,17 @@ test("el banner de instalación permanece oculto durante loading", async () => {
   const { shouldShowInstallBanner } = await import("../modules/universoAI.ts");
   assert.equal(shouldShowInstallBanner("loading", undefined), false);
   assert.equal(shouldShowInstallBanner("idle", undefined), true);
+});
+
+
+test("selector forwards AbortSignal to the WLLAMA CPU download", async () => {
+  const { selector, calls } = setup({ gpuLimit: 16384 });
+  const controller = new AbortController();
+  await selector.initLocalAI(() => {}, controller.signal);
+  assert.equal(calls.cpuSignal, controller.signal);
+});
+
+test("selector keeps a user cancellation as an explicit error", async () => {
+  const { selector } = setup({ gpuLimit: null });
+  await assert.rejects(selector.initLocalAI(() => {}, AbortSignal.abort()), /Descarga cancelada/);
 });

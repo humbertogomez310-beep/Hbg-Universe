@@ -32,7 +32,7 @@ export interface LocalAISelectorStatus {
   model?: string;
 }
 interface EnginePort {
-  init(progress?: LocalAIProgressListener): Promise<unknown>;
+  init(progress?: LocalAIProgressListener, signal?: AbortSignal): Promise<unknown>;
   ask(prompt: string, options?: LocalAIRequestOptions): Promise<string>;
   stream(prompt: string, onToken: (token: string) => void, options?: LocalAIRequestOptions): Promise<string>;
   dispose(): Promise<void>;
@@ -99,17 +99,21 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
     };
   }
 
-  async function startCpu(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
+  async function startCpu(progress?: LocalAIProgressListener, signal?: AbortSignal): Promise<LocalAISelectorStatus> {
     await deps.webllm.dispose().catch(() => undefined);
     if (!deps.wasmSimdAvailable() || !deps.memoryAvailable()) {
       lastError = CPU_UNAVAILABLE;
       throw new Error(CPU_UNAVAILABLE);
     }
     try {
-      await deps.wllama.init(progress);
+      await deps.wllama.init(progress, signal);
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      lastError = message === CPU_DOWNLOAD_FAILED ? CPU_DOWNLOAD_FAILED : CPU_INIT_FAILED;
+      lastError = message === CPU_DOWNLOAD_FAILED
+        ? CPU_DOWNLOAD_FAILED
+        : /descarga cancelada/i.test(message)
+          ? message
+          : CPU_INIT_FAILED;
       throw new Error(lastError);
     }
     active = "wllama";
@@ -117,7 +121,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
     return getAIStatus();
   }
 
-  async function initLocalAI(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
+  async function initLocalAI(progress?: LocalAIProgressListener, signal?: AbortSignal): Promise<LocalAISelectorStatus> {
     if (active) return getAIStatus();
     const gate = await deps.checkWebGpu();
     if (gate.supported) {
@@ -128,17 +132,19 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
         return getAIStatus();
       } catch {
         try {
-          return await startCpu(progress);
+          return await startCpu(progress, signal);
         } catch (error) {
           lastError = error instanceof Error && error.message === CPU_DOWNLOAD_FAILED
             ? `${BOTH_ENGINES_FAILED} ${CPU_DOWNLOAD_FAILED}`
-            : BOTH_ENGINES_FAILED;
+            : error instanceof Error && /descarga cancelada/i.test(error.message)
+              ? error.message
+              : BOTH_ENGINES_FAILED;
           throw new Error(lastError);
         }
       }
     }
     try {
-      return await startCpu(progress);
+      return await startCpu(progress, signal);
     } catch (error) {
       lastError = error instanceof Error ? error.message : CPU_UNAVAILABLE;
       throw new Error(lastError);

@@ -83,6 +83,7 @@ export function UniversoModule() {
   const memoryFileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const localAIToastTimerRef = useRef<number | null>(null);
+  const localAIAbortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
 
@@ -240,6 +241,8 @@ export function UniversoModule() {
       progress: 0,
       progressText: "Preparando motor IA local…",
     });
+    const controller = new AbortController();
+    localAIAbortRef.current = controller;
     notifyLocalAI("Preparando descarga de IA local…");
     const onProgress = (progress: number, progressText: string) => {
       setLocalAIStatus(prev => ({
@@ -250,13 +253,15 @@ export function UniversoModule() {
       }));
       notifyLocalAI(progressText);
     };
-    const initialization = initLocalAI(onProgress);
+    const initialization = initLocalAI(onProgress, controller.signal);
     void initialization
       .then((status) => {
+        localAIAbortRef.current = null;
         setLocalAIStatus(status);
         notifyLocalAI(status.state === "ready" ? "IA local lista y activa." : status.progressText, status.state === "ready" ? "success" : "info");
       })
       .catch(() => {
+        localAIAbortRef.current = null;
         const status = getAIStatus();
         const errorReal = status.error;
         const message = errorReal || "No se pudo preparar la IA local.";
@@ -267,6 +272,13 @@ export function UniversoModule() {
         });
         notifyLocalAI(message, "error");
       });
+  };
+
+  const cancelLocalAIInstall = () => {
+    const controller = localAIAbortRef.current;
+    if (!controller || controller.signal.aborted) return;
+    controller.abort();
+    notifyLocalAI("Cancelando descarga de IA local…");
   };
 
   // TODO: botón 'Instalar IA local' en Settings que resetee
@@ -518,7 +530,10 @@ export function UniversoModule() {
                 <span>{Math.round(localAIStatus.progress * 100)}%</span>
               </div>
               <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} />
-              <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
+              <div className="hbg-ai-progress-bottom">
+                <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
+                <button type="button" className="hbg-btn hbg-btn-ghost hbg-ai-cancel" onClick={cancelLocalAIInstall} disabled={!localAIAbortRef.current || localAIAbortRef.current.signal.aborted}>Cancelar</button>
+              </div>
             </div>
           )}
           {localAIStatus.state === "error" && (
