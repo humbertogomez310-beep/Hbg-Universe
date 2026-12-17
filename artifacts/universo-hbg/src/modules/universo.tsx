@@ -9,6 +9,7 @@ import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } fro
 import { loadSharedLearningProfile } from "../core/learning";
 import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
+import { checkWebGpuCompatibility, isSmolLM2ExperimentalEnabled, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
@@ -56,6 +57,8 @@ export function UniversoModule() {
   const [chatInput, setChatInput] = useState("");
   const [processing, setProcessing] = useState(false);
   const [localAIStatus, setLocalAIStatus] = useState<LocalAIStatus>(() => getAIStatus());
+  const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
+  const [smolLM2ExperimentalEnabled, setSmolLM2ExperimentalEnabled] = useState(false);
   const [selectedLocalModel, setSelectedLocalModel] = useState<"light" | "full">("full");
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
@@ -218,6 +221,13 @@ export function UniversoModule() {
     const timeout = window.setTimeout(() => setInstallReminderUntil(undefined), remaining);
     return () => window.clearTimeout(timeout);
   }, [installReminderUntil]);
+
+  useEffect(() => {
+    const envFlag = (import.meta.env as Record<string, unknown>).VITE_ENABLE_SMOLLM2_EXPERIMENTAL;
+    setSmolLM2ExperimentalEnabled(isSmolLM2ExperimentalEnabled(envFlag, window.location.search));
+    const gpu = (navigator as Navigator & { gpu?: WebGpuNavigatorLike }).gpu;
+    void checkWebGpuCompatibility(gpu).then(setLocalAICapability);
+  }, []);
 
   const handleInstallLocalAI = () => {
     const onProgress = (progress: number, progressText: string) => {
@@ -456,7 +466,13 @@ export function UniversoModule() {
               Borrar historial
             </Button>
           </div>
-          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
+          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && localAICapability && !localAICapability.supported && !(localAICapability.experimentalSmolLM2Eligible && smolLM2ExperimentalEnabled) && (
+            <Alert style={{ marginBottom: 10 }}>
+              <AlertTitle>IA local no disponible en este dispositivo.</AlertTitle>
+              <AlertDescription>{localAICapability.message}</AlertDescription>
+            </Alert>
+          )}
+          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && localAICapability !== null && (localAICapability.supported || (localAICapability.experimentalSmolLM2Eligible && smolLM2ExperimentalEnabled)) && (
             <Alert style={{ marginBottom: 10 }}>
               <AlertTitle>IA local sin preparar.</AlertTitle>
               <AlertDescription>
@@ -473,13 +489,15 @@ export function UniversoModule() {
                         hbgCore.remember("core.aiLocal.selectedModel", "full");
                       }}
                     />
-                    Completo — Llama 3.2 1B (≈880 MB) · disponible
+                    {localAICapability.supported ? "Completo — Llama 3.2 1B (≈880 MB) · compatible" : "Prueba OWNER — SmolLM2 360M (experimental; sin validación de dispositivo)"}
                   </label>
                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    El modelo ligero está verificado en WebLLM 0.2.89, pero este motor HBG todavía solo inicializa el modelo completo. No se ofrecerá su instalación hasta integrar la selección real del modelId.
+                    {localAICapability.supported
+                      ? "SmolLM2 no se muestra en la interfaz pública. Para habilitar la prueba OWNER, usa ?testSmolLM2=1 o VITE_ENABLE_SMOLLM2_EXPERIMENTAL=1; requiere validar el dispositivo real."
+                      : "SmolLM2 se muestra únicamente porque el flag experimental está activo. Su compatibilidad aún debe confirmarse con una prueba real en el dispositivo."}
                   </span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <Button size="sm" onClick={handleInstallLocalAI}>Instalar</Button>
+                    <Button size="sm" onClick={handleInstallLocalAI}>{localAICapability.supported ? "Instalar Llama 3.2 1B" : "Instalar SmolLM2 experimental"}</Button>
                     <Button size="sm" variant="outline" onClick={rememberInstallLater}>Recordar más tarde</Button>
                   </div>
                 </div>
