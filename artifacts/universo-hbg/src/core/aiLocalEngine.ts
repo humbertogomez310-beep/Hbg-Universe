@@ -1,8 +1,11 @@
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 import type { InitProgressCallback, MLCEngine } from "@mlc-ai/web-llm";
 import { hbgCore } from "./hbgCore.ts";
+import { checkWebGpuCompatibility, isSmolLM2ExperimentalEnabled, type WebGpuNavigatorLike, type WebGpuGateResult } from "./webGpuCompatibility.ts";
 
 export const LOCAL_AI_MODEL_ID = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+export const EXPERIMENTAL_SMOLLM2_MODEL_ID = "SmolLM2-360M-Instruct-q4f32_1-MLC";
+let activeModelId = LOCAL_AI_MODEL_ID;
 
 const MAX_CONTEXT_CHARS = 8_000;
 const DEFAULT_MAX_TOKENS = 512;
@@ -97,39 +100,71 @@ export async function initLocalAI(
   if (!enginePromise) {
     status = {
       state: "loading",
-      modelId: LOCAL_AI_MODEL_ID,
+      modelId: activeModelId,
       progress: 0,
-      progressText: "Preparando motor de IA local…",
+      progressText: "Verificando compatibilidad WebGPU…",
     };
-    enginePromise = CreateMLCEngine(LOCAL_AI_MODEL_ID, {
+    const gpu = typeof navigator !== "undefined"
+      ? (navigator as Navigator & { gpu?: WebGpuNavigatorLike }).gpu
+      : undefined;
+    const gate: WebGpuGateResult = await checkWebGpuCompatibility(gpu);
+    const envFlag = (import.meta.env as Record<string, unknown>).VITE_ENABLE_SMOLLM2_EXPERIMENTAL;
+    const queryString = typeof window !== "undefined" ? window.location.search : "";
+    const experimentalEnabled = isSmolLM2ExperimentalEnabled(envFlag, queryString);
+    if (!gate.supported) {
+      if (gate.experimentalSmolLM2Eligible && experimentalEnabled) {
+        activeModelId = EXPERIMENTAL_SMOLLM2_MODEL_ID;
+      } else {
+        const message = gate.message;
+        status = {
+          state: "error",
+          modelId: LOCAL_AI_MODEL_ID,
+          progress: 0,
+          progressText: "GPU no compatible con el modelo local",
+          error: message,
+        };
+        if (onProgress) progressListeners.delete(onProgress);
+        throw new Error(message);
+      }
+    } else {
+      activeModelId = LOCAL_AI_MODEL_ID;
+    }
+    if (!enginePromise) {
+      enginePromise = CreateMLCEngine(activeModelId, {
       initProgressCallback: createProgressCallback(),
     })
       .then((createdEngine) => {
         engine = createdEngine;
         status = {
           state: "ready",
-          modelId: LOCAL_AI_MODEL_ID,
+          modelId: activeModelId,
           progress: 1,
-          progressText: "Modelo local listo",
+          progressText: activeModelId === EXPERIMENTAL_SMOLLM2_MODEL_ID
+            ? "SmolLM2 experimental listo — resultado pendiente de validación en dispositivo"
+            : "Modelo local listo",
         };
         return createdEngine;
       })
       .catch((error: unknown) => {
-        const message =
+        const originalMessage =
           error instanceof Error ? error.message : "No se pudo iniciar la IA local.";
+        const message = activeModelId === EXPERIMENTAL_SMOLLM2_MODEL_ID
+          ? "Tu GPU no soporta IA local con este modelo. SmolLM2 experimental no pudo inicializarse."
+          : originalMessage;
         status = {
           state: "error",
-          modelId: LOCAL_AI_MODEL_ID,
+          modelId: activeModelId,
           progress: 0,
           progressText: "Error al iniciar la IA local",
           error: message,
         };
-        throw error;
+        throw new Error(message);
       })
       .finally(() => {
         enginePromise = null;
         if (onProgress) progressListeners.delete(onProgress);
       });
+    }
   }
 
   try {
@@ -193,7 +228,7 @@ export async function askLocal(
   }
 
   const completion = await activeEngine.chat.completions.create({
-    model: LOCAL_AI_MODEL_ID,
+    model: activeModelId,
     messages: buildMessages(normalizedPrompt, options),
     temperature: getTemperature(options),
     max_tokens: getMaxTokens(options),
@@ -216,7 +251,7 @@ export async function askLocalStream(
   }
 
   const stream = await initialized.chat.completions.create({
-    model: LOCAL_AI_MODEL_ID,
+    model: activeModelId,
     messages: buildMessages(normalizedPrompt, options),
     temperature: getTemperature(options),
     max_tokens: getMaxTokens(options),
