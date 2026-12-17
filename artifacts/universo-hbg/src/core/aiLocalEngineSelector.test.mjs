@@ -118,9 +118,9 @@ test("voice action pipeline remains outside the model selector", () => {
   const actionSource = readFileSync(new URL("../voice/actionExecutor.ts", import.meta.url), "utf8");
   assert.match(moduleSource, /executeVoiceAction/);
   assert.match(moduleSource, /resolveChatResponse/);
-  assert.match(actionSource, /hbgCore\\.dispatchAction/);
+  assert.match(actionSource, /hbgCore[.]dispatchAction/);
   const coreSource = readFileSync(new URL("./hbgCore.ts", import.meta.url), "utf8");
-  assert.match(coreSource, /this\\.requestProcessor\\.dispatchAction/);
+  assert.match(coreSource, /this[.]requestProcessor[.]dispatchAction/);
 });
 
 test("CPU model download failure exposes only the safe CORS guidance", async () => {
