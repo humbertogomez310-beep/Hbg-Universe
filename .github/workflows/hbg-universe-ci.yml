@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - fix/device-webgpu-voice
       - replit-agent
       - local-first/**
       - deploy/pwa-render
