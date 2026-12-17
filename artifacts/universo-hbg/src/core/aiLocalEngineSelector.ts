@@ -96,6 +96,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
   }
 
   async function startCpu(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
+    await deps.webllm.dispose().catch(() => undefined);
     if (!deps.wasmSimdAvailable() || !deps.memoryAvailable()) {
       lastError = CPU_UNAVAILABLE;
       throw new Error(CPU_UNAVAILABLE);
@@ -181,12 +182,19 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
   ): Promise<string> {
     await ensureReady();
     if (active === "webllm") {
-      const buffered: string[] = [];
+      let emitted = false;
       try {
-        const response = await deps.webllm.stream(prompt, (token) => buffered.push(token), options);
-        buffered.forEach(onToken);
-        return response;
+        return await deps.webllm.stream(prompt, (token) => {
+          emitted = true;
+          onToken(token);
+        }, options);
       } catch {
+        if (emitted) {
+          await deps.webllm.dispose().catch(() => undefined);
+          active = null;
+          lastError = BOTH_ENGINES_FAILED;
+          throw new Error(BOTH_ENGINES_FAILED);
+        }
         if (await fallbackToCpu()) {
           try { return await deps.wllama.stream(prompt, onToken, options); } catch { /* Generic error below. */ }
         }

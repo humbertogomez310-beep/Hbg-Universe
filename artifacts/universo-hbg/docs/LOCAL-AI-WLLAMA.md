@@ -36,7 +36,7 @@ Si la descarga falla en el flujo CPU, el selector conserva el mensaje de error s
 
 ## WASM y bundle
 
-El WASM se copia desde el paquete fijado a `dist/public/assets/wllama.wasm`. La importación de `@wllama/wllama` es dinámica. El WASM se excluye del manifiesto offline general para evitar descargarlo antes de que el usuario instale el motor CPU.
+El WASM se copia desde el paquete fijado a `dist/public/assets/wllama.wasm`. La importación de `@wllama/wllama` es dinámica y su chunk JS también se excluye del manifiesto offline para que no se precargue antes del click del OWNER/usuario. El build informa gzip del JS+CSS iniciales, el tamaño del chunk dinámico wllama y el WASM separado; el límite inicial es 2,409.08 kB gzip (base 2,359.08 + 50 kB).
 
 ## Fallback futuro (no implementado)
 

@@ -79,7 +79,7 @@ test("dispose calls exit and resets state", async () => {
   assert.equal(adapter.getWllamaStatus().state, "idle");
 });
 test("download and CORS failures return the prescribed honest message", async () => {
-  const mock = mockModule({ loadError: new Error("private network stack detail") });
+  const mock = mockModule({ loadError: new Error("Failed to fetch: network/CORS request blocked") });
   const adapter = createWllamaAdapter(loader(mock.module));
   await assert.rejects(adapter.initWllama(), /restricciones CORS.*Prueba otra red o usa OpenAI/);
   assert.doesNotMatch(adapter.getWllamaStatus().error, /private network stack detail/);
@@ -106,4 +106,11 @@ test("model download is only reachable through the explicit install click", () =
   assert.match(uiSource, /onClick={handleInstallLocalAI}/);
   assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 1);
   assert.match(uiSource, /const handleInstallLocalAI = \(\) =>/);
+});
+
+test("non-network initialization failures are not mislabeled as CORS", async () => {
+  const mock = mockModule({ loadError: new Error("WebAssembly memory allocation failed") });
+  const adapter = createWllamaAdapter(loader(mock.module));
+  await assert.rejects(adapter.initWllama(), /No se pudo iniciar el motor IA local CPU/);
+  assert.doesNotMatch(adapter.getWllamaStatus().error, /CORS|memory allocation/);
 });

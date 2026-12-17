@@ -96,6 +96,39 @@ test("streaming WebLLM failure switches to CPU without leaking partial tokens", 
   assert.equal(await selector.askLocalStream("hola", (token) => tokens.push(token)), "token");
   assert.deepEqual(tokens, ["token"]);
 });
+
+test("WebLLM stream failure after emitting a token does not mix engines", async () => {
+  const calls = { cpuInit: 0, cpuStream: 0 };
+  const { selector } = setup({ gpuLimit: 32768 });
+  const tokens = [];
+  const webPort = {
+    init: async () => {},
+    ask: async () => "ok",
+    stream: async (_prompt, onToken) => { onToken("partial"); throw new Error("stream interrupted"); },
+    dispose: async () => {},
+    status: () => ({ state: "ready", modelId: "llama-webgpu", progress: 1, progressText: "ready" }),
+  };
+  const cpuPort = {
+    init: async () => { calls.cpuInit++; },
+    ask: async () => "cpu",
+    stream: async (_prompt, onToken) => { calls.cpuStream++; onToken("cpu"); return "cpu"; },
+    dispose: async () => {},
+    status: () => ({ state: "ready", modelId: "smollm-cpu", progress: 1, progressText: "ready" }),
+  };
+  const isolated = createLocalAIEngineSelector({
+    checkWebGpu: async () => ({ supported: true }),
+    wasmSimdAvailable: () => true,
+    memoryAvailable: () => true,
+    webllm: webPort,
+    wllama: cpuPort,
+  });
+  await isolated.initLocalAI();
+  await assert.rejects(isolated.askLocalStream("hola", (token) => tokens.push(token)), /Fallaron los motores IA local/);
+  assert.deepEqual(tokens, ["partial"]);
+  assert.equal(calls.cpuInit, 0);
+  assert.equal(calls.cpuStream, 0);
+});
+
 test("dispose clears the selected engine", async () => {
   const { selector } = setup({ gpu: false });
   await selector.initLocalAI();
