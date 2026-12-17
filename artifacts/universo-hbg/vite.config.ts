@@ -47,6 +47,21 @@ const wllamaWasmAsset: Plugin = {
       source: readFileSync(wasmPath),
     });
   },
+  configureServer(server) {
+    const wasmPath = path.resolve(import.meta.dirname, "node_modules/@wllama/wllama/esm/wasm/wllama.wasm");
+    server.middlewares.use("/assets/wllama.wasm", (request, response, next) => {
+      if (request.method !== "GET" && request.method !== "HEAD") { next(); return; }
+      try {
+        const wasm = readFileSync(wasmPath);
+        response.statusCode = 200;
+        response.setHeader("Content-Type", "application/wasm");
+        response.setHeader("Content-Length", String(wasm.byteLength));
+        response.end(request.method === "HEAD" ? undefined : wasm);
+      } catch {
+        next();
+      }
+    });
+  },
 };
 
 const hbgOfflineAssetsManifest: Plugin = {

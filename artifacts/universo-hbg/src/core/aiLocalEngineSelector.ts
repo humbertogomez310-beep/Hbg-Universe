@@ -70,6 +70,8 @@ export function hasSufficientCpuMemory(deviceMemory?: number): boolean {
 }
 const BOTH_ENGINES_FAILED =
   "No se pudo iniciar la IA local en este dispositivo. Prueba de nuevo o usa OpenAI si está configurado.";
+const CPU_DOWNLOAD_FAILED =
+  "No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado.";
 
 export function createLocalAIEngineSelector(deps: SelectorDependencies) {
   let active: LocalAIEngine | null = null;

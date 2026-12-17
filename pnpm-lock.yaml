@@ -656,7 +656,7 @@ importers:
 packages:
 
   '@wllama/wllama@4.0.0':
-    resolution: {tarball: https://registry.npmjs.org/@wllama/wllama/-/wllama-4.0.0.tgz}
+    resolution: {integrity: sha512-fIDWRlHPT9J+kLQouL0PPSVYfrnNz3WkKRA2QvJCW+gd8Fk50MNfe1tj/per7EG60CQwd8gFvaK/DoHHzttnJA==, tarball: https://registry.npmjs.org/@wllama/wllama/-/wllama-4.0.0.tgz}
 
   '@babel/code-frame@7.29.0':
     resolution: {integrity: sha512-9NhCeYjq9+3uxgdtp20LSiJXJvN0FeCtNGpJxuMFZ1Kv3cWUNb6DOhJwUvcVCzKGR66cw4njwM6hrJLqgOwbcw==}
