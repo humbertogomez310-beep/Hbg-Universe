@@ -7,7 +7,7 @@ import { executeVoiceAction } from "../voice/actionExecutor";
 import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
-import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngine";
+import { askLocal, askLocalStream, getAIStatus, initLocalAI, EXPERIMENTAL_SMOLLM2_MODEL_ID } from "../core/aiLocalEngine";
 import type { LocalAIStatus } from "../core/aiLocalEngine";
 import { checkWebGpuCompatibility, isSmolLM2ExperimentalEnabled, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
@@ -505,6 +505,14 @@ export function UniversoModule() {
               </AlertDescription>
             </Alert>
           )}
+          {localAIStatus.state === "ready" && localAIStatus.modelId === EXPERIMENTAL_SMOLLM2_MODEL_ID && (
+            <Alert style={{ marginBottom: 10 }}>
+              <AlertTitle>SmolLM2 experimental inicializado.</AlertTitle>
+              <AlertDescription>
+                El modelo se cargó en este dispositivo. La generación, estabilidad y comportamiento térmico aún deben validarse por el OWNER en hardware real.
+              </AlertDescription>
+            </Alert>
+          )}
           {localAIStatus.state === "loading" && (
             <Alert style={{ marginBottom: 10 }}>
               <AlertTitle>Preparando IA local...</AlertTitle>
@@ -528,7 +536,12 @@ export function UniversoModule() {
                       : <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar OpenAI</Button>
                   )}
                 </div>
-                {localAIStatus.error && <p style={{ marginTop: 8 }}>{localAIStatus.error}</p>}
+                {localAIStatus.error && (
+                  <p style={{ marginTop: 8 }}>
+                    {localAIStatus.modelId === EXPERIMENTAL_SMOLLM2_MODEL_ID ? "Modelo experimental SmolLM2: " : ""}
+                    {localAIStatus.error}
+                  </p>
+                )}
               </AlertDescription>
             </Alert>
           )}
