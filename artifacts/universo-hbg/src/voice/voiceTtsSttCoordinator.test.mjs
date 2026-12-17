@@ -22,7 +22,7 @@ test("recognition text is ignored while TTS is active", () => {
 test("TTS completion waits 650 ms for echo before resuming STT", () => {
   const coordinator = new VoiceTtsSttCoordinator();
   const recognition = { startCalls: 0, start() { this.startCalls += 1; } };
-  let scheduled: (() => void) | null = null;
+  let scheduled = null;
   let scheduledDelay = 0;
   coordinator.setSessionActive(true);
   coordinator.beginTts(true);
