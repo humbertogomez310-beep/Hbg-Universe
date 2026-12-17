@@ -125,3 +125,9 @@ test("CPU model download failure exposes only the safe CORS guidance", async () 
   const { selector } = setup({ gpuLimit: null, cpuFail: true });
   await assert.rejects(selector.initLocalAI(), /No se pudo descargar el modelo.*restricciones CORS.*Prueba otra red o usa OpenAI/);
 });
+
+test("GGUF download requires the user-facing install handler", () => {
+  const uiSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  assert.match(uiSource, /onClick={handleInstallLocalAI}/);
+  assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 1);
+});

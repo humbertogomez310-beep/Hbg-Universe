@@ -43,9 +43,11 @@ const DOWNLOAD_ERROR =
 const GENERATION_ERROR = "No se pudo generar una respuesta con la IA local CPU.";
 
 function normalizeOptions(options: LocalAIRequestOptions = {}) {
+  const maxTokens = options.maxTokens ?? 512;
+  const temperature = options.temperature ?? 0.4;
   return {
-    max_tokens: Math.max(64, Math.min(1_024, Math.floor(options.maxTokens ?? 512))),
-    temperature: Math.max(0, Math.min(1, options.temperature ?? 0.4)),
+    max_tokens: Number.isFinite(maxTokens) ? Math.max(64, Math.min(1_024, Math.floor(maxTokens))) : 512,
+    temperature: Number.isFinite(temperature) ? Math.max(0, Math.min(1, temperature)) : 0.4,
   };
 }
 function messagesFor(prompt: string, options: LocalAIRequestOptions): WllamaChatMessage[] {
@@ -138,7 +140,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
             progressText: "No se pudo preparar la IA local CPU",
             error: DOWNLOAD_ERROR,
           };
-          onProgress?.(0, status.error);
+          onProgress?.(0, DOWNLOAD_ERROR);
           throw new Error(DOWNLOAD_ERROR);
         } finally {
           initPromise = null;
