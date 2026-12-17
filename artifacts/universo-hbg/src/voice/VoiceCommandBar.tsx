@@ -359,6 +359,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   browserCancelRef.current = browserVoice.cancel;
   browserVoicePauseForTtsRef.current = browserVoice.pauseForTTS;
   browserVoiceResumeAfterTtsRef.current = browserVoice.resumeAfterTTS;
+  const browserVoiceAvailability = detectVoiceAvailability(
+    browserVoice.supported,
+    typeof window !== "undefined" && "speechSynthesis" in window,
+    browserSpeechVoices.length,
+  );
+
   const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
   const listening = isAndroidApp
@@ -536,12 +542,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       browserVoice.start();
     }
   };
-
-  const browserVoiceAvailability = detectVoiceAvailability(
-    browserVoice.supported,
-    typeof window !== "undefined" && "speechSynthesis" in window,
-    browserSpeechVoices.length,
-  );
 
   const visibleError = persistentError ?? error;
   const statusText = visibleError
