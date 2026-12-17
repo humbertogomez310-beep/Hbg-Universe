@@ -125,7 +125,7 @@ const hbgInitialBundleBudget: Plugin = {
         initialCssGzip += gzipSync(Buffer.from(asset.source)).byteLength;
       }
     }
-    const totalInitialGzipKb = (initialJsGzip + initialCssGzip) / 1024;
+    const totalInitialGzipKb = (initialJsGzip + initialCssGzip) / 1000;
 
     const wllamaChunks = [...chunks.values()].filter((chunk) =>
       Object.keys(chunk.modules).some((id) => id.includes("/node_modules/@wllama/wllama/")),
@@ -142,12 +142,12 @@ const hbgInitialBundleBudget: Plugin = {
     if (!wasm || wasm.type !== "asset") this.error("Falta dist/public/assets/wllama.wasm.");
     const wasmBytes = Buffer.from(wasm.source).byteLength;
 
-    console.log("[HBG_BUNDLE] initial_js_gzip_kb=" + (initialJsGzip / 1024).toFixed(2));
-    console.log("[HBG_BUNDLE] initial_css_gzip_kb=" + (initialCssGzip / 1024).toFixed(2));
+    console.log("[HBG_BUNDLE] initial_js_gzip_kb=" + (initialJsGzip / 1000).toFixed(2));
+    console.log("[HBG_BUNDLE] initial_css_gzip_kb=" + (initialCssGzip / 1000).toFixed(2));
     console.log("[HBG_BUNDLE] initial_js_css_total_gzip_kb=" + totalInitialGzipKb.toFixed(2));
-    console.log("[HBG_BUNDLE] wllama_dynamic_js_gzip_kb=" + (wllamaDynamicGzip / 1024).toFixed(2));
+    console.log("[HBG_BUNDLE] wllama_dynamic_js_gzip_kb=" + (wllamaDynamicGzip / 1000).toFixed(2));
     console.log("[HBG_BUNDLE] wasm_asset=dist/public/assets/wllama.wasm bytes=" + wasmBytes);
-    if (totalInitialGzipKb > 2409.08) {
+    if (initialJsGzip + initialCssGzip > 2_409_080) {
       this.error("El bundle inicial supera el límite OWNER: 2359.08 kB + 50 kB gzip.");
     }
   },

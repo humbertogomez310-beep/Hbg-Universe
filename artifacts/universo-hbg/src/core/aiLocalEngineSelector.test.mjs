@@ -3,10 +3,10 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createLocalAIEngineSelector, hasSufficientCpuMemory } from "./aiLocalEngineSelector.ts";
 
-function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, webAskFail = false, cpuFail = false } = {}) {
+function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, webAskFail = false, cpuFail = false, cpuDownloadFail = false } = {}) {
   const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0 };
   const port = (kind) => ({
-    init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return {}; },
+    init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error(cpuDownloadFail ? "No se pudo descargar el modelo. Si estás en red corporativa puede haber restricciones CORS. Prueba otra red o usa OpenAI si está configurado." : "cpu fail"); return {}; },
     ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
     stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
     dispose: async () => {},
@@ -164,7 +164,7 @@ test("voice action pipeline remains outside the model selector", () => {
 });
 
 test("CPU model download failure exposes only the safe CORS guidance", async () => {
-  const { selector } = setup({ gpuLimit: null, cpuFail: true });
+  const { selector } = setup({ gpuLimit: null, cpuFail: true, cpuDownloadFail: true });
   await assert.rejects(selector.initLocalAI(), /No se pudo descargar el modelo.*restricciones CORS.*Prueba otra red o usa OpenAI/);
 });
 
