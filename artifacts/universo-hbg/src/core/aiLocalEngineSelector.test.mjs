@@ -233,7 +233,7 @@ test("el handler publica loading antes de iniciar la promesa de instalación", (
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
   const loading = handler.indexOf('state: "loading"');
-  const init = handler.indexOf("initLocalAI(onProgress)");
+  const init = handler.indexOf("initLocalAI(onProgress, controller.signal)");
   assert.notEqual(loading, -1);
   assert.notEqual(init, -1);
   assert.ok(loading < init, "loading debe establecerse antes de llamar initLocalAI");
