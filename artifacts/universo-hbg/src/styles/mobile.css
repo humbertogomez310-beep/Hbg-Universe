@@ -351,3 +351,8 @@ body,
   .hbg-topbar-status { gap:3px 6px; font-size:8px; }
   .hbg-local-ai-toast { right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); padding:8px 10px; font-size:9px; }
 }
+
+@media (max-width:800px) {
+  .hbg-ai-progress-bottom { gap:5px; }
+  .hbg-ai-cancel { min-height:22px; padding:2px 5px; font-size:7px; }
+}

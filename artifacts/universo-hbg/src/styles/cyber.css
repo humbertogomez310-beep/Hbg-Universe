@@ -1029,3 +1029,6 @@ body,
 .hbg-local-ai-toast.is-success > span { color:var(--neon-green); }
 .hbg-local-ai-toast.is-error { border-color:rgba(255,64,129,.45); }
 .hbg-local-ai-toast.is-error > span { color:var(--neon-pink); }
+
+.hbg-ai-progress-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.hbg-ai-cancel { flex:0 0 auto; min-height:24px; padding:3px 6px; font-size:8px; line-height:1.2; }

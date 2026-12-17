@@ -255,7 +255,7 @@ test("el selector conserva el error concreto de descarga para la UI", async () =
 
 test("el catch de instalación publica state error y prioriza el error real", () => {
   const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /const status = getAIStatus\(\);\s*const errorReal = status\.error;\s*setLocalAIStatus\(\{\s*\.\.\.status,\s*state: "error",\s*error: errorReal \|\| "No se pudo preparar la IA local\."/);
+  assert.match(source, /const status = getAIStatus\(\);\s*const errorReal = status\.error;\s*const message = errorReal \|\| "No se pudo preparar la IA local\.";\s*setLocalAIStatus\(\{\s*\.\.\.status,\s*state: "error",\s*error: message,/);
   assert.match(source, /onClick=\{handleInstallLocalAI\}>Reintentar/);
 });
 
