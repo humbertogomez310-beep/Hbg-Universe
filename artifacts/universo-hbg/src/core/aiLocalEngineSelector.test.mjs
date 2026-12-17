@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { createLocalAIEngineSelector } from "./aiLocalEngineSelector.ts";
+
+function setup({ gpu = false, simd = true, webFail = false, cpuFail = false } = {}) {
+  const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0 };
+  const port = (kind) => ({
+    init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return {}; },
+    ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
+    stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
+    dispose: async () => {},
+    status: () => ({ state: "ready", modelId: kind === "web" ? "llama-webgpu" : "smollm-cpu", progress: 1, progressText: "ready" }),
+  });
+  const selector = createLocalAIEngineSelector({
+    checkWebGpu: async () => ({ supported: gpu }),
+    wasmSimdAvailable: () => simd,
+    webllm: port("web"),
+    wllama: port("cpu"),
+  });
+  return { selector, calls };
+}
+
+test("32 KB WebGPU gate routes to WebLLM", async () => {
+  const { selector, calls } = setup({ gpu: true });
+  const status = await selector.initLocalAI();
+  assert.equal(status.engine, "webllm");
+  assert.equal(calls.webInit, 1);
+  assert.equal(calls.cpuInit, 0);
+});
+test("16 KB WebGPU gate routes to wllama CPU", async () => {
+  const { selector, calls } = setup({ gpu: false });
+  const status = await selector.initLocalAI();
+  assert.equal(status.engine, "wllama");
+  assert.equal(calls.cpuInit, 1);
+  assert.equal(calls.webInit, 0);
+});
+test("missing WebGPU routes to wllama CPU", async () => {
+  const { selector } = setup({ gpu: false });
+  assert.equal((await selector.initLocalAI()).engine, "wllama");
+});
+test("missing WASM SIMD fails honestly without initializing either engine", async () => {
+  const { selector, calls } = setup({ gpu: false, simd: false });
+  await assert.rejects(selector.initLocalAI(), /WebAssembly SIMD/);
+  assert.equal(calls.cpuInit, 0);
+  assert.equal(calls.webInit, 0);
+});
+test("same askLocal string contract is returned for WebLLM and wllama", async () => {
+  for (const gpu of [true, false]) {
+    const { selector } = setup({ gpu });
+    assert.equal(await selector.askLocal("hola"), "respuesta");
+  }
+});
+test("streaming contract works on WebLLM and wllama", async () => {
+  for (const gpu of [true, false]) {
+    const { selector } = setup({ gpu });
+    const tokens = [];
+    assert.equal(await selector.askLocalStream("hola", (token) => tokens.push(token)), "token");
+    assert.deepEqual(tokens, ["token"]);
+  }
+});
+test("WebLLM initialization failure falls back to wllama", async () => {
+  const { selector, calls } = setup({ gpu: true, webFail: true });
+  const status = await selector.initLocalAI();
+  assert.equal(status.engine, "wllama");
+  assert.equal(calls.cpuInit, 1);
+});
+test("WebLLM generation failure falls back to wllama", async () => {
+  const { selector, calls } = setup({ gpu: true, webFail: true });
+  assert.equal(await selector.askLocal("hola"), "respuesta");
+  assert.equal(calls.cpuInit, 1);
+  assert.equal(calls.cpuAsk, 1);
+});
+test("both engines failing returns a safe Spanish error", async () => {
+  const { selector } = setup({ gpu: true, webFail: true, cpuFail: true });
+  await assert.rejects(selector.askLocal("hola"), /No se pudo iniciar la IA local/);
+});
+test("selector exposes engine and model metadata without changing the response type", async () => {
+  const { selector } = setup({ gpu: false });
+  const status = await selector.initLocalAI();
+  assert.deepEqual([status.engine, status.model], ["wllama", "SmolLM2-360M-Instruct-Q4_K_M.gguf"]);
+  assert.equal(typeof await selector.askLocal("hola"), "string");
+});
+test("selector does not expose capability registration or permission grants", () => {
+  const { selector } = setup();
+  assert.equal("registerCapability" in selector, false);
+  assert.equal("grantPermission" in selector, false);
+  assert.equal("dispatchAction" in selector, false);
+  const source = readFileSync(new URL("./aiLocalEngineSelector.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /HBGCapabilityRegistry|permissionGrants|hbgAuth|dispatchAction/);
+});
+test("streaming WebLLM failure switches to CPU without leaking partial tokens", async () => {
+  const { selector } = setup({ gpu: true, webFail: true });
+  const tokens = [];
+  assert.equal(await selector.askLocalStream("hola", (token) => tokens.push(token)), "token");
+  assert.deepEqual(tokens, ["token"]);
+});
+test("dispose clears the selected engine", async () => {
+  const { selector } = setup({ gpu: false });
+  await selector.initLocalAI();
+  await selector.disposeLocalAI();
+  assert.equal(selector.getAIStatus().state, "idle");
+});

@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { readFileSync } from "node:fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { HBG_RELEASE_VERSION } from "./src/pwa/versioning";
 
@@ -36,6 +37,18 @@ const hbgBuildManifest: Plugin = {
 };
 
 // Include every built chunk, including lazy-loaded modules, in the offline shell.
+const wllamaWasmAsset: Plugin = {
+  name: "hbg-wllama-wasm-asset",
+  buildStart() {
+    const wasmPath = path.resolve(import.meta.dirname, "node_modules/@wllama/wllama/esm/wasm/wllama.wasm");
+    this.emitFile({
+      type: "asset",
+      fileName: "assets/wllama.wasm",
+      source: readFileSync(wasmPath),
+    });
+  },
+};
+
 const hbgOfflineAssetsManifest: Plugin = {
   name: "hbg-offline-assets-manifest",
   generateBundle(_options, bundle) {
@@ -46,6 +59,7 @@ const hbgOfflineAssetsManifest: Plugin = {
         "/version.json",
         "/hbg-offline-assets.json",
         "/sw.js",
+        "/assets/wllama.wasm",
       ].includes(fileName));
 
     this.emitFile({
@@ -65,6 +79,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    wllamaWasmAsset,
     hbgBuildManifest,
     hbgOfflineAssetsManifest,
     ...(process.env.NODE_ENV !== "production" &&

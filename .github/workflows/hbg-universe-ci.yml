@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/device-webgpu-voice
+      - feat/local-ai-wllama
       - replit-agent
       - local-first/**
       - deploy/pwa-render

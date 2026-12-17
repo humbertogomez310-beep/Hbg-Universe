@@ -7,9 +7,9 @@ import { executeVoiceAction } from "../voice/actionExecutor";
 import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
-import { askLocal, askLocalStream, getAIStatus, initLocalAI, EXPERIMENTAL_SMOLLM2_MODEL_ID } from "../core/aiLocalEngine";
-import type { LocalAIStatus } from "../core/aiLocalEngine";
-import { checkWebGpuCompatibility, isSmolLM2ExperimentalEnabled, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
+import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngineSelector";
+import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngineSelector";
+import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
@@ -58,8 +58,6 @@ export function UniversoModule() {
   const [processing, setProcessing] = useState(false);
   const [localAIStatus, setLocalAIStatus] = useState<LocalAIStatus>(() => getAIStatus());
   const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
-  const [smolLM2ExperimentalEnabled, setSmolLM2ExperimentalEnabled] = useState(false);
-  const [selectedLocalModel, setSelectedLocalModel] = useState<"light" | "full">("full");
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
   // TODO: persistir preferRemoteForSession en hbgCore.remember si
@@ -172,13 +170,6 @@ export function UniversoModule() {
     hbgCore.init();
     setMessages(restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)));
     setHistoryLoaded(true);
-    // Only the full model is wired into aiLocalEngine in this block.
-    const storedModel = hbgCore.recall<"light" | "full">("core.aiLocal.selectedModel");
-    const normalizedModel = storedModel === "full" ? storedModel : "full";
-    setSelectedLocalModel(normalizedModel);
-    if (storedModel !== normalizedModel) {
-      hbgCore.remember("core.aiLocal.selectedModel", normalizedModel);
-    }
     const reminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
     setInstallReminderUntil(typeof reminder === "number" && reminder > Date.now() ? reminder : undefined);
     setInstallReminderChecked(true);
@@ -223,8 +214,6 @@ export function UniversoModule() {
   }, [installReminderUntil]);
 
   useEffect(() => {
-    const envFlag = (import.meta.env as Record<string, unknown>).VITE_ENABLE_SMOLLM2_EXPERIMENTAL;
-    setSmolLM2ExperimentalEnabled(isSmolLM2ExperimentalEnabled(envFlag, window.location.search));
     const gpu = (navigator as Navigator & { gpu?: WebGpuNavigatorLike }).gpu;
     void checkWebGpuCompatibility(gpu).then(setLocalAICapability);
   }, []);
@@ -450,7 +439,7 @@ export function UniversoModule() {
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
             <div className="section-title" style={{ marginBottom: 0 }}>
-              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}
+              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}{localAIStatus.engine === "webllm" ? " · IA LOCAL · WebGPU" : localAIStatus.engine === "wllama" ? " · IA LOCAL · CPU" : ""}
             </div>
             <Button
               size="sm"
@@ -466,51 +455,27 @@ export function UniversoModule() {
               Borrar historial
             </Button>
           </div>
-          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && localAICapability && !localAICapability.supported && !(localAICapability.experimentalSmolLM2Eligible && smolLM2ExperimentalEnabled) && (
-            <Alert style={{ marginBottom: 10 }}>
-              <AlertTitle>IA local no disponible en este dispositivo.</AlertTitle>
-              <AlertDescription>{localAICapability.message}</AlertDescription>
-            </Alert>
-          )}
-          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && localAICapability !== null && (localAICapability.supported || (localAICapability.experimentalSmolLM2Eligible && smolLM2ExperimentalEnabled)) && (
+          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
             <Alert style={{ marginBottom: 10 }}>
               <AlertTitle>IA local sin preparar.</AlertTitle>
               <AlertDescription>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <span>Elige el modelo a instalar:</span>
-                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "default" }}>
-                    <input
-                      type="radio"
-                      name="hbg-local-model"
-                      value={localAICapability.supported ? "full" : "light"}
-                      checked={selectedLocalModel === (localAICapability.supported ? "full" : "light")}
-                      onChange={() => {
-                        const model = localAICapability.supported ? "full" : "light";
-                        setSelectedLocalModel(model);
-                        hbgCore.remember("core.aiLocal.selectedModel", model);
-                      }}
-                    />
-                    {localAICapability.supported ? "Completo — Llama 3.2 1B (≈880 MB) · compatible" : "Prueba OWNER — SmolLM2 360M (experimental; sin validación de dispositivo)"}
-                  </label>
+                  <span>El motor se seleccionará automáticamente según el hardware del dispositivo.</span>
                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    {localAICapability.supported
-                      ? "SmolLM2 no se muestra en la interfaz pública. Para habilitar la prueba OWNER, usa ?testSmolLM2=1 o VITE_ENABLE_SMOLLM2_EXPERIMENTAL=1; requiere validar el dispositivo real."
-                      : "SmolLM2 se muestra únicamente porque el flag experimental está activo. Su compatibilidad aún debe confirmarse con una prueba real en el dispositivo."}
+                    {localAICapability?.supported ? "≈880 MB para WebGPU" : "≈271 MB para CPU"} · Recomendado: WiFi.
                   </span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <Button size="sm" onClick={handleInstallLocalAI}>{localAICapability.supported ? "Instalar Llama 3.2 1B" : "Instalar SmolLM2 experimental"}</Button>
+                    <Button size="sm" onClick={handleInstallLocalAI}>Instalar IA local</Button>
                     <Button size="sm" variant="outline" onClick={rememberInstallLater}>Recordar más tarde</Button>
                   </div>
                 </div>
               </AlertDescription>
             </Alert>
           )}
-          {localAIStatus.state === "ready" && localAIStatus.modelId === EXPERIMENTAL_SMOLLM2_MODEL_ID && (
+          {localAIStatus.state === "ready" && localAIStatus.engine === "wllama" && (
             <Alert style={{ marginBottom: 10 }}>
-              <AlertTitle>SmolLM2 experimental inicializado.</AlertTitle>
-              <AlertDescription>
-                El modelo se cargó en este dispositivo. La generación, estabilidad y comportamiento térmico aún deben validarse por el OWNER en hardware real.
-              </AlertDescription>
+              <AlertTitle>IA LOCAL · CPU</AlertTitle>
+              <AlertDescription>Es lento en este dispositivo pero funciona. OpenAI (si configurado) es más rápido.</AlertDescription>
             </Alert>
           )}
           {localAIStatus.state === "loading" && (

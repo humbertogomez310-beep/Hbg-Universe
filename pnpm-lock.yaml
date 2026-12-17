@@ -404,6 +404,9 @@ importers:
 
   artifacts/universo-hbg:
     dependencies:
+      '@wllama/wllama':
+        specifier: 4.0.0
+        version: 4.0.0
       '@mlc-ai/web-llm':
         specifier: ^0.2.89
         version: 0.2.89
@@ -651,6 +654,9 @@ importers:
         version: 4.21.0
 
 packages:
+
+  '@wllama/wllama@4.0.0':
+    resolution: {tarball: https://registry.npmjs.org/@wllama/wllama/-/wllama-4.0.0.tgz}
 
   '@babel/code-frame@7.29.0':
     resolution: {integrity: sha512-9NhCeYjq9+3uxgdtp20LSiJXJvN0FeCtNGpJxuMFZ1Kv3cWUNb6DOhJwUvcVCzKGR66cw4njwM6hrJLqgOwbcw==}
@@ -3206,6 +3212,8 @@ packages:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
 snapshots:
+
+  '@wllama/wllama@4.0.0': {}
 
   '@babel/code-frame@7.29.0':
     dependencies:

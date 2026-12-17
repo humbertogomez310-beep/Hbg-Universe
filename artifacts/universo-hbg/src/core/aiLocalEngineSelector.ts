@@ -1,0 +1,223 @@
+import {
+  askLocal as askWebLLM,
+  askLocalStream as askWebLLMStream,
+  disposeLocalAI as disposeWebLLM,
+  getAIStatus as getWebLLMStatus,
+  initLocalAI as initWebLLM,
+  LOCAL_AI_MODEL_ID,
+  buildContextBlock,
+  type LocalAIRequestOptions,
+  type LocalAIProgressListener,
+} from "./aiLocalEngine.ts";
+import { checkWebGpuCompatibility } from "./webGpuCompatibility.ts";
+import {
+  askWllamaLocal,
+  askWllamaLocalStream,
+  disposeWllama,
+  getWllamaStatus,
+  initWllama,
+  WLLAMA_MODEL_ID,
+} from "./aiLocalEngineWllama.ts";
+
+export { buildContextBlock };
+export const CPU_LOCAL_AI_MODEL_ID = WLLAMA_MODEL_ID;
+export type LocalAIEngine = "webllm" | "wllama";
+export interface LocalAISelectorStatus {
+  state: "idle" | "loading" | "ready" | "error";
+  modelId: string;
+  progress: number;
+  progressText: string;
+  error?: string;
+  engine?: LocalAIEngine;
+  model?: string;
+}
+interface EnginePort {
+  init(progress?: LocalAIProgressListener): Promise<unknown>;
+  ask(prompt: string, options?: LocalAIRequestOptions): Promise<string>;
+  stream(prompt: string, onToken: (token: string) => void, options?: LocalAIRequestOptions): Promise<string>;
+  dispose(): Promise<void>;
+  status(): { state: string; modelId: string; progress: number; progressText: string; error?: string };
+}
+interface SelectorDependencies {
+  checkWebGpu: () => Promise<{ supported: boolean; message?: string }>;
+  wasmSimdAvailable: () => boolean;
+  webllm: EnginePort;
+  wllama: EnginePort;
+}
+
+const WASM_SIMD_PROBE = new Uint8Array([
+  0, 97, 115, 109, 1, 0, 0, 0,
+  1, 4, 1, 96, 0, 0,
+  3, 2, 1, 0,
+  10, 8, 1, 6, 0, 65, 0, 253, 15, 11,
+]);
+
+export function isWasmSimdAvailable(): boolean {
+  try {
+    return typeof WebAssembly !== "undefined" && WebAssembly.validate(WASM_SIMD_PROBE);
+  } catch {
+    return false;
+  }
+}
+
+const CPU_UNAVAILABLE =
+  "Este dispositivo no ofrece WebAssembly SIMD suficiente para ejecutar la IA local CPU. Puedes usar OpenAI si está configurado.";
+const BOTH_ENGINES_FAILED =
+  "No se pudo iniciar la IA local en este dispositivo. Prueba de nuevo o usa OpenAI si está configurado.";
+
+export function createLocalAIEngineSelector(deps: SelectorDependencies) {
+  let active: LocalAIEngine | null = null;
+  let lastError: string | undefined;
+
+  function getAIStatus(): LocalAISelectorStatus {
+    if (active === "webllm") {
+      const current = deps.webllm.status();
+      return { ...current, engine: "webllm", model: LOCAL_AI_MODEL_ID };
+    }
+    if (active === "wllama") {
+      const current = deps.wllama.status();
+      return { ...current, engine: "wllama", model: WLLAMA_MODEL_ID };
+    }
+    return {
+      state: lastError ? "error" : "idle",
+      modelId: active === "wllama" ? WLLAMA_MODEL_ID : LOCAL_AI_MODEL_ID,
+      progress: 0,
+      progressText: lastError ? "Error al iniciar IA local" : "IA local sin inicializar",
+      ...(lastError ? { error: lastError } : {}),
+    };
+  }
+
+  async function startCpu(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
+    if (!deps.wasmSimdAvailable()) {
+      lastError = CPU_UNAVAILABLE;
+      throw new Error(CPU_UNAVAILABLE);
+    }
+    await deps.wllama.init(progress);
+    active = "wllama";
+    lastError = undefined;
+    return getAIStatus();
+  }
+
+  async function initLocalAI(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
+    if (active) return getAIStatus();
+    const gate = await deps.checkWebGpu();
+    if (gate.supported) {
+      try {
+        await deps.webllm.init(progress);
+        active = "webllm";
+        lastError = undefined;
+        return getAIStatus();
+      } catch {
+        try {
+          return await startCpu(progress);
+        } catch {
+          lastError = BOTH_ENGINES_FAILED;
+          throw new Error(BOTH_ENGINES_FAILED);
+        }
+      }
+    }
+    try {
+      return await startCpu(progress);
+    } catch {
+      lastError = CPU_UNAVAILABLE;
+      throw new Error(CPU_UNAVAILABLE);
+    }
+  }
+
+  async function ensureReady(progress?: LocalAIProgressListener) {
+    if (!active) await initLocalAI(progress);
+  }
+
+  async function fallbackToCpu(progress?: LocalAIProgressListener) {
+    try {
+      await startCpu(progress);
+      return true;
+    } catch {
+      active = null;
+      lastError = BOTH_ENGINES_FAILED;
+      return false;
+    }
+  }
+
+  async function askLocal(prompt: string, options: LocalAIRequestOptions = {}): Promise<string> {
+    await ensureReady();
+    if (active === "webllm") {
+      try {
+        return await deps.webllm.ask(prompt, options);
+      } catch {
+        if (await fallbackToCpu()) {
+          try { return await deps.wllama.ask(prompt, options); } catch { /* Generic error below. */ }
+        }
+        throw new Error(BOTH_ENGINES_FAILED);
+      }
+    }
+    if (active === "wllama") {
+      try { return await deps.wllama.ask(prompt, options); } catch { throw new Error(BOTH_ENGINES_FAILED); }
+    }
+    throw new Error(BOTH_ENGINES_FAILED);
+  }
+
+  async function askLocalStream(
+    prompt: string,
+    onToken: (token: string) => void,
+    options: LocalAIRequestOptions = {},
+  ): Promise<string> {
+    await ensureReady();
+    if (active === "webllm") {
+      const buffered: string[] = [];
+      try {
+        const response = await deps.webllm.stream(prompt, (token) => buffered.push(token), options);
+        buffered.forEach(onToken);
+        return response;
+      } catch {
+        if (await fallbackToCpu()) {
+          try { return await deps.wllama.stream(prompt, onToken, options); } catch { /* Generic error below. */ }
+        }
+        throw new Error(BOTH_ENGINES_FAILED);
+      }
+    }
+    if (active === "wllama") {
+      try { return await deps.wllama.stream(prompt, onToken, options); } catch { throw new Error(BOTH_ENGINES_FAILED); }
+    }
+    throw new Error(BOTH_ENGINES_FAILED);
+  }
+
+  async function disposeLocalAI(): Promise<void> {
+    await Promise.allSettled([deps.webllm.dispose(), deps.wllama.dispose()]);
+    active = null;
+    lastError = undefined;
+  }
+
+  return { initLocalAI, askLocal, askLocalStream, disposeLocalAI, getAIStatus };
+}
+
+const selector = createLocalAIEngineSelector({
+  checkWebGpu: async () => {
+    const gpu = typeof navigator !== "undefined"
+      ? (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<{ limits?: { maxComputeWorkgroupStorageSize?: number } } | null> } }).gpu
+      : undefined;
+    const result = await checkWebGpuCompatibility(gpu);
+    return { supported: result.supported, message: result.message };
+  },
+  wasmSimdAvailable: isWasmSimdAvailable,
+  webllm: {
+    init: initWebLLM,
+    ask: askWebLLM,
+    stream: askWebLLMStream,
+    dispose: disposeWebLLM,
+    status: getWebLLMStatus,
+  },
+  wllama: {
+    init: initWllama,
+    ask: askWllamaLocal,
+    stream: askWllamaLocalStream,
+    dispose: disposeWllama,
+    status: getWllamaStatus,
+  },
+});
+
+export const initLocalAI = selector.initLocalAI;
+export const askLocal = selector.askLocal;
+export const askLocalStream = selector.askLocalStream;
+export const disposeLocalAI = selector.disposeLocalAI;
+export const getAIStatus = selector.getAIStatus;
