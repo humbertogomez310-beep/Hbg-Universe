@@ -219,14 +219,32 @@ export function UniversoModule() {
   }, []);
 
   const handleInstallLocalAI = () => {
+    setLocalAIStatus({
+      state: "loading",
+      modelId: getAIStatus().modelId,
+      progress: 0,
+      progressText: "Preparando motor IA local…",
+    });
     const onProgress = (progress: number, progressText: string) => {
-      setLocalAIStatus({ ...getAIStatus(), progress, progressText });
+      setLocalAIStatus(prev => ({
+        ...prev,
+        state: "loading",
+        progress,
+        progressText,
+      }));
     };
     const initialization = initLocalAI(onProgress);
-    setLocalAIStatus(getAIStatus());
     void initialization
       .then(setLocalAIStatus)
-      .catch(() => setLocalAIStatus(getAIStatus()));
+      .catch(() => {
+        const status = getAIStatus();
+        const errorReal = status.error;
+        setLocalAIStatus({
+          ...status,
+          state: "error",
+          error: errorReal || "No se pudo preparar la IA local.",
+        });
+      });
   };
 
   // TODO: botón 'Instalar IA local' en Settings que resetee

@@ -173,3 +173,94 @@ test("GGUF download requires the user-facing install handler", () => {
   assert.match(uiSource, /onClick={handleInstallLocalAI}/);
   assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 1);
 });
+
+
+test("selector entrega el callback de progreso a wllama.init", async () => {
+  let receivedCallback = false;
+  const idlePort = {
+    init: async () => {},
+    ask: async () => "respuesta",
+    stream: async () => "respuesta",
+    dispose: async () => {},
+    status: () => ({ state: "ready", modelId: "model", progress: 1, progressText: "ready" }),
+  };
+  const cpuPort = {
+    ...idlePort,
+    init: async (onProgress) => { receivedCallback = typeof onProgress === "function"; },
+  };
+  const selector = createLocalAIEngineSelector({
+    checkWebGpu: async () => ({ supported: false }),
+    wasmSimdAvailable: () => true,
+    memoryAvailable: () => true,
+    webllm: idlePort,
+    wllama: cpuPort,
+  });
+  await selector.initLocalAI(() => {});
+  assert.equal(receivedCallback, true);
+});
+
+test("selector propaga sin alteraciones los progresos 0.25, 0.50 y 0.90", async () => {
+  const received = [];
+  const idlePort = {
+    init: async () => {},
+    ask: async () => "respuesta",
+    stream: async () => "respuesta",
+    dispose: async () => {},
+    status: () => ({ state: "ready", modelId: "model", progress: 1, progressText: "ready" }),
+  };
+  const cpuPort = {
+    ...idlePort,
+    init: async (onProgress) => {
+      for (const progress of [0.25, 0.50, 0.90]) onProgress?.(progress, `progreso ${progress}`);
+    },
+  };
+  const selector = createLocalAIEngineSelector({
+    checkWebGpu: async () => ({ supported: false }),
+    wasmSimdAvailable: () => true,
+    memoryAvailable: () => true,
+    webllm: idlePort,
+    wllama: cpuPort,
+  });
+  await selector.initLocalAI((progress, progressText) => received.push([progress, progressText]));
+  assert.deepEqual(received, [[0.25, "progreso 0.25"], [0.50, "progreso 0.5"], [0.90, "progreso 0.9"]]);
+});
+
+test("el handler publica loading antes de iniciar la promesa de instalación", () => {
+  const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("  const handleInstallLocalAI = () => {");
+  const end = source.indexOf("\n  };", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const handler = source.slice(start, end);
+  const loading = handler.indexOf('state: "loading"');
+  const init = handler.indexOf("initLocalAI(onProgress)");
+  assert.notEqual(loading, -1);
+  assert.notEqual(init, -1);
+  assert.ok(loading < init, "loading debe establecerse antes de llamar initLocalAI");
+  assert.match(handler, /progress: 0/);
+  assert.match(handler, /modelId: getAIStatus\(\)\.modelId/);
+});
+
+test("el callback de UI conserva loading al actualizar el progreso", () => {
+  const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /setLocalAIStatus\(prev => \(\{\s*\.\.\.prev,\s*state: "loading",\s*progress,\s*progressText,/);
+  assert.doesNotMatch(source, /setLocalAIStatus\(\{ \.\.\.getAIStatus\(\), progress, progressText \}\)/);
+});
+
+test("el selector conserva el error concreto de descarga para la UI", async () => {
+  const { selector } = setup({ gpuLimit: null, cpuFail: true, cpuDownloadFail: true });
+  await assert.rejects(selector.initLocalAI(), /No se pudo descargar el modelo/);
+  assert.match(selector.getAIStatus().error, /No se pudo descargar el modelo/);
+});
+
+test("el catch de instalación publica state error y prioriza el error real", () => {
+  const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /const status = getAIStatus\(\);\s*const errorReal = status\.error;\s*setLocalAIStatus\(\{\s*\.\.\.status,\s*state: "error",\s*error: errorReal \|\| "No se pudo preparar la IA local\."/);
+  assert.match(source, /onClick=\{handleInstallLocalAI\}>Reintentar/);
+});
+
+test("el banner de instalación permanece oculto durante loading", async () => {
+  const { shouldShowInstallBanner } = await import("../modules/universoAI.ts");
+  assert.equal(shouldShowInstallBanner("loading", undefined), false);
+  assert.equal(shouldShowInstallBanner("idle", undefined), true);
+});
