@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
+import { detectVoiceAvailability } from "./voiceCompatibility";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
 import { executeVoiceAction } from "./actionExecutor";
@@ -66,6 +67,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
+  const [browserSpeechVoices, setBrowserSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -98,6 +100,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       active = false;
       if (recentInteractionTimeoutRef.current !== null) window.clearTimeout(recentInteractionTimeoutRef.current);
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synthesis = window.speechSynthesis;
+    const refreshVoices = () => setBrowserSpeechVoices(synthesis.getVoices());
+    refreshVoices();
+    synthesis.addEventListener("voiceschanged", refreshVoices);
+    return () => synthesis.removeEventListener("voiceschanged", refreshVoices);
   }, []);
 
   useEffect(() => {
@@ -363,8 +374,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     ? nativeTtsStatus.available
       ? `${nativeTtsStatus.language ?? "voz del dispositivo"} · ${nativeTtsStatus.offline === true ? "sin conexión" : nativeTtsStatus.offline === false ? "puede requerir red" : "conexión no verificada"}`
       : "TTS nativo no disponible; se intentará el navegador"
-    : typeof window !== "undefined" && "speechSynthesis" in window
-      ? "síntesis del navegador"
+    : browserVoiceAvailability.speechSynthesis
+      ? browserVoiceAvailability.availableSynthesisVoices > 0
+        ? `síntesis del navegador · ${browserVoiceAvailability.availableSynthesisVoices} voces detectadas`
+        : "síntesis del navegador disponible · esperando voces del sistema"
       : "síntesis de voz no disponible";
 
   useEffect(() => {
@@ -523,6 +536,12 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       browserVoice.start();
     }
   };
+
+  const browserVoiceAvailability = detectVoiceAvailability(
+    browserVoice.supported,
+    typeof window !== "undefined" && "speechSynthesis" in window,
+    browserSpeechVoices.length,
+  );
 
   const visibleError = persistentError ?? error;
   const statusText = visibleError
