@@ -28,7 +28,7 @@ test("TTS completion waits 650 ms for echo before resuming STT", () => {
   coordinator.beginTts(true);
   const shouldResume = coordinator.finishTts();
   assert.equal(shouldResume, true);
-  const resumeAfterEcho = (delay: number) => {
+  const resumeAfterEcho = (delay) => {
     scheduledDelay = delay;
     scheduled = () => {
       if (coordinator.isSessionActive()) recognition.start();
