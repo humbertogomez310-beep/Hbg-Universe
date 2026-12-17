@@ -2,6 +2,10 @@
 
 ## Alcance y autoridad
 
+Cadena de autoridad del ecosistema: **OWNER → HBG AUTHORITY → TERMINADOR → GUARDS → CODE TOOLS → APPS → AUDIT**.
+
+HBG Authority es la única instancia que autoriza modificaciones. Ningún módulo, IA o motor puede convertirse en OWNER, modificarse a sí mismo, desobedecer a Authority, concederse permisos o modificar Authority. Solo OWNER puede modificar Authority o cualquier componente del ecosistema. La IA propone; Authority autoriza; solo OWNER eleva.
+
 wllama 4.0.0 es un motor interno detrás de `askLocal`; no es una capability, no registra acciones y no concede permisos. El selector solo enruta generación. Las acciones reconocidas continúan por el flujo existente de LINGUA y `executeVoiceAction`; cualquier acción despachada conserva `hbgCore.dispatchAction` y las validaciones de autoridad existentes. Este paquete no modifica HBG Authority, guards, permisos ni Code Tools.
 
 Solo OWNER puede autorizar cambios en el ecosistema o en HBG Authority. El modelo local no puede concederse permisos, elevar privilegios ni modificar su propio motor/configuración.
