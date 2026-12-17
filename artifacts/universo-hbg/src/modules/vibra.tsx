@@ -913,6 +913,7 @@ export function VibraModule() {
           audio!.addEventListener("canplay", onReady);
           audio!.addEventListener("error", onErr);
           audio!.load();
+          if (audio!.readyState >= 3) onReady();
         });
         if (requestId !== loadGenerationRef.current) return false;
         if (startTime > 0 && isFinite(startTime)) audio.currentTime = startTime;
@@ -930,6 +931,11 @@ export function VibraModule() {
     } catch (e) {
       if (requestId !== loadGenerationRef.current) return false;
       const msg = e instanceof Error ? e.message : "Error desconocido";
+      console.error("[VIBRA] No se pudo preparar o iniciar la pista seleccionada.", {
+        trackId: id,
+        source: audioRef.current?.currentSrc || audioRef.current?.src || "(sin src)",
+        error: e,
+      });
       setError(msg);
       setIsPlaying(audioRef.current?.paused === false);
       return false;
@@ -1026,6 +1032,11 @@ export function VibraModule() {
     };
     const onError = (target: HTMLAudioElement) => {
       if (target !== audioRef.current) return;
+      console.error("[VIBRA] Falló la fuente de audio HTMLAudioElement.", {
+        source: target.currentSrc || target.src,
+        mediaErrorCode: target.error?.code,
+        mediaErrorMessage: target.error?.message,
+      });
       setError("Error de reproducción — intenta reimportar el archivo");
       setIsPlaying(false);
     };
@@ -1443,6 +1454,10 @@ export function VibraModule() {
   };
 
   const togglePlay = async () => {
+    const context = audioContextRef.current;
+    if (context?.state === "suspended") {
+      void context.resume().catch((cause) => console.warn("[VIBRA] No se pudo reanudar AudioContext desde el control de reproducción.", cause));
+    }
     manualSelectionGenerationRef.current += 1;
     loadGenerationRef.current += 1;
     cancelPendingLoadRef.current?.();
@@ -1480,6 +1495,12 @@ export function VibraModule() {
   };
 
   const playTrack = async (id: string, preserveSequence = false, automatic = false) => {
+    // Resume the long-lived AudioContext synchronously within the track-selection gesture.
+    // Awaiting IndexedDB first can outlive mobile browsers' transient user activation.
+    const context = audioContextRef.current;
+    if (context?.state === "suspended") {
+      void context.resume().catch((cause) => console.warn("[VIBRA] No se pudo desbloquear AudioContext desde la interacción del usuario.", cause));
+    }
     if (!automatic) manualSelectionGenerationRef.current += 1;
     if (!preserveSequence) activeSequenceRef.current = null;
     if (!tracksRef.current.some((track) => track.id === id)) {

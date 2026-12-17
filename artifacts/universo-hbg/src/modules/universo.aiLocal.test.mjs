@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { requestRemoteChat, resolveChatResponse, getAIStatusLabel, shouldShowInstallBanner } from "./universoAI.ts";
 import { interpretUtterance, clarifyUtterance } from "../voice/lingua.ts";
 import { executeVoiceAction } from "../voice/actionExecutor.ts";
@@ -121,8 +122,8 @@ test("banner de instalación solo aparece en idle y sin recordatorio vigente", (
 });
 
 test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remota", () => {
-  assert.equal(getAIStatusLabel("ready", true, "gpt-model"), "IA HÍBRIDA (local + remoto)");
-  assert.equal(getAIStatusLabel("ready", false), "IA LOCAL");
+  assert.equal(getAIStatusLabel("ready", true, "gpt-model"), "IA HÍBRIDA ACTIVA (local + remoto)");
+  assert.equal(getAIStatusLabel("ready", false), "IA LOCAL ACTIVA");
   assert.equal(getAIStatusLabel("idle", true, "gpt-model"), "IA REMOTA · gpt-model");
   assert.equal(getAIStatusLabel("loading", true, "gpt-model"), "IA REMOTA · gpt-model");
   assert.equal(getAIStatusLabel("idle", false), "SIN IA");
@@ -279,4 +280,27 @@ test("streaming vacío conserva fallback remoto", async () => {
 
   assert.equal(response, "respuesta remota");
   assert.equal(calls.remote, 1);
+});
+
+ 
+test("CORE IA uses a compact install banner and a viewport-flexible internal message scroller", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
+  const mobileCss = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
+  assert.match(source, /className="hbg-ai-install-banner"/);
+  assert.match(source, /className="hbg-ai-progress-banner"/);
+  assert.match(source, /className="hbg-core-chat-messages"/);
+  assert.match(source, /height: "auto", minHeight: 0, flex: 1/);
+  assert.match(css, /\.hbg-core-chat-messages\s*\{[^}]*flex:\s*1[^}]*overflow-y:\s*auto/s);
+  assert.match(mobileCss, /100dvh/);
+  assert.match(css, /\.hbg-local-ai-toast/);
+});
+
+test("CORE IA notifies download progress, completion and errors, and prevents duplicate install clicks", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /notifyLocalAI\("Preparando descarga de IA local/);
+  assert.match(source, /notifyLocalAI\(progressText\)/);
+  assert.match(source, /notifyLocalAI\(status\.state === "ready" \? "IA local lista y activa/);
+  assert.match(source, /notifyLocalAI\(message, "error"\)/);
+  assert.match(source, /onClick=\{handleInstallLocalAI\} disabled=\{localAIStatus\.state === "loading"\}/);
 });

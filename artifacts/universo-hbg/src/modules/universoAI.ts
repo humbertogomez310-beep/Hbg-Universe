@@ -88,7 +88,7 @@ export function getAIStatusLabel(
 ): string {
   if (localState === "error") return "IA LOCAL ERROR · usa OpenAI si disponible";
   if (localState === "ready") {
-    return remoteAvailable ? "IA HÍBRIDA (local + remoto)" : "IA LOCAL";
+    return remoteAvailable ? "IA HÍBRIDA ACTIVA (local + remoto)" : "IA LOCAL ACTIVA";
   }
   if (remoteAvailable) return remoteModel ? `IA REMOTA · ${remoteModel}` : "IA REMOTA";
   return "SIN IA";

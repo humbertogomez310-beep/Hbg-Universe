@@ -57,6 +57,7 @@ export function UniversoModule() {
   const [chatInput, setChatInput] = useState("");
   const [processing, setProcessing] = useState(false);
   const [localAIStatus, setLocalAIStatus] = useState<LocalAIStatus>(() => getAIStatus());
+  const [localAIToast, setLocalAIToast] = useState<{ message: string; kind: "info" | "success" | "error" } | null>(null);
   const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
@@ -81,6 +82,7 @@ export function UniversoModule() {
   const [syncMsg, setSyncMsg] = useState("");
   const memoryFileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const localAIToastTimerRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
 
@@ -129,6 +131,10 @@ export function UniversoModule() {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
+      }
+      if (localAIToastTimerRef.current !== null) {
+        window.clearTimeout(localAIToastTimerRef.current);
+        localAIToastTimerRef.current = null;
       }
       pendingTokensRef.current = "";
     };
@@ -218,6 +224,15 @@ export function UniversoModule() {
     void checkWebGpuCompatibility(gpu).then(setLocalAICapability);
   }, []);
 
+  const notifyLocalAI = (message: string, kind: "info" | "success" | "error" = "info") => {
+    setLocalAIToast({ message, kind });
+    if (localAIToastTimerRef.current !== null) window.clearTimeout(localAIToastTimerRef.current);
+    localAIToastTimerRef.current = window.setTimeout(() => {
+      setLocalAIToast(null);
+      localAIToastTimerRef.current = null;
+    }, 4200);
+  };
+
   const handleInstallLocalAI = () => {
     setLocalAIStatus({
       state: "loading",
@@ -225,6 +240,7 @@ export function UniversoModule() {
       progress: 0,
       progressText: "Preparando motor IA local…",
     });
+    notifyLocalAI("Preparando descarga de IA local…");
     const onProgress = (progress: number, progressText: string) => {
       setLocalAIStatus(prev => ({
         ...prev,
@@ -232,18 +248,24 @@ export function UniversoModule() {
         progress,
         progressText,
       }));
+      notifyLocalAI(progressText);
     };
     const initialization = initLocalAI(onProgress);
     void initialization
-      .then(setLocalAIStatus)
+      .then((status) => {
+        setLocalAIStatus(status);
+        notifyLocalAI(status.state === "ready" ? "IA local lista y activa." : status.progressText, status.state === "ready" ? "success" : "info");
+      })
       .catch(() => {
         const status = getAIStatus();
         const errorReal = status.error;
+        const message = errorReal || "No se pudo preparar la IA local.";
         setLocalAIStatus({
           ...status,
           state: "error",
-          error: errorReal || "No se pudo preparar la IA local.",
+          error: message,
         });
+        notifyLocalAI(message, "error");
       });
   };
 
@@ -428,7 +450,7 @@ export function UniversoModule() {
   ];
 
   return (
-    <div>
+    <div className={view === "core" ? "hbg-core-module hbg-core-module-chat" : "hbg-core-module"}>
       <div className="mod-header" style={{ "--mod-color": "var(--neon-purple)" } as React.CSSProperties}>
         <span className="mod-icon">◈</span>
         <div className="mod-title-group">
@@ -443,7 +465,7 @@ export function UniversoModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", flexWrap: "wrap" }}>
+      <div className="hbg-core-subnav" style={{ display: "flex", gap: 2, marginBottom: 8, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", flexWrap: "wrap" }}>
         {NAV_ITEMS.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)}
             style={{ flex: 1, minWidth: 70, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? "rgba(124,77,255,0.15)" : "transparent", border: `1px solid ${view === n.id ? "var(--neon-purple)" : "transparent"}`, borderRadius: 3, color: view === n.id ? "var(--neon-purple)" : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? "0 0 10px rgba(124,77,255,0.2)" : "none", transition: "all 0.15s" }}>
@@ -454,9 +476,9 @@ export function UniversoModule() {
 
       {/* CORE IA — Chat */}
       {view === "core" && (
-        <div>
+        <div className="hbg-core-chat">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>
+            <div className="section-title hbg-core-chat-status" style={{ marginBottom: 0 }}>
               // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}{localAIStatus.engine === "webllm" ? " · IA LOCAL · WebGPU" : localAIStatus.engine === "wllama" ? " · IA LOCAL · CPU" : ""}
             </div>
             <Button
@@ -474,41 +496,33 @@ export function UniversoModule() {
             </Button>
           </div>
           {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
-            <Alert style={{ marginBottom: 10 }}>
-              <AlertTitle>IA local sin preparar.</AlertTitle>
-              <AlertDescription>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <span>El motor se seleccionará automáticamente según el hardware del dispositivo.</span>
-                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                    {localAICapability?.supported ? "≈880 MB para WebGPU" : "≈271 MB para CPU"} · Recomendado: WiFi.
-                  </span>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <Button size="sm" onClick={handleInstallLocalAI}>Instalar IA local</Button>
-                    <Button size="sm" variant="outline" onClick={rememberInstallLater}>Recordar más tarde</Button>
-                  </div>
-                </div>
-              </AlertDescription>
-            </Alert>
+            <div className="hbg-ai-install-banner" role="status">
+              <span className="hbg-ai-install-mark" aria-hidden="true">◎</span>
+              <div className="hbg-ai-install-copy">
+                <strong>IA local sin preparar</strong>
+                <span>{localAICapability?.supported ? "≈880 MB · WebGPU" : "≈271 MB · CPU"} · Descarga inicial por WiFi</span>
+              </div>
+              <button type="button" className="hbg-btn hbg-btn-primary hbg-ai-install-action" onClick={handleInstallLocalAI} disabled={localAIStatus.state === "loading"}>
+                Instalar IA local
+              </button>
+              <button type="button" className="hbg-ai-dismiss" onClick={rememberInstallLater} aria-label="Recordar más tarde" title="Recordar más tarde">×</button>
+            </div>
           )}
           {localAIStatus.state === "ready" && localAIStatus.engine === "wllama" && (
-            <Alert style={{ marginBottom: 10 }}>
-              <AlertTitle>IA LOCAL · CPU</AlertTitle>
-              <AlertDescription>Es lento en este dispositivo pero funciona. OpenAI (si configurado) es más rápido.</AlertDescription>
-            </Alert>
+            <div className="hbg-ai-ready-pill" role="status">● IA LOCAL ACTIVA · CPU <span>Generación puede ser lenta en este dispositivo.</span></div>
           )}
           {localAIStatus.state === "loading" && (
-            <Alert style={{ marginBottom: 10 }}>
-              <AlertTitle>Preparando IA local...</AlertTitle>
-              <AlertDescription>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <progress value={localAIStatus.progress} max={1} style={{ width: "100%" }} />
-                  <span>{Math.round(localAIStatus.progress * 100)}% — {localAIStatus.progressText}</span>
-                </div>
-              </AlertDescription>
-            </Alert>
+            <div className="hbg-ai-progress-banner" role="status" aria-live="polite">
+              <div className="hbg-ai-progress-top">
+                <strong>{localAIStatus.progress > 0 ? "Descargando IA local" : "Preparando motor IA local"}</strong>
+                <span>{Math.round(localAIStatus.progress * 100)}%</span>
+              </div>
+              <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} />
+              <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
+            </div>
           )}
           {localAIStatus.state === "error" && (
-            <Alert variant="destructive" style={{ marginBottom: 10 }}>
+            <Alert className="hbg-ai-error-banner" variant="destructive" style={{ marginBottom: 10 }}>
               <AlertTitle>No se pudo preparar IA local</AlertTitle>
               <AlertDescription>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -537,7 +551,8 @@ export function UniversoModule() {
             <>
           <div
             ref={chatRef}
-            style={{ height: 300, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "12px 0", marginBottom: 14 }}
+            className="hbg-core-chat-messages"
+            style={{ height: "auto", minHeight: 0, flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "8px 0", marginBottom: 8 }}
           >
             {messages.map((msg, i) => (
               <div key={i} style={{ display: "flex", flexDirection: msg.from === "user" ? "row-reverse" : "row", gap: 10, alignItems: "flex-end" }}>
@@ -588,7 +603,7 @@ export function UniversoModule() {
           </div>
 
           {/* Quick commands */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          <div className="hbg-core-quick-commands" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {QUICK_CMDS.map((cmd) => (
               <button key={cmd} className="hbg-badge" style={{ cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: 9, padding: "5px 10px" }} onClick={() => sendMessage(cmd)}>
                 {cmd}
@@ -596,7 +611,7 @@ export function UniversoModule() {
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="hbg-core-chat-input" style={{ display: "flex", gap: 8 }}>
             <input
               ref={inputRef}
               className="hbg-input"
@@ -606,9 +621,15 @@ export function UniversoModule() {
               onKeyDown={(e) => e.key === "Enter" && sendMessage()}
               style={{ flex: 1 }}
             />
-            <button className="hbg-btn hbg-btn-primary" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
+            <button className="hbg-btn hbg-btn-primary hbg-core-send" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
           </div>
             </>
+          )}
+          {localAIToast && (
+            <div className={`hbg-local-ai-toast is-${localAIToast.kind}`} role="status" aria-live="polite">
+              <span aria-hidden="true">{localAIToast.kind === "success" ? "✓" : localAIToast.kind === "error" ? "!" : "◎"}</span>
+              {localAIToast.message}
+            </div>
           )}
         </div>
       )}

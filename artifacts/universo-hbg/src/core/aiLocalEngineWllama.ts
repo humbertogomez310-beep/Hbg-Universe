@@ -48,6 +48,20 @@ function isNetworkDownloadError(error: unknown): boolean {
   return /cors|fetch|network|download|range|http|failed to load|load failed/i.test(message);
 }
 
+function safeInitializationError(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if ((error instanceof Error && error.name === "AbortError") || /cancel(?:led|ado|ada)?|aborted/i.test(message)) {
+    return "Descarga cancelada. Puedes volver a intentarlo.";
+  }
+  if (/quota|storage|disk space|out of memory|memory allocation|insufficient memory|wasm memory|allocation failed/i.test(message)) {
+    return "Memoria o espacio insuficiente para preparar la IA local. Cierra otras aplicaciones y vuelve a intentarlo.";
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return "Sin conexión. Conéctate a Internet para descargar el modelo IA local.";
+  }
+  return isNetworkDownloadError(error) ? DOWNLOAD_ERROR : INIT_ERROR;
+}
+
 function normalizeOptions(options: LocalAIRequestOptions = {}) {
   const maxTokens = options.maxTokens ?? 512;
   const temperature = options.temperature ?? 0.4;
@@ -111,6 +125,8 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
             : "/";
           const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
           candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
+          let lastProgressAt = Date.now();
+          let lastLoadedBytes = 0;
           await candidate.loadModelFromHF(
             { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID },
             {
@@ -118,9 +134,16 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
               n_threads: 1,
               progressCallback: ({ loaded, total }) => {
                 const progress = total > 0 ? loaded / total : 0;
+                const now = Date.now();
+                const elapsedSeconds = Math.max(0.001, (now - lastProgressAt) / 1000);
+                const speedMBps = Math.max(0, loaded - lastLoadedBytes) / (1024 * 1024) / elapsedSeconds;
+                const loadedMB = loaded / (1024 * 1024);
+                const totalMB = total > 0 ? total / (1024 * 1024) : WLLAMA_MODEL_SIZE_BYTES / (1024 * 1024);
+                lastProgressAt = now;
+                lastLoadedBytes = loaded;
                 const text = total > 0
-                  ? `Descargando SmolLM2: ${Math.round(progress * 100)}%`
-                  : "Descargando SmolLM2…";
+                  ? `Descargando SmolLM2: ${Math.round(progress * 100)}% · ${loadedMB.toFixed(1)}/${totalMB.toFixed(1)} MB · ${speedMBps.toFixed(1)} MB/s`
+                  : `Descargando SmolLM2: ${loadedMB.toFixed(1)} MB · ${speedMBps.toFixed(1)} MB/s`;
                 publish(progress, text);
                 onProgress?.(status.progress, status.progressText);
               },
@@ -140,7 +163,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
           if (candidate) {
             try { await candidate.exit(); } catch { /* No se exponen errores internos del motor. */ }
           }
-          const safeMessage = isNetworkDownloadError(error) ? DOWNLOAD_ERROR : INIT_ERROR;
+          const safeMessage = safeInitializationError(error);
           status = {
             state: "error",
             modelId: WLLAMA_MODEL_ID,

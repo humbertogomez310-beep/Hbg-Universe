@@ -50,12 +50,14 @@ test("loadModelFromHF uses the selected public SmolLM2 GGUF", async () => {
   await adapter.initWllama();
   assert.deepEqual(mock.calls.load.model, { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID });
 });
-test("progressCallback maps loaded and total to a bounded percentage", async () => {
+test("progressCallback maps loaded/total and reports downloaded MB plus speed", async () => {
   const mock = mockModule();
   const adapter = createWllamaAdapter(loader(mock.module));
   const progress = [];
   await adapter.initWllama((value, label) => progress.push([value, label]));
   assert.ok(progress.some(([value]) => value === 0.5));
+  assert.match(progress.find(([value]) => value === 0.5)[1], /100\.0\/200\.0 MB/);
+  assert.match(progress.find(([value]) => value === 0.5)[1], /MB\/s/);
 });
 test("askWllamaLocal returns a plain string", async () => {
   const mock = mockModule();
@@ -108,9 +110,9 @@ test("model download is only reachable through the explicit install click", () =
   assert.match(uiSource, /const handleInstallLocalAI = \(\) =>/);
 });
 
-test("non-network initialization failures are not mislabeled as CORS", async () => {
+test("insufficient memory is surfaced as an actionable local-model error without leaking internals", async () => {
   const mock = mockModule({ loadError: new Error("WebAssembly memory allocation failed") });
   const adapter = createWllamaAdapter(loader(mock.module));
-  await assert.rejects(adapter.initWllama(), /No se pudo iniciar el motor IA local CPU/);
+  await assert.rejects(adapter.initWllama(), /Memoria o espacio insuficiente/);
   assert.doesNotMatch(adapter.getWllamaStatus().error, /CORS|memory allocation/);
 });

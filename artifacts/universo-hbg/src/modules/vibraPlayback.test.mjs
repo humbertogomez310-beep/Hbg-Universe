@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -75,4 +76,28 @@ test("VIBRA normalizes volume percentages safely for Web Audio and HTMLAudio", (
   assert.equal(normalizeVibraVolumePercent(150), 1);
   assert.equal(normalizeVibraVolumePercent(-10), 0);
   assert.equal(normalizeVibraVolumePercent(Number.NaN), 0);
+});
+
+ 
+test("VIBRA unlocks its persistent AudioContext synchronously before IndexedDB awaits", () => {
+  const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("  const playTrack = async (id: string, preserveSequence = false, automatic = false) => {");
+  const end = source.indexOf("\n  const playSequenceFrom =", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const handler = source.slice(start, end);
+  const unlock = handler.indexOf("context.resume()");
+  const indexedDbLoad = handler.indexOf("loadTrackRef.current(id, true)");
+  assert.notEqual(unlock, -1);
+  assert.notEqual(indexedDbLoad, -1);
+  assert.ok(unlock < indexedDbLoad, "AudioContext resume must be initiated before async track load");
+  assert.match(handler, /console\.warn\("\[VIBRA\] No se pudo desbloquear AudioContext/);
+});
+
+test("VIBRA keeps persistent audio refs and logs media-source errors", () => {
+  const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+  assert.match(source, /const audioRef = useRef<HTMLAudioElement \| null>\(null\)/);
+  assert.match(source, /console\.error\("\[VIBRA\] Falló la fuente de audio HTMLAudioElement/);
+  assert.match(source, /console\.error\("\[VIBRA\] No se pudo preparar o iniciar la pista seleccionada/);
+  assert.match(source, /target\.addEventListener\("ended", ended\)/);
 });
