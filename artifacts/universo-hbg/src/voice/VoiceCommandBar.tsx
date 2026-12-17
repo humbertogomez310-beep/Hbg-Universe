@@ -69,6 +69,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
+  const browserVoicePauseForTtsRef = useRef<() => boolean>(() => false);
+  const browserVoiceResumeAfterTtsRef = useRef<(echoDelayMs?: number) => void>(() => undefined);
 
   const showRecentInteraction = useCallback((recognizedText: string, responseText: string) => {
     setRecentInteraction({ recognizedText: recognizedText.trim(), responseText: responseText.trim() });
@@ -160,6 +162,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
         return Promise.resolve();
       }
+      const browserRecognitionPaused = browserVoicePauseForTtsRef.current();
       return new Promise((resolve) => {
         const utterance = new SpeechSynthesisUtterance(text);
         const preferredLocale = getDeviceSpeechLocale();
@@ -181,6 +184,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           settled = true;
           if (watchdog !== null) window.clearTimeout(watchdog);
           try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
+          if (browserRecognitionPaused) browserVoiceResumeAfterTtsRef.current(650);
           resolve();
         };
         utterance.onend = finish;
@@ -342,6 +346,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const nativeVoiceSupported = androidBridge?.isVoiceWakeAvailable() ?? false;
   const browserVoice = useVoiceCapture(handleResult);
   browserCancelRef.current = browserVoice.cancel;
+  browserVoicePauseForTtsRef.current = browserVoice.pauseForTTS;
+  browserVoiceResumeAfterTtsRef.current = browserVoice.resumeAfterTTS;
   const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
   const listening = isAndroidApp
