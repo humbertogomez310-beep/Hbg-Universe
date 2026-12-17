@@ -97,7 +97,9 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
         let candidate: WllamaInstance | null = null;
         try {
           const module = await loadModule();
-          const base = import.meta.env.BASE_URL || "/";
+          const base = typeof import.meta.env !== "undefined" && typeof import.meta.env.BASE_URL === "string"
+            ? import.meta.env.BASE_URL
+            : "/";
           const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
           candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
           await candidate.loadModelFromHF(

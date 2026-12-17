@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { createLocalAIEngineSelector } from "./aiLocalEngineSelector.ts";
+import { createLocalAIEngineSelector, hasSufficientCpuMemory } from "./aiLocalEngineSelector.ts";
 
-function setup({ gpu = false, simd = true, webFail = false, cpuFail = false } = {}) {
+function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, webAskFail = false, cpuFail = false } = {}) {
   const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0 };
   const port = (kind) => ({
     init: async () => { calls[kind + "Init"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return {}; },
-    ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
+    ask: async () => { calls[kind + "Ask"]++; if (kind === "web" && (webFail || webAskFail)) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); return "respuesta"; },
     stream: async (_prompt, onToken) => { calls[kind + "Stream"]++; if (kind === "web" && webFail) throw new Error("web fail"); if (kind === "cpu" && cpuFail) throw new Error("cpu fail"); onToken("token"); return "token"; },
     dispose: async () => {},
     status: () => ({ state: "ready", modelId: kind === "web" ? "llama-webgpu" : "smollm-cpu", progress: 1, progressText: "ready" }),
   });
   const selector = createLocalAIEngineSelector({
-    checkWebGpu: async () => ({ supported: gpu }),
+    checkWebGpu: async () => ({ supported: typeof gpuLimit === "number" && gpuLimit >= 32768 }),
     wasmSimdAvailable: () => simd,
+    memoryAvailable: () => memory,
     webllm: port("web"),
     wllama: port("cpu"),
   });
@@ -22,21 +23,21 @@ function setup({ gpu = false, simd = true, webFail = false, cpuFail = false } = 
 }
 
 test("32 KB WebGPU gate routes to WebLLM", async () => {
-  const { selector, calls } = setup({ gpu: true });
+  const { selector, calls } = setup({ gpuLimit: 32768 });
   const status = await selector.initLocalAI();
   assert.equal(status.engine, "webllm");
   assert.equal(calls.webInit, 1);
   assert.equal(calls.cpuInit, 0);
 });
 test("16 KB WebGPU gate routes to wllama CPU", async () => {
-  const { selector, calls } = setup({ gpu: false });
+  const { selector, calls } = setup({ gpuLimit: 16384 });
   const status = await selector.initLocalAI();
   assert.equal(status.engine, "wllama");
   assert.equal(calls.cpuInit, 1);
   assert.equal(calls.webInit, 0);
 });
 test("missing WebGPU routes to wllama CPU", async () => {
-  const { selector } = setup({ gpu: false });
+  const { selector } = setup({ gpuLimit: null });
   assert.equal((await selector.initLocalAI()).engine, "wllama");
 });
 test("missing WASM SIMD fails honestly without initializing either engine", async () => {
@@ -46,33 +47,33 @@ test("missing WASM SIMD fails honestly without initializing either engine", asyn
   assert.equal(calls.webInit, 0);
 });
 test("same askLocal string contract is returned for WebLLM and wllama", async () => {
-  for (const gpu of [true, false]) {
-    const { selector } = setup({ gpu });
+  for (const gpuLimit of [32768, 16384]) {
+    const { selector } = setup({ gpuLimit });
     assert.equal(await selector.askLocal("hola"), "respuesta");
   }
 });
 test("streaming contract works on WebLLM and wllama", async () => {
-  for (const gpu of [true, false]) {
-    const { selector } = setup({ gpu });
+  for (const gpuLimit of [32768, 16384]) {
+    const { selector } = setup({ gpuLimit });
     const tokens = [];
     assert.equal(await selector.askLocalStream("hola", (token) => tokens.push(token)), "token");
     assert.deepEqual(tokens, ["token"]);
   }
 });
 test("WebLLM initialization failure falls back to wllama", async () => {
-  const { selector, calls } = setup({ gpu: true, webFail: true });
+  const { selector, calls } = setup({ gpuLimit: 32768, webFail: true });
   const status = await selector.initLocalAI();
   assert.equal(status.engine, "wllama");
   assert.equal(calls.cpuInit, 1);
 });
 test("WebLLM generation failure falls back to wllama", async () => {
-  const { selector, calls } = setup({ gpu: true, webFail: true });
+  const { selector, calls } = setup({ gpuLimit: 32768, webAskFail: true });
   assert.equal(await selector.askLocal("hola"), "respuesta");
   assert.equal(calls.cpuInit, 1);
   assert.equal(calls.cpuAsk, 1);
 });
 test("both engines failing returns a safe Spanish error", async () => {
-  const { selector } = setup({ gpu: true, webFail: true, cpuFail: true });
+  const { selector } = setup({ gpuLimit: 32768, webFail: true, cpuFail: true });
   await assert.rejects(selector.askLocal("hola"), /No se pudo iniciar la IA local/);
 });
 test("selector exposes engine and model metadata without changing the response type", async () => {
@@ -90,7 +91,7 @@ test("selector does not expose capability registration or permission grants", ()
   assert.doesNotMatch(source, /HBGCapabilityRegistry|permissionGrants|hbgAuth|dispatchAction/);
 });
 test("streaming WebLLM failure switches to CPU without leaking partial tokens", async () => {
-  const { selector } = setup({ gpu: true, webFail: true });
+  const { selector } = setup({ gpuLimit: 32768, webAskFail: true });
   const tokens = [];
   assert.equal(await selector.askLocalStream("hola", (token) => tokens.push(token)), "token");
   assert.deepEqual(tokens, ["token"]);
@@ -100,4 +101,22 @@ test("dispose clears the selected engine", async () => {
   await selector.initLocalAI();
   await selector.disposeLocalAI();
   assert.equal(selector.getAIStatus().state, "idle");
+});
+
+test("reported device memory below 2 GB is rejected; unknown memory remains testable", () => {
+  assert.equal(hasSufficientCpuMemory(1), false);
+  assert.equal(hasSufficientCpuMemory(2), true);
+  assert.equal(hasSufficientCpuMemory(undefined), true);
+});
+test("insufficient reported memory blocks CPU initialization", async () => {
+  const { selector, calls } = setup({ gpuLimit: null, memory: false });
+  await assert.rejects(selector.initLocalAI(), /memoria suficiente/);
+  assert.equal(calls.cpuInit, 0);
+});
+test("voice action pipeline remains outside the model selector", () => {
+  const moduleSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  const actionSource = readFileSync(new URL("../voice/actionExecutor.ts", import.meta.url), "utf8");
+  assert.match(moduleSource, /executeVoiceAction/);
+  assert.match(moduleSource, /resolveChatResponse/);
+  assert.match(actionSource, /dispatchAction/);
 });

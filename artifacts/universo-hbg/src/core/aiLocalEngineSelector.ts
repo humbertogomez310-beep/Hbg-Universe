@@ -41,6 +41,7 @@ interface EnginePort {
 interface SelectorDependencies {
   checkWebGpu: () => Promise<{ supported: boolean; message?: string }>;
   wasmSimdAvailable: () => boolean;
+  memoryAvailable: () => boolean;
   webllm: EnginePort;
   wllama: EnginePort;
 }
@@ -49,7 +50,7 @@ const WASM_SIMD_PROBE = new Uint8Array([
   0, 97, 115, 109, 1, 0, 0, 0,
   1, 4, 1, 96, 0, 0,
   3, 2, 1, 0,
-  10, 8, 1, 6, 0, 65, 0, 253, 15, 11,
+  10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
 ]);
 
 export function isWasmSimdAvailable(): boolean {
@@ -61,7 +62,12 @@ export function isWasmSimdAvailable(): boolean {
 }
 
 const CPU_UNAVAILABLE =
-  "Este dispositivo no ofrece WebAssembly SIMD suficiente para ejecutar la IA local CPU. Puedes usar OpenAI si está configurado.";
+  "Este dispositivo no ofrece WebAssembly SIMD o memoria suficiente para ejecutar la IA local CPU. Puedes usar OpenAI si está configurado.";
+
+export function hasSufficientCpuMemory(deviceMemory?: number): boolean {
+  // deviceMemory is optional and rounded by browsers; unknown is not treated as a failure.
+  return typeof deviceMemory !== "number" || !Number.isFinite(deviceMemory) || deviceMemory >= 2;
+}
 const BOTH_ENGINES_FAILED =
   "No se pudo iniciar la IA local en este dispositivo. Prueba de nuevo o usa OpenAI si está configurado.";
 
@@ -88,7 +94,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
   }
 
   async function startCpu(progress?: LocalAIProgressListener): Promise<LocalAISelectorStatus> {
-    if (!deps.wasmSimdAvailable()) {
+    if (!deps.wasmSimdAvailable() || !deps.memoryAvailable()) {
       lastError = CPU_UNAVAILABLE;
       throw new Error(CPU_UNAVAILABLE);
     }
@@ -200,6 +206,12 @@ const selector = createLocalAIEngineSelector({
     return { supported: result.supported, message: result.message };
   },
   wasmSimdAvailable: isWasmSimdAvailable,
+  memoryAvailable: () => {
+    const deviceMemory = typeof navigator !== "undefined"
+      ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+      : undefined;
+    return hasSufficientCpuMemory(deviceMemory);
+  },
   webllm: {
     init: initWebLLM,
     ask: askWebLLM,
