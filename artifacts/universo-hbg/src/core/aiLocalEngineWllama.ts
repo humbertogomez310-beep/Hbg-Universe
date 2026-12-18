@@ -1,4 +1,5 @@
 import { buildContextBlock, type LocalAIRequestOptions } from "./aiLocalEngine.ts";
+import { createDownloadProgressTracker } from "./aiDownloadProgress.ts";
 
 export const WLLAMA_MODEL_ID = "SmolLM2-135M-Instruct-Q4_K_M.gguf";
 export const WLLAMA_MODEL_REPO = "bartowski/SmolLM2-135M-Instruct-GGUF";
@@ -126,31 +127,39 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
             : "/";
           const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
           candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
-          let lastProgressAt = Date.now();
-          let lastLoadedBytes = 0;
-          await candidate.loadModelFromHF(
-            { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID },
-            {
-              n_gpu_layers: 0,
-              n_threads: 1,
-              signal,
-              progressCallback: ({ loaded, total }) => {
-                const progress = total > 0 ? loaded / total : 0;
-                const now = Date.now();
-                const elapsedSeconds = Math.max(0.001, (now - lastProgressAt) / 1000);
-                const speedMBps = Math.max(0, loaded - lastLoadedBytes) / (1024 * 1024) / elapsedSeconds;
-                const loadedMB = loaded / (1024 * 1024);
-                const totalMB = total > 0 ? total / (1024 * 1024) : WLLAMA_MODEL_SIZE_BYTES / (1024 * 1024);
-                lastProgressAt = now;
-                lastLoadedBytes = loaded;
-                const text = total > 0
-                  ? `Descargando SmolLM2: ${Math.round(progress * 100)}% · ${loadedMB.toFixed(1)}/${totalMB.toFixed(1)} MB · ${speedMBps.toFixed(1)} MB/s`
-                  : `Descargando SmolLM2: ${loadedMB.toFixed(1)} MB · ${speedMBps.toFixed(1)} MB/s`;
-                publish(progress, text);
-                onProgress?.(status.progress, status.progressText);
+          let lastPublishedAt = 0;
+          let progressTracker = createDownloadProgressTracker(WLLAMA_MODEL_SIZE_BYTES);
+          let trackerInitialized = false;
+          const emitProgress = (snapshot: ReturnType<typeof progressTracker.snapshot>) => {
+            publish(snapshot.progress, `Descargando SmolLM2: ${snapshot.text}`);
+            onProgress?.(status.progress, status.progressText);
+            lastPublishedAt = Date.now();
+          };
+          const progressTimer = setInterval(() => {
+            const now = Date.now();
+            const snapshot = progressTracker.snapshot(now);
+            if (now - lastPublishedAt >= 1_000) emitProgress(snapshot);
+          }, 1_000);
+          try {
+            await candidate.loadModelFromHF(
+              { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID },
+              {
+                n_gpu_layers: 0,
+                n_threads: 1,
+                signal,
+                progressCallback: ({ loaded, total }) => {
+                  if (!trackerInitialized && total > 0) {
+                    progressTracker = createDownloadProgressTracker(total);
+                    trackerInitialized = true;
+                  }
+                  const snapshot = progressTracker.update(loaded, Date.now());
+                  if (Date.now() - lastPublishedAt >= 1_000 || snapshot.progress >= 1) emitProgress(snapshot);
+                },
               },
-            },
-          );
+            );
+          } finally {
+            clearInterval(progressTimer);
+          }
           instance = candidate;
           candidate = null;
           status = {

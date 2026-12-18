@@ -132,3 +132,47 @@ test("initWllama forwards AbortSignal to the model downloader", async () => {
   await adapter.initWllama(undefined, controller.signal);
   assert.equal(mock.calls.load.params.signal, controller.signal);
 });
+
+
+import { createDownloadProgressTracker } from "./aiDownloadProgress.ts";
+const DOWNLOAD_MB = 1024 * 1024;
+
+test("download tracker calculates MB/s from byte and time deltas", () => {
+  const tracker = createDownloadProgressTracker(105 * DOWNLOAD_MB);
+  tracker.update(10 * DOWNLOAD_MB, 1_000);
+  const result = tracker.update(12 * DOWNLOAD_MB, 3_000);
+  assert.equal(result.speedMBps, 1);
+  assert.match(result.text, /12\.0 \/ 105\.0 MB · 1\.0 MB\/s/);
+});
+test("download tracker calculates ETA with rolling speed", () => {
+  const tracker = createDownloadProgressTracker(100 * DOWNLOAD_MB);
+  tracker.update(10 * DOWNLOAD_MB, 1_000);
+  tracker.update(20 * DOWNLOAD_MB, 3_000);
+  const result = tracker.update(30 * DOWNLOAD_MB, 5_000);
+  assert.equal(result.speedMBps, 5);
+  assert.equal(result.etaSeconds, 14);
+  assert.match(result.text, /ETA menos de 1 min/);
+});
+test("download tracker reports a paused connection after ten seconds", () => {
+  const tracker = createDownloadProgressTracker(100 * DOWNLOAD_MB);
+  tracker.update(10 * DOWNLOAD_MB, 1_000);
+  const result = tracker.snapshot(11_001);
+  assert.equal(result.paused, true);
+  assert.match(result.text, /Conexión pausada\. Reintentando/);
+});
+test("download tracker formats short and over-one-hour ETAs", () => {
+  const short = createDownloadProgressTracker(2 * DOWNLOAD_MB);
+  short.update(1 * DOWNLOAD_MB, 1_000);
+  assert.match(short.update(1.5 * DOWNLOAD_MB, 2_000).text, /ETA menos de 1 min/);
+  const long = createDownloadProgressTracker(10_000 * DOWNLOAD_MB);
+  long.update(1 * DOWNLOAD_MB, 1_000);
+  assert.match(long.update(2 * DOWNLOAD_MB, 2_000).text, /ETA > 1 hora/);
+});
+test("download tracker sets ETA to zero when the file is complete", () => {
+  const tracker = createDownloadProgressTracker(10 * DOWNLOAD_MB);
+  tracker.update(5 * DOWNLOAD_MB, 1_000);
+  const result = tracker.update(10 * DOWNLOAD_MB, 2_000);
+  assert.equal(result.progress, 1);
+  assert.equal(result.etaSeconds, 0);
+  assert.match(result.text, /ETA 0$/);
+});

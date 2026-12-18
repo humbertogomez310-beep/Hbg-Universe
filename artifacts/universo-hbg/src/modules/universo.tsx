@@ -529,7 +529,7 @@ export function UniversoModule() {
                 <strong>{localAIStatus.progress > 0 ? "Descargando IA local" : "Preparando motor IA local"}</strong>
                 <span>{Math.round(localAIStatus.progress * 100)}%</span>
               </div>
-              <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} />
+              <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} aria-label="Progreso de descarga de IA local" title={localAIStatus.progressText} />
               <div className="hbg-ai-progress-bottom">
                 <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
                 <button type="button" className="hbg-btn hbg-btn-ghost hbg-ai-cancel" onClick={cancelLocalAIInstall} disabled={!localAIAbortRef.current || localAIAbortRef.current.signal.aborted}>Cancelar</button>
