@@ -1,0 +1,10 @@
+/* HBG beta experience: static-first, lightweight and mobile-aware. */
+.hbg-topbar-tools-toggle,.hbg-voice-toggle{border:1px solid rgba(75,190,255,.34);border-radius:8px;padding:6px 10px;color:#c8eaff;background:rgba(13,28,56,.72);font:600 10px/1.2 var(--font-mono)}
+.hbg-topbar-status{display:none}.hbg-topbar-status.is-open{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.hbg-topbar-voice{display:flex;align-items:center;gap:6px;min-width:0}
+.hbg-cover-brand-mark span{display:none}.hbg-cover-brand-mark img{display:block;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(50,205,255,.45))}
+.hbg-cover-starfield,.hbg-cover-nebula{animation:none!important}
+.hbg-core-module-chat{min-height:0}.hbg-core-module-chat .hbg-core-chat{display:flex;flex-direction:column;min-height:0}
+.hbg-core-module-chat .hbg-core-chat-messages{overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:800px){.hbg-topbar-status{display:none;width:100%}.hbg-topbar-status.is-open{display:flex}.hbg-topbar-tools-toggle{margin-left:auto}.hbg-topbar-voice{flex:1 0 100%;justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){.hbg-universe-landing *,.hbg-app-experience *,.hbg-scanlines{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

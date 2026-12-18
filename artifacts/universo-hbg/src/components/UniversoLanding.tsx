@@ -87,7 +87,7 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
           <i />
         </div>
         <div className="hbg-cover-brand-mark" aria-label="Universo HBG">
-          <span>∞</span>
+          <img src="/icons/hbg.svg" alt="" width="58" height="58" />
           <small>HBG</small>
         </div>
         <div className="hbg-cover-values">

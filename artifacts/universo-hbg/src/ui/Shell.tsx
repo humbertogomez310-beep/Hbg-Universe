@@ -146,6 +146,8 @@ export function Shell() {
 
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
+  const [showHeaderTools, setShowHeaderTools] = useState(false);
+  const [showVoiceControls, setShowVoiceControls] = useState(false);
 
   const isMobile = useIsMobile();
   const { isOwner, checking } = useOwnerSession();
@@ -239,7 +241,8 @@ export function Shell() {
             {config.icon} {config.label}
           </span>
 
-          <div className="hbg-topbar-status">
+          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "MÁS"}</button>
+          <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
             <PWAInstallButton />
             <Suspense fallback={null}>
               <LazyPWAUpdateButton />
@@ -282,9 +285,8 @@ export function Shell() {
           )}
 
           <div className="hbg-topbar-voice">
-            <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}>
-              <LazyVoiceCommandBar accentColor={config.color} />
-            </Suspense>
+            <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>
+            {showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
           </div>
         </header>
 
