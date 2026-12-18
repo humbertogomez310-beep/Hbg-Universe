@@ -5,6 +5,7 @@ import {
   createWllamaAdapter,
   WLLAMA_MODEL_ID,
   WLLAMA_MODEL_REPO,
+  WLLAMA_MODEL_SIZE_BYTES,
 } from "./aiLocalEngineWllama.ts";
 
 function mockModule({ loadError = null } = {}) {
@@ -31,6 +32,12 @@ function mockModule({ loadError = null } = {}) {
   return { calls, module: { Wllama: MockWllama } };
 }
 const loader = (module) => async () => module;
+
+test("CPU selector points to the Apache-2.0 SmolLM2-135M Q4_K_M GGUF artifact", () => {
+  assert.equal(WLLAMA_MODEL_REPO, "tensorblock/SmolLM2-135M-GGUF");
+  assert.equal(WLLAMA_MODEL_ID, "SmolLM2-135M-Q4_K_M.gguf");
+  assert.equal(WLLAMA_MODEL_SIZE_BYTES, 105_000_000);
+});
 
 test("wllama module is imported dynamically, not statically", () => {
   const source = readFileSync(new URL("./aiLocalEngineWllama.ts", import.meta.url), "utf8");
