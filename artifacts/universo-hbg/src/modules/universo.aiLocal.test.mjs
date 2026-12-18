@@ -306,3 +306,21 @@ test("CORE IA notifies download progress, completion and errors, and prevents du
   assert.match(source, /notifyLocalAI\(message, "error"\)/);
   assert.match(source, /onClick=\{handleInstallLocalAI\} disabled=\{localAIStatus\.state === "loading"\}/);
 });
+
+
+test("unified splash install offers app-only, light AI and complete AI choices", () => {
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
+  const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
+  assert.match(landing, /Instalar UNIVERSO HBG CON IA/i);
+  assert.match(landing, /<InstallUnified/);
+  assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
+  assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
+  assert.match(install, /App \+ IA completa \(~271 MB\) · Mejor calidad/);
+  assert.match(install, /useState<InstallChoice>\("light"\)/);
+  assert.match(install, /selectedOption === "app"/);
+  assert.match(install, /initLocalAI\(onProgress, controller\.signal, selectedOption\)/);
+  assert.match(selector, /installModel === "light"/);
+  assert.match(selector, /installModel === "complete"/);
+  assert.match(install, /progressText/);
+});

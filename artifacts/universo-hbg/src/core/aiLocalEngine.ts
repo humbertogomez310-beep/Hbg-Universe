@@ -90,7 +90,14 @@ export function buildContextBlock(): string {
 /** Loads the local WebGPU model once; concurrent callers share the same initialization. */
 export async function initLocalAI(
   onProgress?: LocalAIProgressListener,
+  requestedModelId?: string,
 ): Promise<LocalAIStatus> {
+  if (requestedModelId && requestedModelId !== EXPERIMENTAL_SMOLLM2_MODEL_ID) {
+    throw new Error("El modelo solicitado no está disponible para instalación.");
+  }
+  if ((engine || enginePromise) && requestedModelId && activeModelId !== requestedModelId) {
+    throw new Error("Ya hay otro modelo WebGPU inicializado. Cierra la sesión local antes de cambiarlo.");
+  }
   if (onProgress) progressListeners.add(onProgress);
   if (engine) {
     if (onProgress) progressListeners.delete(onProgress);
@@ -111,7 +118,15 @@ export async function initLocalAI(
     const envFlag = (import.meta.env as Record<string, unknown>).VITE_ENABLE_SMOLLM2_EXPERIMENTAL;
     const queryString = typeof window !== "undefined" ? window.location.search : "";
     const experimentalEnabled = isSmolLM2ExperimentalEnabled(envFlag, queryString);
-    if (!gate.supported) {
+    if (requestedModelId === EXPERIMENTAL_SMOLLM2_MODEL_ID) {
+      if (!gate.supported) {
+        const message = gate.message || "IA completa requiere un dispositivo compatible con WebGPU.";
+        status = { state: "error", modelId: requestedModelId, progress: 0, progressText: "WebGPU no compatible con IA completa", error: message };
+        if (onProgress) progressListeners.delete(onProgress);
+        throw new Error(message);
+      }
+      activeModelId = requestedModelId;
+    } else if (!gate.supported) {
       if (gate.experimentalSmolLM2Eligible && experimentalEnabled) {
         activeModelId = EXPERIMENTAL_SMOLLM2_MODEL_ID;
       } else {

@@ -5,6 +5,7 @@ import {
   getAIStatus as getWebLLMStatus,
   initLocalAI as initWebLLM,
   LOCAL_AI_MODEL_ID,
+  EXPERIMENTAL_SMOLLM2_MODEL_ID,
   buildContextBlock,
   type LocalAIRequestOptions,
   type LocalAIProgressListener,
@@ -32,7 +33,7 @@ export interface LocalAISelectorStatus {
   model?: string;
 }
 interface EnginePort {
-  init(progress?: LocalAIProgressListener, signal?: AbortSignal): Promise<unknown>;
+  init(progress?: LocalAIProgressListener, signal?: AbortSignal, modelId?: string): Promise<unknown>;
   ask(prompt: string, options?: LocalAIRequestOptions): Promise<string>;
   stream(prompt: string, onToken: (token: string) => void, options?: LocalAIRequestOptions): Promise<string>;
   dispose(): Promise<void>;
@@ -84,7 +85,7 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
   function getAIStatus(): LocalAISelectorStatus {
     if (active === "webllm") {
       const current = deps.webllm.status();
-      return { ...current, engine: "webllm", model: LOCAL_AI_MODEL_ID };
+      return { ...current, engine: "webllm", model: current.modelId };
     }
     if (active === "wllama") {
       const current = deps.wllama.status();
@@ -121,8 +122,37 @@ export function createLocalAIEngineSelector(deps: SelectorDependencies) {
     return getAIStatus();
   }
 
-  async function initLocalAI(progress?: LocalAIProgressListener, signal?: AbortSignal): Promise<LocalAISelectorStatus> {
-    if (active) return getAIStatus();
+  async function initLocalAI(
+    progress?: LocalAIProgressListener,
+    signal?: AbortSignal,
+    installModel?: "light" | "complete",
+  ): Promise<LocalAISelectorStatus> {
+    if (active) {
+      const current = getAIStatus();
+      if (installModel === "light" && active !== "wllama") throw new Error("Hay otro motor IA local activo.");
+      if (installModel === "complete" && (active !== "webllm" || current.modelId !== EXPERIMENTAL_SMOLLM2_MODEL_ID)) {
+        throw new Error("Hay otro modelo IA local activo.");
+      }
+      return current;
+    }
+    if (installModel === "light") return startCpu(progress, signal);
+    if (installModel === "complete") {
+      await deps.wllama.dispose().catch(() => undefined);
+      const gate = await deps.checkWebGpu();
+      if (!gate.supported) {
+        lastError = gate.message || "IA completa requiere un dispositivo compatible con WebGPU.";
+        throw new Error(lastError);
+      }
+      try {
+        await deps.webllm.init(progress, undefined, EXPERIMENTAL_SMOLLM2_MODEL_ID);
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : BOTH_ENGINES_FAILED;
+        throw new Error(lastError);
+      }
+      active = "webllm";
+      lastError = undefined;
+      return getAIStatus();
+    }
     const gate = await deps.checkWebGpu();
     if (gate.supported) {
       try {
@@ -243,7 +273,7 @@ const selector = createLocalAIEngineSelector({
     return hasSufficientCpuMemory(deviceMemory);
   },
   webllm: {
-    init: initWebLLM,
+    init: (progress, _signal, modelId) => initWebLLM(progress, modelId),
     ask: askWebLLM,
     stream: askWebLLMStream,
     dispose: disposeWebLLM,
