@@ -288,6 +288,8 @@ test("CORE IA uses a compact install banner and a viewport-flexible internal mes
   const css = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
   const mobileCss = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
   assert.match(source, /className="hbg-ai-install-banner"/);
+  assert.match(source, /Puede consumir datos móviles/);
+  assert.doesNotMatch(source, /Descarga inicial por WiFi|Solo WiFi|WiFi obligatorio/i);
   assert.match(source, /className="hbg-ai-progress-banner"/);
   assert.match(source, /className="hbg-core-chat-messages"/);
   assert.match(source, /height: "auto", minHeight: 0, flex: 1/);

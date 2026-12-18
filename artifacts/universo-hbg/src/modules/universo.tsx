@@ -512,7 +512,7 @@ export function UniversoModule() {
               <span className="hbg-ai-install-mark" aria-hidden="true">◎</span>
               <div className="hbg-ai-install-copy">
                 <strong>IA local sin preparar</strong>
-                <span>{localAICapability?.supported ? "≈880 MB · WebGPU" : "≈271 MB · CPU"} · Descarga inicial por WiFi</span>
+                <span>{localAICapability?.supported ? "≈880 MB · WebGPU" : "≈271 MB · CPU"} · Puede consumir datos móviles</span>
               </div>
               <button type="button" className="hbg-btn hbg-btn-primary hbg-ai-install-action" onClick={handleInstallLocalAI} disabled={localAIStatus.state === "loading"}>
                 Instalar IA local
