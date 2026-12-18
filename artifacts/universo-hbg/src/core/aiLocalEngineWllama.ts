@@ -238,19 +238,19 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader, options: { r
 
   async function removeModelFromOpfs(): Promise<void> {
     if (typeof navigator === "undefined") return;
-    type OpfsDirectory = {
-      entries(): AsyncIterable<[string, { kind: "file" | "directory" }]>;
-      getDirectoryHandle(name: string): Promise<OpfsDirectory>;
-      removeEntry(name: string): Promise<void>;
-    };
-    const storage = (navigator as Navigator & { storage?: { getDirectory?: () => Promise<OpfsDirectory> } }).storage;
+    const storage = navigator.storage;
     if (!storage?.getDirectory) return;
     try {
       const root = await storage.getDirectory();
-      const visit = async (directory: OpfsDirectory): Promise<void> => {
-        for await (const [name, entry] of directory.entries()) {
+      const visit = async (directory: FileSystemDirectoryHandle): Promise<void> => {
+        // FileSystemDirectoryHandle.entries() is part of the browser API, but is
+        // absent from the DOM typings bundled with this TypeScript version.
+        const entries = (directory as unknown as {
+          entries(): AsyncIterable<[string, FileSystemHandle]>;
+        }).entries();
+        for await (const [name, entry] of entries) {
           if (entry.kind === "file" && name === WLLAMA_MODEL_ID) await directory.removeEntry(name);
-          else if (entry.kind === "directory") await visit(await directory.getDirectoryHandle(name));
+          else if (entry.kind === "directory") await visit(entry as FileSystemDirectoryHandle);
         }
       };
       await visit(root);
