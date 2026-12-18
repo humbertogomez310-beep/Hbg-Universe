@@ -90,3 +90,35 @@ test("device folder scan remains sequential and requires confirmation for duplic
   assert.match(source, /maxHashBytes = 32 \* 1024 \* 1024/);
   assert.match(source, /window\.confirm\(/);
 });
+
+
+test("VIBRA provides four primary tabs in a bottom navigation", () => {
+  const itemsStart = source.indexOf("const PRIMARY_NAV_ITEMS:");
+  const itemsEnd = source.indexOf("];", itemsStart);
+  const items = source.slice(itemsStart, itemsEnd);
+  assert.ok(itemsStart >= 0 && itemsEnd > itemsStart, "primary navigation items are defined");
+  for (const id of ["player", "library", "playlists", "perfil"]) {
+    assert.match(items, new RegExp(`id: "${id}"`), `tab ${id} exists`);
+  }
+  assert.equal((items.match(/id: "/g) ?? []).length, 4, "exactly four primary tabs exist");
+
+  const navStart = source.indexOf('aria-label="Navegación principal de VIBRA"');
+  const navEnd = source.indexOf("</nav>", navStart);
+  const nav = source.slice(navStart, navEnd);
+  assert.ok(navStart >= 0 && navEnd > navStart, "bottom navigation is rendered");
+  assert.match(nav, /PRIMARY_NAV_ITEMS\.map/);
+  assert.match(nav, /data-vibra-tab=\{item\.id\}/);
+  assert.match(nav, /aria-current=\{active \? "page" : undefined\}/);
+  assert.match(nav, /position: "sticky",\s*bottom: 0/);
+});
+
+test("VIBRA bottom navigation routes each tab to its primary screen", () => {
+  const navStart = source.indexOf('aria-label="Navegación principal de VIBRA"');
+  const navEnd = source.indexOf("</nav>", navStart);
+  const nav = source.slice(navStart, navEnd);
+  assert.match(nav, /onClick=\{\(\) => setView\(item\.id\)\}/);
+  assert.match(source, /\{ id: "player", label: "Inicio"/);
+  assert.match(source, /\{ id: "library", label: "Biblioteca"/);
+  assert.match(source, /\{ id: "playlists", label: "Playlists"/);
+  assert.match(source, /\{ id: "perfil", label: "Perfil"/);
+});

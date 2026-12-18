@@ -2757,6 +2757,13 @@ export function VibraModule() {
   const progressPct = Math.round(progress * 100);
   const horasEscuchadas = Math.round(tracks.reduce((a, t) => a + t.duration, 0) / 60);
 
+  const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
+    { id: "player", label: "Inicio", icon: "⌂" },
+    { id: "library", label: "Biblioteca", icon: "♫" },
+    { id: "playlists", label: "Playlists", icon: "▤" },
+    { id: "perfil", label: "Perfil", icon: "◉" },
+  ];
+
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
     { id: "dj", label: "DJ VIBRA" },
@@ -3533,6 +3540,58 @@ export function VibraModule() {
       {view === "universo" && (
         <UniversoScreen currentApp="vibra" appColor={mood.color} mood={activeMode} />
       )}
+
+      <nav
+        aria-label="Navegación principal de VIBRA"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 6,
+          position: "sticky",
+          bottom: 0,
+          zIndex: 20,
+          marginTop: 24,
+          padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
+          background: "var(--bg-deep)",
+          borderTop: "1px solid var(--border-dim)",
+          boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
+        }}
+      >
+        {PRIMARY_NAV_ITEMS.map((item) => {
+          const active = view === item.id || (
+            item.id === "player" && ["dj", "modes", "eq", "universo", "scan"].includes(view)
+          );
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-vibra-tab={item.id}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setView(item.id)}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 3,
+                minWidth: 0,
+                minHeight: 48,
+                padding: "6px 4px",
+                border: `1px solid ${active ? mood.color : "transparent"}`,
+                borderRadius: 6,
+                background: active ? `${mood.color}18` : "transparent",
+                color: active ? mood.color : "var(--text-muted)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 10,
+                cursor: "pointer",
+              }}
+            >
+              <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
