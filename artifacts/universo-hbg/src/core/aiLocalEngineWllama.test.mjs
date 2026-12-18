@@ -63,8 +63,9 @@ test("progressCallback maps loaded/total and reports downloaded MB plus speed", 
   const progress = [];
   await adapter.initWllama((value, label) => progress.push([value, label]));
   assert.ok(progress.some(([value]) => value === 0.5));
-  assert.match(progress.find(([value]) => value === 0.5)[1], /100\.0\/200\.0 MB/);
+  assert.match(progress.find(([value]) => value === 0.5)[1], /100\.0 \/ 200\.0 MB/);
   assert.match(progress.find(([value]) => value === 0.5)[1], /MB\/s/);
+  assert.match(progress.find(([value]) => value === 0.5)[1], /ETA/);
 });
 test("askWllamaLocal returns a plain string", async () => {
   const mock = mockModule();
