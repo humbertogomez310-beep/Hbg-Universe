@@ -8,6 +8,7 @@ import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
 import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngineSelector";
+import { pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload } from "../core/aiLocalEngineWllama";
 import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngineSelector";
 import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
@@ -274,11 +275,25 @@ export function UniversoModule() {
       });
   };
 
-  const cancelLocalAIInstall = () => {
-    const controller = localAIAbortRef.current;
-    if (!controller || controller.signal.aborted) return;
-    controller.abort();
-    notifyLocalAI("Cancelando descarga de IA local…");
+  const pauseLocalAIInstall = () => {
+    if (pauseWllamaDownload()) {
+      setLocalAIStatus((prev) => ({ ...prev, progressText: "Descarga pausada. Reanudar reiniciará la transferencia desde cero." }));
+    }
+  };
+
+  const resumeLocalAIInstall = () => {
+    if (resumeWllamaDownload()) {
+      setLocalAIStatus((prev) => ({ ...prev, progress: 0, progressText: "Reanudando descarga desde cero…" }));
+    }
+  };
+
+  const cancelLocalAIInstall = async () => {
+    const downloadedMB = Math.round(localAIStatus.progress * 105);
+    if (!window.confirm(`¿Eliminar ${downloadedMB} MB descargados?`)) return;
+    await cancelWllamaDownload();
+    localAIAbortRef.current = null;
+    setLocalAIStatus({ state: "idle", modelId: getAIStatus().modelId, progress: 0, progressText: "IA local sin inicializar" });
+    notifyLocalAI("Descarga cancelada. Se limpió el archivo de modelo local si estaba presente en OPFS.", "info");
   };
 
   // TODO: botón 'Instalar IA local' en Settings que resetee
@@ -469,7 +484,9 @@ export function UniversoModule() {
           <div className="mod-title">HBG CORE</div>
           <div className="mod-subtitle">// orquestación local — comandos, memoria y módulos conectados</div>
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">IA {Math.round(localAIStatus.progress * 100)}%</span>}
+          {localAIStatus.state === "ready" && <span className="hbg-badge" role="status">IA local lista</span>}
           <span className="hbg-badge" style={{ background: `${moodProfile.color}15`, borderColor: `${moodProfile.color}50`, color: moodProfile.color }}>
             {moodProfile.icon} {moodProfile.label}
           </span>
@@ -526,13 +543,21 @@ export function UniversoModule() {
           {localAIStatus.state === "loading" && (
             <div className="hbg-ai-progress-banner" role="status" aria-live="polite">
               <div className="hbg-ai-progress-top">
-                <strong>{localAIStatus.progress > 0 ? "Descargando IA local" : "Preparando motor IA local"}</strong>
+                <strong>{localAIStatus.progressText.startsWith("Descarga pausada") ? "Descarga pausada" : localAIStatus.progress > 0 ? "Descargando IA local" : "Preparando motor IA local"}</strong>
                 <span>{Math.round(localAIStatus.progress * 100)}%</span>
               </div>
               <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} aria-label="Progreso de descarga de IA local" title={localAIStatus.progressText} />
               <div className="hbg-ai-progress-bottom">
                 <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
-                <button type="button" className="hbg-btn hbg-btn-ghost hbg-ai-cancel" onClick={cancelLocalAIInstall} disabled={!localAIAbortRef.current || localAIAbortRef.current.signal.aborted}>Cancelar</button>
+                {localAICapability !== null && !localAICapability.supported && (
+                  <>
+                    {localAIStatus.progressText.startsWith("Descarga pausada")
+                      ? <button type="button" className="hbg-btn hbg-btn-ghost" onClick={resumeLocalAIInstall}>Reanudar</button>
+                      : <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLocalAIInstall}>Pausar</button>}
+                    <button type="button" className="hbg-btn hbg-btn-ghost hbg-ai-cancel" onClick={() => void cancelLocalAIInstall()}>Cancelar</button>
+                  </>
+                )}
+                {localAICapability?.supported && <span className="hbg-ai-progress-detail">El motor WebGPU no expone pausa/reanudación durante la descarga.</span>}
               </div>
             </div>
           )}

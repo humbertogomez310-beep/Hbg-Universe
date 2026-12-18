@@ -90,7 +90,7 @@ test("dispose calls exit and resets state", async () => {
 });
 test("download and CORS failures return the prescribed honest message", async () => {
   const mock = mockModule({ loadError: new Error("Failed to fetch: network/CORS request blocked") });
-  const adapter = createWllamaAdapter(loader(mock.module));
+  const adapter = createWllamaAdapter(loader(mock.module), { retryDelay: async () => undefined });
   await assert.rejects(adapter.initWllama(), /restricciones CORS.*Prueba otra red o usa OpenAI/);
   assert.doesNotMatch(adapter.getWllamaStatus().error, /private network stack detail/);
 });
@@ -131,7 +131,8 @@ test("initWllama forwards AbortSignal to the model downloader", async () => {
   const adapter = createWllamaAdapter(loader(mock.module));
   const controller = new AbortController();
   await adapter.initWllama(undefined, controller.signal);
-  assert.equal(mock.calls.load.params.signal, controller.signal);
+  assert.ok(mock.calls.load.params.signal instanceof AbortSignal);
+  assert.equal(mock.calls.load.params.signal.aborted, false);
 });
 
 
@@ -176,4 +177,112 @@ test("download tracker sets ETA to zero when the file is complete", () => {
   assert.equal(result.progress, 1);
   assert.equal(result.etaSeconds, 0);
   assert.match(result.text, /ETA 0$/);
+});
+
+
+test("pause stops the current transfer and resume restarts from zero when byte resume is unsupported", async () => {
+  let attempts = 0;
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  const mock = mockModule();
+  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+    attempts += 1;
+    if (attempts === 1) {
+      notifyStarted();
+      await new Promise((resolve, reject) => {
+        params.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+      });
+    }
+    params.progressCallback?.({ loaded: 105_000_000, total: 105_000_000 });
+  };
+  const adapter = createWllamaAdapter(loader(mock.module), { retryDelay: async () => undefined });
+  const initializing = adapter.initWllama();
+  await started;
+  assert.equal(adapter.pauseWllamaDownload(), true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(adapter.resumeWllamaDownload(), true);
+  assert.equal((await initializing).state, "ready");
+  assert.equal(attempts, 2);
+});
+
+test("cancel removes the exact GGUF file from OPFS and resets download state", async () => {
+  const mock = mockModule();
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+    notifyStarted();
+    await new Promise((resolve, reject) => {
+      params.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+    });
+  };
+  const removed = [];
+  const files = new Set([WLLAMA_MODEL_ID, "unrelated.bin"]);
+  const root = {
+    async *entries() {
+      for (const name of files) yield [name, { kind: "file" }];
+    },
+    async getDirectoryHandle() { throw new Error("not a directory"); },
+    async removeEntry(name) { removed.push(name); files.delete(name); },
+  };
+  const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { storage: { getDirectory: async () => root } },
+  });
+  try {
+    const adapter = createWllamaAdapter(loader(mock.module));
+    const initializing = adapter.initWllama().catch(() => undefined);
+    await started;
+    await adapter.cancelWllamaDownload();
+    await initializing;
+    assert.deepEqual(removed, [WLLAMA_MODEL_ID]);
+    assert.deepEqual([...files], ["unrelated.bin"]);
+    assert.equal(adapter.getWllamaStatus().state, "idle");
+    assert.equal(adapter.getWllamaStatus().progress, 0);
+  } finally {
+    if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
+    else delete globalThis.navigator;
+  }
+});
+
+test("network failures use 5s then 15s backoff and become ready on retry two", async () => {
+  const delays = [];
+  let attempts = 0;
+  const mock = mockModule();
+  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+    attempts += 1;
+    if (attempts < 3) throw new Error("network fetch failed");
+    params.progressCallback?.({ loaded: 105_000_000, total: 105_000_000 });
+  };
+  const adapter = createWllamaAdapter(loader(mock.module), {
+    retryDelay: async (milliseconds) => { delays.push(milliseconds); },
+  });
+  assert.equal((await adapter.initWllama()).state, "ready");
+  assert.equal(attempts, 3);
+  assert.deepEqual(delays, [5_000, 15_000]);
+});
+
+test("three automatic retries use 5s, 15s, 60s then surface an honest error", async () => {
+  const delays = [];
+  let attempts = 0;
+  const mock = mockModule();
+  mock.module.Wllama.prototype.loadModelFromHF = async () => {
+    attempts += 1;
+    throw new Error("network fetch failed");
+  };
+  const adapter = createWllamaAdapter(loader(mock.module), {
+    retryDelay: async (milliseconds) => { delays.push(milliseconds); },
+  });
+  await assert.rejects(adapter.initWllama(), /restricciones CORS|No se pudo descargar/);
+  assert.equal(attempts, 4);
+  assert.deepEqual(delays, [5_000, 15_000, 60_000]);
+  assert.equal(adapter.getWllamaStatus().state, "error");
+});
+
+test("background progress is exposed in the persistent module header when another section is selected", () => {
+  const uiSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  const header = uiSource.slice(uiSource.indexOf('<div className="mod-header"'), uiSource.indexOf("{/* Sub-nav */}"));
+  assert.match(header, /IA \{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
+  assert.match(header, /IA local lista/);
+  assert.match(uiSource, /setView\(n\.id\)/);
 });

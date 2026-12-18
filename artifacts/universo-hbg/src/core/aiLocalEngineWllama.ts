@@ -90,9 +90,15 @@ function messagesFor(prompt: string, options: LocalAIRequestOptions): WllamaChat
   ];
 }
 
-export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
+export function createWllamaAdapter(loadModule: WllamaModuleLoader, options: { retryDelay?: (milliseconds: number) => Promise<void> } = {}) {
   let instance: WllamaInstance | null = null;
   let initPromise: Promise<WllamaStatus> | null = null;
+  let activeDownloadController: AbortController | null = null;
+  let downloadPaused = false;
+  let downloadResumeRequested = false;
+  let downloadCancelled = false;
+  let resumeWaiter: (() => void) | null = null;
+  const retryDelay = options.retryDelay ?? ((milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
   let status: WllamaStatus = {
     state: "idle",
     modelId: WLLAMA_MODEL_ID,
@@ -100,53 +106,55 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
     progressText: "IA local CPU sin inicializar",
   };
 
-  const publish = (progress: number, text: string) => {
-    status = {
-      ...status,
-      state: "loading",
-      progress: Math.max(0, Math.min(1, progress)),
-      progressText: text,
-    };
-  };
+
+
+  async function waitUntilResumed(): Promise<void> {
+    if (!downloadPaused) return;
+    await new Promise<void>((resolve) => { resumeWaiter = resolve; });
+    if (downloadCancelled) throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
+  }
 
   async function initWllama(onProgress?: WllamaProgressListener, signal?: AbortSignal): Promise<WllamaStatus> {
     if (instance) return getWllamaStatus();
     if (!initPromise) {
-      status = {
-        state: "loading",
-        modelId: WLLAMA_MODEL_ID,
-        progress: 0,
-        progressText: "Preparando motor IA local CPU…",
-      };
+      downloadPaused = false;
+      downloadResumeRequested = false;
+      downloadCancelled = false;
+      status = { state: "loading", modelId: WLLAMA_MODEL_ID, progress: 0, progressText: "Preparando motor IA local CPU…" };
       initPromise = (async () => {
-        let candidate: WllamaInstance | null = null;
         try {
           const module = await loadModule();
-          const base = typeof import.meta.env !== "undefined" && typeof import.meta.env.BASE_URL === "string"
-            ? import.meta.env.BASE_URL
-            : "/";
-          const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
-          candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
-          let lastPublishedAt = 0;
-          let progressTracker = createDownloadProgressTracker(WLLAMA_MODEL_SIZE_BYTES);
-          let trackerInitialized = false;
-          const emitProgress = (snapshot: ReturnType<typeof progressTracker.snapshot>) => {
-            publish(snapshot.progress, `Descargando SmolLM2: ${snapshot.text}`);
-            onProgress?.(status.progress, status.progressText);
-            lastPublishedAt = Date.now();
-          };
-          const progressTimer = setInterval(() => {
-            const now = Date.now();
-            const snapshot = progressTracker.snapshot(now);
-            if (now - lastPublishedAt >= 1_000) emitProgress(snapshot);
-          }, 1_000);
-          try {
-            await candidate.loadModelFromHF(
-              { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID },
-              {
+          let retryNumber = 0;
+          const retryDelays = [5_000, 15_000, 60_000];
+          while (true) {
+            await waitUntilResumed();
+            if (downloadCancelled || signal?.aborted) throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
+            const base = typeof import.meta.env !== "undefined" && typeof import.meta.env.BASE_URL === "string" ? import.meta.env.BASE_URL : "/";
+            const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
+            const candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
+            const attemptController = new AbortController();
+            activeDownloadController = attemptController;
+            const abortFromCaller = () => attemptController.abort();
+            signal?.addEventListener("abort", abortFromCaller, { once: true });
+            if (signal?.aborted) attemptController.abort();
+            let lastPublishedAt = 0;
+            let progressTracker = createDownloadProgressTracker(WLLAMA_MODEL_SIZE_BYTES);
+            let trackerInitialized = false;
+            const emitProgress = (snapshot: ReturnType<typeof progressTracker.snapshot>) => {
+              status = { ...status, state: "loading", progress: snapshot.progress, progressText: `Descargando SmolLM2: ${snapshot.text}` };
+              onProgress?.(status.progress, status.progressText);
+              lastPublishedAt = Date.now();
+            };
+            const progressTimer = setInterval(() => {
+              const now = Date.now();
+              const snapshot = progressTracker.snapshot(now);
+              if (now - lastPublishedAt >= 1_000) emitProgress(snapshot);
+            }, 1_000);
+            try {
+              await candidate.loadModelFromHF({ repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID }, {
                 n_gpu_layers: 0,
                 n_threads: 1,
-                signal,
+                signal: attemptController.signal,
                 progressCallback: ({ loaded, total }) => {
                   if (!trackerInitialized && total > 0) {
                     progressTracker = createDownloadProgressTracker(total);
@@ -155,41 +163,110 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
                   const snapshot = progressTracker.update(loaded, Date.now());
                   if (Date.now() - lastPublishedAt >= 1_000 || snapshot.progress >= 1) emitProgress(snapshot);
                 },
-              },
-            );
-          } finally {
-            clearInterval(progressTimer);
+              });
+              instance = candidate;
+              status = { state: "ready", modelId: WLLAMA_MODEL_ID, progress: 1, progressText: "SmolLM2 CPU listo. La generación puede ser lenta en este dispositivo." };
+              onProgress?.(1, status.progressText);
+              return getWllamaStatus();
+            } catch (error) {
+              try { await candidate.exit(); } catch { /* Release is best-effort. */ }
+              if (downloadCancelled || signal?.aborted) throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
+              if (downloadPaused || downloadResumeRequested) {
+                if (downloadPaused) {
+                  status = { ...status, state: "loading", progress: 0, progressText: "Descarga pausada. Reanudar reiniciará la transferencia: wllama no ofrece reanudación por bytes." };
+                  onProgress?.(0, status.progressText);
+                  clearInterval(progressTimer);
+                  await waitUntilResumed();
+                }
+                downloadResumeRequested = false;
+                status = { ...status, state: "loading", progress: 0, progressText: "Reanudando desde cero: wllama no ofrece reanudación por bytes." };
+                onProgress?.(0, status.progressText);
+                continue;
+              }
+              if (!isNetworkDownloadError(error) || retryNumber >= retryDelays.length) throw error;
+              retryNumber += 1;
+              const delay = retryDelays[retryNumber - 1];
+              status = { ...status, state: "loading", progress: 0, progressText: `Error de transferencia. Reintentando (${retryNumber}/3) en ${delay / 1_000}s…` };
+              onProgress?.(0, status.progressText);
+              await retryDelay(delay);
+              await waitUntilResumed();
+              if (downloadCancelled || signal?.aborted) throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
+            } finally {
+              clearInterval(progressTimer);
+              signal?.removeEventListener("abort", abortFromCaller);
+              if (activeDownloadController === attemptController) activeDownloadController = null;
+            }
           }
-          instance = candidate;
-          candidate = null;
-          status = {
-            state: "ready",
-            modelId: WLLAMA_MODEL_ID,
-            progress: 1,
-            progressText: "SmolLM2 CPU listo. La generación puede ser lenta en este dispositivo.",
-          };
-          onProgress?.(1, status.progressText);
-          return getWllamaStatus();
         } catch (error) {
-          if (candidate) {
-            try { await candidate.exit(); } catch { /* No se exponen errores internos del motor. */ }
+          if (downloadCancelled || signal?.aborted) {
+            status = { state: "idle", modelId: WLLAMA_MODEL_ID, progress: 0, progressText: "IA local CPU sin inicializar" };
+            onProgress?.(0, "Descarga cancelada. Puedes volver a intentarlo.");
+            throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
           }
           const safeMessage = safeInitializationError(error);
-          status = {
-            state: "error",
-            modelId: WLLAMA_MODEL_ID,
-            progress: 0,
-            progressText: "No se pudo preparar la IA local CPU",
-            error: safeMessage,
-          };
+          status = { state: "error", modelId: WLLAMA_MODEL_ID, progress: 0, progressText: "No se pudo preparar la IA local CPU", error: safeMessage };
           onProgress?.(0, safeMessage);
           throw new Error(safeMessage);
         } finally {
+          activeDownloadController = null;
           initPromise = null;
         }
       })();
     }
     return initPromise;
+  }
+
+  function pauseWllamaDownload(): boolean {
+    if (status.state !== "loading" || !activeDownloadController || downloadPaused) return false;
+    downloadPaused = true;
+    downloadResumeRequested = false;
+    activeDownloadController.abort();
+    status = { ...status, state: "loading", progressText: "Descarga pausada. Reanudar reiniciará la transferencia: wllama no ofrece reanudación por bytes." };
+    return true;
+  }
+
+  function resumeWllamaDownload(): boolean {
+    if (!downloadPaused || downloadCancelled) return false;
+    downloadPaused = false;
+    downloadResumeRequested = true;
+    const resolve = resumeWaiter;
+    resumeWaiter = null;
+    resolve?.();
+    status = { ...status, state: "loading", progress: 0, progressText: "Reanudando desde cero: wllama no ofrece reanudación por bytes." };
+    return true;
+  }
+
+  async function removeModelFromOpfs(): Promise<void> {
+    if (typeof navigator === "undefined") return;
+    type OpfsDirectory = {
+      entries(): AsyncIterable<[string, { kind: "file" | "directory" }]>;
+      getDirectoryHandle(name: string): Promise<OpfsDirectory>;
+      removeEntry(name: string): Promise<void>;
+    };
+    const storage = (navigator as Navigator & { storage?: { getDirectory?: () => Promise<OpfsDirectory> } }).storage;
+    if (!storage?.getDirectory) return;
+    try {
+      const root = await storage.getDirectory();
+      const visit = async (directory: OpfsDirectory): Promise<void> => {
+        for await (const [name, entry] of directory.entries()) {
+          if (entry.kind === "file" && name === WLLAMA_MODEL_ID) await directory.removeEntry(name);
+          else if (entry.kind === "directory") await visit(await directory.getDirectoryHandle(name));
+        }
+      };
+      await visit(root);
+    } catch { /* OPFS may be unavailable or browser access may be denied. */ }
+  }
+
+  async function cancelWllamaDownload(): Promise<void> {
+    downloadCancelled = true;
+    downloadPaused = false;
+    downloadResumeRequested = false;
+    activeDownloadController?.abort();
+    const resolve = resumeWaiter;
+    resumeWaiter = null;
+    resolve?.();
+    await removeModelFromOpfs();
+    status = { state: "idle", modelId: WLLAMA_MODEL_ID, progress: 0, progressText: "IA local CPU sin inicializar" };
   }
 
   async function askWllamaLocal(
@@ -263,7 +340,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader) {
     return { ...status };
   }
 
-  return { initWllama, askWllamaLocal, askWllamaLocalStream, disposeWllama, getWllamaStatus };
+  return { initWllama, askWllamaLocal, askWllamaLocalStream, disposeWllama, getWllamaStatus, pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload };
 }
 
 const defaultAdapter = createWllamaAdapter(async () => {
@@ -276,3 +353,6 @@ export const askWllamaLocal = defaultAdapter.askWllamaLocal;
 export const askWllamaLocalStream = defaultAdapter.askWllamaLocalStream;
 export const disposeWllama = defaultAdapter.disposeWllama;
 export const getWllamaStatus = defaultAdapter.getWllamaStatus;
+export const pauseWllamaDownload = defaultAdapter.pauseWllamaDownload;
+export const resumeWllamaDownload = defaultAdapter.resumeWllamaDownload;
+export const cancelWllamaDownload = defaultAdapter.cancelWllamaDownload;
