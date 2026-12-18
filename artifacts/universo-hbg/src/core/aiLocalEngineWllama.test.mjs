@@ -33,9 +33,9 @@ function mockModule({ loadError = null } = {}) {
 }
 const loader = (module) => async () => module;
 
-test("CPU selector points to the Apache-2.0 SmolLM2-135M Q4_K_M GGUF artifact", () => {
-  assert.equal(WLLAMA_MODEL_REPO, "tensorblock/SmolLM2-135M-GGUF");
-  assert.equal(WLLAMA_MODEL_ID, "SmolLM2-135M-Q4_K_M.gguf");
+test("CPU selector points to the Apache-2.0 SmolLM2-135M-Instruct Q4_K_M GGUF artifact", () => {
+  assert.equal(WLLAMA_MODEL_REPO, "bartowski/SmolLM2-135M-Instruct-GGUF");
+  assert.equal(WLLAMA_MODEL_ID, "SmolLM2-135M-Instruct-Q4_K_M.gguf");
   assert.equal(WLLAMA_MODEL_SIZE_BYTES, 105_000_000);
 });
 

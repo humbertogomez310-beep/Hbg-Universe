@@ -79,7 +79,7 @@ test("both engines failing returns a safe Spanish error", async () => {
 test("selector exposes engine and model metadata without changing the response type", async () => {
   const { selector } = setup({ gpu: false });
   const status = await selector.initLocalAI();
-  assert.deepEqual([status.engine, status.model], ["wllama", "SmolLM2-135M-Q4_K_M.gguf"]);
+  assert.deepEqual([status.engine, status.model], ["wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf"]);
   assert.equal(typeof await selector.askLocal("hola"), "string");
 });
 test("selector does not expose capability registration or permission grants", () => {

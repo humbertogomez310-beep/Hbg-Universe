@@ -1,7 +1,7 @@
 import { buildContextBlock, type LocalAIRequestOptions } from "./aiLocalEngine.ts";
 
-export const WLLAMA_MODEL_ID = "SmolLM2-135M-Q4_K_M.gguf";
-export const WLLAMA_MODEL_REPO = "tensorblock/SmolLM2-135M-GGUF";
+export const WLLAMA_MODEL_ID = "SmolLM2-135M-Instruct-Q4_K_M.gguf";
+export const WLLAMA_MODEL_REPO = "bartowski/SmolLM2-135M-Instruct-GGUF";
 export const WLLAMA_MODEL_SIZE_BYTES = 105_000_000;
 
 export type WllamaState = "idle" | "loading" | "ready" | "error";
