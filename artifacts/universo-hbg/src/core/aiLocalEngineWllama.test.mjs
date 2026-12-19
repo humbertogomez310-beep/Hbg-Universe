@@ -304,7 +304,8 @@ test("three automatic retries use 5s, 15s, 60s then surface an honest error", as
 test("background progress is exposed in the persistent module header when another section is selected", () => {
   const uiSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
   const header = uiSource.slice(uiSource.indexOf('<div className="mod-header"'), uiSource.indexOf("{/* Sub-nav */}"));
-  assert.match(header, /IA \{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
-  assert.match(header, /IA local lista/);
+  assert.match(header, /getAIStatusLabel\(/);
+  assert.match(header, /\{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
+
   assert.match(uiSource, /setView\(n\.id\)/);
 });
