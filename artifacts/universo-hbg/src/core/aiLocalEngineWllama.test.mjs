@@ -136,7 +136,7 @@ test("wllama module exposes no permission or capability API", () => {
 test("model download is only reachable through the explicit install click", () => {
   const uiSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
   assert.match(uiSource, /onClick={handleInstallLocalAI}/);
-  assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 1);
+  assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 2, "boot recovery plus explicit install handler");
   assert.match(uiSource, /const handleInstallLocalAI = \(\) =>/);
 });
 
