@@ -202,7 +202,8 @@ test("CPU model download failure exposes only the safe CORS guidance", async () 
 test("GGUF download requires the user-facing install handler", () => {
   const uiSource = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
   assert.match(uiSource, /onClick={handleInstallLocalAI}/);
-  assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 1);
+  assert.equal((uiSource.match(/initLocalAI\(/g) ?? []).length, 2, "boot recovery plus explicit install handler");
+  assert.match(uiSource, /initLocalAI\(onProgress, undefined, requestedMode\)/);
 });
 
 
@@ -286,7 +287,7 @@ test("el selector conserva el error concreto de descarga para la UI", async () =
 
 test("el catch de instalación publica state error y prioriza el error real", () => {
   const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /const status = getAIStatus\(\);\s*const errorReal = status\.error;\s*const message = errorReal \|\| "No se pudo preparar la IA local\.";\s*setLocalAIStatus\(\{\s*\.\.\.status,\s*state: "error",\s*error: message,/);
+  assert.match(source, /const message = cause instanceof Error \? cause\.message : status\.error \|\| "No se pudo preparar la IA local\.";\s*setLocalAIStatus\(\{\s*\.\.\.status,\s*state: "error",/);
   assert.match(source, /onClick=\{handleInstallLocalAI\}>Reintentar/);
 });
 
