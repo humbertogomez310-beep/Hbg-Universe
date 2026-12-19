@@ -356,3 +356,23 @@ body,
   .hbg-ai-progress-bottom { gap:5px; }
   .hbg-ai-cancel { min-height:22px; padding:2px 5px; font-size:7px; }
 }
+
+
+/* Mobile chat viewport repair: keep the composer above Android navigation and keyboard. */
+@media (max-width: 800px) {
+  html, body, #root { height: 100dvh; min-height: 0; }
+  .hbg-shell { height: 100dvh; min-height: 0; max-height: 100dvh; }
+  .hbg-main { min-height: 0; overflow-y: auto; }
+  .hbg-panel:has(.hbg-core-module-chat) {
+    display: flex; flex-direction: column; height: 100%; min-height: 0;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .hbg-core-module-chat { flex: 1 1 auto; height: 100%; min-height: 0; }
+  .hbg-core-chat { flex: 1 1 auto; height: 100%; min-height: 0; }
+  .hbg-core-chat-messages { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .hbg-core-quick-commands { max-height: 52px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap !important; white-space: nowrap; scrollbar-width: none; }
+  .hbg-core-quick-commands button { flex: 0 0 auto; }
+  .hbg-core-chat-input { flex: 0 0 auto; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
+  .hbg-core-chat-input .hbg-input { min-width: 0; width: 0; flex: 1 1 0%; font-size: 16px; }
+  .hbg-core-send { flex: 0 0 auto; min-width: 58px; touch-action: manipulation; }
+}

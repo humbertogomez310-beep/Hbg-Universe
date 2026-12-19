@@ -627,8 +627,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       )}
       {statusText && (
         <div
-          role={visibleError ? "alert" : "status"}
-          aria-live={visibleError ? "assertive" : "polite"}
+          role="status"
+          aria-live="polite"
           aria-atomic="true"
           style={{
           width: "100%",
