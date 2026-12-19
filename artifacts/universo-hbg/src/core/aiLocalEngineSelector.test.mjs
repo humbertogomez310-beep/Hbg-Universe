@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { createLocalAIEngineSelector, hasSufficientCpuMemory } from "./aiLocalEngineSelector.ts";
+import { createLocalAIEngineSelector, hasSufficientCpuMemory, readLocalAIInstallRecord, saveLocalAIInstallRecord, clearLocalAIInstallRecord, LOCAL_AI_INSTALL_RECORD_KEY } from "./aiLocalEngineSelector.ts";
 
 function setup({ gpuLimit = null, simd = true, memory = true, webFail = false, webAskFail = false, cpuFail = false, cpuDownloadFail = false } = {}) {
   const calls = { webInit: 0, webAsk: 0, webStream: 0, cpuInit: 0, cpuAsk: 0, cpuStream: 0, cpuSignal: null };
@@ -141,6 +141,37 @@ test("dispose clears the selected engine", async () => {
   await selector.initLocalAI();
   await selector.disposeLocalAI();
   assert.equal(selector.getAIStatus().state, "idle");
+});
+
+
+test("local AI installation record survives app reload and validates its exact mode/model", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+  const status = {
+    state: "ready",
+    modelId: "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+    progress: 1,
+    progressText: "ready",
+    engine: "wllama",
+    model: "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+  };
+  assert.equal(saveLocalAIInstallRecord(status, storage), true);
+  const restored = readLocalAIInstallRecord(storage);
+  assert.equal(restored.mode, "light");
+  assert.equal(restored.engine, "wllama");
+  assert.equal(restored.modelId, status.modelId);
+  assert.equal(typeof restored.installedAt, "number");
+  clearLocalAIInstallRecord(storage);
+  assert.equal(readLocalAIInstallRecord(storage), null);
+  assert.equal(values.has(LOCAL_AI_INSTALL_RECORD_KEY), false);
+});
+test("local AI install record rejects corrupt or unsupported metadata", () => {
+  const storage = { getItem: () => JSON.stringify({ version: 1, mode: "admin", modelId: "x", engine: "wllama", installedAt: 1 }), setItem: () => {}, removeItem: () => {} };
+  assert.equal(readLocalAIInstallRecord(storage), null);
 });
 
 test("reported device memory below 2 GB is rejected; unknown memory remains testable", () => {

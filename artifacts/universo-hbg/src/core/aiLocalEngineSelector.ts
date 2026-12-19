@@ -32,6 +32,71 @@ export interface LocalAISelectorStatus {
   engine?: LocalAIEngine;
   model?: string;
 }
+
+export const LOCAL_AI_INSTALL_RECORD_KEY = "hbg.local-ai.install.v1";
+export type LocalAIInstallMode = "light" | "complete" | "auto";
+export interface LocalAIInstallRecord {
+  version: 1;
+  mode: LocalAIInstallMode;
+  modelId: string;
+  engine: LocalAIEngine;
+  installedAt: number;
+}
+interface LocalAIInstallStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+function getLocalAIInstallStorage(): LocalAIInstallStorage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+export function readLocalAIInstallRecord(storage = getLocalAIInstallStorage()): LocalAIInstallRecord | null {
+  if (!storage) return null;
+  try {
+    const value: unknown = JSON.parse(storage.getItem(LOCAL_AI_INSTALL_RECORD_KEY) ?? "null");
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    const record = value as Record<string, unknown>;
+    if (
+      record.version !== 1 ||
+      !["light", "complete", "auto"].includes(String(record.mode)) ||
+      typeof record.modelId !== "string" ||
+      !["webllm", "wllama"].includes(String(record.engine)) ||
+      typeof record.installedAt !== "number" ||
+      !Number.isFinite(record.installedAt)
+    ) return null;
+    return record as unknown as LocalAIInstallRecord;
+  } catch {
+    return null;
+  }
+}
+export function saveLocalAIInstallRecord(status: LocalAISelectorStatus, storage = getLocalAIInstallStorage()): boolean {
+  if (!storage || status.state !== "ready" || !status.engine) return false;
+  const mode: LocalAIInstallMode = status.engine === "wllama"
+    ? "light"
+    : status.modelId === EXPERIMENTAL_SMOLLM2_MODEL_ID
+      ? "complete"
+      : "auto";
+  const record: LocalAIInstallRecord = {
+    version: 1,
+    mode,
+    modelId: status.modelId,
+    engine: status.engine,
+    installedAt: Date.now(),
+  };
+  try {
+    storage.setItem(LOCAL_AI_INSTALL_RECORD_KEY, JSON.stringify(record));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function clearLocalAIInstallRecord(storage = getLocalAIInstallStorage()): void {
+  try { storage?.removeItem(LOCAL_AI_INSTALL_RECORD_KEY); } catch { /* Storage may be unavailable. */ }
+}
 interface EnginePort {
   init(progress?: LocalAIProgressListener, signal?: AbortSignal, modelId?: string): Promise<unknown>;
   ask(prompt: string, options?: LocalAIRequestOptions): Promise<string>;

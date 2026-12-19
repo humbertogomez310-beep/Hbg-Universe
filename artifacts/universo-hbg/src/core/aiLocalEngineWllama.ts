@@ -3,6 +3,7 @@ import { createDownloadProgressTracker } from "./aiDownloadProgress.ts";
 
 export const WLLAMA_MODEL_ID = "SmolLM2-135M-Instruct-Q4_K_M.gguf";
 export const WLLAMA_MODEL_REPO = "bartowski/SmolLM2-135M-Instruct-GGUF";
+export const WLLAMA_MODEL_URL = "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf";
 export const WLLAMA_MODEL_SIZE_BYTES = 105_000_000;
 
 export type WllamaState = "idle" | "loading" | "ready" | "error";
@@ -20,8 +21,8 @@ interface WllamaChatMessage {
   content: string;
 }
 interface WllamaInstance {
-  loadModelFromHF(
-    options: { repo: string; file: string },
+  loadModelFromUrl(
+    url: string,
     params: {
       n_gpu_layers: number;
       n_threads: number;
@@ -29,6 +30,11 @@ interface WllamaInstance {
       signal?: AbortSignal;
     },
   ): Promise<void>;
+  cacheManager: {
+    getNameFromURL(url: string): Promise<string>;
+    getMetadata(name: string): Promise<{ originalSize?: number } | null>;
+    open(nameOrUrl: string): Promise<Blob | null>;
+  };
   createChatCompletion(options: Record<string, unknown>): Promise<unknown>;
   exit(): Promise<void>;
 }
@@ -114,6 +120,29 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader, options: { r
     if (downloadCancelled) throw new Error("Descarga cancelada. Puedes volver a intentarlo.");
   }
 
+  async function hasCachedModel(): Promise<boolean> {
+    try {
+      const module = await loadModule();
+      const base = typeof import.meta.env !== "undefined" && typeof import.meta.env.BASE_URL === "string" ? import.meta.env.BASE_URL : "/";
+      const wasmUrl = `${base.endsWith("/") ? base : `${base}/`}assets/wllama.wasm`;
+      const candidate = new module.Wllama({ default: wasmUrl }, { allowOffline: true });
+      try {
+        const cache = candidate.cacheManager;
+        const key = await cache.getNameFromURL(WLLAMA_MODEL_URL);
+        const [blob, metadata] = await Promise.all([
+          cache.open(key),
+          cache.getMetadata(key),
+        ]);
+        if (!blob || blob.size < WLLAMA_MODEL_SIZE_BYTES * 0.98) return false;
+        return typeof metadata?.originalSize !== "number" || blob.size >= metadata.originalSize;
+      } finally {
+        await candidate.exit().catch(() => undefined);
+      }
+    } catch {
+      return false;
+    }
+  }
+
   async function initWllama(onProgress?: WllamaProgressListener, signal?: AbortSignal): Promise<WllamaStatus> {
     if (instance) return getWllamaStatus();
     if (!initPromise) {
@@ -151,7 +180,9 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader, options: { r
               if (now - lastPublishedAt >= 1_000) emitProgress(snapshot);
             }, 1_000);
             try {
-              await candidate.loadModelFromHF({ repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID }, {
+              // Use the stable direct URL so Wllama can open its OPFS cache without
+              // querying the Hugging Face repository API on every app restart.
+              await candidate.loadModelFromUrl(WLLAMA_MODEL_URL, {
                 n_gpu_layers: 0,
                 n_threads: 1,
                 signal: attemptController.signal,
@@ -340,7 +371,7 @@ export function createWllamaAdapter(loadModule: WllamaModuleLoader, options: { r
     return { ...status };
   }
 
-  return { initWllama, askWllamaLocal, askWllamaLocalStream, disposeWllama, getWllamaStatus, pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload };
+  return { initWllama, askWllamaLocal, askWllamaLocalStream, disposeWllama, getWllamaStatus, pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload, hasCachedModel };
 }
 
 const defaultAdapter = createWllamaAdapter(async () => {
@@ -356,3 +387,4 @@ export const getWllamaStatus = defaultAdapter.getWllamaStatus;
 export const pauseWllamaDownload = defaultAdapter.pauseWllamaDownload;
 export const resumeWllamaDownload = defaultAdapter.resumeWllamaDownload;
 export const cancelWllamaDownload = defaultAdapter.cancelWllamaDownload;
+export const hasCachedWllamaModel = defaultAdapter.hasCachedModel;

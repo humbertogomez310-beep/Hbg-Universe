@@ -122,14 +122,15 @@ test("banner de instalación solo aparece en idle y sin recordatorio vigente", (
 });
 
 test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remota", () => {
-  assert.equal(getAIStatusLabel("ready", true, "gpt-model"), "IA HÍBRIDA ACTIVA (local + remoto)");
-  assert.equal(getAIStatusLabel("ready", false), "IA LOCAL ACTIVA");
+  assert.equal(getAIStatusLabel("ready", true, "gpt-model", "wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf"), "IA HÍBRIDA · LOCAL SmolLM2-135M · CPU + IA REMOTA · gpt-model");
+  assert.equal(getAIStatusLabel("ready", false, "", "wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf"), "IA LOCAL · SmolLM2-135M · CPU");
+  assert.equal(getAIStatusLabel("ready", false, "", "webllm", "SmolLM2-360M-Instruct-q4f32_1-MLC"), "IA LOCAL · SmolLM2-360M · WebGPU");
   assert.equal(getAIStatusLabel("idle", true, "gpt-model"), "IA REMOTA · gpt-model");
-  assert.equal(getAIStatusLabel("loading", true, "gpt-model"), "IA REMOTA · gpt-model");
-  assert.equal(getAIStatusLabel("idle", false), "SIN IA");
-  assert.equal(getAIStatusLabel("loading", false), "SIN IA");
-  assert.equal(getAIStatusLabel("error", true), "IA LOCAL ERROR · usa OpenAI si disponible");
-  assert.equal(getAIStatusLabel("error", false), "IA LOCAL ERROR · usa OpenAI si disponible");
+  assert.equal(getAIStatusLabel("loading", true, "gpt-model"), "IA LOCAL PREPARANDO · IA REMOTA · gpt-model");
+  assert.equal(getAIStatusLabel("idle", false), "IA NO CONFIGURADA");
+  assert.equal(getAIStatusLabel("loading", false), "IA LOCAL PREPARANDO");
+  assert.equal(getAIStatusLabel("error", true, "gpt-model"), "IA REMOTA · gpt-model · IA LOCAL NO DISPONIBLE");
+  assert.equal(getAIStatusLabel("error", false), "IA LOCAL ERROR");
 });
 
 test("learning detection only accepts the seven approved playback intents", () => {
@@ -283,6 +284,22 @@ test("streaming vacío conserva fallback remoto", async () => {
 });
 
  
+
+test("installed local AI is restored at boot and must pass a real inference smoke test", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /readLocalAIInstallRecord\(\)/);
+  assert.match(source, /hasCachedWllamaModel\(\)/);
+  assert.match(source, /initLocalAI\(onProgress, undefined, requestedMode\)/);
+  assert.match(source, /askLocal\("Responde únicamente con OK\."/);
+  assert.match(source, /saveLocalAIInstallRecord\(status\)/);
+  assert.match(source, /clearLocalAIInstallRecord\(\)/);
+});
+test("CORE header identifies the actual local model/engine or remote model", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /getAIStatusLabel\([\s\S]*localAIStatus\.engine[\s\S]*localAIStatus\.model/);
+  assert.match(source, /IA \{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
+});
+
 test("CORE IA uses a compact install banner and a viewport-flexible internal message scroller", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");

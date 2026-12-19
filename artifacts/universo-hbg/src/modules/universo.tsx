@@ -7,8 +7,8 @@ import { executeVoiceAction } from "../voice/actionExecutor";
 import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
-import { askLocal, askLocalStream, getAIStatus, initLocalAI } from "../core/aiLocalEngineSelector";
-import { pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload } from "../core/aiLocalEngineWllama";
+import { askLocal, askLocalStream, getAIStatus, initLocalAI, readLocalAIInstallRecord, saveLocalAIInstallRecord, clearLocalAIInstallRecord } from "../core/aiLocalEngineSelector";
+import { pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload, hasCachedWllamaModel } from "../core/aiLocalEngineWllama";
 import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngineSelector";
 import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
@@ -211,6 +211,53 @@ export function UniversoModule() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      let savedMode = readLocalAIInstallRecord()?.mode;
+      // Migration path: detect the GGUF already downloaded by the previous beta
+      // even though that version did not persist an installation marker.
+      if (!savedMode && await hasCachedWllamaModel()) savedMode = "light";
+      if (!savedMode || cancelled) return;
+      const onProgress = (progress: number, progressText: string) => {
+        if (cancelled) return;
+        setLocalAIStatus((previous) => ({ ...previous, state: "loading", progress, progressText }));
+      };
+      setLocalAIStatus({
+        ...getAIStatus(),
+        state: "loading",
+        progress: 0,
+        progressText: "Recuperando la IA local instalada desde el almacenamiento del dispositivo…",
+      });
+      const requestedMode = savedMode === "light"
+        ? "light"
+        : savedMode === "complete"
+          ? "complete"
+          : undefined;
+      try {
+        const status = await initLocalAI(onProgress, undefined, requestedMode);
+        // Do a real, small inference before telling the UI that the saved model is usable.
+        const smokeTest = await askLocal("Responde únicamente con OK.", { maxTokens: 16, temperature: 0 });
+        if (!smokeTest.trim()) throw new Error("El modelo está guardado, pero no pudo generar una respuesta de prueba.");
+        if (cancelled) return;
+        saveLocalAIInstallRecord(status);
+        setLocalAIStatus(status);
+      } catch (cause) {
+        if (cancelled) return;
+        const message = cause instanceof Error ? cause.message : "No se pudo recuperar la IA local instalada.";
+        setLocalAIStatus({
+          ...getAIStatus(),
+          state: "error",
+          progress: 0,
+          progressText: "No se pudo recuperar la IA local instalada",
+          error: message,
+        });
+        notifyLocalAI(message, "error");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
     if (installReminderUntil === undefined) return;
     const remaining = installReminderUntil - Date.now();
     if (remaining <= 0) {
@@ -256,19 +303,29 @@ export function UniversoModule() {
     };
     const initialization = initLocalAI(onProgress, controller.signal);
     void initialization
-      .then((status) => {
+      .then(async (status) => {
+        const smokeTest = await askLocal("Responde únicamente con OK.", { maxTokens: 16, temperature: 0 });
+        if (!smokeTest.trim()) throw new Error("La descarga terminó, pero la IA local no superó la prueba de respuesta.");
+        const saved = saveLocalAIInstallRecord(status);
         localAIAbortRef.current = null;
         setLocalAIStatus(status);
-        notifyLocalAI(status.state === "ready" ? "IA local lista y activa." : status.progressText, status.state === "ready" ? "success" : "info");
+        notifyLocalAI(
+          saved
+            ? "IA local instalada, verificada y guardada para próximos inicios."
+            : "IA local lista, pero el navegador no permitió guardar el registro de instalación.",
+          saved ? "success" : "error",
+        );
       })
-      .catch(() => {
+      .catch((cause) => {
         localAIAbortRef.current = null;
+        clearLocalAIInstallRecord();
         const status = getAIStatus();
-        const errorReal = status.error;
-        const message = errorReal || "No se pudo preparar la IA local.";
+        const message = cause instanceof Error ? cause.message : status.error || "No se pudo preparar la IA local.";
         setLocalAIStatus({
           ...status,
           state: "error",
+          progress: 0,
+          progressText: "La IA local no superó la verificación de instalación",
           error: message,
         });
         notifyLocalAI(message, "error");
@@ -291,6 +348,7 @@ export function UniversoModule() {
     const downloadedMB = Math.round(localAIStatus.progress * 105);
     if (!window.confirm(`¿Eliminar ${downloadedMB} MB descargados?`)) return;
     await cancelWllamaDownload();
+    clearLocalAIInstallRecord();
     localAIAbortRef.current = null;
     setLocalAIStatus({ state: "idle", modelId: getAIStatus().modelId, progress: 0, progressText: "IA local sin inicializar" });
     notifyLocalAI("Descarga cancelada. Se limpió el archivo de modelo local si estaba presente en OPFS.", "info");
@@ -485,8 +543,16 @@ export function UniversoModule() {
           <div className="mod-subtitle">// orquestación local — comandos, memoria y módulos conectados</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-          {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">IA {Math.round(localAIStatus.progress * 100)}%</span>}
-          {localAIStatus.state === "ready" && <span className="hbg-badge" role="status">IA local lista</span>}
+          <span className="hbg-badge" role="status">
+            {getAIStatusLabel(
+              localAIStatus.state,
+              remoteApiEnabled() && remoteAIStatus.available,
+              remoteAIStatus.model,
+              localAIStatus.engine,
+              localAIStatus.model ?? localAIStatus.modelId,
+            )}
+          </span>
+          {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">{Math.round(localAIStatus.progress * 100)}%</span>}
           <span className="hbg-badge" style={{ background: `${moodProfile.color}15`, borderColor: `${moodProfile.color}50`, color: moodProfile.color }}>
             {moodProfile.icon} {moodProfile.label}
           </span>
@@ -508,7 +574,7 @@ export function UniversoModule() {
         <div className="hbg-core-chat">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
             <div className="section-title hbg-core-chat-status" style={{ marginBottom: 0 }}>
-              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model)}{localAIStatus.engine === "webllm" ? " · IA LOCAL · WebGPU" : localAIStatus.engine === "wllama" ? " · IA LOCAL · CPU" : ""}
+              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model, localAIStatus.engine, localAIStatus.model ?? localAIStatus.modelId)}
             </div>
             <Button
               size="sm"

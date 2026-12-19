@@ -85,13 +85,31 @@ export function getAIStatusLabel(
   localState: LocalAIState,
   remoteAvailable: boolean,
   remoteModel = "",
+  localEngine?: "webllm" | "wllama",
+  localModel = "",
 ): string {
-  if (localState === "error") return "IA LOCAL ERROR · usa OpenAI si disponible";
+  const localModelLabel = localEngine === "wllama"
+    ? "SmolLM2-135M · CPU"
+    : localEngine === "webllm"
+      ? localModel.includes("360M")
+        ? "SmolLM2-360M · WebGPU"
+        : localModel
+          ? `${localModel} · WebGPU`
+          : "WebGPU"
+      : "modelo local";
+  const remoteLabel = remoteModel ? `IA REMOTA · ${remoteModel}` : "IA REMOTA";
   if (localState === "ready") {
-    return remoteAvailable ? "IA HÍBRIDA ACTIVA (local + remoto)" : "IA LOCAL ACTIVA";
+    return remoteAvailable
+      ? `IA HÍBRIDA · LOCAL ${localModelLabel} + ${remoteLabel}`
+      : `IA LOCAL · ${localModelLabel}`;
   }
-  if (remoteAvailable) return remoteModel ? `IA REMOTA · ${remoteModel}` : "IA REMOTA";
-  return "SIN IA";
+  if (localState === "loading") {
+    return remoteAvailable ? `IA LOCAL PREPARANDO · ${remoteLabel}` : "IA LOCAL PREPARANDO";
+  }
+  if (localState === "error") {
+    return remoteAvailable ? `${remoteLabel} · IA LOCAL NO DISPONIBLE` : "IA LOCAL ERROR";
+  }
+  return remoteAvailable ? remoteLabel : "IA NO CONFIGURADA";
 }
 
 export function shouldShowInstallBanner(

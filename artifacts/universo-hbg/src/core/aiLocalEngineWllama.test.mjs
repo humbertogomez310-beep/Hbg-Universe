@@ -5,15 +5,23 @@ import {
   createWllamaAdapter,
   WLLAMA_MODEL_ID,
   WLLAMA_MODEL_REPO,
+  WLLAMA_MODEL_URL,
   WLLAMA_MODEL_SIZE_BYTES,
 } from "./aiLocalEngineWllama.ts";
 
-function mockModule({ loadError = null } = {}) {
+function mockModule({ loadError = null, cachedModelSize = 0 } = {}) {
   const calls = { constructor: null, load: null, completion: null, exit: 0 };
   class MockWllama {
-    constructor(paths, options) { calls.constructor = { paths, options }; }
-    async loadModelFromHF(model, params) {
-      calls.load = { model, params };
+    constructor(paths, options) {
+      calls.constructor = { paths, options };
+      this.cacheManager = {
+        getNameFromURL: async (url) => url,
+        getMetadata: async () => cachedModelSize > 0 ? { originalSize: cachedModelSize } : null,
+        open: async () => cachedModelSize > 0 ? { size: cachedModelSize } : null,
+      };
+    }
+    async loadModelFromUrl(url, params) {
+      calls.load = { url, params };
       params.progressCallback?.({ loaded: 100 * 1024 * 1024, total: 200 * 1024 * 1024 });
       if (loadError) throw loadError;
     }
@@ -44,6 +52,18 @@ test("wllama module is imported dynamically, not statically", () => {
   assert.match(source, /import\("@wllama\/wllama"\)/);
   assert.doesNotMatch(source, /from ["']@wllama\/wllama["']/);
 });
+test("cache detection recognizes a complete OPFS model without downloading it", async () => {
+  const mock = mockModule({ cachedModelSize: WLLAMA_MODEL_SIZE_BYTES });
+  const adapter = createWllamaAdapter(loader(mock.module));
+  assert.equal(await adapter.hasCachedModel(), true);
+  assert.equal(mock.calls.load, null);
+  assert.equal(mock.calls.constructor.options.allowOffline, true);
+});
+test("cache detection rejects a partial OPFS model", async () => {
+  const mock = mockModule({ cachedModelSize: 10_000_000 });
+  const adapter = createWllamaAdapter(loader(mock.module));
+  assert.equal(await adapter.hasCachedModel(), false);
+});
 test("CPU execution forcibly sets n_gpu_layers to zero", async () => {
   const mock = mockModule();
   const adapter = createWllamaAdapter(loader(mock.module));
@@ -51,11 +71,13 @@ test("CPU execution forcibly sets n_gpu_layers to zero", async () => {
   assert.equal(mock.calls.load.params.n_gpu_layers, 0);
   assert.equal(mock.calls.load.params.n_threads, 1);
 });
-test("loadModelFromHF uses the selected public SmolLM2 GGUF", async () => {
+test("loadModelFromUrl uses the stable Hugging Face URL and OPFS cache path", async () => {
   const mock = mockModule();
   const adapter = createWllamaAdapter(loader(mock.module));
   await adapter.initWllama();
-  assert.deepEqual(mock.calls.load.model, { repo: WLLAMA_MODEL_REPO, file: WLLAMA_MODEL_ID });
+  assert.equal(mock.calls.load.url, WLLAMA_MODEL_URL);
+  assert.match(mock.calls.load.url, /\/resolve\/main\/SmolLM2-135M-Instruct-Q4_K_M\.gguf$/);
+  assert.equal(mock.calls.constructor.options.allowOffline, true);
 });
 test("progressCallback maps loaded/total and reports downloaded MB plus speed", async () => {
   const mock = mockModule();
@@ -185,7 +207,7 @@ test("pause stops the current transfer and resume restarts from zero when byte r
   let notifyStarted;
   const started = new Promise((resolve) => { notifyStarted = resolve; });
   const mock = mockModule();
-  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+  mock.module.Wllama.prototype.loadModelFromUrl = async function (_model, params) {
     attempts += 1;
     if (attempts === 1) {
       notifyStarted();
@@ -209,7 +231,7 @@ test("cancel removes the exact GGUF file from OPFS and resets download state", a
   const mock = mockModule();
   let notifyStarted;
   const started = new Promise((resolve) => { notifyStarted = resolve; });
-  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+  mock.module.Wllama.prototype.loadModelFromUrl = async function (_model, params) {
     notifyStarted();
     await new Promise((resolve, reject) => {
       params.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
@@ -249,7 +271,7 @@ test("network failures use 5s then 15s backoff and become ready on retry two", a
   const delays = [];
   let attempts = 0;
   const mock = mockModule();
-  mock.module.Wllama.prototype.loadModelFromHF = async function (_model, params) {
+  mock.module.Wllama.prototype.loadModelFromUrl = async function (_model, params) {
     attempts += 1;
     if (attempts < 3) throw new Error("network fetch failed");
     params.progressCallback?.({ loaded: 105_000_000, total: 105_000_000 });
@@ -266,7 +288,7 @@ test("three automatic retries use 5s, 15s, 60s then surface an honest error", as
   const delays = [];
   let attempts = 0;
   const mock = mockModule();
-  mock.module.Wllama.prototype.loadModelFromHF = async () => {
+  mock.module.Wllama.prototype.loadModelFromUrl = async () => {
     attempts += 1;
     throw new Error("network fetch failed");
   };
