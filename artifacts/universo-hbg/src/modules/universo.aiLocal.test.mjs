@@ -297,7 +297,7 @@ test("installed local AI is restored at boot and must pass a real inference smok
 test("CORE header identifies the actual local model/engine or remote model", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
   assert.match(source, /getAIStatusLabel\([\s\S]*localAIStatus\.engine[\s\S]*localAIStatus\.model/);
-  assert.match(source, /IA \{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
+  assert.match(source, /\{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
 });
 
 test("CORE IA uses a compact install banner and a viewport-flexible internal message scroller", () => {
@@ -319,7 +319,7 @@ test("CORE IA notifies download progress, completion and errors, and prevents du
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
   assert.match(source, /notifyLocalAI\("Preparando descarga de IA local/);
   assert.match(source, /notifyLocalAI\(progressText\)/);
-  assert.match(source, /notifyLocalAI\(status\.state === "ready" \? "IA local lista y activa/);
+  assert.match(source, /notifyLocalAI\([\s\S]*IA local instalada, verificada y guardada para próximos inicios/);
   assert.match(source, /notifyLocalAI\(message, "error"\)/);
   assert.match(source, /onClick=\{handleInstallLocalAI\} disabled=\{localAIStatus\.state === "loading"\}/);
 });
