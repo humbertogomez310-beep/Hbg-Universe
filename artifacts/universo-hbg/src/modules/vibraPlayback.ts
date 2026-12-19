@@ -1,5 +1,37 @@
 export type RepeatMode = "off" | "all" | "one";
 
+/** Keep Auto DJ transitions out of the ordinary player at all times. */
+export function shouldUseDjTransitions(autoDjEnabled: boolean, partyMode: boolean): boolean {
+  return autoDjEnabled || partyMode;
+}
+
+/**
+ * Repair a persisted normal queue against the current library.
+ * Preserve the user's surviving order, remove stale/duplicate IDs, and append
+ * newly available tracks so an old two-item queue cannot stop a larger library.
+ */
+export function resolveNormalPlaybackQueueIds(
+  queueIds: readonly string[] | null | undefined,
+  availableTrackIds: readonly string[],
+): string[] {
+  const available = new Set(availableTrackIds);
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const id of queueIds ?? []) {
+    if (available.has(id) && !seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  for (const id of availableTrackIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  return result;
+}
+
 function chooseRandom(
   candidates: readonly string[],
   random: () => number,

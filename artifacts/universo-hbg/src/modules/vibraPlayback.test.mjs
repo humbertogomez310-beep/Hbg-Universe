@@ -8,6 +8,8 @@ import {
   recoverPlaybackPosition,
   resolveAutoDjSessionQueueIds,
   normalizeVibraVolumePercent,
+  shouldUseDjTransitions,
+  resolveNormalPlaybackQueueIds,
 } from "./vibraPlayback.ts";
 
 const ids = ["a", "b", "c"];
@@ -100,4 +102,37 @@ test("VIBRA keeps persistent audio refs and logs media-source errors", () => {
   assert.match(source, /console\.error\("\[VIBRA\] Falló la fuente de audio HTMLAudioElement/);
   assert.match(source, /console\.error\("\[VIBRA\] No se pudo preparar o iniciar la pista seleccionada/);
   assert.match(source, /target\.addEventListener\("ended", ended\)/);
+});
+
+
+test("ordinary playback never enables DJ crossfade or party transitions", () => {
+  assert.equal(shouldUseDjTransitions(false, false), false);
+  assert.equal(shouldUseDjTransitions(true, false), true);
+  assert.equal(shouldUseDjTransitions(false, true), true);
+  assert.equal(shouldUseDjTransitions(true, true), true);
+});
+
+test("normal playback repairs a stale two-track queue using the full library", () => {
+  assert.deepEqual(
+    resolveNormalPlaybackQueueIds(["a", "b"], ["a", "b", "c", "d"]),
+    ["a", "b", "c", "d"],
+  );
+  assert.deepEqual(
+    resolveNormalPlaybackQueueIds(["b", "missing", "b", "a"], ["a", "b", "c"]),
+    ["b", "a", "c"],
+  );
+  assert.deepEqual(resolveNormalPlaybackQueueIds(null, ["c", "a"]), ["c", "a"]);
+});
+
+test("normal playback queue supports uninterrupted multi-track advancement", () => {
+  const queue = resolveNormalPlaybackQueueIds(["song-1", "song-2"], ["song-1", "song-2", "song-3", "song-4"]);
+  let current = "song-1";
+  const played = [current];
+  for (let i = 0; i < 3; i += 1) {
+    const next = selectNextPlaybackId(queue, current, false, "off");
+    if (!next) break;
+    current = next;
+    played.push(current);
+  }
+  assert.deepEqual(played, ["song-1", "song-2", "song-3", "song-4"]);
 });

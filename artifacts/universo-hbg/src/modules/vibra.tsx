@@ -44,6 +44,8 @@ import {
   shouldRestorePlaybackAfterInterruption,
   recoverPlaybackPosition,
   resolveAutoDjSessionQueueIds,
+  resolveNormalPlaybackQueueIds,
+  shouldUseDjTransitions,
   normalizeVibraVolumePercent,
   type RepeatMode,
 } from "./vibraPlayback";
@@ -569,13 +571,14 @@ export function VibraModule() {
       const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
       return selectNextAutoDjTrack(candidatePool, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
     }
-    const nextId = selectNextPlaybackId(normalQueueIds, currentId, shuffleEnabled, repeatMode, recentTrackIds);
+    const normalQueue = resolveNormalPlaybackQueueIds(normalQueueIds, tracks.map((track) => track.id));
+    const nextId = selectNextPlaybackId(normalQueue, currentId, shuffleEnabled, repeatMode, recentTrackIds);
     return nextId ? tracks.find((track) => track.id === nextId) ?? null : null;
   }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, partyMode, activeMode, normalQueueIds, shuffleEnabled, repeatMode]);
   plannedNextTrackRef.current = plannedNextTrack;
-  // Prepare the next deck for ordinary queue playback too, not only Auto DJ.
-  // Explicit playlists/sequences retain their own ordered end-of-track handling.
-  djTransitionEnabledRef.current = true;
+  // DJ transitions belong exclusively to DJ VIBRA / Fiesta PRO.
+  // The ordinary player uses a single active deck and advances only on ended.
+  djTransitionEnabledRef.current = shouldUseDjTransitions(autoDjEnabled, partyMode);
 
   djTransitionCheckRef.current = (audio) => {
     const engine = djMixEngineRef.current;
@@ -1605,7 +1608,7 @@ export function VibraModule() {
 
     if (!autoDjEnabled) {
       const nextId = selectNextPlaybackId(
-        normalQueueIds.filter((id) => availableTracks.some((track) => track.id === id)),
+        resolveNormalPlaybackQueueIds(normalQueueIds, availableTracks.map((track) => track.id)),
         currentTrackId,
         shuffleEnabled,
         repeatMode,
@@ -1677,7 +1680,7 @@ export function VibraModule() {
       return playing;
     }
     const activeSequence = activeSequenceRef.current;
-    const queue = activeSequence ?? normalQueueIds;
+    const queue = activeSequence ?? resolveNormalPlaybackQueueIds(normalQueueIds, tracksRef.current.map((track) => track.id));
     const nextId = selectNextPlaybackId(
       queue,
       currentId,
@@ -1697,7 +1700,7 @@ export function VibraModule() {
       return true;
     }
     const activeSequence = activeSequenceRef.current;
-    const queue = activeSequence ?? normalQueueIds;
+    const queue = activeSequence ?? resolveNormalPlaybackQueueIds(normalQueueIds, tracksRef.current.map((track) => track.id));
     const previousFromHistory = shuffleEnabled
       ? recentTrackIds.find((id, index) => index > 0 && id !== currentId && queue.includes(id))
       : undefined;
