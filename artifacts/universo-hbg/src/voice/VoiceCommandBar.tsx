@@ -648,6 +648,31 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             <div style={{ color: visibleError ? "var(--neon-pink)" : "var(--text-primary)" }}>
               {statusText}
             </div>
+            {isAndroidApp && visibleError && (
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    androidBridge?.openVoiceInputSettings?.();
+                  } catch {
+                    setPersistentError("No se pudieron abrir los ajustes de voz de Android. Abre Ajustes del sistema y busca «Entrada de voz» o «Reconocimiento de voz».");
+                  }
+                }}
+                style={{
+                  marginTop: 8,
+                  border: `1px solid ${accentColor}`,
+                  borderRadius: 6,
+                  padding: "7px 10px",
+                  background: "var(--bg-card)",
+                  color: accentColor,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 10,
+                  cursor: "pointer",
+                }}
+              >
+                ABRIR AJUSTES DE VOZ ANDROID
+              </button>
+            )}
           </div>
           {!handsFreeEnabled && !dismissedError && (
             <button
