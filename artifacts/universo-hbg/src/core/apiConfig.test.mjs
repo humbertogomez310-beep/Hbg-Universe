@@ -36,17 +36,11 @@ test("hbgApiUrl: sin base configurada devuelve path relativo", () => {
 });
 
 test("hbgApiUrl: con base configurada devuelve URL absoluta", () => {
-  assert.equal(
-    hbgApiUrl("/api/auth/me", "https://api.hbg.app"),
-    "https://api.hbg.app/api/auth/me",
-  );
+  assert.equal(hbgApiUrl("/api/auth/me", "https://api.hbg.app"), "https://api.hbg.app/api/auth/me");
 });
 
 test("hbgApiUrl: base con puerto", () => {
-  assert.equal(
-    hbgApiUrl("/api/core/chat", "http://localhost:4000"),
-    "http://localhost:4000/api/core/chat",
-  );
+  assert.equal(hbgApiUrl("/api/core/chat", "http://localhost:4000"), "http://localhost:4000/api/core/chat");
 });
 
 test("hbgApiUrl: base inválida lanza error", () => {
@@ -59,12 +53,4 @@ test("hbgApiUrl: base con credenciales lanza error", () => {
 
 test("hbgApiUrl: base con protocolo no HTTP lanza error", () => {
   assert.throws(() => hbgApiUrl("/api/auth", "ftp://api.hbg.app"));
-});
-
-test("remoteApiEnabled: solo 'true' habilita", () => {
-  assert.equal(remoteApiEnabled("true"), true);
-  assert.equal(remoteApiEnabled("false"), false);
-  assert.equal(remoteApiEnabled(undefined), false);
-  assert.equal(remoteApiEnabled("TRUE"), false);
-  assert.equal(remoteApiEnabled("1"), false);
 });

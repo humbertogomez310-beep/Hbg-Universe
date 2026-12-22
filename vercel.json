@@ -1,0 +1,20 @@
+{
+  "framework": null,
+  "buildCommand": "echo no-build",
+  "outputDirectory": ".",
+  "functions": {
+    "api/gemini/*.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/core/chat",
+      "destination": "/api/gemini/chat"
+    },
+    {
+      "source": "/api/core/status",
+      "destination": "/api/gemini/status"
+    }
+  ]
+}

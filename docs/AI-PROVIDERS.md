@@ -1,47 +1,54 @@
 # Proveedores de IA de HBG CORE
 
-HBG CORE admite proveedores remotos seleccionables desde el entorno del servidor. La clave API nunca debe colocarse en el frontend, en el repositorio ni en archivos compartidos.
+HBG CORE puede usar proveedores remotos. Las claves API se guardan únicamente como secretos del servidor: nunca en el frontend, en el repositorio ni en archivos compartidos.
 
-## Gemini (opción recomendada de nivel gratuito)
+## Gemini en Vercel (funciones serverless)
 
-1. Abre [Google AI Studio – API keys](https://aistudio.google.com/apikey).
-2. Selecciona o crea un proyecto y genera una API key.
-3. Guarda la clave como secreto en Render. No la pegues en el chat ni en el código.
+La integración serverless de este repositorio usa las funciones `/api/gemini/chat` y `/api/gemini/status`. Las reglas de Vercel mantienen compatibilidad con el frontend actual, que llama a `/api/core/chat` y `/api/core/status`.
 
-Configuración del servicio Render `universo-hbg-p1r-owner-test`:
+### Configuración inicial del OWNER
 
-| Variable | Valor |
-|---|---|
-| `AI_PROVIDER` | `gemini` |
-| `GEMINI_API_KEY` | La clave secreta creada en AI Studio |
-| `HBG_AI_REMOTE_ENABLED` | `true` |
-| `GEMINI_MODEL` | Opcional; por defecto `gemini-helium` |
+1. Abre el proyecto **hbg-universe** en Vercel.
+2. En **Settings → Git**, cambia **Production Branch** a `feat/hbg-beta-ready`. Confirma que el repositorio conectado sea `humbertogomez310-beep/Hbg-Universe`.
+3. En **Settings → Environment Variables**, crea:
+   - `GEMINI_API_KEY`: clave nueva creada en [Google AI Studio](https://aistudio.google.com/apikey). Márcala para Production y Preview según el uso previsto.
+   - `HBG_ALLOWED_ORIGINS`: origen exacto del frontend Render, por ejemplo `https://universo-hbg-p1r-owner-test.onrender.com`. Sin rutas ni barra final. Para varios orígenes, sepáralos por comas.
+   - `GEMINI_MODEL`: opcional; por defecto `gemini-helium`.
+4. En Render, abre el Static Site del frontend y entra en **Environment**. Configura:
+   - `VITE_HBG_API_ENABLED` = `true`
+   - `VITE_HBG_API_URL` = URL base del proyecto Vercel, sin ruta final, por ejemplo `https://hbg-universe.vercel.app`. Usa el dominio real que muestre Vercel.
+5. Guarda los cambios y ejecuta un **Redeploy** del proyecto Vercel y un nuevo deploy del Static Site Render. Las variables `VITE_*` se incorporan durante el build de Render.
 
-El proveedor usa la API compatible con OpenAI de Gemini desde el servidor y aplica un timeout de 25 segundos. No requiere instalar otro SDK. La respuesta 429 se muestra como límite temporal de cuota; HBG CORE no cambia silenciosamente a otro proveedor.
+### Contrato y límites
+
+- Chat: `POST /api/gemini/chat`, recibe `{ "messages": [{ "role": "user|assistant", "content": "..." }] }` y devuelve `{ "success": true, "text": "...", "model": "..." }`.
+- Estado: `GET /api/gemini/status`, devuelve `success`, `available`, `provider` y `model`.
+- Se permiten hasta 12 mensajes, 4000 caracteres por mensaje y 16000 caracteres acumulados. El último mensaje debe ser del usuario.
+- El origen del navegador debe coincidir exactamente con uno de los valores de `HBG_ALLOWED_ORIGINS`; no se usa CORS abierto con `*`.
+- Los errores de cuota 429 de Gemini se devuelven como 429. La función también aplica un límite por IP en memoria como protección básica; al ser serverless, ese límite es de mejor esfuerzo y no sustituye controles de abuso a nivel de plataforma.
+- El endpoint es de chat público, no un endpoint de administración. No tiene autoridad para cambiar código, permisos ni datos y no se conecta a HBG Authority.
+
+**Importante:** CORS no es autenticación; clientes no navegador pueden llamar directamente al endpoint. No publiques la URL como servicio ilimitado ni envíes información sensible. El nivel gratuito de Gemini tiene cuotas y condiciones variables; no se garantiza gratuidad ilimitada.
+
+## Gemini en el backend API tradicional (configuración anterior)
+
+Si se vuelve a desplegar el servicio API tradicional, su proveedor Gemini utiliza las variables `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `HBG_AI_REMOTE_ENABLED=true` y opcionalmente `GEMINI_MODEL`. Esa configuración pertenece al servidor API tradicional, no es necesaria para las funciones Vercel.
 
 ## Límites y privacidad del nivel gratuito
 
 - El nivel gratuito no es ilimitado. Los límites de solicitudes, tokens y uso dependen del modelo, del proyecto y de la elegibilidad de la cuenta; pueden cambiar.
-- Consulta los límites efectivos del proyecto en [Google AI Studio](https://aistudio.google.com/) antes de planificar uso intensivo. No se fijan RPM/RPD universales en esta documentación porque Google puede modificarlos.
+- Consulta los límites efectivos del proyecto en [Google AI Studio](https://aistudio.google.com/) antes de planificar uso intensivo.
 - El nivel gratuito puede utilizar el contenido enviado y las respuestas para mejorar productos de Google, conforme a sus condiciones. No envíes secretos, claves, datos personales sensibles ni información confidencial.
-- El uso de Gemini puede quedar sujeto a disponibilidad, límites y condiciones de Google. La aplicación no puede garantizar cuota gratuita permanente.
+- El uso de Gemini está sujeto a disponibilidad, límites y condiciones de Google. La aplicación no puede garantizar cuota gratuita permanente.
 
-## Cambiar a OpenAI
+## Cambiar a OpenAI en el backend API tradicional
 
-Configura en Render:
+Configura en el servidor API tradicional `AI_PROVIDER=openai`, `OPENAI_API_KEY` y `HBG_AI_REMOTE_ENABLED=true`. El modelo puede ajustarse con `OPENAI_MODEL`.
 
-| Variable | Valor |
-|---|---|
-| `AI_PROVIDER` | `openai` |
-| `OPENAI_API_KEY` | Tu clave de OpenAI |
-| `HBG_AI_REMOTE_ENABLED` | `true` |
+## Selección automática del backend API tradicional
 
-El modelo puede ajustarse con `OPENAI_MODEL`. Para regresar al modo local del frontend, configura `AI_PROVIDER=local`.
+Si `AI_PROVIDER` no está definido, el backend tradicional selecciona Gemini cuando existe `GEMINI_API_KEY`; de lo contrario selecciona OpenAI si existe `OPENAI_API_KEY`. Si no hay ninguna de esas claves, conserva el proveedor `local`. Un valor explícito de `AI_PROVIDER` siempre tiene prioridad.
 
-## Selección automática
+## IA local y seguridad
 
-Si `AI_PROVIDER` no está definido, HBG CORE selecciona Gemini cuando existe `GEMINI_API_KEY`; de lo contrario selecciona OpenAI si existe `OPENAI_API_KEY`. Si no hay ninguna de esas claves, conserva el proveedor `local`. Un valor explícito de `AI_PROVIDER` siempre tiene prioridad.
-
-## Seguridad y modo local
-
-`HBG_AI_REMOTE_ENABLED=true` sigue siendo obligatorio para cualquier proveedor remoto, aunque exista una clave API. La clave se lee únicamente en el servidor. El proveedor local no se elimina ni se modifica; continúa disponible para dispositivos compatibles.
+La IA local del frontend no se elimina ni se modifica y continúa disponible en dispositivos compatibles. Estas funciones Vercel no tienen acceso a HBG Authority, Terminador IA ni herramientas de modificación de código.
