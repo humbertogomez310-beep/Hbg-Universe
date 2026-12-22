@@ -1,0 +1,50 @@
+name: Upload AI Models to Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'models-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  upload-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Q3_K_M from HuggingFace
+        run: |
+          curl -fL -o SmolLM2-135M-Instruct-Q3_K_M.gguf \
+            "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q3_K_M.gguf"
+          ls -lh SmolLM2-135M-Instruct-Q3_K_M.gguf
+          sha256sum SmolLM2-135M-Instruct-Q3_K_M.gguf
+          stat -c%s SmolLM2-135M-Instruct-Q3_K_M.gguf
+
+      - name: Create release and upload asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1-models
+          name: "AI Models v0.1"
+          body: "SmolLM2-135M-Instruct Q3_K_M GGUF for HBG Universe"
+          files: SmolLM2-135M-Instruct-Q3_K_M.gguf
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_unmatched_files: true
+
+      - name: Verify CORS and Range
+        run: |
+          URL="https://github.com/humbertogomez310-beep/Hbg-Universe/releases/download/v0.1-models/SmolLM2-135M-Instruct-Q3_K_M.gguf"
+          echo "Testing: $URL"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -L -H "Origin: https://example.com" -H "Range: bytes=0-1023" "$URL")
+          echo "Range status: $STATUS (expect 206)"
+          if [ "$STATUS" != "206" ]; then
+            echo "::error::Range request failed. Got $STATUS"
+            exit 1
+          fi
+          CORS=$(curl -sI -L -H "Origin: https://example.com" "$URL" | grep -i "access-control-allow-origin" | tail -1)
+          echo "CORS header: $CORS"
+          if [ -z "$CORS" ]; then
+            echo "::error::No Access-Control-Allow-Origin header"
+            exit 1
+          fi
+          echo "✅ CORS and Range verified"
