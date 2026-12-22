@@ -1,6 +1,7 @@
+import { DEFAULT_GEMINI_MODEL } from "./aiProviders/geminiProvider.ts";
 import { DEFAULT_OPENAI_MODEL } from "./aiProviders/openaiProvider.ts";
-import { getActiveProvider } from "./aiProviders/index.ts";
-import type { OpenAIProviderOptions } from "./aiProviders/openaiProvider.ts";
+import { getActiveProvider, resolveAIProviderName } from "./aiProviders/index.ts";
+import type { AIProviderResolverOptions } from "./aiProviders/types.ts";
 import type { AIProvider } from "./aiProviders/types.ts";
 
 export interface CoreChatMessage {
@@ -115,16 +116,11 @@ export function parseCoreChatMessages(value: unknown): CoreChatMessage[] {
 
 export { extractCoreResponseText } from "./aiProviders/openaiProvider.ts";
 
-type GenerateCoreReplyOptions = {
-  apiKey?: string;
-  model?: string;
+type GenerateCoreReplyOptions = AIProviderResolverOptions & {
   remoteEnabled?: boolean;
-  fetcher?: typeof fetch;
-  additionalInstructions?: string;
-  maxOutputTokens?: number;
 };
 
-type AIProviderResolver = (options: OpenAIProviderOptions) => AIProvider;
+type AIProviderResolver = (options: AIProviderResolverOptions) => AIProvider;
 
 export function createCoreReplyGenerator(
   resolveProvider: AIProviderResolver = getActiveProvider,
@@ -145,21 +141,22 @@ export function createCoreReplyGenerator(
       );
     }
 
-    const provider = resolveProvider({
-      apiKey: options.apiKey,
-      model: options.model,
-      fetcher: options.fetcher,
-    });
+    const provider = resolveProvider(options);
     if (provider.name === "local") {
       return provider.chat(messages, {
         additionalInstructions: options.additionalInstructions,
         maxOutputTokens: options.maxOutputTokens,
       });
     }
-    if (provider.name !== "openai") {
-      throw new Error(`AI_PROVIDER desconocido: "${provider.name}". Valores permitidos: openai, local.`);
+    if (provider.name !== "openai" && provider.name !== "gemini") {
+      throw new Error(
+        `AI_PROVIDER desconocido: "${provider.name}". Valores permitidos: gemini, openai, local.`,
+      );
     }
     if (!provider.isAvailable()) {
+      if (provider.name === "gemini") {
+        throw new CoreChatError("missing GEMINI_API_KEY", 503, "AI_PROVIDER_NOT_CONFIGURED");
+      }
       throw new CoreChatError(
         "La IA remota no está configurada. HBG CORE continúa en modo local.",
         503,
@@ -179,16 +176,23 @@ export const generateCoreReply = createCoreReplyGenerator();
 export function coreAIStatus(
   env: NodeJS.ProcessEnv = process.env,
 ): { available: boolean; provider: string; model: string } {
-  const provider = (env.AI_PROVIDER ?? "openai").toLowerCase();
+  const provider = resolveAIProviderName(env);
   if (provider === "local") {
     return { available: false, provider: "local", model: "local" };
   }
-  if (provider !== "openai") {
-    return { available: false, provider: "unknown", model: "unknown" };
+  if (provider === "gemini") {
+    return {
+      available: env.HBG_AI_REMOTE_ENABLED === "true" && Boolean(env.GEMINI_API_KEY),
+      provider: "gemini",
+      model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+    };
   }
-  return {
-    available: env.HBG_AI_REMOTE_ENABLED === "true" && Boolean(env.OPENAI_API_KEY),
-    provider: "openai",
-    model: env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
-  };
+  if (provider === "openai") {
+    return {
+      available: env.HBG_AI_REMOTE_ENABLED === "true" && Boolean(env.OPENAI_API_KEY),
+      provider: "openai",
+      model: env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
+    };
+  }
+  return { available: false, provider: "unknown", model: "unknown" };
 }

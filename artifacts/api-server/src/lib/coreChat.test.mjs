@@ -53,32 +53,39 @@ test("HBG Core never calls paid remote AI just because an API key exists", async
 });
 
 test("HBG Core reports missing and unavailable remote providers without exposing credentials", async () => {
-  await assert.rejects(
-    generateCoreReply([{ role: "user", content: "Hola" }], { apiKey: "", remoteEnabled: true }),
-    (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_NOT_CONFIGURED",
-  );
+  const previous = process.env.AI_PROVIDER;
+  try {
+    process.env.AI_PROVIDER = "openai";
+    await assert.rejects(
+      generateCoreReply([{ role: "user", content: "Hola" }], { apiKey: "", remoteEnabled: true }),
+      (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_NOT_CONFIGURED",
+    );
 
-  await assert.rejects(
-    generateCoreReply([{ role: "user", content: "Hola" }], {
-      apiKey: "test-secret",
-      remoteEnabled: true,
-      fetcher: async () => new Response("{}", { status: 429 }),
-    }),
-    (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_BUSY",
-  );
+    await assert.rejects(
+      generateCoreReply([{ role: "user", content: "Hola" }], {
+        apiKey: "test-secret",
+        remoteEnabled: true,
+        fetcher: async () => new Response("{}", { status: 429 }),
+      }),
+      (error) => error instanceof CoreChatError && error.code === "AI_PROVIDER_BUSY",
+    );
 
-  assert.deepEqual(
-    coreAIStatus({ OPENAI_API_KEY: "configured", OPENAI_MODEL: "test-model" }),
-    { available: false, provider: "openai", model: "test-model" },
-  );
-  assert.deepEqual(
-    coreAIStatus({
-      HBG_AI_REMOTE_ENABLED: "true",
-      OPENAI_API_KEY: "configured",
-      OPENAI_MODEL: "test-model",
-    }),
-    { available: true, provider: "openai", model: "test-model" },
-  );
+    assert.deepEqual(
+      coreAIStatus({ OPENAI_API_KEY: "configured", OPENAI_MODEL: "test-model" }),
+      { available: false, provider: "openai", model: "test-model" },
+    );
+    assert.deepEqual(
+      coreAIStatus({
+        HBG_AI_REMOTE_ENABLED: "true",
+        OPENAI_API_KEY: "configured",
+        OPENAI_MODEL: "test-model",
+      }),
+      { available: true, provider: "openai", model: "test-model" },
+    );
+  } finally {
+    if (previous === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = previous;
+  }
 });
 
 test("INSTINTO songwriter validates bounded input and builds a structured song request", () => {
@@ -96,19 +103,64 @@ test("INSTINTO songwriter validates bounded input and builds a structured song r
   assert.match(SONGWRITER_INSTRUCTIONS, /H\.\.\. B\.\.\. G\.\.\./);
 });
 
-test("AI_PROVIDER defaults to OpenAI when the environment variable is absent", () => {
-  const previous = process.env.AI_PROVIDER;
+test("AI_PROVIDER is inferred from configured keys and otherwise remains local", () => {
+  const names = ["AI_PROVIDER", "GEMINI_API_KEY", "OPENAI_API_KEY"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   try {
-    delete process.env.AI_PROVIDER;
+    for (const name of names) delete process.env[name];
+    assert.equal(getActiveProvider().name, "local");
+
+    process.env.OPENAI_API_KEY = "openai-test-key";
     assert.equal(getActiveProvider().name, "openai");
-    assert.deepEqual(
-      coreAIStatus({ HBG_AI_REMOTE_ENABLED: "true", OPENAI_API_KEY: "configured" }),
-      { available: true, provider: "openai", model: "gpt-6.2-astra" },
-    );
+
+    process.env.GEMINI_API_KEY = "gemini-test-key";
+    assert.equal(getActiveProvider().name, "gemini");
+
+    process.env.AI_PROVIDER = "openai";
+    assert.equal(getActiveProvider().name, "openai");
+    process.env.AI_PROVIDER = "local";
+    assert.equal(getActiveProvider().name, "local");
   } finally {
-    if (previous === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous;
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
+});
+
+test("AI_PROVIDER=gemini is selected explicitly and does not borrow the OpenAI key", () => {
+  const names = ["AI_PROVIDER", "GEMINI_API_KEY", "OPENAI_API_KEY"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    process.env.AI_PROVIDER = "gemini";
+    delete process.env.GEMINI_API_KEY;
+    process.env.OPENAI_API_KEY = "openai-only-key";
+    assert.equal(getActiveProvider().name, "gemini");
+    assert.equal(getActiveProvider().isAvailable(), false);
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
+});
+
+test("coreAIStatus infers the provider but still requires HBG_AI_REMOTE_ENABLED", () => {
+  assert.deepEqual(
+    coreAIStatus({ GEMINI_API_KEY: "configured", GEMINI_MODEL: "test-gemini" }),
+    { available: false, provider: "gemini", model: "test-gemini" },
+  );
+  assert.deepEqual(
+    coreAIStatus({
+      GEMINI_API_KEY: "configured",
+      HBG_AI_REMOTE_ENABLED: "true",
+    }),
+    { available: true, provider: "gemini", model: "gemini-helium" },
+  );
+  assert.deepEqual(
+    coreAIStatus({}),
+    { available: false, provider: "local", model: "local" },
+  );
 });
 
 test("AI_PROVIDER=openai still obeys the mandatory remote-enabled guard", async () => {
@@ -176,7 +228,7 @@ test("AI_PROVIDER=unknown fails explicitly without falling back to OpenAI", asyn
       }),
       (error) =>
         error instanceof Error &&
-        error.message === 'AI_PROVIDER desconocido: "unknown". Valores permitidos: openai, local.',
+        error.message === 'AI_PROVIDER desconocido: "unknown". Valores permitidos: gemini, openai, local.',
     );
     assert.equal(called, false);
   } finally {
