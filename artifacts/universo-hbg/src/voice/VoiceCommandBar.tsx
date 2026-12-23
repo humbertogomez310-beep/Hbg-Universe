@@ -70,10 +70,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserSpeechVoices, setBrowserSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
-  const [wakeSessionActive, setWakeSessionActive] = useState(false);
-  const wakeSessionActiveRef = useRef(false);
-  const wakeSessionTimeoutRef = useRef<number | null>(null);
-  const wakeSessionDuckReleaseRef = useRef<(() => void) | null>(null);
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => readVoiceMode());
   const browserButtonCommandRef = useRef(false);
   const browserDuckTimeoutRef = useRef<number | null>(null);
@@ -284,7 +280,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             ? "VIBRA está lista. Dime."
             : interpretation.wakeTarget === "instinto"
               ? "INSTINTO está listo. Dime qué necesitas."
-              : (localStorage.getItem("hbg_voice_wake_ack")?.trim() || "¿Dime?");
+              : "Sí, dime.";
         } else {
           const actionPromise = executeVoiceAction(interpretation.action);
           // Do not inject generic filler speech while an action is running.
@@ -323,46 +319,21 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     [speak, showRecentInteraction]
   );
 
-  const closeWakeSession = useCallback(() => {
-    wakeSessionActiveRef.current = false;
-    setWakeSessionActive(false);
-    if (wakeSessionTimeoutRef.current !== null) {
-      window.clearTimeout(wakeSessionTimeoutRef.current);
-      wakeSessionTimeoutRef.current = null;
-    }
-    wakeSessionDuckReleaseRef.current?.();
-    wakeSessionDuckReleaseRef.current = null;
-  }, []);
-  const resetWakeSessionTimeout = useCallback(() => {
-    if (wakeSessionTimeoutRef.current !== null) window.clearTimeout(wakeSessionTimeoutRef.current);
-    wakeSessionTimeoutRef.current = window.setTimeout(closeWakeSession, 10_000);
-  }, [closeWakeSession]);
   const handleResult = useCallback((text: string) => {
     const interpretation = interpretUtterance(text);
-    const normalizedCommand = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-    const explicitClose = /^(?:cancelar|cancela|olvidalo|adios hbg|adios ache be ge|adios hache be ge)$/.test(normalizedCommand);
-    if (explicitClose) {
-      closeWakeSession();
-      setWakePending(false);
-      setBrowserWakeArmed(false);
-      return;
-    }
     const isBrowserRoute = !getAndroidBridge();
     const buttonAuthorized = browserButtonCommandRef.current;
     if (isBrowserRoute) {
       browserButtonCommandRef.current = false;
-      if (!shouldAcceptBrowserVoiceResult({ voiceMode, buttonAuthorized, wakePhrasePresent: interpretation.wakePhrasePresent, sessionActive: wakeSessionActiveRef.current })) {
+      if (!shouldAcceptBrowserVoiceResult({ voiceMode, buttonAuthorized, wakePhrasePresent: interpretation.wakePhrasePresent })) {
         if (voiceMode === "push-to-talk") browserCancelRef.current();
         return;
       }
       if (voiceMode === "push-to-talk") browserCancelRef.current();
       if (voiceMode === "wake-word" && !buttonAuthorized && interpretation.wakePhrasePresent) {
-        wakeSessionActiveRef.current = true;
-        setWakeSessionActive(true);
-        if (!wakeSessionDuckReleaseRef.current) wakeSessionDuckReleaseRef.current = beginVoiceDuckingSession();
-        resetWakeSessionTimeout();
-      } else if (voiceMode === "wake-word" && !buttonAuthorized && wakeSessionActiveRef.current) {
-        resetWakeSessionTimeout();
+        if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current);
+        const releaseDuck = beginVoiceDuckingSession();
+        browserDuckTimeoutRef.current = window.setTimeout(() => { browserDuckTimeoutRef.current = null; releaseDuck(); }, 2_000);
       }
     }
     if (interpretation.action.type === "CANCEL") {
@@ -400,7 +371,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult, showRecentInteraction, speak, voiceMode, closeWakeSession, resetWakeSessionTimeout]);
+  }, [processVoiceResult, showRecentInteraction, speak, voiceMode]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -531,7 +502,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   // it is released when that interaction finishes or its wake window times out.
   const voiceSessionActive = shouldDuckForVoiceInteraction({
     wakePending,
-    browserWakeArmed: browserWakeArmed || wakeSessionActive,
+    browserWakeArmed,
     processing,
     isAndroidApp,
     browserListening: browserVoice.listening,
@@ -541,7 +512,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     else releaseVoiceAudioSession();
   }, [isAndroidApp, voiceSessionActive, ensureVoiceAudioSession, releaseVoiceAudioSession]);
 
-  useEffect(() => () => { releaseVoiceAudioSession(); closeWakeSession(); if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current); }, [releaseVoiceAudioSession, closeWakeSession]);
+  useEffect(() => () => { releaseVoiceAudioSession(); if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current); }, [releaseVoiceAudioSession]);
 
   useEffect(() => {
     try {

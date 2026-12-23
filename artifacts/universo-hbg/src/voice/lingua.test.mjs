@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
-import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";\nimport { readVoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode.ts";
+import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
+import { readVoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
   assert.equal(normalizeUtterance("  BÁJALE,   UN POQUITO!!! "), "bajale un poquito");
