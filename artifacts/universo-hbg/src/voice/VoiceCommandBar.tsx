@@ -3,8 +3,9 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { detectVoiceAvailability } from "./voiceCompatibility";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
+import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
-import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
+import { beginVoiceAudioSession, beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
@@ -69,10 +70,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserSpeechVoices, setBrowserSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => readVoiceMode());
+  const browserButtonCommandRef = useRef(false);
+  const browserDuckTimeoutRef = useRef<number | null>(null);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
   const browserVoicePauseForTtsRef = useRef<() => boolean>(() => false);
   const browserVoiceResumeAfterTtsRef = useRef<(echoDelayMs?: number) => void>(() => undefined);
+
+  useEffect(() => { try { localStorage.setItem("hbg_voice_mode", voiceMode); } catch { /* storage unavailable */ } }, [voiceMode]);
 
   const showRecentInteraction = useCallback((recognizedText: string, responseText: string) => {
     setRecentInteraction({ recognizedText: recognizedText.trim(), responseText: responseText.trim() });
@@ -315,6 +321,21 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   const handleResult = useCallback((text: string) => {
     const interpretation = interpretUtterance(text);
+    const isBrowserRoute = !getAndroidBridge();
+    const buttonAuthorized = browserButtonCommandRef.current;
+    if (isBrowserRoute) {
+      browserButtonCommandRef.current = false;
+      if (!shouldAcceptBrowserVoiceResult({ voiceMode, buttonAuthorized, wakePhrasePresent: interpretation.wakePhrasePresent })) {
+        if (voiceMode === "push-to-talk") browserCancelRef.current();
+        return;
+      }
+      if (voiceMode === "push-to-talk") browserCancelRef.current();
+      if (voiceMode === "wake-word" && !buttonAuthorized && interpretation.wakePhrasePresent) {
+        if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current);
+        const releaseDuck = beginVoiceDuckingSession();
+        browserDuckTimeoutRef.current = window.setTimeout(() => { browserDuckTimeoutRef.current = null; releaseDuck(); }, 2_000);
+      }
+    }
     if (interpretation.action.type === "CANCEL") {
       const queuedCommands = commandQueueRef.current.length;
       commandQueueRef.current.length = 0;
@@ -350,7 +371,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         drainingQueueRef.current = false;
       }
     })();
-  }, [processVoiceResult, showRecentInteraction, speak]);
+  }, [processVoiceResult, showRecentInteraction, speak, voiceMode]);
 
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
@@ -469,7 +490,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   useEffect(() => {
     if (!browserWakeArmed || isAndroidApp || processing || browserVoice.listening) return;
     const timeout = window.setTimeout(() => {
-      ensureVoiceAudioSession();
       browserVoice.start();
       setBrowserWakeArmed(false);
     }, WAKE_FOLLOWUP_DELAY_MS);
@@ -488,11 +508,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     browserListening: browserVoice.listening,
   });
   useEffect(() => {
-    if (voiceSessionActive) ensureVoiceAudioSession();
+    if (isAndroidApp && voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
-  }, [voiceSessionActive, ensureVoiceAudioSession, releaseVoiceAudioSession]);
+  }, [isAndroidApp, voiceSessionActive, ensureVoiceAudioSession, releaseVoiceAudioSession]);
 
-  useEffect(() => () => releaseVoiceAudioSession(), [releaseVoiceAudioSession]);
+  useEffect(() => () => { releaseVoiceAudioSession(); if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current); }, [releaseVoiceAudioSession]);
 
   useEffect(() => {
     try {
@@ -538,7 +558,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
     if (browserVoice.listening) browserVoice.cancel();
     else {
-      ensureVoiceAudioSession();
+      browserButtonCommandRef.current = true;
       browserVoice.start();
     }
   };
@@ -597,6 +617,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
+      {!isAndroidApp && <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text-muted)" }}>
+        MODO DE VOZ
+        <select aria-label="Modo de voz" value={voiceMode} onChange={(event) => setVoiceMode(event.target.value as VoiceMode)}
+          style={{ background: "var(--bg-card)", color: "var(--text-primary)", border: "1px solid var(--border-dim)", borderRadius: 4, padding: "4px 6px", fontSize: 10 }}>
+          <option value="wake-word">Wake word · HBG</option><option value="push-to-talk">Pulsar para hablar</option><option value="always">Always · legacy</option>
+        </select>
+      </label>}
       {recentInteraction && (
         <div
           aria-label="Última interacción de voz"

@@ -27,11 +27,12 @@ export function shouldDuckForVoiceInteraction(state: VoiceInteractionAudioState)
 const outputs = new Map<string, AudioDuckingTarget>();
 const sessionLifecycles = new Map<string, AudioSessionLifecycle>();
 const voiceSessions = new Set<symbol>();
+const duckingSessions = new Set<symbol>();
 let lastAppliedFactor = 1;
 let suppressVoicePlaybackRestore = false;
 
 export function getCurrentAudioDuckingFactor(): number {
-  return voiceSessions.size > 0 ? VOICE_DUCK_FACTOR : 1;
+  return voiceSessions.size > 0 || duckingSessions.size > 0 ? VOICE_DUCK_FACTOR : 1;
 }
 
 /** Combines the user's persistent level with temporary voice attenuation. */
@@ -108,6 +109,20 @@ export async function cancelAudioUpdatePreparation(): Promise<void> {
 /** Prevents automatic playback restoration after an explicit user pause command. */
 export function preventVoiceSessionPlaybackRestore(): void {
   if (voiceSessions.size > 0) suppressVoicePlaybackRestore = true;
+}
+
+/** Applies temporary volume attenuation without invoking playback pause/restore lifecycle hooks. */
+export function beginVoiceDuckingSession(): () => void {
+  const token = Symbol("hbg-voice-ducking-session");
+  duckingSessions.add(token);
+  applyFactor();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    duckingSessions.delete(token);
+    applyFactor();
+  };
 }
 
 /** Starts a temporary voice session and returns an idempotent release function. */
