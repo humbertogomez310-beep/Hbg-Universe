@@ -13,7 +13,7 @@ export interface NormalizedUtterance {
   wakeTarget: "hbg" | "vibra" | "instinto" | null;
 }
 
-const WAKE_PREFIX = /^(?:(?:oye|hey|hola)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
+const WAKE_PREFIX = /^(?:oye|hey|hola|okey|okay|ok)\s+(hbg)\b\s*/;
 
 function normalizeBase(input: string): string {
   return input
@@ -24,8 +24,9 @@ function normalizeBase(input: string): string {
     .replace(/\s+/g, " ")
     .trim()
     // Speech engines may transcribe the spoken acronym phonetically.
-    .replace(/\bhache\s+(?:be|ve)\s+ge\b/g, "hbg")
-    .replace(/\bh\s+[bv]\s+g\b/g, "hbg")
+    .replace(/\b(?:hache|ache)\s+(?:be|ve)\s+(?:ge|g|k)\b/g, "hbg")
+    .replace(/\b[ha]\s+[bv]\s+(?:g|k)\b/g, "hbg")
+    .replace(/\b[ha][bv][gk]\b/g, "hbg")
     .replace(/\bhvg\b/g, "hbg");
 }
 
@@ -35,13 +36,17 @@ export function normalizeUtterance(input: string): string {
 
 export function inspectUtterance(input: string): NormalizedUtterance {
   const normalized = normalizeBase(input);
-  const wakeMatch = /^(?:(?:oye|hey|hola)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
+  const wakeMatch = /^(?:oye|hey|hola|okey|okay|ok)\s+(hbg)\b/.exec(normalized);
   return {
     raw: input,
     text: normalized.replace(WAKE_PREFIX, "").trim(),
     wakePhrasePresent: wakeMatch !== null,
     wakeTarget: (wakeMatch?.[1] as "hbg" | "vibra" | "instinto" | undefined) ?? null,
   };
+}
+
+export function hasHbgWakePhrase(input: string): boolean {
+  return inspectUtterance(input).wakePhrasePresent;
 }
 
 export type VoiceAction =
