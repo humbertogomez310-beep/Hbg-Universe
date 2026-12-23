@@ -15,6 +15,12 @@ import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
 
+const isLocalEcho = (text: string): boolean => {
+  const markers = ["hbg_context", "Eres HBG IA local", "Módulo HBG activo:", "Snapshot de contexto HBG", "No afirmes que ejecutaste", "No puedes modificar la información"];
+  const normalized = text.toLocaleLowerCase();
+  return markers.some((marker) => normalized.includes(marker.toLocaleLowerCase()));
+};
+
 type ViewMode = "core" | "memoria" | "mood" | "recomendaciones" | "nodos" | "sincronizacion" | "universo";
 
 type MoodState = "relajado" | "feliz" | "nostalgico" | "triste" | "energia" | "enfocado" | "creativo" | "neutral";
@@ -62,9 +68,8 @@ export function UniversoModule() {
   const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
-  // TODO: persistir preferRemoteForSession en hbgCore.remember si
-  // usuario quiere que la elección sobreviva recarga.
-  const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
+  // Gemini es el proveedor conversacional predeterminado; la IA local requiere opt-in.
+  const [preferRemoteForSession, setPreferRemoteForSession] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const pendingTokensRef = useRef("");
@@ -393,6 +398,7 @@ export function UniversoModule() {
             localStatus: localAIStatus.state,
             remoteAvailable: remoteApiEnabled() && remoteAIStatus.available,
             preferRemote: preferRemoteForSession,
+            onLocalEcho: isLocalEcho,
             executeVoiceAction,
             askLocal,
             clarify: clarifyUtterance,
@@ -550,6 +556,7 @@ export function UniversoModule() {
               remoteAIStatus.model,
               localAIStatus.engine,
               localAIStatus.model ?? localAIStatus.modelId,
+              preferRemoteForSession,
             )}
           </span>
           {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">{Math.round(localAIStatus.progress * 100)}%</span>}
@@ -574,7 +581,7 @@ export function UniversoModule() {
         <div className="hbg-core-chat">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
             <div className="section-title hbg-core-chat-status" style={{ marginBottom: 0 }}>
-              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model, localAIStatus.engine, localAIStatus.model ?? localAIStatus.modelId)}
+              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model, localAIStatus.engine, localAIStatus.model ?? localAIStatus.modelId, preferRemoteForSession)}
             </div>
             <Button
               size="sm"
@@ -635,8 +642,8 @@ export function UniversoModule() {
                   <Button size="sm" variant="outline" onClick={handleInstallLocalAI}>Reintentar</Button>
                   {remoteApiEnabled() && remoteAIStatus.available && (
                     preferRemoteForSession
-                      ? <span role="status" style={{ fontSize: 11 }}>Preferencia OpenAI activa para esta sesión.</span>
-                      : <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar OpenAI</Button>
+                      ? <span role="status" style={{ fontSize: 11 }}>Preferencia Gemini activa para esta sesión.</span>
+                      : <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar Gemini</Button>
                   )}
                 </div>
                 {localAIStatus.error && (
@@ -648,8 +655,13 @@ export function UniversoModule() {
             </Alert>
           )}
           {remoteApiEnabled() && remoteAIStatus.available && (
-            <div role="status" className="hbg-card" style={{ marginBottom: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-              Las acciones reconocidas siguen ejecutándose localmente. Las consultas desconocidas priorizan la IA local cuando está lista y usan OpenAI como alternativa disponible.
+            <div role="status" className="hbg-card" style={{ marginBottom: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <span>Las acciones reconocidas siguen ejecutándose localmente. Las consultas desconocidas priorizan Gemini; la IA local solo se usa cuando se selecciona explícitamente.</span>
+              {localAIStatus.state === "ready" && (
+                <Button size="sm" variant="ghost" onClick={() => setPreferRemoteForSession((current) => !current)}>
+                  {preferRemoteForSession ? "Usar IA local" : "Usar Gemini"}
+                </Button>
+              )}
             </div>
           )}
           {/* No mostrar welcome ni controles hasta terminar la restauración síncrona del historial. */}

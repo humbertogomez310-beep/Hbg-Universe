@@ -49,6 +49,13 @@ Configura en el servidor API tradicional `AI_PROVIDER=openai`, `OPENAI_API_KEY` 
 
 Si `AI_PROVIDER` no está definido, el backend tradicional selecciona Gemini cuando existe `GEMINI_API_KEY`; de lo contrario selecciona OpenAI si existe `OPENAI_API_KEY`. Si no hay ninguna de esas claves, conserva el proveedor `local`. Un valor explícito de `AI_PROVIDER` siempre tiene prioridad.
 
+## Selección conversacional: Gemini remoto por defecto
+
+- Las consultas conversacionales desconocidas priorizan Gemini (`gemini-helium`) cuando el endpoint remoto está disponible. La preferencia remota está activada por defecto incluso si hay un modelo local instalado y marcado como listo.
+- SmolLM2-135M es un modelo de aproximadamente 135 millones de parámetros orientado a completar texto. Su capacidad limitada para seguir instrucciones y mantener contexto complejo no lo hace adecuado como proveedor conversacional predeterminado de HBG CORE; puede reproducir partes de su prompt de sistema en vez de responder al usuario.
+- La IA local se conserva como opción secundaria y requiere selección explícita. Si se detecta que la respuesta local contiene marcadores de su prompt o del bloque `<hbg_context>`, se descarta y se intenta Gemini. Si Gemini no entrega una respuesta válida, HBG CORE pide aclaración.
+- Las acciones reconocidas por LINGUA siguen ejecutándose por su ruta local determinista; esta preferencia solo afecta consultas conversacionales desconocidas.
+
 ## IA local y seguridad
 
 La IA local del frontend no se elimina ni se modifica y continúa disponible en dispositivos compatibles. Estas funciones Vercel no tienen acceso a HBG Authority, Terminador IA ni herramientas de modificación de código.

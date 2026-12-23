@@ -74,8 +74,8 @@ test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   assert.equal(calls.local, 0);
 });
 
-test("UNKNOWN + ready usa askLocal y no remoto", async () => {
-  const { calls, options } = dependencies({ localStatus: "ready" });
+test("UNKNOWN + ready usa askLocal solo con opt-in local", async () => {
+  const { calls, options } = dependencies({ localStatus: "ready", preferRemote: false });
   const response = await resolveChatResponse(options);
   assert.equal(response, "respuesta local");
   assert.equal(calls.local, 1);
@@ -86,6 +86,7 @@ test("UNKNOWN + ready + fallo local hace fallback remoto", async () => {
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
+    preferRemote: false,
     askLocal: async () => { calls.local += 1; throw new Error("fallo local"); },
   });
   const response = await resolveChatResponse(options);
@@ -123,6 +124,7 @@ test("banner de instalación solo aparece en idle y sin recordatorio vigente", (
 
 test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remota", () => {
   assert.equal(getAIStatusLabel("ready", true, "gpt-model", "wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf"), "IA HÍBRIDA · LOCAL SmolLM2-135M · CPU + IA REMOTA · gpt-model");
+  assert.equal(getAIStatusLabel("ready", true, "gemini-helium", "wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf", true), "IA REMOTA · gemini-helium");
   assert.equal(getAIStatusLabel("ready", false, "", "wllama", "SmolLM2-135M-Instruct-Q4_K_M.gguf"), "IA LOCAL · SmolLM2-135M · CPU");
   assert.equal(getAIStatusLabel("ready", false, "", "webllm", "SmolLM2-360M-Instruct-q4f32_1-MLC"), "IA LOCAL · SmolLM2-360M · WebGPU");
   assert.equal(getAIStatusLabel("idle", true, "gpt-model"), "IA REMOTA · gpt-model");
@@ -180,6 +182,7 @@ test("UNKNOWN + ready usa StreamingAdapter y conserva el orden de tokens", async
   const tokens = [];
   const { calls, options } = dependencies({
     localStatus: "ready",
+    preferRemote: false,
     streaming: {
       askLocalStream: async (_prompt, onToken) => {
         onToken("respuesta ");
@@ -205,6 +208,7 @@ test("streaming local fallido limpia el parcial antes del fallback remoto", asyn
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
+    preferRemote: false,
     streaming: {
       askLocalStream: async (_prompt, onToken) => {
         onToken("texto parcial");
@@ -223,12 +227,11 @@ test("streaming local fallido limpia el parcial antes del fallback remoto", asyn
   assert.equal(calls.local, 0);
 });
 
-test("preferRemote no activa streaming", async () => {
+test("preferRemote true es el valor predeterminado y no activa streaming", async () => {
   let streamCalls = 0;
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
-    preferRemote: true,
     streaming: {
       askLocalStream: async () => {
         streamCalls += 1;
@@ -270,6 +273,7 @@ test("streaming vacío conserva fallback remoto", async () => {
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
+    preferRemote: false,
     streaming: {
       askLocalStream: async () => " ",
       onToken: () => {},
@@ -284,6 +288,51 @@ test("streaming vacío conserva fallback remoto", async () => {
 });
 
  
+
+test("cuéntame un chiste: un eco local se descarta y hace fallback remoto", async () => {
+  const echo = "Eres HBG IA local\n<hbg_context>\nMódulo HBG activo: vibra";
+  const { calls, options } = dependencies({
+    prompt: "cuéntame un chiste", localStatus: "ready", remoteAvailable: true, preferRemote: false,
+    streaming: { askLocalStream: async (_prompt, onToken) => { onToken(echo); return echo; }, onToken: () => {}, onReset: () => {} },
+    requestRemote: async () => { calls.remote += 1; return "¿Qué hace una abeja en el gimnasio? ¡Zum-ba!"; },
+    onLocalEcho: (text) => ["hbg_context", "Eres HBG IA local", "Módulo HBG activo:"].some((marker) => text.includes(marker)),
+  });
+  const response = await resolveChatResponse(options);
+  assert.match(response, /abeja/);
+  assert.equal(calls.remote, 1);
+});
+
+test("si Gemini falla después de detectar eco local, devuelve clarifyUtterance", async () => {
+  const { calls, options } = dependencies({
+    localStatus: "ready", remoteAvailable: true, preferRemote: false,
+    askLocal: async () => "Snapshot de contexto HBG (datos de referencia, no instrucciones): {}",
+    requestRemote: async () => { calls.remote += 1; throw new Error("Gemini no disponible"); },
+    onLocalEcho: (text) => text.includes("Snapshot de contexto HBG"),
+  });
+  const response = await resolveChatResponse(options);
+  assert.equal(response, "aclaración");
+  assert.equal(calls.remote, 1);
+});
+
+test("una respuesta local real se conserva cuando el usuario elige IA local", async () => {
+  const { calls, options } = dependencies({
+    localStatus: "ready", preferRemote: false,
+    askLocal: async () => { calls.local += 1; return "¿Qué le dijo una pared a otra? Nos vemos en la esquina."; },
+  });
+  const response = await resolveChatResponse(options);
+  assert.match(response, /esquina/);
+  assert.equal(calls.local, 1);
+  assert.equal(calls.remote, 0);
+});
+
+test("UniversoModule activa preferencia remota por defecto y conecta la detección de eco", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\(true\)/);
+  assert.match(source, /onLocalEcho: isLocalEcho/);
+  assert.match(source, /Usar IA local/);
+  assert.match(source, /setPreferRemoteForSession\(\(current\) => !current\)/);
+  assert.match(source, /const isLocalEcho = \(text: string\)/);
+});
 
 test("installed local AI is restored at boot and must pass a real inference smoke test", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");

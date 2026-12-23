@@ -87,6 +87,7 @@ export function getAIStatusLabel(
   remoteModel = "",
   localEngine?: "webllm" | "wllama",
   localModel = "",
+  preferRemote = false,
 ): string {
   const localModelLabel = localEngine === "wllama"
     ? "SmolLM2-135M · CPU"
@@ -98,6 +99,7 @@ export function getAIStatusLabel(
           : "WebGPU"
       : "modelo local";
   const remoteLabel = remoteModel ? `IA REMOTA · ${remoteModel}` : "IA REMOTA";
+  if (preferRemote && remoteAvailable) return remoteLabel;
   if (localState === "ready") {
     return remoteAvailable
       ? `IA HÍBRIDA · LOCAL ${localModelLabel} + ${remoteLabel}`
@@ -167,6 +169,7 @@ interface ResolveChatResponseOptions {
   askLocal: (prompt: string) => Promise<string>;
   requestRemote: (prompt: string) => Promise<string>;
   clarify: (prompt: string) => string;
+  onLocalEcho?: (response: string) => boolean;
   streaming?: StreamingAdapter;
 }
 
@@ -187,11 +190,12 @@ export async function resolveChatResponse({
   prompt,
   localStatus,
   remoteAvailable,
-  preferRemote = false,
+  preferRemote = true,
   executeVoiceAction,
   askLocal,
   requestRemote,
   clarify,
+  onLocalEcho = () => false,
   streaming,
 }: ResolveChatResponseOptions): Promise<string> {
   if (action.type !== "UNKNOWN") return executeVoiceAction(action);
@@ -201,7 +205,7 @@ export async function resolveChatResponse({
       streaming.onReset();
       try {
         const localResponse = await streaming.askLocalStream(prompt, streaming.onToken);
-        if (localResponse.trim()) return localResponse.trim();
+        if (localResponse.trim() && !onLocalEcho(localResponse)) return localResponse.trim();
         streaming.onReset();
       } catch {
         streaming.onReset();
@@ -210,7 +214,7 @@ export async function resolveChatResponse({
     } else {
       try {
         const localResponse = await askLocal(prompt);
-        if (localResponse.trim()) return localResponse.trim();
+        if (localResponse.trim() && !onLocalEcho(localResponse)) return localResponse.trim();
       } catch {
         // A failed local inference may fall through to the configured remote provider.
       }
