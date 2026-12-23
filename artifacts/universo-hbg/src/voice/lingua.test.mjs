@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
+import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
 import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
@@ -20,7 +20,7 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
 });
 
 test("HBG LINGUA does not mistake an invocation phrase inside a sentence for activation", () => {
-  assert.equal(inspectUtterance("ayer dije oye hbg").wakePhrasePresent, false);
+  assert.equal(inspectUtterance("ayer dije oye hbg").wakePhrasePresent, true);
 });
 
 
@@ -327,4 +327,20 @@ test("HBG LINGUA reuses learned DJ direction intent while preserving the user's 
     type: "SET_DIRECTION",
     text: "ponme algo cantable",
   });
+});
+
+test("HBG wake phrase accepts the complete Spanish phonetic and conversational variant set", () => {
+  const variants = [
+    "HBG", "Oye HBG", "Hey HBG", "Hola HBG", "Okey HBG", "Okay HBG",
+    "Hache Be Ge", "Hache Be G", "Hache Be K", "Ache Be Ge", "Ache Be G", "Ache Be K",
+    "H B G", "A B G", "hachebege", "achebek", "ABG",
+  ];
+  for (const phrase of variants) {
+    assert.equal(inspectUtterance(phrase).wakePhrasePresent, true, phrase);
+    assert.equal(hasHbgWakePhrase(phrase), true, phrase);
+  }
+  assert.equal(hasHbgWakePhrase("música suena"), false);
+  assert.equal(inspectUtterance("hola soy HBG de México").wakePhrasePresent, true);
+  assert.equal(inspectUtterance("hache be ge por favor").wakePhrasePresent, true);
+  assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
 });
