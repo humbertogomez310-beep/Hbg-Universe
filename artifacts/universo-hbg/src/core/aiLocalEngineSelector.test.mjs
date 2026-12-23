@@ -273,9 +273,9 @@ test("el handler publica loading antes de iniciar la promesa de instalación", (
   assert.match(handler, /modelId: getAIStatus\(\)\.modelId/);
 });
 
-test("el callback de UI conserva loading al actualizar el progreso", () => {
+test("el callback de UI conserva loading con progreso incompleto y ready al completar SmolLM2", () => {
   const source = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /setLocalAIStatus\(prev => \(\{\s*\.\.\.prev,\s*state: "loading",\s*progress,\s*progressText,/);
+  assert.match(source, /setLocalAIStatus\(prev => \(\{\s*\.\.\.prev,\s*state: progress >= 1 && \/SmolLM2 CPU listo\/i\.test\(progressText\) \? "ready" : "loading",\s*progress,\s*progressText,/);
   assert.doesNotMatch(source, /setLocalAIStatus\(\{ \.\.\.getAIStatus\(\), progress, progressText \}\)/);
 });
 
