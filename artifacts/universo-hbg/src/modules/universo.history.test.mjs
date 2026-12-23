@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+// TODO: test de integración con montaje real de UniversoModule: verificar restore y wiring de chat.
+// Requiere @testing-library/react + jsdom; reservarlo para un bloque propio.
+import {
+  buildRemoteConversation,
+  CHAT_HISTORY_KEY,
+  clearChatHistory,
+  createWelcomeMessage,
+  parseChatHistory,
+  persistCompletedChatTurn,
+  restoreChatHistory,
+} from "./universoAI.ts";
+
+const message = (from, text, time = "12:34") => ({ from, text, time });
+
+test("parseChatHistory rechaza valores que no son arrays", () => {
+  assert.deepEqual(parseChatHistory("string"), []);
+});
+
+test("parseChatHistory rechaza elementos con forma inválida", () => {
+  assert.deepEqual(parseChatHistory([{ bad: "shape" }]), []);
+});
+
+test("parseChatHistory valida y conserva arrays válidos", () => {
+  const history = [message("user", "hola"), message("core", "Hola.")];
+  assert.deepEqual(parseChatHistory(history), history);
+});
+
+test("parseChatHistory limita 60 mensajes a los últimos 50", () => {
+  const history = Array.from({ length: 60 }, (_, index) => message(index % 2 ? "core" : "user", String(index)));
+  const parsed = parseChatHistory(history);
+  assert.equal(parsed.length, 50);
+  assert.equal(parsed[0].text, "10");
+  assert.equal(parsed[49].text, "59");
+});
+
+test("restoreChatHistory restaura historial válido sin welcome", () => {
+  const history = [message("user", "hola"), message("core", "Hola...")];
+  assert.deepEqual(restoreChatHistory(history), history);
+});
+
+test("restoreChatHistory usa welcome cuando no hay historial", () => {
+  const welcome = createWelcomeMessage(new Date("2026-12-15T12:34:00"));
+  assert.deepEqual(restoreChatHistory(undefined, welcome), [welcome]);
+});
+
+test("restoreChatHistory usa welcome ante memoria corrupta sin lanzar error", () => {
+  const welcome = createWelcomeMessage(new Date("2026-12-15T12:34:00"));
+  assert.deepEqual(restoreChatHistory("valor corrupto", welcome), [welcome]);
+});
+
+test("un turno completo persiste exactamente una vez con user + core", () => {
+  const writes = [];
+  const welcome = createWelcomeMessage(new Date("2026-12-15T12:34:00"));
+  const user = message("user", "hola");
+  const core = message("core", "Hola...");
+  const order = [];
+  const completed = persistCompletedChatTurn(
+    [welcome],
+    user,
+    core,
+    (messages) => order.push({ type: "state", messages }),
+    (key, value) => { order.push({ type: "remember", key, value }); writes.push({ key, value }); },
+  );
+  assert.deepEqual(order.map((entry) => entry.type), ["state", "remember"]);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].key, CHAT_HISTORY_KEY);
+  assert.deepEqual(writes[0].value, [user, core]);
+  assert.deepEqual(completed, [user, core]);
+});
+
+test("un fallo de remember no rompe la finalización del turno", () => {
+  const completed = persistCompletedChatTurn(
+    [],
+    message("user", "hola"),
+    message("core", "Hola"),
+    () => {},
+    () => { throw new Error("storage unavailable"); },
+  );
+  assert.equal(completed.length, 2);
+});
+
+test("30 turnos mantienen y persisten solo los últimos 50 mensajes", () => {
+  let history = [];
+  let lastPersisted = [];
+  for (let turn = 0; turn < 30; turn += 1) {
+    history = persistCompletedChatTurn(
+      history,
+      message("user", `user-${turn}`),
+      message("core", `core-${turn}`),
+      () => {},
+      (_key, value) => { lastPersisted = value; },
+    );
+  }
+  assert.equal(history.length, 50);
+  assert.equal(lastPersisted.length, 50);
+  assert.equal(lastPersisted[0].text, "user-5");
+  assert.equal(lastPersisted[49].text, "core-29");
+});
+
+test("borrar historial olvida el namespace y restablece welcome", () => {
+  let forgottenKey = "";
+  let visibleMessages = [];
+  const welcome = createWelcomeMessage(new Date("2026-12-15T12:34:00"));
+  clearChatHistory((key) => { forgottenKey = key; }, (messages) => { visibleMessages = messages; }, welcome);
+  assert.equal(forgottenKey, CHAT_HISTORY_KEY);
+  assert.deepEqual(visibleMessages, [welcome]);
+});
+
+test("request remoto conserva los últimos 12 mensajes", () => {
+  const history = Array.from({ length: 50 }, (_, index) => message(index % 2 ? "core" : "user", String(index)));
+  const conversation = buildRemoteConversation(history.slice(0, 49), history[49]);
+  assert.equal(conversation.length, 12);
+  assert.equal(conversation[0].content, "38");
+  assert.equal(conversation[11].content, "49");
+});
+
+test("request remoto envía los cinco mensajes cuando el historial es menor que 12", () => {
+  const history = Array.from({ length: 5 }, (_, index) => message(index % 2 ? "core" : "user", String(index)));
+  const conversation = buildRemoteConversation(history.slice(0, 4), history[4]);
+  assert.equal(conversation.length, 5);
+  assert.deepEqual(conversation.map((item) => item.content), ["0", "1", "2", "3", "4"]);
+});

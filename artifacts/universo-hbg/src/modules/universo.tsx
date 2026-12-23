@@ -4,17 +4,26 @@ import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { interpretUtterance } from "../voice/lingua";
 import { executeVoiceAction } from "../voice/actionExecutor";
+import { clarifyUtterance } from "../voice/lingua";
+import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
+import { loadSharedLearningProfile } from "../core/learning";
+import { askLocal, askLocalStream, getAIStatus, initLocalAI, readLocalAIInstallRecord, saveLocalAIInstallRecord, clearLocalAIInstallRecord } from "../core/aiLocalEngineSelector";
+import { pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload, hasCachedWllamaModel } from "../core/aiLocalEngineWllama";
+import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngineSelector";
+import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
+import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
+
+const isLocalEcho = (text: string): boolean => {
+  const markers = ["hbg_context", "Eres HBG IA local", "Módulo HBG activo:", "Snapshot de contexto HBG", "No afirmes que ejecutaste", "No puedes modificar la información"];
+  const normalized = text.toLocaleLowerCase();
+  return markers.some((marker) => normalized.includes(marker.toLocaleLowerCase()));
+};
 
 type ViewMode = "core" | "memoria" | "mood" | "recomendaciones" | "nodos" | "sincronizacion" | "universo";
 
 type MoodState = "relajado" | "feliz" | "nostalgico" | "triste" | "energia" | "enfocado" | "creativo" | "neutral";
-
-interface ChatMessage {
-  from: "user" | "core";
-  text: string;
-  time: string;
-}
-
 
 const MOOD_PROFILES: Record<MoodState, { label: string; color: string; icon: string; bpm: string; palette: string }> = {
   relajado: { label: "RELAJADO", color: "var(--neon-green)", icon: "◉", bpm: "50–75", palette: "verde frío" },
@@ -54,9 +63,18 @@ export function UniversoModule() {
   });
   const [chatInput, setChatInput] = useState("");
   const [processing, setProcessing] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { from: "core", text: "HBG CORE está conectado al enrutador local. Puedo navegar módulos y ejecutar las acciones que estén registradas. No hay un modelo generativo externo configurado.", time: new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" }) },
-  ]);
+  const [localAIStatus, setLocalAIStatus] = useState<LocalAIStatus>(() => getAIStatus());
+  const [localAIToast, setLocalAIToast] = useState<{ message: string; kind: "info" | "success" | "error" } | null>(null);
+  const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
+  const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
+  const [installReminderChecked, setInstallReminderChecked] = useState(false);
+  // Gemini es el proveedor conversacional predeterminado; la IA local requiere opt-in.
+  const [preferRemoteForSession, setPreferRemoteForSession] = useState(true);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const pendingTokensRef = useRef("");
+  const rafRef = useRef<number | null>(null);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
@@ -70,7 +88,10 @@ export function UniversoModule() {
   const [syncMsg, setSyncMsg] = useState("");
   const memoryFileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const localAIToastTimerRef = useRef<number | null>(null);
+  const localAIAbortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
 
   const moodProfile = MOOD_PROFILES[mood];
   const memoryEntries = Object.entries(memory);
@@ -80,9 +101,55 @@ export function UniversoModule() {
     { type: "MÓDULO ACTIVO", text: `${hbgCore.getModuleConfig(activeNode).label} es el módulo seleccionado.`, icon: "⬡", color: "var(--neon-green)" },
   ];
 
+  const flushTokens = () => {
+    if (pendingTokensRef.current.length === 0) return;
+    const tokens = pendingTokensRef.current;
+    pendingTokensRef.current = "";
+    setStreamingText(prev => (prev ?? "") + tokens);
+    rafRef.current = null;
+  };
+
+  const handleToken = (token: string) => {
+    pendingTokensRef.current += token;
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(flushTokens);
+    }
+  };
+
+  const finalizeStreaming = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    flushTokens();
+  };
+
+  const resetStreaming = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    pendingTokensRef.current = "";
+    setStreamingText(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (localAIToastTimerRef.current !== null) {
+        window.clearTimeout(localAIToastTimerRef.current);
+        localAIToastTimerRef.current = null;
+      }
+      pendingTokensRef.current = "";
+    };
+  }, []);
+
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
-  }, [messages]);
+  }, [messages, streamingText]);
 
   useEffect(() => {
     if (!remoteApiEnabled()) return;
@@ -109,7 +176,17 @@ export function UniversoModule() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void loadSharedLearningProfile()
+      .then((profile) => { if (active) learningProfileRef.current = profile; })
+      .catch(() => undefined);
     hbgCore.init();
+    setMessages(restoreChatHistory(hbgCore.recall<unknown>(CHAT_HISTORY_KEY)));
+    setHistoryLoaded(true);
+    const reminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
+    setInstallReminderUntil(typeof reminder === "number" && reminder > Date.now() ? reminder : undefined);
+    setInstallReminderChecked(true);
+    setLocalAIStatus(getAIStatus());
     const initialMood = hbgCore.recall<MoodState>("core.mood");
     if (typeof initialMood === "string" && initialMood in MOOD_PROFILES) {
       setMood(initialMood);
@@ -117,6 +194,8 @@ export function UniversoModule() {
     const unsubscribeMemory = hbgCore.subscribeMemory(() => {
       setMemory(hbgCore.getMemorySnapshot());
       setMemoryPersistent(hbgCore.isMemoryPersistenceAvailable());
+      const savedReminder = hbgCore.recall<number>("core.aiLocal.remindLaterUntil");
+      setInstallReminderUntil(typeof savedReminder === "number" && savedReminder > Date.now() ? savedReminder : undefined);
       const savedMood = hbgCore.recall<MoodState>("core.mood");
       if (typeof savedMood === "string" && savedMood in MOOD_PROFILES) {
         setMood(savedMood);
@@ -129,72 +208,250 @@ export function UniversoModule() {
     setRegisteredActions(hbgCore.getRegisteredActions());
     setActiveNode(hbgCore.getModule());
     return () => {
+      active = false;
       unsubscribeMemory();
       unsubscribeActions();
       unsubscribeModule();
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      let savedMode = readLocalAIInstallRecord()?.mode;
+      // Migration path: detect the GGUF already downloaded by the previous beta
+      // even though that version did not persist an installation marker.
+      if (!savedMode && await hasCachedWllamaModel()) savedMode = "light";
+      if (!savedMode || cancelled) return;
+      const onProgress = (progress: number, progressText: string) => {
+        if (cancelled) return;
+        setLocalAIStatus((previous) => ({ ...previous, state: progress >= 1 && /SmolLM2 CPU listo/i.test(progressText) ? "ready" : "loading", progress, progressText }));
+      };
+      setLocalAIStatus({
+        ...getAIStatus(),
+        state: "loading",
+        progress: 0,
+        progressText: "Recuperando la IA local instalada desde el almacenamiento del dispositivo…",
+      });
+      const requestedMode = savedMode === "light"
+        ? "light"
+        : savedMode === "complete"
+          ? "complete"
+          : undefined;
+      try {
+        const status = await initLocalAI(onProgress, undefined, requestedMode);
+        // Do a real, small inference before telling the UI that the saved model is usable.
+        const smokeTest = await askLocal("Responde únicamente con OK.", { maxTokens: 16, temperature: 0 });
+        if (!smokeTest.trim()) throw new Error("El modelo está guardado, pero no pudo generar una respuesta de prueba.");
+        if (cancelled) return;
+        saveLocalAIInstallRecord(status);
+        setLocalAIStatus(status);
+      } catch (cause) {
+        if (cancelled) return;
+        const message = cause instanceof Error ? cause.message : "No se pudo recuperar la IA local instalada.";
+        setLocalAIStatus({
+          ...getAIStatus(),
+          state: "error",
+          progress: 0,
+          progressText: "No se pudo recuperar la IA local instalada",
+          error: message,
+        });
+        notifyLocalAI(message, "error");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (installReminderUntil === undefined) return;
+    const remaining = installReminderUntil - Date.now();
+    if (remaining <= 0) {
+      setInstallReminderUntil(undefined);
+      return;
+    }
+    const timeout = window.setTimeout(() => setInstallReminderUntil(undefined), remaining);
+    return () => window.clearTimeout(timeout);
+  }, [installReminderUntil]);
+
+  useEffect(() => {
+    const gpu = (navigator as Navigator & { gpu?: WebGpuNavigatorLike }).gpu;
+    void checkWebGpuCompatibility(gpu).then(setLocalAICapability);
+  }, []);
+
+  const notifyLocalAI = (message: string, kind: "info" | "success" | "error" = "info") => {
+    setLocalAIToast({ message, kind });
+    if (localAIToastTimerRef.current !== null) window.clearTimeout(localAIToastTimerRef.current);
+    localAIToastTimerRef.current = window.setTimeout(() => {
+      setLocalAIToast(null);
+      localAIToastTimerRef.current = null;
+    }, 4200);
+  };
+
+  const handleInstallLocalAI = () => {
+    setLocalAIStatus({
+      state: "loading",
+      modelId: getAIStatus().modelId,
+      progress: 0,
+      progressText: "Preparando motor IA local…",
+    });
+    const controller = new AbortController();
+    localAIAbortRef.current = controller;
+    notifyLocalAI("Preparando descarga de IA local…");
+    const onProgress = (progress: number, progressText: string) => {
+      setLocalAIStatus(prev => ({
+        ...prev,
+        state: progress >= 1 && /SmolLM2 CPU listo/i.test(progressText) ? "ready" : "loading",
+        progress,
+        progressText,
+      }));
+      notifyLocalAI(progressText);
+    };
+    const initialization = initLocalAI(onProgress, controller.signal);
+    void initialization
+      .then(async (status) => {
+        const smokeTest = await askLocal("Responde únicamente con OK.", { maxTokens: 16, temperature: 0 });
+        if (!smokeTest.trim()) throw new Error("La descarga terminó, pero la IA local no superó la prueba de respuesta.");
+        const saved = saveLocalAIInstallRecord(status);
+        localAIAbortRef.current = null;
+        setLocalAIStatus(status);
+        notifyLocalAI(
+          saved
+            ? "IA local instalada, verificada y guardada para próximos inicios."
+            : "IA local lista, pero el navegador no permitió guardar el registro de instalación.",
+          saved ? "success" : "error",
+        );
+      })
+      .catch((cause) => {
+        localAIAbortRef.current = null;
+        clearLocalAIInstallRecord();
+        const status = getAIStatus();
+        const message = cause instanceof Error ? cause.message : status.error || "No se pudo preparar la IA local.";
+        setLocalAIStatus({
+          ...status,
+          state: "error",
+          progress: 0,
+          progressText: "La IA local no superó la verificación de instalación",
+          error: message,
+        });
+        notifyLocalAI(message, "error");
+      });
+  };
+
+  const pauseLocalAIInstall = () => {
+    if (pauseWllamaDownload()) {
+      setLocalAIStatus((prev) => ({ ...prev, progressText: "Descarga pausada. Reanudar reiniciará la transferencia desde cero." }));
+    }
+  };
+
+  const resumeLocalAIInstall = () => {
+    if (resumeWllamaDownload()) {
+      setLocalAIStatus((prev) => ({ ...prev, progress: 0, progressText: "Reanudando descarga desde cero…" }));
+    }
+  };
+
+  const cancelLocalAIInstall = async () => {
+    const downloadedMB = Math.round(localAIStatus.progress * 105);
+    if (!window.confirm(`¿Eliminar ${downloadedMB} MB descargados?`)) return;
+    await cancelWllamaDownload();
+    clearLocalAIInstallRecord();
+    localAIAbortRef.current = null;
+    setLocalAIStatus({ state: "idle", modelId: getAIStatus().modelId, progress: 0, progressText: "IA local sin inicializar" });
+    notifyLocalAI("Descarga cancelada. Se limpió el archivo de modelo local si estaba presente en OPFS.", "info");
+  };
+
+  // TODO: botón 'Instalar IA local' en Settings que resetee
+  // core.aiLocal.remindLaterUntil.
+  const rememberInstallLater = () => {
+    const reminderUntil = Date.now() + 24 * 60 * 60 * 1000;
+    hbgCore.remember("core.aiLocal.remindLaterUntil", reminderUntil);
+    setInstallReminderUntil(reminderUntil);
+  };
+
   const sendMessage = (text?: string) => {
     const input = text ?? chatInput.trim();
     if (!input || processing) return;
     const time = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
-    setMessages((prev) => [...prev, { from: "user", text: input, time }]);
+    const userMessage: ChatMessage = { from: "user", text: input, time };
+    setMessages((prev) => [...prev, userMessage]);
     setChatInput("");
     setProcessing(true);
 
     void (async () => {
       let response = "";
+      let executionSucceeded = false;
+      let learningProfile = learningProfileRef.current;
+      let learnableIntent: LearnableIntent | null = null;
       try {
-        // Chat and microphone share the same HBG LINGUA interpretation and action executor.
-        const interpretation = interpretUtterance(input);
-        const action = interpretation.action;
-
-        if (action.type === "UNKNOWN" && remoteApiEnabled() && remoteAIStatus.available) {
-          const conversation = [
-            ...messages,
-            { from: "user" as const, text: input, time },
-          ].slice(-12);
-          const apiResponse = await fetch(hbgApiUrl("/api/core/chat"), {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              messages: conversation.map((message) => ({
-                role: message.from === "user" ? "user" : "assistant",
-                content: message.text,
-              })),
-            }),
-          });
-          const result: unknown = await apiResponse.json().catch(() => null);
-          if (
-            !apiResponse.ok ||
-            typeof result !== "object" ||
-            result === null ||
-            !("success" in result) ||
-            result.success !== true ||
-            !("text" in result) ||
-            typeof result.text !== "string"
-          ) {
-            const message =
-              typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
-                ? result.error
-                : "No se pudo completar la respuesta de HBG CORE.";
-            throw new Error(message);
+        try {
+          // Load once in the background; the first message waits for the profile if needed.
+          if (!learningProfile) {
+            learningProfile = await loadSharedLearningProfile();
+            learningProfileRef.current = learningProfile;
           }
-          response = result.text;
-        } else {
-          // Unsupported local requests receive a contextual clarification, not a misleading
-          // generic backend warning. Remote AI remains optional and is never simulated.
-          response = await executeVoiceAction(action);
+          // Chat and microphone share LINGUA and its confirmed, closed-set learned intents.
+          const interpretation = interpretUtterance(input, learningProfile);
+          learnableIntent = getLearnableIntent(interpretation.action.type);
+          const action = interpretation.action;
+          response = await resolveChatResponse({
+            action,
+            prompt: input,
+            localStatus: localAIStatus.state,
+            remoteAvailable: remoteApiEnabled() && remoteAIStatus.available,
+            preferRemote: preferRemoteForSession,
+            onLocalEcho: isLocalEcho,
+            executeVoiceAction,
+            askLocal,
+            clarify: clarifyUtterance,
+            requestRemote: async () => {
+              return requestRemoteChat(
+                hbgApiUrl("/api/core/chat"),
+                buildRemoteConversation(messages, userMessage),
+              );
+            },
+            streaming: {
+              askLocalStream,
+              onToken: handleToken,
+              onReset: resetStreaming,
+            },
+          });
+          executionSucceeded = true;
+        } catch (cause) {
+          response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
+        } finally {
+          if (executionSucceeded) finalizeStreaming();
+          else resetStreaming();
         }
-      } catch (cause) {
-        response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
-      }
 
-      const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
-      setMessages((prev) => [...prev, { from: "core", text: response, time: responseTime }]);
-      setProcessing(false);
+        // Exceptions never teach; the helper also rejects known failure responses.
+        if (executionSucceeded && learnableIntent && learningProfile) {
+          try {
+            const updated = applyLearningIfEligible({
+              recognizedText: input,
+              intent: learnableIntent,
+              response,
+              profile: learningProfile,
+            });
+            if (updated) learningProfileRef.current = updated;
+          } catch {
+            // A learning-storage problem must never replace a completed chat response.
+          }
+        }
+
+        const responseTime = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
+        const coreMessage: ChatMessage = { from: "core", text: response, time: responseTime };
+        // TODO (tradeoff Variante C): si la app se cierra durante la generación,
+        // el turno en curso no se persiste y se pierde.
+        persistCompletedChatTurn(
+          messages,
+          userMessage,
+          coreMessage,
+          setMessages,
+          (key, value) => hbgCore.remember(key, value),
+        );
+      } finally {
+        resetStreaming();
+        setProcessing(false);
+      }
     })();
   };
 
@@ -284,14 +541,25 @@ export function UniversoModule() {
   ];
 
   return (
-    <div>
+    <div className={view === "core" ? "hbg-core-module hbg-core-module-chat" : "hbg-core-module"}>
       <div className="mod-header" style={{ "--mod-color": "var(--neon-purple)" } as React.CSSProperties}>
         <span className="mod-icon">◈</span>
         <div className="mod-title-group">
           <div className="mod-title">HBG CORE</div>
           <div className="mod-subtitle">// orquestación local — comandos, memoria y módulos conectados</div>
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          <span className="hbg-badge" role="status">
+            {getAIStatusLabel(
+              localAIStatus.state,
+              remoteApiEnabled() && remoteAIStatus.available,
+              remoteAIStatus.model,
+              localAIStatus.engine,
+              localAIStatus.model ?? localAIStatus.modelId,
+              preferRemoteForSession,
+            )}
+          </span>
+          {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">{Math.round(localAIStatus.progress * 100)}%</span>}
           <span className="hbg-badge" style={{ background: `${moodProfile.color}15`, borderColor: `${moodProfile.color}50`, color: moodProfile.color }}>
             {moodProfile.icon} {moodProfile.label}
           </span>
@@ -299,7 +567,7 @@ export function UniversoModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", flexWrap: "wrap" }}>
+      <div className="hbg-core-subnav" style={{ display: "flex", gap: 2, marginBottom: 8, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", flexWrap: "wrap" }}>
         {NAV_ITEMS.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)}
             style={{ flex: 1, minWidth: 70, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? "rgba(124,77,255,0.15)" : "transparent", border: `1px solid ${view === n.id ? "var(--neon-purple)" : "transparent"}`, borderRadius: 3, color: view === n.id ? "var(--neon-purple)" : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? "0 0 10px rgba(124,77,255,0.2)" : "none", transition: "all 0.15s" }}>
@@ -310,18 +578,99 @@ export function UniversoModule() {
 
       {/* CORE IA — Chat */}
       {view === "core" && (
-        <div>
-          <div className="section-title">
-            // HBG CORE — {remoteAIStatus.available ? `IA REMOTA · ${remoteAIStatus.model}` : "MODO LOCAL"}
+        <div className="hbg-core-chat">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+            <div className="section-title hbg-core-chat-status" style={{ marginBottom: 0 }}>
+              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model, localAIStatus.engine, localAIStatus.model ?? localAIStatus.modelId, preferRemoteForSession)}
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              // TODO: test de disabled del botón durante processing (requiere montaje React).
+              disabled={!historyLoaded || processing}
+              onClick={() => clearChatHistory(
+                (key) => hbgCore.forgetMemory(key),
+                setMessages,
+                createWelcomeMessage(),
+              )}
+            >
+              Borrar historial
+            </Button>
           </div>
-          {remoteAIStatus.available && (
-            <div role="status" className="hbg-card" style={{ marginBottom: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-              Las consultas conversacionales no reconocidas se envían a OpenAI desde el servidor. Los comandos locales siguen pasando por HBG Authority.
+          {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
+            <div className="hbg-ai-install-banner" role="status">
+              <span className="hbg-ai-install-mark" aria-hidden="true">◎</span>
+              <div className="hbg-ai-install-copy">
+                <strong>IA local sin preparar</strong>
+                <span>{localAICapability?.supported ? "≈880 MB · WebGPU" : "≈271 MB · CPU"} · Puede consumir datos móviles</span>
+              </div>
+              <button type="button" className="hbg-btn hbg-btn-primary hbg-ai-install-action" onClick={handleInstallLocalAI} disabled={localAIStatus.state === "loading"}>
+                Instalar IA local
+              </button>
+              <button type="button" className="hbg-ai-dismiss" onClick={rememberInstallLater} aria-label="Recordar más tarde" title="Recordar más tarde">×</button>
             </div>
           )}
+          {localAIStatus.state === "ready" && localAIStatus.engine === "wllama" && (
+            <div className="hbg-ai-ready-pill" role="status">● IA LOCAL ACTIVA · CPU <span>Generación puede ser lenta en este dispositivo.</span></div>
+          )}
+          {localAIStatus.state === "loading" && (
+            <div className="hbg-ai-progress-banner" role="status" aria-live="polite">
+              <div className="hbg-ai-progress-top">
+                <strong>{localAIStatus.progressText.startsWith("Descarga pausada") ? "Descarga pausada" : localAIStatus.progress > 0 ? "Descargando IA local" : "Preparando motor IA local"}</strong>
+                <span>{Math.round(localAIStatus.progress * 100)}%</span>
+              </div>
+              <progress className="hbg-ai-progress-bar" value={localAIStatus.progress} max={1} aria-label="Progreso de descarga de IA local" title={localAIStatus.progressText} />
+              <div className="hbg-ai-progress-bottom">
+                <span className="hbg-ai-progress-detail">{localAIStatus.progressText}</span>
+                {localAICapability !== null && !localAICapability.supported && (
+                  <>
+                    {localAIStatus.progressText.startsWith("Descarga pausada")
+                      ? <button type="button" className="hbg-btn hbg-btn-ghost" onClick={resumeLocalAIInstall}>Reanudar</button>
+                      : <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLocalAIInstall}>Pausar</button>}
+                    <button type="button" className="hbg-btn hbg-btn-ghost hbg-ai-cancel" onClick={() => void cancelLocalAIInstall()}>Cancelar</button>
+                  </>
+                )}
+                {localAICapability?.supported && <span className="hbg-ai-progress-detail">El motor WebGPU no expone pausa/reanudación durante la descarga.</span>}
+              </div>
+            </div>
+          )}
+          {localAIStatus.state === "error" && (
+            <Alert className="hbg-ai-error-banner" variant="destructive" style={{ marginBottom: 10 }}>
+              <AlertTitle>No se pudo preparar IA local</AlertTitle>
+              <AlertDescription>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <Button size="sm" variant="outline" onClick={handleInstallLocalAI}>Reintentar</Button>
+                  {remoteApiEnabled() && remoteAIStatus.available && (
+                    preferRemoteForSession
+                      ? <span role="status" style={{ fontSize: 11 }}>Preferencia Gemini activa para esta sesión.</span>
+                      : <Button size="sm" variant="secondary" onClick={() => setPreferRemoteForSession(true)}>Usar Gemini</Button>
+                  )}
+                </div>
+                {localAIStatus.error && (
+                  <p style={{ marginTop: 8 }}>
+                    {localAIStatus.error}
+                  </p>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+          {remoteApiEnabled() && remoteAIStatus.available && (
+            <div role="status" className="hbg-card" style={{ marginBottom: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <span>Las acciones reconocidas siguen ejecutándose localmente. Las consultas desconocidas priorizan Gemini; la IA local solo se usa cuando se selecciona explícitamente.</span>
+              {localAIStatus.state === "ready" && (
+                <Button size="sm" variant="ghost" onClick={() => setPreferRemoteForSession((current) => !current)}>
+                  {preferRemoteForSession ? "Usar IA local" : "Usar Gemini"}
+                </Button>
+              )}
+            </div>
+          )}
+          {/* No mostrar welcome ni controles hasta terminar la restauración síncrona del historial. */}
+          {historyLoaded && (
+            <>
           <div
             ref={chatRef}
-            style={{ height: 300, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "12px 0", marginBottom: 14 }}
+            className="hbg-core-chat-messages"
+            style={{ height: "auto", minHeight: 0, flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "8px 0", marginBottom: 8 }}
           >
             {messages.map((msg, i) => (
               <div key={i} style={{ display: "flex", flexDirection: msg.from === "user" ? "row-reverse" : "row", gap: 10, alignItems: "flex-end" }}>
@@ -344,10 +693,35 @@ export function UniversoModule() {
                 </div>
               </div>
             ))}
+            {streamingText !== null && (
+              <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                <div style={{ width: 28, height: 28, borderRadius: "50%", background: "rgba(124,77,255,0.2)", border: "1px solid var(--neon-purple)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0 }}>
+                  ◈
+                </div>
+                <div
+                  style={{
+                    maxWidth: "70%",
+                    padding: "9px 14px",
+                    borderRadius: "2px 10px 10px 10px",
+                    background: "rgba(124,77,255,0.12)",
+                    border: "1px solid rgba(124,77,255,0.25)",
+                    fontFamily: "var(--font-ui)",
+                    fontSize: 13,
+                    color: "var(--text-primary)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--neon-purple)", marginBottom: 4, letterSpacing: "0.1em" }}>
+                    HBG CORE
+                  </div>
+                  {streamingText}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick commands */}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          <div className="hbg-core-quick-commands" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {QUICK_CMDS.map((cmd) => (
               <button key={cmd} className="hbg-badge" style={{ cursor: "pointer", fontFamily: "var(--font-mono)", fontSize: 9, padding: "5px 10px" }} onClick={() => sendMessage(cmd)}>
                 {cmd}
@@ -355,7 +729,7 @@ export function UniversoModule() {
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="hbg-core-chat-input" style={{ display: "flex", gap: 8 }}>
             <input
               ref={inputRef}
               className="hbg-input"
@@ -365,8 +739,16 @@ export function UniversoModule() {
               onKeyDown={(e) => e.key === "Enter" && sendMessage()}
               style={{ flex: 1 }}
             />
-            <button className="hbg-btn hbg-btn-primary" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
+            <button className="hbg-btn hbg-btn-primary hbg-core-send" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
           </div>
+            </>
+          )}
+          {localAIToast && (
+            <div className={`hbg-local-ai-toast is-${localAIToast.kind}`} role="status" aria-live="polite">
+              <span aria-hidden="true">{localAIToast.kind === "success" ? "✓" : localAIToast.kind === "error" ? "!" : "◎"}</span>
+              {localAIToast.message}
+            </div>
+          )}
         </div>
       )}
 

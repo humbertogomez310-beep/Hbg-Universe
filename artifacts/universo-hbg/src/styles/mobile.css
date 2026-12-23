@@ -324,3 +324,112 @@ body,
   .hbg-main { min-height: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .hbg-topbar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
 }
+
+ 
+@media (max-width:800px) {
+  .hbg-panel:has(.hbg-core-module-chat) { padding:8px 10px; }
+  .hbg-core-module-chat > .mod-header { gap:7px; margin-bottom:7px; padding-bottom:6px; }
+  .hbg-core-module-chat .mod-icon { font-size:20px; }
+  .hbg-core-module-chat .mod-title { font-size:15px; }
+  .hbg-core-module-chat .mod-subtitle { display:none; }
+  .hbg-core-subnav { gap:2px !important; margin-bottom:6px !important; padding:3px !important; }
+  .hbg-core-subnav button { min-width:54px !important; padding:5px 3px !important; font-size:7px !important; }
+  .hbg-core-chat-status { font-size:8px !important; }
+  .hbg-ai-install-banner { gap:6px; padding:6px 7px; border-radius:8px; }
+  .hbg-ai-install-copy strong { font-size:9px; }
+  .hbg-ai-install-copy span { font-size:7px; }
+  .hbg-ai-install-action { padding:4px 6px; font-size:8px; }
+  .hbg-ai-dismiss { font-size:16px; }
+  .hbg-ai-progress-banner { padding:6px 8px; }
+  .hbg-ai-progress-detail { font-size:7px; }
+  .hbg-core-chat-messages > div > div { max-width:86% !important; padding:7px 9px !important; font-size:12px !important; line-height:1.45 !important; }
+  .hbg-core-quick-commands button { padding:3px 6px !important; font-size:7px !important; }
+  .hbg-core-chat-input { gap:5px !important; }
+  .hbg-core-chat-input .hbg-input { min-height:34px; padding:7px 9px; font-size:11px; }
+  .hbg-core-send { min-height:34px; padding:5px 7px; font-size:8px; }
+  .hbg-topbar-btn { padding:3px 6px; font-size:8px; }
+  .hbg-topbar-status { gap:3px 6px; font-size:8px; }
+  .hbg-local-ai-toast { right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); padding:8px 10px; font-size:9px; }
+}
+
+@media (max-width:800px) {
+  .hbg-ai-progress-bottom { gap:5px; }
+  .hbg-ai-cancel { min-height:22px; padding:2px 5px; font-size:7px; }
+}
+
+
+/* Mobile chat viewport repair: keep the composer above Android navigation and keyboard. */
+@media (max-width: 800px) {
+  html, body, #root { height: 100dvh; min-height: 0; }
+  .hbg-shell { height: 100dvh; min-height: 0; max-height: 100dvh; }
+  .hbg-main { min-height: 0; overflow-y: auto; }
+  .hbg-panel:has(.hbg-core-module-chat) {
+    display: flex; flex-direction: column; height: 100%; min-height: 0;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .hbg-core-module-chat { flex: 1 1 auto; height: 100%; min-height: 0; }
+  .hbg-core-chat { flex: 1 1 auto; height: 100%; min-height: 0; }
+  .hbg-core-chat-messages { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .hbg-core-quick-commands { max-height: 52px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap !important; white-space: nowrap; scrollbar-width: none; }
+  .hbg-core-quick-commands button { flex: 0 0 auto; }
+  .hbg-core-chat-input { flex: 0 0 auto; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
+  .hbg-core-chat-input .hbg-input { min-width: 0; width: 0; flex: 1 1 0%; font-size: 16px; }
+  .hbg-core-send { flex: 0 0 auto; min-width: 58px; touch-action: manipulation; }
+}
+
+/* HBG Core mobile composer: keep the text field reachable while the page and
+   Android visual viewport resize around the virtual keyboard. */
+@media (max-width: 800px) {
+  html, body, #root {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .hbg-shell {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+  }
+  .hbg-main {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .hbg-panel:has(.hbg-core-module-chat) {
+    min-height: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .hbg-core-module-chat,
+  .hbg-core-chat {
+    min-height: 0;
+    height: auto;
+  }
+  .hbg-core-chat-input {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom, 0px));
+    background: var(--bg-panel, #101018);
+    border-top: 1px solid var(--border-dim, rgba(255,255,255,0.12));
+    isolation: isolate;
+  }
+  .hbg-core-chat-input .hbg-input {
+    min-width: 0;
+    width: 0;
+    flex: 1 1 0%;
+    min-height: 44px;
+    font-size: 16px;
+    touch-action: manipulation;
+  }
+  .hbg-core-send {
+    flex: 0 0 auto;
+    min-width: 64px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+}

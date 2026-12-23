@@ -13,6 +13,21 @@ const SHARED_LEARNING_KEY = "hbg.learning.shared.profile.v1";
 let legacyMigration: Promise<InstintoLearningProfile> | null = null;
 let cachedProfile: InstintoLearningProfile | null = null;
 let lifecycleSubscription: (() => void) | null = null;
+let memorySubscription: (() => void) | null = null;
+let isInternalUpdate = false;
+
+export function ensureLearningMemorySubscription(): void {
+  if (memorySubscription) return;
+
+  memorySubscription = hbgCore.subscribeMemory((key) => {
+    if (key !== SHARED_LEARNING_KEY || isInternalUpdate) return;
+
+    const fresh = hbgCore.recall<unknown>(SHARED_LEARNING_KEY);
+    cachedProfile = fresh !== undefined
+      ? parseInstintoLearningProfile(fresh)
+      : null;
+  });
+}
 
 export type LearningPersistResult =
   | { ok: true }
@@ -20,6 +35,7 @@ export type LearningPersistResult =
 
 export async function loadSharedLearningProfile(): Promise<InstintoLearningProfile> {
   hbgCore.init();
+  ensureLearningMemorySubscription();
   if (cachedProfile) {
     ensureLifecycleLearning();
     return cachedProfile;
@@ -69,6 +85,7 @@ export async function loadSharedLearningProfile(): Promise<InstintoLearningProfi
 
 export function getSharedLearningProfile(): InstintoLearningProfile {
   hbgCore.init();
+  ensureLearningMemorySubscription();
   if (cachedProfile) return cachedProfile;
   cachedProfile = parseInstintoLearningProfile(
     hbgCore.recall<unknown>(SHARED_LEARNING_KEY) ?? createInstintoLearningProfile(),
@@ -80,12 +97,18 @@ export async function saveSharedLearningProfile(
   profile: InstintoLearningProfile,
 ): Promise<LearningPersistResult> {
   hbgCore.init();
+  ensureLearningMemorySubscription();
   const safeProfile = parseInstintoLearningProfile(profile);
   cachedProfile = safeProfile;
+  isInternalUpdate = true;
   try {
-    hbgCore.remember(SHARED_LEARNING_KEY, safeProfile);
-  } catch {
-    /* IndexedDB remains the durable fallback if core memory is full. */
+    try {
+      hbgCore.remember(SHARED_LEARNING_KEY, safeProfile);
+    } catch {
+      /* IndexedDB remains the durable fallback if core memory is full. */
+    }
+  } finally {
+    isInternalUpdate = false;
   }
   try {
     await saveInstintoLearningProfile(safeProfile);
@@ -159,6 +182,11 @@ function ensureLifecycleLearning(): void {
 export function _resetForTests(): void {
   cachedProfile = null;
   legacyMigration = null;
+  if (memorySubscription) {
+    memorySubscription();
+    memorySubscription = null;
+  }
+  isInternalUpdate = false;
   if (lifecycleSubscription) {
     lifecycleSubscription();
     lifecycleSubscription = null;

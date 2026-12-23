@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { requirePermission } from "../lib/hbgAuth";
+import { requirePermission } from "../lib/hbgAuth.ts";
+import { getActiveProvider } from "../lib/aiProviders/index.ts";
 import {
   coreAIStatus,
   CoreChatError,
@@ -8,7 +9,7 @@ import {
   parseCoreSongRequest,
   buildCoreSongPrompt,
   SONGWRITER_INSTRUCTIONS,
-} from "../lib/coreChat";
+} from "../lib/coreChat.ts";
 
 const router: IRouter = Router();
 const requestsByUser = new Map<string, number[]>();
@@ -51,7 +52,7 @@ router.post("/core/songwriter", requirePermission("core.action.execute"), async 
       [{ role: "user", content: buildCoreSongPrompt(request) }],
       { additionalInstructions: SONGWRITER_INSTRUCTIONS, maxOutputTokens: 2_400 },
     );
-    res.json({ success: true, ...reply, provider: "openai", task: "songwriter" });
+    res.json({ success: true, ...reply, provider: getActiveProvider().name, task: "songwriter" });
   } catch (error) {
     if (error instanceof CoreChatError) {
       res.status(error.status).json({ success: false, error: error.message, code: error.code });
@@ -95,7 +96,7 @@ router.post("/core/chat", requirePermission("core.action.execute"), async (req, 
   try {
     const messages = parseCoreChatMessages((body as Record<string, unknown>).messages);
     const reply = await generateCoreReply(messages);
-    res.json({ success: true, ...reply, provider: "openai" });
+    res.json({ success: true, ...reply, provider: getActiveProvider().name });
   } catch (error) {
     if (error instanceof CoreChatError) {
       res.status(error.status).json({

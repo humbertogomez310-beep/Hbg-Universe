@@ -44,6 +44,8 @@ import {
   shouldRestorePlaybackAfterInterruption,
   recoverPlaybackPosition,
   resolveAutoDjSessionQueueIds,
+  resolveNormalPlaybackQueueIds,
+  shouldUseDjTransitions,
   normalizeVibraVolumePercent,
   type RepeatMode,
 } from "./vibraPlayback";
@@ -569,13 +571,14 @@ export function VibraModule() {
       const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
       return selectNextAutoDjTrack(candidatePool, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
     }
-    const nextId = selectNextPlaybackId(normalQueueIds, currentId, shuffleEnabled, repeatMode, recentTrackIds);
+    const normalQueue = resolveNormalPlaybackQueueIds(normalQueueIds, tracks.map((track) => track.id));
+    const nextId = selectNextPlaybackId(normalQueue, currentId, shuffleEnabled, repeatMode, recentTrackIds);
     return nextId ? tracks.find((track) => track.id === nextId) ?? null : null;
   }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, partyMode, activeMode, normalQueueIds, shuffleEnabled, repeatMode]);
   plannedNextTrackRef.current = plannedNextTrack;
-  // Prepare the next deck for ordinary queue playback too, not only Auto DJ.
-  // Explicit playlists/sequences retain their own ordered end-of-track handling.
-  djTransitionEnabledRef.current = true;
+  // DJ transitions belong exclusively to DJ VIBRA / Fiesta PRO.
+  // The ordinary player uses a single active deck and advances only on ended.
+  djTransitionEnabledRef.current = shouldUseDjTransitions(autoDjEnabled, partyMode);
 
   djTransitionCheckRef.current = (audio) => {
     const engine = djMixEngineRef.current;
@@ -913,6 +916,7 @@ export function VibraModule() {
           audio!.addEventListener("canplay", onReady);
           audio!.addEventListener("error", onErr);
           audio!.load();
+          if (audio!.readyState >= 3) onReady();
         });
         if (requestId !== loadGenerationRef.current) return false;
         if (startTime > 0 && isFinite(startTime)) audio.currentTime = startTime;
@@ -930,6 +934,11 @@ export function VibraModule() {
     } catch (e) {
       if (requestId !== loadGenerationRef.current) return false;
       const msg = e instanceof Error ? e.message : "Error desconocido";
+      console.error("[VIBRA] No se pudo preparar o iniciar la pista seleccionada.", {
+        trackId: id,
+        source: audioRef.current?.currentSrc || audioRef.current?.src || "(sin src)",
+        error: e,
+      });
       setError(msg);
       setIsPlaying(audioRef.current?.paused === false);
       return false;
@@ -1026,6 +1035,11 @@ export function VibraModule() {
     };
     const onError = (target: HTMLAudioElement) => {
       if (target !== audioRef.current) return;
+      console.error("[VIBRA] Falló la fuente de audio HTMLAudioElement.", {
+        source: target.currentSrc || target.src,
+        mediaErrorCode: target.error?.code,
+        mediaErrorMessage: target.error?.message,
+      });
       setError("Error de reproducción — intenta reimportar el archivo");
       setIsPlaying(false);
     };
@@ -1443,6 +1457,10 @@ export function VibraModule() {
   };
 
   const togglePlay = async () => {
+    const context = audioContextRef.current;
+    if (context?.state === "suspended") {
+      void context.resume().catch((cause) => console.warn("[VIBRA] No se pudo reanudar AudioContext desde el control de reproducción.", cause));
+    }
     manualSelectionGenerationRef.current += 1;
     loadGenerationRef.current += 1;
     cancelPendingLoadRef.current?.();
@@ -1480,6 +1498,12 @@ export function VibraModule() {
   };
 
   const playTrack = async (id: string, preserveSequence = false, automatic = false) => {
+    // Resume the long-lived AudioContext synchronously within the track-selection gesture.
+    // Awaiting IndexedDB first can outlive mobile browsers' transient user activation.
+    const context = audioContextRef.current;
+    if (context?.state === "suspended") {
+      void context.resume().catch((cause) => console.warn("[VIBRA] No se pudo desbloquear AudioContext desde la interacción del usuario.", cause));
+    }
     if (!automatic) manualSelectionGenerationRef.current += 1;
     if (!preserveSequence) activeSequenceRef.current = null;
     if (!tracksRef.current.some((track) => track.id === id)) {
@@ -1584,7 +1608,7 @@ export function VibraModule() {
 
     if (!autoDjEnabled) {
       const nextId = selectNextPlaybackId(
-        normalQueueIds.filter((id) => availableTracks.some((track) => track.id === id)),
+        resolveNormalPlaybackQueueIds(normalQueueIds, availableTracks.map((track) => track.id)),
         currentTrackId,
         shuffleEnabled,
         repeatMode,
@@ -1656,7 +1680,7 @@ export function VibraModule() {
       return playing;
     }
     const activeSequence = activeSequenceRef.current;
-    const queue = activeSequence ?? normalQueueIds;
+    const queue = activeSequence ?? resolveNormalPlaybackQueueIds(normalQueueIds, tracksRef.current.map((track) => track.id));
     const nextId = selectNextPlaybackId(
       queue,
       currentId,
@@ -1676,7 +1700,7 @@ export function VibraModule() {
       return true;
     }
     const activeSequence = activeSequenceRef.current;
-    const queue = activeSequence ?? normalQueueIds;
+    const queue = activeSequence ?? resolveNormalPlaybackQueueIds(normalQueueIds, tracksRef.current.map((track) => track.id));
     const previousFromHistory = shuffleEnabled
       ? recentTrackIds.find((id, index) => index > 0 && id !== currentId && queue.includes(id))
       : undefined;
@@ -2736,6 +2760,13 @@ export function VibraModule() {
   const progressPct = Math.round(progress * 100);
   const horasEscuchadas = Math.round(tracks.reduce((a, t) => a + t.duration, 0) / 60);
 
+  const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
+    { id: "player", label: "Inicio", icon: "⌂" },
+    { id: "library", label: "Biblioteca", icon: "♫" },
+    { id: "playlists", label: "Playlists", icon: "▤" },
+    { id: "perfil", label: "Perfil", icon: "◉" },
+  ];
+
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
     { id: "dj", label: "DJ VIBRA" },
@@ -3512,6 +3543,58 @@ export function VibraModule() {
       {view === "universo" && (
         <UniversoScreen currentApp="vibra" appColor={mood.color} mood={activeMode} />
       )}
+
+      <nav
+        aria-label="Navegación principal de VIBRA"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: 6,
+          position: "sticky",
+          bottom: 0,
+          zIndex: 20,
+          marginTop: 24,
+          padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
+          background: "var(--bg-deep)",
+          borderTop: "1px solid var(--border-dim)",
+          boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
+        }}
+      >
+        {PRIMARY_NAV_ITEMS.map((item) => {
+          const active = view === item.id || (
+            item.id === "player" && ["dj", "modes", "eq", "universo", "scan"].includes(view)
+          );
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-vibra-tab={item.id}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setView(item.id)}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 3,
+                minWidth: 0,
+                minHeight: 48,
+                padding: "6px 4px",
+                border: `1px solid ${active ? mood.color : "transparent"}`,
+                borderRadius: 6,
+                background: active ? `${mood.color}18` : "transparent",
+                color: active ? mood.color : "var(--text-muted)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 10,
+                cursor: "pointer",
+              }}
+            >
+              <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

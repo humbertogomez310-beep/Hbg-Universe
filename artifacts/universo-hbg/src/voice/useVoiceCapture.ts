@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceSpeechLocale, getDeviceSpeechLocaleCandidates } from "./speechLocale";
+import { VoiceTtsSttCoordinator } from "./voiceTtsSttCoordinator";
+import { detectVoicePlatform, getVoiceErrorGuidance } from "./voiceCompatibility";
 
 interface SpeechRecognitionResultLike {
   transcript: string;
@@ -52,6 +54,8 @@ export interface UseVoiceCaptureResult {
   start: () => void;
   stop: () => void;
   cancel: () => void;
+  pauseForTTS: () => boolean;
+  resumeAfterTTS: (echoDelayMs?: number) => void;
 }
 
 function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
@@ -73,7 +77,11 @@ function mapError(code: string, message?: string): string {
   };
   const description = details[code] ?? "error no clasificado del motor del navegador";
   const extra = message?.trim() ? ` Detalle: ${message.trim().slice(0, 120)}.` : "";
-  return `Reconocimiento del navegador [${code || "unknown"}]: ${description}.${extra}`;
+  const platform = detectVoicePlatform(typeof navigator !== "undefined" ? navigator.userAgent : "");
+  const actionable = ["not-allowed", "permission-denied", "service-not-allowed", "audio-capture", "unsupported"].includes(code)
+    ? ` ${getVoiceErrorGuidance(code, platform)}`
+    : "";
+  return `Reconocimiento del navegador [${code || "unknown"}]: ${description}.${extra}${actionable}`;
 }
 
 const RESTART_DELAY_MS = 400;
@@ -92,6 +100,9 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
   const onResultRef = useRef(onResult);
   const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ttsResumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ttsCoordinatorRef = useRef(new VoiceTtsSttCoordinator());
+  const ttsPausedRef = useRef(false);
   const sessionActiveRef = useRef(false);
   const restartAttemptsRef = useRef(0);
   onResultRef.current = onResult;
@@ -107,6 +118,13 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     if (restartTimeoutRef.current !== null) {
       clearTimeout(restartTimeoutRef.current);
       restartTimeoutRef.current = null;
+    }
+  }, []);
+
+  const clearTtsResumeTimeout = useCallback(() => {
+    if (ttsResumeTimeoutRef.current !== null) {
+      clearTimeout(ttsResumeTimeoutRef.current);
+      ttsResumeTimeoutRef.current = null;
     }
   }, []);
 
@@ -142,6 +160,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
         }, delay);
       };
       recognition.onresult = (event) => {
+        if (ttsPausedRef.current || !ttsCoordinatorRef.current.acceptsRecognitionResult()) return;
         const first = Math.max(0, event.resultIndex ?? 0);
         for (let index = first; index < event.results.length; index += 1) {
           const result = event.results[index]?.[0];
@@ -153,7 +172,10 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
         clearCaptureTimeout();
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
           sessionActiveRef.current = false;
+          ttsCoordinatorRef.current.setSessionActive(false);
+          ttsPausedRef.current = false;
           clearRestartTimeout();
+          clearTtsResumeTimeout();
           setListening(false);
           setErrorCode(event.error);
           setError(mapError(event.error, event.message));
@@ -173,7 +195,10 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
             return;
           }
           sessionActiveRef.current = false;
+          ttsCoordinatorRef.current.setSessionActive(false);
+          ttsPausedRef.current = false;
           clearRestartTimeout();
+          clearTtsResumeTimeout();
           setListening(false);
           setErrorCode(event.error);
           setError(mapError(event.error, event.message));
@@ -188,7 +213,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
       };
       recognition.onend = () => {
         clearCaptureTimeout();
-        if (!sessionActiveRef.current) {
+        if (!sessionActiveRef.current || ttsPausedRef.current || ttsCoordinatorRef.current.isTtsActive()) {
           setListening(false);
           return;
         }
@@ -217,8 +242,21 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
 
   const start = useCallback(() => {
     if (!supported) {
-      setError("Tu navegador no soporta reconocimiento de voz.");
+      setErrorCode("unsupported");
+      setError(mapError("unsupported"));
       return;
+    }
+    // This query only reads the current permission state. The browser's actual
+    // microphone prompt is initiated by recognition.start() in this user action.
+    if (typeof navigator !== "undefined" && navigator.permissions?.query) {
+      void navigator.permissions.query({ name: "microphone" as PermissionName })
+        .then((permission) => {
+          if (permission.state === "denied") {
+            setErrorCode("not-allowed");
+            setError(mapError("not-allowed"));
+          }
+        })
+        .catch(() => undefined);
     }
     localeIndexRef.current = 0;
     activeLocaleRef.current = localeCandidatesRef.current[0] ?? lang;
@@ -227,6 +265,9 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     if (!recognition) return;
     recognition.lang = activeLocaleRef.current;
     sessionActiveRef.current = true;
+    ttsCoordinatorRef.current.setSessionActive(true);
+    ttsPausedRef.current = false;
+    clearTtsResumeTimeout();
     restartAttemptsRef.current = 0;
     clearRestartTimeout();
     setError(null);
@@ -240,10 +281,47 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     }
   }, [supported, getRecognition, clearRestartTimeout, lang]);
 
-  const stop = useCallback(() => {
-    sessionActiveRef.current = false;
+  const pauseForTTS = useCallback((): boolean => {
+    if (!ttsCoordinatorRef.current.beginTts(true)) return false;
+    ttsPausedRef.current = true;
     clearRestartTimeout();
     clearCaptureTimeout();
+    clearTtsResumeTimeout();
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      try { recognition.stop(); } catch { /* recognition may already be idle */ }
+    }
+    setListening(false);
+    return true;
+  }, [clearCaptureTimeout, clearRestartTimeout, clearTtsResumeTimeout]);
+
+  const resumeAfterTTS = useCallback((echoDelayMs = 650): void => {
+    if (!ttsCoordinatorRef.current.finishTts()) return;
+    clearTtsResumeTimeout();
+    const delay = Math.max(500, Math.min(800, echoDelayMs));
+    ttsResumeTimeoutRef.current = setTimeout(() => {
+      ttsResumeTimeoutRef.current = null;
+      if (!sessionActiveRef.current || !ttsCoordinatorRef.current.isSessionActive()) return;
+      ttsPausedRef.current = false;
+      const recognition = recognitionRef.current;
+      if (!recognition) return;
+      try {
+        recognition.start();
+        setListening(true);
+      } catch {
+        setListening(false);
+        setError("No se pudo reanudar el reconocimiento después de la respuesta hablada. Vuelve a activar el micrófono.");
+      }
+    }, delay);
+  }, [clearTtsResumeTimeout]);
+
+  const stop = useCallback(() => {
+    sessionActiveRef.current = false;
+    ttsCoordinatorRef.current.setSessionActive(false);
+    ttsPausedRef.current = false;
+    clearRestartTimeout();
+    clearCaptureTimeout();
+    clearTtsResumeTimeout();
     const recognition = recognitionRef.current;
     if (!recognition) return;
     try {
@@ -251,12 +329,15 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     } catch {
       setListening(false);
     }
-  }, [clearCaptureTimeout, clearRestartTimeout]);
+  }, [clearCaptureTimeout, clearRestartTimeout, clearTtsResumeTimeout]);
 
   const cancel = useCallback(() => {
     sessionActiveRef.current = false;
+    ttsCoordinatorRef.current.setSessionActive(false);
+    ttsPausedRef.current = false;
     clearRestartTimeout();
     clearCaptureTimeout();
+    clearTtsResumeTimeout();
     const recognition = recognitionRef.current;
     if (!recognition) {
       setListening(false);
@@ -268,13 +349,16 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
       /* already stopped */
     }
     setListening(false);
-  }, [clearCaptureTimeout, clearRestartTimeout]);
+  }, [clearCaptureTimeout, clearRestartTimeout, clearTtsResumeTimeout]);
 
   useEffect(() => {
     return () => {
       sessionActiveRef.current = false;
+      ttsCoordinatorRef.current.setSessionActive(false);
+      ttsPausedRef.current = false;
       clearCaptureTimeout();
       clearRestartTimeout();
+      clearTtsResumeTimeout();
       const recognition = recognitionRef.current;
       if (recognition) {
         try {
@@ -287,7 +371,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
         recognition.onend = null;
       }
     };
-  }, [clearCaptureTimeout, clearRestartTimeout]);
+  }, [clearCaptureTimeout, clearRestartTimeout, clearTtsResumeTimeout]);
 
   return {
     supported,
@@ -299,5 +383,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     start,
     stop,
     cancel,
+    pauseForTTS,
+    resumeAfterTTS,
   };
 }

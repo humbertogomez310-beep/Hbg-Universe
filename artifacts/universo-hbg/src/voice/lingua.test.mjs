@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
+import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
 import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
+import { readVoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
   assert.equal(normalizeUtterance("  BÁJALE,   UN POQUITO!!! "), "bajale un poquito");
@@ -19,10 +20,14 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
   assert.deepEqual(inspectUtterance("Oye INSTINTO, crea una canción").wakeTarget, "instinto");
 });
 
-test("HBG LINGUA does not mistake an invocation phrase inside a sentence for activation", () => {
+test("HBG LINGUA only activates on prefixed wake phrases", () => {
   assert.equal(inspectUtterance("ayer dije oye hbg").wakePhrasePresent, false);
+  for (const phrase of ["oye HBG", "hey hache be ge", "hola ache be g", "okey h b g", "okay a b g", "ok HBG"]) {
+    assert.equal(hasHbgWakePhrase(phrase), true, phrase);
+    assert.equal(inspectUtterance(phrase).wakeTarget, "hbg", phrase);
+  }
+  for (const phrase of ["HBG", "HBG siguiente", "hache be ge", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
 });
-
 
 test("HBG LINGUA classifies volume changes as persistent user intent", () => {
   const lower = interpretUtterance("Oye HBG, bájale un poquito");
@@ -247,14 +252,14 @@ test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natura
   }
 });
 
-test("HBG LINGUA accepts the single wake word and direct app addressing", () => {
+test("HBG LINGUA requires a prefix for wake but preserves direct app invocation metadata", () => {
   assert.deepEqual(inspectUtterance("HBG"), {
     raw: "HBG",
     text: "",
-    wakePhrasePresent: true,
+    wakePhrasePresent: false,
     wakeTarget: "hbg",
   });
-  assert.equal(interpretUtterance("HBG, sube el volumen").action.type, "ADJUST_VOLUME");
+  assert.equal(interpretUtterance("Oye HBG, sube el volumen").action.type, "ADJUST_VOLUME");
   assert.equal(interpretUtterance("VIBRA, pausa").wakeTarget, "vibra");
   assert.equal(interpretUtterance("INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.equal(interpretUtterance("por INSTINTO, créame una canción").action.type, "CREATE_SONG");
@@ -273,7 +278,7 @@ test("HBG LINGUA recognizes colloquial Spanish song creation aliases", () => {
 
 test("HBG LINGUA routes natural song creation through the single global classifier", () => {
   assert.deepEqual(
-    interpretUtterance("HBG, quiero que me compongas una canción sobre nuestra historia").action,
+    interpretUtterance("oye HBG, quiero que me compongas una canción sobre nuestra historia").action,
     { type: "CREATE_SONG", title: "Nueva canción", concept: "nuestra historia" },
   );
   assert.deepEqual(
@@ -284,16 +289,16 @@ test("HBG LINGUA routes natural song creation through the single global classifi
 });
 
 
-test("HBG LINGUA recognizes phonetic acronym transcriptions as the canonical wake phrase", () => {
-  for (const phrase of ["HVG", "Oye HVG", "Hache be ge", "Oye hache ve ge", "H B G", "H V G"]) {
+test("HBG LINGUA recognizes phonetic acronym transcriptions only with a valid prefix", () => {
+  for (const phrase of ["Oye HVG", "Hey hache be ge", "Hola hache ve ge", "Okey H B G", "Okay A B G", "Ok ache be g"]) {
     const result = inspectUtterance(phrase);
     assert.equal(result.wakePhrasePresent, true, phrase);
     assert.equal(result.wakeTarget, "hbg", phrase);
     assert.equal(result.text, "", phrase);
   }
-  assert.equal(interpretUtterance("HVG, créame una canción").action.type, "CREATE_SONG");
+  for (const phrase of ["HVG", "Hache be ge", "H B G", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
+  assert.equal(interpretUtterance("oye HVG, créame una canción").action.type, "CREATE_SONG");
 });
-
 
 test("HBG LINGUA recognizes common spoken song creation variants and extracts the subject", () => {
   const cases = [
@@ -327,4 +332,18 @@ test("HBG LINGUA reuses learned DJ direction intent while preserving the user's 
     type: "SET_DIRECTION",
     text: "ponme algo cantable",
   });
+});
+
+test("wake-prefixed command text strips the wake phrase", () => {
+  assert.equal(inspectUtterance("hey hache be ge, pausa").text, "pausa");
+  assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
+});
+
+test("wake sessions accept chained unprefixed commands but standby ignores them", () => {
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: false }), false);
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: false, sessionActive: true }), true);
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: true }), true);
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "push-to-talk", buttonAuthorized: false, wakePhrasePresent: true, sessionActive: true }), false);
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "push-to-talk", buttonAuthorized: true, wakePhrasePresent: false }), true);
+  assert.equal(readVoiceMode({ getItem: () => null }), "wake-word");
 });

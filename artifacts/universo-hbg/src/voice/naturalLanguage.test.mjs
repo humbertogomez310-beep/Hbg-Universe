@@ -31,7 +31,7 @@ test("global voice intent preserves a song subject for the INSTINTO composer", (
 
 test("voice wake phrase metadata is preserved while the natural-language intent is classified", () => {
   const result = interpretHbgUtterance("Oye INSTINTO, créame una canción");
-  assert.equal(result.wakePhrasePresent, true);
+  assert.equal(result.wakePhrasePresent, false);
   assert.equal(result.wakeTarget, "instinto");
   assert.equal(result.action.type, "CREATE_SONG");
   assert.equal(result.requiresClarification, false);

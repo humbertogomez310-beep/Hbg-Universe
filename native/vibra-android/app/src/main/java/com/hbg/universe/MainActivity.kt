@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.provider.MediaStore
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
@@ -418,6 +419,19 @@ class MainActivity : Activity() {
         @JavascriptInterface fun listAudioFiles(): String = this@MainActivity.listAudioFiles()
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun openVoiceInputSettings() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
+                    } catch (_: Exception) {
+                        dispatchEvent("hbg:voice-status", JSONObject().put("status", "voice-settings-unavailable"))
+                    }
+                }
+            }
+        }
         @JavascriptInterface fun getTtsStatus(): String = JSONObject()
             .put("available", deviceTtsReady)
             .put("language", ttsLanguageTag ?: JSONObject.NULL)

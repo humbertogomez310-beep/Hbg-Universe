@@ -1,8 +1,12 @@
 name: HBG Universe CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
+      - fix/device-webgpu-voice
+      - feat/local-ai-wllama
+      - feat/hbg-beta-ready
       - replit-agent
       - local-first/**
       - deploy/pwa-render

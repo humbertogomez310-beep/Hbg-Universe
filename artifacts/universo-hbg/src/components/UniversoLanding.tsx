@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ModuleId } from "../core/hbgCore";
 import { UniversoModule } from "../modules/universo";
+import { InstallUnified } from "./InstallUnified";
 
 interface UniversoLandingProps {
   onSelect: (module: ModuleId) => void;
@@ -55,6 +56,7 @@ function RestaurantMark() {
 
 export function UniversoLanding({ onSelect }: UniversoLandingProps) {
   const [showCore, setShowCore] = useState(false);
+  const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
 
   if (showCore) {
     return (
@@ -87,7 +89,7 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
           <i />
         </div>
         <div className="hbg-cover-brand-mark" aria-label="Universo HBG">
-          <span>∞</span>
+          <img src="/icons/hbg.svg" alt="" width="58" height="58" />
           <small>HBG</small>
         </div>
         <div className="hbg-cover-values">
@@ -103,6 +105,13 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
         <p>Aplicaciones independientes. Un universo conectado. Infinitas posibilidades.</p>
         <div className="hbg-cover-signal"><i /> SISTEMA HBG <b>EN LÍNEA</b><i /></div>
       </section>
+
+      <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "center", margin: "0 auto 22px" }}>
+        <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setShowUnifiedInstall(true)} style={{ padding: "12px 22px", fontSize: 11, letterSpacing: ".12em" }}>
+          ↓ INSTALAR UNIVERSO HBG CON IA
+        </button>
+      </div>
+      {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
 
       <section className="hbg-cover-apps" aria-label="Aplicaciones del ecosistema">
         {APPS.map((app) => (

@@ -24,6 +24,7 @@ export interface HBGAndroidBridge {
   requestAudioPermission(): void;
   listAudioFiles(): string;
   isVoiceWakeAvailable(): boolean;
+  openVoiceInputSettings?(): void;
   getTtsStatus?(): string;
   startVoiceWake(): boolean;
   stopVoiceWake(): void;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   beginVoiceAudioSession,
+  beginVoiceDuckingSession,
   calculateEffectiveAudioVolume,
   prepareAudioForUpdate,
   cancelAudioUpdatePreparation,
@@ -119,4 +120,24 @@ test("active voice capture, wake follow-up, and response keep music ducked", () 
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, processing: true }), true);
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: false, browserListening: true }), true);
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: true, browserListening: true }), false);
+});
+
+
+test("browser ducking changes volume without firing playback pause or restore lifecycle", () => {
+  const events = [];
+  const lifecycle = { onStart: () => events.push("pause"), onEnd: () => events.push("restore") };
+  const unregisterLifecycle = registerAudioSessionLifecycle("browser-duck-only", lifecycle);
+  const factors = [];
+  const unregisterOutput = registerAudioOutput("browser-duck-only-output", (factor) => factors.push(factor));
+  try {
+    const release = beginVoiceDuckingSession();
+    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
+    release();
+    assert.equal(getCurrentAudioDuckingFactor(), 1);
+    assert.deepEqual(events, []);
+    assert.deepEqual(factors, [1, 0.2, 1]);
+  } finally {
+    unregisterOutput();
+    unregisterLifecycle();
+  }
 });
