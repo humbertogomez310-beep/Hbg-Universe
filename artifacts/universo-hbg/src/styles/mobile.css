@@ -376,3 +376,60 @@ body,
   .hbg-core-chat-input .hbg-input { min-width: 0; width: 0; flex: 1 1 0%; font-size: 16px; }
   .hbg-core-send { flex: 0 0 auto; min-width: 58px; touch-action: manipulation; }
 }
+
+/* HBG Core mobile composer: keep the text field reachable while the page and
+   Android visual viewport resize around the virtual keyboard. */
+@media (max-width: 800px) {
+  html, body, #root {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .hbg-shell {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+  }
+  .hbg-main {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .hbg-panel:has(.hbg-core-module-chat) {
+    min-height: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .hbg-core-module-chat,
+  .hbg-core-chat {
+    min-height: 0;
+    height: auto;
+  }
+  .hbg-core-chat-input {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom, 0px));
+    background: var(--bg-panel, #101018);
+    border-top: 1px solid var(--border-dim, rgba(255,255,255,0.12));
+    isolation: isolate;
+  }
+  .hbg-core-chat-input .hbg-input {
+    min-width: 0;
+    width: 0;
+    flex: 1 1 0%;
+    min-height: 44px;
+    font-size: 16px;
+    touch-action: manipulation;
+  }
+  .hbg-core-send {
+    flex: 0 0 auto;
+    min-width: 64px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+}
