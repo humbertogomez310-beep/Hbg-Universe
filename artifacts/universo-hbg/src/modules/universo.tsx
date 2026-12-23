@@ -220,7 +220,7 @@ export function UniversoModule() {
       if (!savedMode || cancelled) return;
       const onProgress = (progress: number, progressText: string) => {
         if (cancelled) return;
-        setLocalAIStatus((previous) => ({ ...previous, state: "loading", progress, progressText }));
+        setLocalAIStatus((previous) => ({ ...previous, state: progress >= 1 && /SmolLM2 CPU listo/i.test(progressText) ? "ready" : "loading", progress, progressText }));
       };
       setLocalAIStatus({
         ...getAIStatus(),
@@ -295,7 +295,7 @@ export function UniversoModule() {
     const onProgress = (progress: number, progressText: string) => {
       setLocalAIStatus(prev => ({
         ...prev,
-        state: "loading",
+        state: progress >= 1 && /SmolLM2 CPU listo/i.test(progressText) ? "ready" : "loading",
         progress,
         progressText,
       }));
