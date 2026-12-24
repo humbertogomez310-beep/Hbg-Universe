@@ -9,6 +9,7 @@ interface DJVibraCabinProps {
   analyser: AnalyserNode | null;
   tracks: TrackMeta[];
   initialTrackId: string | null;
+  initialStartTime: number;
   startPlayingOnEntry: boolean;
   autoDjEnabled: boolean;
   setAutoDjEnabled: (enabled: boolean) => void;
@@ -51,6 +52,7 @@ function DJSpectrum({ active, analyser, color }: { active: boolean; analyser: An
 export function DJVibraCabin(props: DJVibraCabinProps) {
   const engineRef = useRef<VibraDjMixEngine | null>(null);
   const initialTrackIdRef = useRef(props.initialTrackId);
+  const initialStartTimeRef = useRef(props.initialStartTime);
   const startPlayingRef = useRef(props.startPlayingOnEntry);
   const onTrackChangeRef = useRef(props.onTrackChange);
   const onExitRef = useRef(props.onExit);
@@ -94,7 +96,7 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
       }
       const blob = await getAudioBlob(id);
       if (disposed) return;
-      if (!blob || !(await engine.loadInitial(blob))) {
+      if (!blob || !(await engine.loadInitial(blob, initialStartTimeRef.current))) {
         if (!disposed) setError("DJ VIBRA no pudo preparar la canción inicial.");
         return;
       }
@@ -237,10 +239,8 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
     onExitRef.current(activeTrackIdRef.current, audio?.currentTime ?? sessionTime, audio ? !audio.paused : isPlaying);
   };
 
-  const deckAIsActive = engineRef.current?.activeDeck === "A";
   const accent = props.partyMode ? "var(--neon-pink)" : "var(--neon-cyan)";
   const currentDeckName = engineRef.current?.activeDeck ?? "A";
-  const incomingDeckName = engineRef.current?.incomingDeck ?? "B";
 
   return (
     <section className="hbg-card hbg-card-accent" aria-label="Cabina DJ VIBRA PRO" style={{ "--card-color": accent, background: "linear-gradient(145deg, var(--bg-card), var(--bg-deep))" } as React.CSSProperties}>
