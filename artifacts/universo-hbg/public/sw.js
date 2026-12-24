@@ -1,6 +1,6 @@
-const SW_VERSION = "hbg-pwa-v11";
+const SW_VERSION = "hbg-pwa-v12";
 const CACHE_NAME = `hbg-shell-${SW_VERSION}`;
-const CORE_ASSETS = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/hbg.svg", "/icons/hbg-192.webp", "/apple-touch-icon.png"];
+const CORE_ASSETS = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/hbg.svg", "/icons/hbg-192.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
