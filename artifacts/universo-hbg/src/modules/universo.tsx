@@ -157,9 +157,17 @@ export function UniversoModule() {
             response = `${module.label}: ${module.description}.`;
             break;
           }
-          case "NAVIGATE":
-            response = `Abriendo ${hbgCore.getModuleConfig(action.module).label}.`;
+          case "NAVIGATE": {
+            const result = await hbgCore.dispatchAction(
+              "universe.navigate",
+              { module: action.module },
+              { timeoutMs: 3000 },
+            );
+            response = result.success
+              ? `Abriendo ${hbgCore.getModuleConfig(action.module).label}.`
+              : result.error ?? "No se pudo abrir el módulo solicitado."; 
             break;
+          }
           case "CREATE_SONG": {
             hbgCore.setModule("instinto");
             const result = await hbgCore.dispatchAction(
@@ -236,7 +244,6 @@ export function UniversoModule() {
       setProcessing(false);
 
       const navigationAction = parseIntent(input);
-      if (navigationAction.type === "NAVIGATE") hbgCore.setModule(navigationAction.module);
       if (navigationAction.type === "CREATE_SONG") hbgCore.setModule("instinto");
     })();
   };
