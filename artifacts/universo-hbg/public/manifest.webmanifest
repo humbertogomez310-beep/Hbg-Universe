@@ -17,16 +17,10 @@
   ],
   "icons": [
     {
-      "src": "/icons/hbg-512.webp",
-      "sizes": "512x512",
-      "type": "image/webp",
-      "purpose": "any maskable"
-    },
-    {
       "src": "/icons/hbg.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
