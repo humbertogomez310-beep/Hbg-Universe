@@ -1261,6 +1261,34 @@ export function VibraModule() {
         </div>
       )}
 
+      {/* DJ VIBRA CABIN — dual decks routed through the shared EQ/analyser graph. */}
+      {view === "dj" && (
+        <DJVibraCabin
+          audioContext={audioContext}
+          outputNode={audioAnalyser}
+          analyser={audioAnalyser}
+          tracks={tracks}
+          initialTrackId={currentId}
+          initialStartTime={currentTime}
+          startPlayingOnEntry={djStartPlaying}
+          autoDjEnabled={autoDjEnabled}
+          setAutoDjEnabled={setAutoDjEnabled}
+          partyMode={partyMode}
+          setPartyMode={(enabled) => {
+            setPartyMode(enabled);
+            if (enabled) {
+              setAutoDjEnabled(true);
+              setMusicDirection((current) => ({ ...current, energy: "up" }));
+            }
+          }}
+          volume={volume}
+          voiceCaptureActive={voiceCaptureActive}
+          direction={musicDirection}
+          onTrackChange={(trackId) => setCurrentId(trackId)}
+          onExit={exitDjCabin}
+        />
+      )}
+
       {/* LIBRARY */}
       {view === "library" && (
         <div>
