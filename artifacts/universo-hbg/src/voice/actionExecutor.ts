@@ -84,8 +84,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "NAVIGATE": {
-      hbgCore.setModule(action.module);
-      return `Abriendo ${hbgCore.getModuleConfig(action.module).label}.`;
+      const result = await hbgCore.dispatchAction(
+        "universe.navigate",
+        { module: action.module },
+        { timeoutMs: 3000 },
+      );
+      return result.success
+        ? `Abriendo ${hbgCore.getModuleConfig(action.module).label}.`
+        : result.error ?? "No se pudo abrir el módulo solicitado.";
     }
 
     case "CREATE_SONG": {
