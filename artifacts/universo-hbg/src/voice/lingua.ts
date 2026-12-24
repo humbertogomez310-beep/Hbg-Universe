@@ -42,6 +42,7 @@ export function inspectUtterance(input: string): NormalizedUtterance {
   const normalized = normalizeBase(input);
   const invocationMatch = /^(?:(?:oye|hey|hola|okey|okay|ok)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
   const prefixedWakeMatch = /^(?:oye|hey|hola|okey|okay|ok)\s+(hbg)\b/.exec(normalized);
+  // Bare literal "HBG" is a wake word; phonetic acronym corrections still require a prefix to avoid false wakes.
   const literalBareWakeMatch = /^hbg\b/.exec(normalizeText(input));
   const wakeMatch = prefixedWakeMatch ?? literalBareWakeMatch;
   return {
