@@ -160,9 +160,21 @@ export function UniversoModule() {
           case "NAVIGATE":
             response = `Abriendo ${hbgCore.getModuleConfig(action.module).label}.`;
             break;
-          case "CREATE_SONG":
-            response = `Abriendo INSTINTO. La letra "${action.title}" no se ha creado todavía; entra en LETRAS para crearla y guardarla.`;
+          case "CREATE_SONG": {
+            hbgCore.setModule("instinto");
+            const result = await hbgCore.dispatchAction(
+              "instinto.createLyricDraft",
+              { title: action.title },
+              { timeoutMs: 10_000 },
+            );
+            const createdTitle = result.data && typeof result.data === "object" && "title" in result.data
+              ? String(result.data.title)
+              : action.title;
+            response = result.success
+              ? `He creado el borrador "${createdTitle}" en INSTINTO, dentro de LETRAS.`
+              : result.error ?? "No se pudo crear el borrador en INSTINTO. Abre el módulo e inténtalo de nuevo."; 
             break;
+          }
           case "BLOCKED_DEVELOPMENT":
             response = "Esa operación requiere una sesión de desarrollo autorizada. El chat de uso normal no puede modificar código, permisos ni despliegues.";
             break;
