@@ -139,6 +139,34 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
     engineRef.current?.setInteractionActive(props.voiceCaptureActive);
   }, [props.voiceCaptureActive]);
 
+  const autoStartStateRef = useRef({ autoDjEnabled: props.autoDjEnabled, partyMode: props.partyMode });
+  useEffect(() => {
+    const previous = autoStartStateRef.current;
+    const newlyEnabled = (!previous.autoDjEnabled && props.autoDjEnabled) ||
+      (!previous.partyMode && props.partyMode);
+    autoStartStateRef.current = { autoDjEnabled: props.autoDjEnabled, partyMode: props.partyMode };
+    if (!newlyEnabled) return;
+
+    let cancelled = false;
+    const engine = engineRef.current;
+    const audio = engine?.activeAudio;
+    if (!engine || !audio || !audio.src || !audio.paused) return;
+    void (async () => {
+      try {
+        await props.audioContext?.resume();
+        await audio.play();
+        if (!cancelled) {
+          setIsPlaying(true);
+          onPlaybackChangeRef.current(true);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) setError("Auto DJ necesita permiso de reproducción. Pulsa INICIAR CABINA para continuar.");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [props.autoDjEnabled, props.partyMode, props.audioContext]);
+
   const playOrPause = useCallback(async () => {
     const engine = engineRef.current;
     if (!engine) return;
