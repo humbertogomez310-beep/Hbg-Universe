@@ -18,7 +18,7 @@ export function isSupportedDeviceAudioFile(file: Pick<File, "name">): boolean {
   return SUPPORTED_DEVICE_AUDIO_EXTENSIONS.has(extension);
 }
 
-interface DirectoryEntryLike {
+export interface DirectoryEntryLike {
   kind: "file" | "directory";
   name: string;
   getFile?: () => Promise<File>;
@@ -56,21 +56,25 @@ export function hasAudioDirectoryPicker(): boolean {
   return typeof window !== "undefined" && typeof (window as DirectoryPickerWindow).showDirectoryPicker === "function";
 }
 
-export async function pickAudioDirectory(): Promise<File[] | null> {
-  if (typeof window === "undefined") return null;
+export async function readAudioDirectory(root: DirectoryEntryLike): Promise<File[]> {
+  const files: File[] = [];
+  await collectDirectoryFiles(root, files);
+  return files;
+}
 
+export async function pickAudioDirectoryHandle(): Promise<DirectoryEntryLike | null> {
+  if (typeof window === "undefined") return null;
   const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
   if (typeof picker !== "function") return null;
-
-  let root: DirectoryEntryLike;
   try {
-    root = await picker.call(window, { id: "vibra-audio-library", mode: "read" });
+    return await picker.call(window, { id: "vibra-audio-library", mode: "read" });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return null;
     throw error;
   }
+}
 
-  const files: File[] = [];
-  await collectDirectoryFiles(root, files);
-  return files;
+export async function pickAudioDirectory(): Promise<File[] | null> {
+  const root = await pickAudioDirectoryHandle();
+  return root ? readAudioDirectory(root) : null;
 }
