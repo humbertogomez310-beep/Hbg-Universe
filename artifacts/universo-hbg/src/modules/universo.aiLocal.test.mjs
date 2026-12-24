@@ -69,6 +69,8 @@ test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   assert.equal(requestedUrl, "/api/core/chat");
   assert.equal(requestInit.method, "POST");
   assert.equal(requestInit.credentials, "include");
+  assert.equal(requestInit.signal, undefined, "remote chat must not add an abort timeout");
+  assert.equal(JSON.parse(requestInit.body).stream, undefined, "remote chat remains non-streaming");
   assert.deepEqual(JSON.parse(requestInit.body), { messages: [{ role: "user", content: options.prompt }] });
   assert.equal(calls.remote, 1);
   assert.equal(calls.local, 0);
