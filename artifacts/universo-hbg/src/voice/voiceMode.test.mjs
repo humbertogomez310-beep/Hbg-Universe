@@ -1,4 +1,4 @@
-import assert from "node:assert/strict"; import test from "node:test"; import {readVoiceMode,shouldAcceptBrowserVoiceResult} from "./voiceMode.ts";
+import assert from "node:assert/strict"; import test from "node:test"; import {readVoiceMode,shouldAcceptBrowserVoiceResult,isWakeOnlyUtterance} from "./voiceMode.ts";
 test("wake-word default ignores room audio without HBG",()=>{assert.equal(readVoiceMode({getItem:()=>null}),"wake-word");assert.equal(shouldAcceptBrowserVoiceResult({voiceMode:"wake-word",buttonAuthorized:false,wakePhrasePresent:false}),false)});
 test("button authorizes direct command without wake phrase",()=>{assert.equal(shouldAcceptBrowserVoiceResult({voiceMode:"wake-word",buttonAuthorized:true,wakePhrasePresent:false}),true);assert.equal(shouldAcceptBrowserVoiceResult({voiceMode:"push-to-talk",buttonAuthorized:true,wakePhrasePresent:false}),true)});
 test("HBG authorizes wake-word mode",()=>assert.equal(shouldAcceptBrowserVoiceResult({voiceMode:"wake-word",buttonAuthorized:false,wakePhrasePresent:true}),true));
