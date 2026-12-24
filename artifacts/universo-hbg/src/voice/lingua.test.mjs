@@ -138,8 +138,8 @@ test("HBG LINGUA distinguishes creating a saved lyric draft from generating a fu
     title: "Mi camino",
   });
   assert.deepEqual(interpretUtterance("Prepara un borrador de letra llamado Nuestra historia").action, {
-    type: "UNKNOWN",
-    raw: "Prepara un borrador de letra llamado Nuestra historia",
+    type: "CREATE_LYRIC_DRAFT",
+    title: "Nuestra historia",
   });
 });
 
