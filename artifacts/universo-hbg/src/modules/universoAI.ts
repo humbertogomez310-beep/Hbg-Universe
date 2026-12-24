@@ -129,43 +129,43 @@ export async function requestRemoteChat(
   endpoint: string,
   conversation: Array<{ role: "user" | "assistant"; content: string }>,
   fetcher: typeof fetch = fetch,
+  timeoutMs = REMOTE_CHAT_TIMEOUT_MS,
 ): Promise<string> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REMOTE_CHAT_TIMEOUT_MS);
-  let response: Response;
+  const timeout = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
   try {
-    response = await fetcher(endpoint, {
+    const response = await fetcher(endpoint, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: conversation }),
       signal: controller.signal,
     });
+    const result: unknown = await response.json().catch(() => null);
+    if (
+      !response.ok ||
+      typeof result !== "object" ||
+      result === null ||
+      !("success" in result) ||
+      result.success !== true ||
+      !("text" in result) ||
+      typeof result.text !== "string"
+    ) {
+      const message =
+        typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
+          ? result.error
+          : "No se pudo completar la respuesta de HBG CORE.";
+      throw new Error(message);
+    }
+    return result.text;
   } catch (cause) {
     if (controller.signal.aborted) {
-      throw new Error("La IA remota superó el límite de 10 segundos. HBG CORE seguirá disponible con el motor local.");
+      throw new Error("La IA remota superó el límite de espera. HBG CORE seguirá disponible con el motor local.");
     }
     throw cause;
   } finally {
     clearTimeout(timeout);
   }
-  const result: unknown = await response.json().catch(() => null);
-  if (
-    !response.ok ||
-    typeof result !== "object" ||
-    result === null ||
-    !("success" in result) ||
-    result.success !== true ||
-    !("text" in result) ||
-    typeof result.text !== "string"
-  ) {
-    const message =
-      typeof result === "object" && result !== null && "error" in result && typeof result.error === "string"
-        ? result.error
-        : "No se pudo completar la respuesta de HBG CORE.";
-    throw new Error(message);
-  }
-  return result.text;
 }
 
 export interface StreamingAdapter {
