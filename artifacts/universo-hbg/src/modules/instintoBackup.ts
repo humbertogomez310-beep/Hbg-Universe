@@ -116,6 +116,27 @@ function isDraft(value: unknown): value is InstintoDraft {
     isCategory(value.category) && isStringArray(value.tags, 30, 64);
 }
 
+export function createInstintoLyricDraft(
+  title: string,
+  createdAt = new Date().toISOString(),
+  id = Date.now().toString(),
+): InstintoLyric {
+  const cleanTitle = title.trim();
+  if (!cleanTitle || cleanTitle.length > 500) {
+    throw new Error("El título de la letra debe tener entre 1 y 500 caracteres.");
+  }
+  if (!isDate(createdAt) || !isText(id, 100) || !id.trim()) {
+    throw new Error("Los datos del borrador de letra no son válidos.");
+  }
+  return {
+    id,
+    title: cleanTitle,
+    sections: [{ id: `${id}-section-1`, type: "verso", content: "" }],
+    createdAt,
+    updatedAt: createdAt,
+  };
+}
+
 export function createInstintoBackup(
   notes: InstintoNote[],
   lyrics: InstintoLyric[],
