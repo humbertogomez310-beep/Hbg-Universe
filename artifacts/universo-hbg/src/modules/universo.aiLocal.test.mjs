@@ -232,7 +232,6 @@ test("local-first es el valor predeterminado y activa streaming cuando el motor 
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
-    preferRemote: false,
     streaming: {
       askLocalStream: async (_prompt, onToken) => {
         streamCalls += 1;
