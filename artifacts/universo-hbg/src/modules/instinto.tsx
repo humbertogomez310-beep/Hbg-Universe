@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
+import { hbgCore } from "../core/hbgCore";
 import {
   createInstintoBackup,
+  createInstintoLyricDraft,
   parseInstintoBackup,
   type InstintoCategory as Category,
   type InstintoNote as Note,
@@ -131,6 +133,8 @@ export function InstintoModule() {
   const backupFileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lyricsRef = useRef(lyrics);
+  lyricsRef.current = lyrics;
 
   useEffect(() => { if (lyrics.length > 0 && !activeLyric) setActiveLyric(lyrics[0]); }, []);
 
@@ -206,12 +210,42 @@ export function InstintoModule() {
 
   const addLyric = () => {
     if (!newLyricTitle.trim()) return;
-    const now = new Date().toISOString();
-    const lyric: Lyric = { id: Date.now().toString(), title: newLyricTitle, sections: [{ id: "v1", type: "verso", content: "" }], createdAt: now, updatedAt: now };
+    const lyric = createInstintoLyricDraft(newLyricTitle);
     saveLyrics([lyric, ...lyrics]);
     setActiveLyric(lyric);
     setNewLyricTitle("");
   };
+
+  // CORE can request a lyric draft while INSTINTO is mounted. The handler only
+  // creates a local draft; it cannot edit code, permissions, or other modules.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("instinto.createLyricDraft", async (payload) => {
+      const title = payload?.title;
+      if (typeof title !== "string") {
+        return { success: false, error: "Falta el título de la letra." };
+      }
+
+      let lyric: Lyric;
+      try {
+        lyric = createInstintoLyricDraft(title);
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : "No se pudo validar el título de la letra.",
+        };
+      }
+
+      const next = [lyric, ...lyricsRef.current];
+      lyricsRef.current = next;
+      setLyrics(next);
+      setStorageWarning(persistValue(LYRIC_KEY, next) ? "" : "La letra se creó, pero no se pudo guardar en este dispositivo.");
+      setActiveLyric(lyric);
+      setNewLyricTitle("");
+      setView("letras");
+      return { success: true, data: { id: lyric.id, title: lyric.title, module: "instinto" } };
+    });
+    return unregister;
+  }, []);
 
   const addSection = (type: LyricSection["type"]) => {
     if (!activeLyric) return;
