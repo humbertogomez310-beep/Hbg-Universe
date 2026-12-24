@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInstintoBackup, parseInstintoBackup } from "./instintoBackup.ts";
+import { createInstintoBackup, createInstintoLyricDraft, parseInstintoBackup } from "./instintoBackup.ts";
 
 const sample = () => createInstintoBackup(
   [{
@@ -49,6 +49,19 @@ test("INSTINTO backup rejects unknown versions and malformed collection entries"
   assert.throws(() => parseInstintoBackup({ ...backup, notes: [{ id: "../escape" }] }), /respaldo válido/i);
   assert.throws(() => parseInstintoBackup({ ...backup, lyrics: [{ ...backup.lyrics[0], sections: "invalid" }] }), /respaldo válido/i);
   assert.throws(() => parseInstintoBackup({ ...backup, projects: [{ ...backup.projects[0], status: "running" }] }), /respaldo válido/i);
+});
+
+test("INSTINTO creates a validated lyric draft with an initial verse", () => {
+  const lyric = createInstintoLyricDraft("  Primera canción  ", "2026-12-23T12:00:00.000Z", "lyric-new");
+  assert.equal(lyric.id, "lyric-new");
+  assert.equal(lyric.title, "Primera canción");
+  assert.deepEqual(lyric.sections, [{ id: "lyric-new-section-1", type: "verso", content: "" }]);
+  assert.equal(lyric.createdAt, lyric.updatedAt);
+});
+
+test("INSTINTO rejects empty or oversized lyric draft titles", () => {
+  assert.throws(() => createInstintoLyricDraft("   "), /título de la letra/i);
+  assert.throws(() => createInstintoLyricDraft("x".repeat(501)), /título de la letra/i);
 });
 
 test("INSTINTO backup enforces collection and field size limits", () => {
