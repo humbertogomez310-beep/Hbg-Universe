@@ -59,6 +59,13 @@ function replaceIndexedDB(value) {
   };
 }
 
+test("VIBRA identifies IndexedDB quota errors across browser error shapes", () => {
+  assert.equal(isStorageQuotaExceeded(new DOMException("quota", "QuotaExceededError")), true);
+  assert.equal(isStorageQuotaExceeded({ name: "QuotaExceededError" }), true);
+  assert.equal(isStorageQuotaExceeded(new Error("unrelated failure")), false);
+  assert.equal(isStorageQuotaExceeded(null), false);
+});
+
 test("audio metadata probe is muted and releases the media element and Blob URL", async () => {
   const mock = installAudioMock();
   try {
