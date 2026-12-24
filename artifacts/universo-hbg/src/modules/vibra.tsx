@@ -31,7 +31,7 @@ import {
   type MusicDirection,
 } from "./musicDirector";
 import { analyzeAudioBlob } from "./djAudioAnalysis";
-import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanner";
+import { hasAudioDirectoryPicker, pickAudioDirectoryHandle, readAudioDirectory, type DirectoryEntryLike } from "./deviceAudioScanner";
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
@@ -86,6 +86,7 @@ interface DuplicateGroup {
   reason: string;
 }
 
+const DEVICE_AUDIO_DIRECTORY_HANDLE_KEY = "vibra_device_audio_directory_handle_v1";
 const LIBRARY_SCAN_CHECKPOINT_KEY = "library_scan_checkpoint";
 const AUTO_DJ_SESSION_CHECKPOINT_KEY = "auto_dj_session_checkpoint";
 
@@ -768,6 +769,23 @@ export function VibraModule() {
       cancelled = true;
       window.removeEventListener("hbg:audio-permission", onPermission);
     };
+  }, []);
+
+  // Chrome PWA cannot read the whole device like Android MediaStore. It can,
+  // however, remember a folder the user explicitly authorized and rescan it
+  // automatically on later launches while that browser permission remains granted.
+  useEffect(() => {
+    let cancelled = false;
+    void getAppState<DirectoryEntryLike>(DEVICE_AUDIO_DIRECTORY_HANDLE_KEY)
+      .then(async (handle) => {
+        if (!handle?.queryPermission) return;
+        const permission = await handle.queryPermission({ mode: "read" });
+        if (cancelled || permission !== "granted") return;
+        const files = await readAudioDirectory(handle);
+        if (!cancelled && files.length > 0) await handleDeviceScan(files);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
   }, []);
 
   // Restore an interrupted scan as PAUSED. Never resume analysis automatically on app launch.
@@ -2573,8 +2591,11 @@ export function VibraModule() {
     }
 
     try {
-      const files = await pickAudioDirectory();
-      if (files === null) return; // User cancelled the system folder picker.
+      const directory = await pickAudioDirectoryHandle();
+      if (directory === null) return; // User cancelled the system folder picker.
+      // Store only the user-authorized directory handle; source audio files are never moved or deleted.
+      await saveAppState(DEVICE_AUDIO_DIRECTORY_HANDLE_KEY, directory);
+      const files = await readAudioDirectory(directory);
       if (files.length === 0) {
         setDeviceScanStatus("NO SE ENCONTRARON ARCHIVOS DE AUDIO COMPATIBLES EN ESA CARPETA.");
         return;
