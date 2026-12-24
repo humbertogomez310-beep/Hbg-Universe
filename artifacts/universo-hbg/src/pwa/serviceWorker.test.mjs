@@ -100,7 +100,7 @@ test("PWA installation caches the shell and all built chunks, including lazy-loa
   assert.ok(requested.includes("/hbg-offline-assets.json"));
   assert.ok(requested.includes("/"));
   assert.ok(requested.includes("/icons/hbg.svg"));
-  assert.ok(requested.includes("/icons/hbg-192.webp"));
+  assert.ok(requested.includes("/icons/hbg-192.png"));
   assert.ok(requested.includes("/favicon.svg"));
    assert.ok(requested.includes("/apple-touch-icon.png"));
 });
