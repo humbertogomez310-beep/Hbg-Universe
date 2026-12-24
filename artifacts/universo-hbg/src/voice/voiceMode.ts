@@ -12,3 +12,7 @@ export function shouldAcceptBrowserVoiceResult(input: { voiceMode: VoiceMode; bu
   if (input.voiceMode === "always") return true;
   return input.wakePhrasePresent || input.sessionActive === true;
 }
+
+export function isWakeOnlyUtterance(input: { wakePhrasePresent: boolean; commandText: string }): boolean {
+  return input.wakePhrasePresent && input.commandText.trim().length === 0;
+}
