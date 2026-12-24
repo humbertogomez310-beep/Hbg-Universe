@@ -123,17 +123,32 @@ export function shouldShowInstallBanner(
 }
 
 
+export const REMOTE_CHAT_TIMEOUT_MS = 10_000;
+
 export async function requestRemoteChat(
   endpoint: string,
   conversation: Array<{ role: "user" | "assistant"; content: string }>,
   fetcher: typeof fetch = fetch,
 ): Promise<string> {
-  const response = await fetcher(endpoint, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: conversation }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REMOTE_CHAT_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetcher(endpoint, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: conversation }),
+      signal: controller.signal,
+    });
+  } catch (cause) {
+    if (controller.signal.aborted) {
+      throw new Error("La IA remota superó el límite de 10 segundos. HBG CORE seguirá disponible con el motor local.");
+    }
+    throw cause;
+  } finally {
+    clearTimeout(timeout);
+  }
   const result: unknown = await response.json().catch(() => null);
   if (
     !response.ok ||
