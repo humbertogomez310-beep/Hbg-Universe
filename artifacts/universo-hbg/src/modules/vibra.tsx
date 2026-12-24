@@ -2949,6 +2949,53 @@ export function VibraModule() {
             </div>
           </div>
 
+          <div className="vibra-dj-deck-grid" aria-label="Decks A y B de DJ VIBRA">
+            {([
+              { deck: djMixEngineRef.current?.activeDeck ?? "A", role: "EN AIRE", track: currentTrack, active: true },
+              { deck: djMixEngineRef.current?.incomingDeck ?? "B", role: "ENTRANTE", track: plannedNextTrack, active: false },
+            ] as const).map((deck) => (
+              <article
+                key={deck.deck}
+                className={`vibra-dj-deck ${deck.active ? "is-active" : "is-next"} ${!deck.active && (djMixStatus === "ready" || djMixStatus === "mixing") ? "is-prepared" : ""}`}
+                aria-label={`Deck ${deck.deck} ${deck.role}`}
+              >
+                <div className="vibra-dj-deck-top">
+                  <span>DECK {deck.deck}</span>
+                  <span className="vibra-dj-deck-state">
+                    {deck.active ? "● EN AIRE" :
+                      djMixStatus === "mixing" ? "↔ MEZCLANDO" :
+                        djMixStatus === "ready" ? "● PREPARADO" :
+                          djMixStatus === "preloading" ? "◌ CARGANDO" : "◌ EN ESPERA"}
+                  </span>
+                </div>
+                <strong title={deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}>
+                  {deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}
+                </strong>
+                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "—")}</small>
+                <small>{formatDjAnalysis(deck.track)}</small>
+              </article>
+            ))}
+          </div>
+
+          <div className="vibra-dj-energy" aria-label="Energía estimada de la pista actual">
+            <div className="vibra-dj-energy-top">
+              <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
+              <strong>{currentTrack?.energyLevel !== undefined
+                ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
+                : "PENDIENTE"}</strong>
+            </div>
+            <div className="vibra-dj-energy-meter" role="img" aria-label={currentTrack?.energyLevel !== undefined
+              ? `Energía estimada ${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)} por ciento`
+              : "Energía de pista aún no analizada"}>
+              <span style={{ width: currentTrack?.energyLevel !== undefined
+                ? `${Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100}%`
+                : "0%" }} />
+            </div>
+            <small>{musicDirection.energy === "up" ? "DIRECCIÓN DE SESIÓN: SUBIR ENERGÍA" : "DIRECCIÓN DE SESIÓN: ESTABLE"} · {currentTrack?.energyLevel !== undefined
+              ? "Energía estimada de la pista actual."
+              : "No se ha estimado la energía de esta pista."}</small>
+          </div>
+
           <div className="vibra-dj-mode-grid">
             <button
               type="button"
