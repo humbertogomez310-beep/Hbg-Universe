@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
+import { DJVibraCabin } from "./DJVibraCabin";
 import { hbgCore, type HBGActionResult } from "../core/hbgCore";
 import {
   saveAudioBlob,
@@ -27,7 +28,7 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "normal";
-type ViewMode = "player" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo";
 
 interface Playlist {
   id: string;
@@ -202,6 +203,7 @@ export function VibraModule() {
     return stored === "all" || stored === "one" ? stored : "off";
   });
   const [voiceCaptureActive, setVoiceCaptureActive] = useState(false);
+  const [djStartPlaying, setDjStartPlaying] = useState(false);
   const [recentTrackIds, setRecentTrackIds] = useState<string[]>(readStoredRecentTracks);
 
   const [view, setView] = useState<ViewMode>("player");
@@ -236,6 +238,7 @@ export function VibraModule() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
@@ -414,6 +417,7 @@ export function VibraModule() {
       });
       analyser.connect(context.destination);
       audioContextRef.current = context;
+      setAudioContext(context);
       equalizerFiltersRef.current = filters;
       setAudioAnalyser(analyser);
     } catch {
@@ -426,12 +430,15 @@ export function VibraModule() {
           source.disconnect();
           source.connect(context.destination);
           audioContextRef.current = context;
+          setAudioContext(context);
         } catch {
           audioContextRef.current = null;
+          setAudioContext(null);
           void context.close().catch(() => undefined);
         }
       } else {
         audioContextRef.current = null;
+        setAudioContext(null);
         if (context) void context.close().catch(() => undefined);
       }
     }
@@ -477,6 +484,7 @@ export function VibraModule() {
       setAudioAnalyser(null);
       const context = audioContextRef.current;
       audioContextRef.current = null;
+      setAudioContext(null);
       if (context) void context.close().catch(() => undefined);
     };
   }, []);
@@ -584,98 +592,32 @@ export function VibraModule() {
     }
 
     if (activeSequence) {
-      const nextId = selectNextPlaybackId(
-        activeSequence,
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
+      const nextId = selectNextPlaybackId(activeSequence, currentTrackId, shuffleEnabled, repeatMode, recentTrackIds);
       if (nextId) {
         autoAdvanceInProgressRef.current = true;
-        void (async () => {
-          let started = false;
-          try {
-            started = await playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true);
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "No se pudo continuar la playlist.");
-          }
+        void playSequenceFrom(activeSequence, activeSequence.indexOf(nextId), true).finally(() => {
           autoAdvanceInProgressRef.current = false;
-          if (!started && autoDjEnabled) {
-            activeSequenceRef.current = null;
-            autoAdvanceRef.current();
-          }
-        })();
-        return;
-      }
-      if (!autoDjEnabled) {
-        activeSequenceRef.current = null;
+        });
         return;
       }
       activeSequenceRef.current = null;
-    }
-
-    if (!autoDjEnabled) {
-      const nextId = selectNextPlaybackId(
-        availableTracks.map((track) => track.id),
-        currentTrackId,
-        shuffleEnabled,
-        repeatMode,
-        recentTrackIds,
-      );
-      if (nextId) {
-        autoAdvanceInProgressRef.current = true;
-        void playTrack(nextId, false, true).finally(() => {
-          autoAdvanceInProgressRef.current = false;
-        });
-      }
       return;
     }
 
+    // The conventional player keeps its own sequential/shuffle/repeat queue.
+    // Smart mood selection and two-deck transitions are confined to DJ VIBRA.
+    const nextId = selectNextPlaybackId(
+      availableTracks.map((track) => track.id),
+      currentTrackId,
+      shuffleEnabled,
+      repeatMode,
+      recentTrackIds,
+    );
+    if (!nextId) return;
     autoAdvanceInProgressRef.current = true;
-    const selectionGeneration = manualSelectionGenerationRef.current;
-    const failedIds = new Set<string>();
-    const attemptNext = async () => {
-      try {
-        while (true) {
-          if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-          const candidates = availableTracks.filter((track) => !failedIds.has(track.id));
-          const next = shuffleEnabled
-            ? candidates.find((track) =>
-                track.id === selectNextPlaybackId(
-                  candidates.map((candidate) => candidate.id),
-                  currentTrackId,
-                  true,
-                  repeatMode === "all" ? "all" : "off",
-                  recentTrackIds,
-                ),
-              )
-            : selectNextTrack(candidates, currentTrackId, recentTrackIds, musicDirection);
-          if (!next) {
-            setError(
-              musicDirection.goal
-                ? `Auto DJ no encontró canciones de "${musicDirection.goal}" en los metadatos de la biblioteca.`
-                : "Auto DJ no encontró otra canción disponible en la biblioteca."
-            );
-            return;
-          }
-          if (await loadTrackRef.current(next.id, true)) {
-            if (selectionGeneration !== manualSelectionGenerationRef.current) return;
-            setCurrentId(next.id);
-            setRecentTrackIds((prev) => [
-              next.id,
-              ...prev.filter((id) => id !== next.id),
-            ].slice(0, 20));
-            hbgCore.setContext("music.currentTrack", next);
-            return;
-          }
-          failedIds.add(next.id);
-        }
-      } finally {
-        autoAdvanceInProgressRef.current = false;
-      }
-    };
-    void attemptNext();
+    void playTrack(nextId, false, true).finally(() => {
+      autoAdvanceInProgressRef.current = false;
+    });
   };
 
   const nextTrack = async (): Promise<boolean> => {
