@@ -30,7 +30,7 @@
     },
     {
       "src": "/icons/hbg.svg",
-      "sizes": "any 512x512",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
