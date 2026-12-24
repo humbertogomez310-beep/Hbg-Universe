@@ -17,6 +17,9 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
     wakeTarget: "hbg",
   });
   assert.deepEqual(inspectUtterance("Oye VIBRA, pon música alegre").wakeTarget, "vibra");
+  assert.deepEqual(inspectUtterance("Hey VIBRA, pon música alegre").wakeTarget, "vibra");
+  assert.deepEqual(inspectUtterance("Hola INSTINTO, crea una canción").wakeTarget, "instinto");
+  assert.deepEqual(inspectUtterance("Okey INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.deepEqual(inspectUtterance("Oye INSTINTO, crea una canción").wakeTarget, "instinto");
 });
 
