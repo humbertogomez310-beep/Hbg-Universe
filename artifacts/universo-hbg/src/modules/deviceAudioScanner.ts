@@ -23,6 +23,7 @@ export interface DirectoryEntryLike {
   name: string;
   getFile?: () => Promise<File>;
   values?: () => AsyncIterable<DirectoryEntryLike>;
+  queryPermission?: (options?: { mode?: "read" }) => Promise<PermissionState>;
 }
 
 interface DirectoryPickerWindow extends Window {
