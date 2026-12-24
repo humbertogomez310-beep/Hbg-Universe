@@ -106,6 +106,25 @@ const STORAGE_KEYS = {
   resumeAfterInterruption: "hbg_vibra_resume_after_interruption",
 };
 
+async function estimateAvailableAudioStorage(): Promise<number | null> {
+  try {
+    if (typeof navigator === "undefined" || !navigator.storage?.estimate) return null;
+    const estimate = await navigator.storage.estimate();
+    if (typeof estimate.quota !== "number" || typeof estimate.usage !== "number") return null;
+    return Math.max(0, estimate.quota - estimate.usage);
+  } catch {
+    return null;
+  }
+}
+
+function describeAudioImportError(cause: unknown): string {
+  const error = cause instanceof Error ? cause : new Error(String(cause ?? "Error desconocido"));
+  if (error.name === "QuotaExceededError" || /quota|storage|disk.?full|no space|memoria insuficiente/i.test(error.message)) {
+    return "El navegador agotó el espacio disponible para la biblioteca local. Libera almacenamiento del sitio o del dispositivo y vuelve a importar; tus canciones ya guardadas se conservaron.";
+  }
+  return error.message || "Error desconocido al guardar el audio.";
+}
+
 function browserStorage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
@@ -2357,7 +2376,7 @@ export function VibraModule() {
     const snapshot = [...tracksRef.current];
     const exactGroups = new Map<string, string[]>();
     const probableGroups = new Map<string, string[]>();
-    const maxHashBytes = 32 * 1024 * 1024;
+    const maxHashBytes = 8 * 1024 * 1024; // Keep duplicate hashing bounded on mobile devices.
 
     const hashBlob = async (blob: Blob): Promise<string | null> => {
       if (!globalThis.crypto?.subtle || blob.size > maxHashBytes) return null;
@@ -2430,6 +2449,7 @@ export function VibraModule() {
     let voiceNotes = 0;
     let failed = 0;
     let unsupported = 0;
+    let firstFailure = "";
     const knownTracks = [...tracksRef.current];
     const maxHashBytes = 32 * 1024 * 1024;
 
@@ -2514,7 +2534,12 @@ export function VibraModule() {
             ...(contentHash ? { contentHash } : {}),
           };
           await saveAudioBlob(id, file);
-          await saveTrackMeta(meta);
+          try {
+            await saveTrackMeta(meta);
+          } catch (cause) {
+            await deleteAudioBlob(id).catch(() => undefined);
+            throw cause;
+          }
           knownTracks.push(meta);
           setTracks((previous) => [...previous, meta]);
           imported++;
@@ -2522,14 +2547,17 @@ export function VibraModule() {
             setCurrentId(id);
             void loadTrackRef.current(id, false);
           }
-        } catch {
+        } catch (cause) {
           failed++;
+          firstFailure ||= describeAudioImportError(cause);
+          if (cause instanceof DOMException && cause.name === "QuotaExceededError") break;
         }
       }
     } finally {
       setDeviceScanStatus(
         "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-        shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
+        shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES" +
+        (firstFailure ? " · " + firstFailure : "")
       );
     }
   };
@@ -2559,55 +2587,70 @@ export function VibraModule() {
   };
 
   const handleImport = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || importing) return;
     setImporting(true);
     setImportMsg(null);
     let imported = 0;
     let failed = 0;
+    let firstFailure = "";
 
     const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
+    const selectedFiles = Array.from(files);
+    const audioFiles = selectedFiles.filter((file) =>
+      supported.includes(file.type) || /\.(mp3|wav|ogg|flac|aac|m4a)$/i.test(file.name)
+    );
+    const requestedBytes = audioFiles.reduce((total, file) => total + file.size, 0);
+    const availableBytes = await estimateAvailableAudioStorage();
+    if (availableBytes !== null && requestedBytes > availableBytes * 0.95) {
+      setImportMsg("No hay espacio suficiente en el almacenamiento del navegador para esta selección. Libera espacio o importa en grupos más pequeños. La biblioteca actual no se modificó.");
+      setImporting(false);
+      return;
+    }
 
-    for (const file of Array.from(files)) {
-      try {
-        if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
+    try {
+      for (const file of selectedFiles) {
+        if (!supported.includes(file.type) && !/\.(mp3|wav|ogg|flac|aac|m4a)$/i.test(file.name)) {
           failed++;
           continue;
         }
         const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const { title, artist } = parseFilename(file.name);
-        // File ya es un Blob: guardarlo directamente evita duplicar el archivo completo en RAM.
-        const blob: Blob = file;
-        const dur = await getAudioDuration(blob);
+        let audioSaved = false;
+        try {
+          const { title, artist } = parseFilename(file.name);
+          // File ya es un Blob: IndexedDB conserva el Blob sin crear otra copia completa en RAM.
+          const blob: Blob = file;
+          const dur = await getAudioDuration(blob);
+          const meta: TrackMeta = {
+            id, title, artist, album: "", duration: dur,
+            size: file.size, type: file.type || "audio/mpeg",
+            importedAt: Date.now(),
+          };
 
-        const meta: TrackMeta = {
-          id, title, artist, album: "", duration: dur,
-          size: file.size, type: file.type || "audio/mpeg",
-          importedAt: Date.now(),
-        };
+          await saveAudioBlob(id, blob);
+          audioSaved = true;
+          await saveTrackMeta(meta);
+          setTracks((prev) => [...prev, meta]);
+          imported++;
 
-        await saveAudioBlob(id, blob);
-        await saveTrackMeta(meta);
-        setTracks((prev) => [...prev, meta]);
-        // Auto DJ recogerá esta pista en su cola local de análisis progresivo.
-        imported++;
-
-        // Auto-select first imported track
-        if (imported === 1) {
-          setCurrentId(id);
-          loadTrack(id, false);
+          if (imported === 1) {
+            setCurrentId(id);
+            loadTrack(id, false);
+          }
+        } catch (cause) {
+          if (audioSaved) await deleteAudioBlob(id).catch(() => undefined);
+          failed++;
+          firstFailure ||= describeAudioImportError(cause);
+          if (cause instanceof DOMException && cause.name === "QuotaExceededError") break;
         }
-      } catch {
-        failed++;
       }
+    } finally {
+      const summary = imported > 0
+        ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} fallos` : ""}`
+        : `✗ No se pudo importar ningún archivo.`;
+      setImportMsg(firstFailure ? `${summary} Motivo: ${firstFailure}` : summary);
+      setTimeout(() => setImportMsg(null), 9000);
+      setImporting(false);
     }
-
-    setImportMsg(
-      imported > 0
-        ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-        : `✗ No se pudo importar — verifica el formato del archivo`
-    );
-    setTimeout(() => setImportMsg(null), 5000);
-    setImporting(false);
   };
 
   const deleteTrack = async (id: string) => {
