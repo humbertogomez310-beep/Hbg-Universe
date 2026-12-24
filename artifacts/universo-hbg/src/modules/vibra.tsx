@@ -1087,6 +1087,7 @@ export function VibraModule() {
         ))}
       </div>
 
+      {view === "player" && (
       <section className="hbg-card" aria-label="Dirección musical" style={{ marginBottom: 14 }}>
         <div className="section-title">// DJ VIBRA · DIRECCIÓN MUSICAL</div>
         <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -1132,6 +1133,7 @@ export function VibraModule() {
           Selección local por coincidencia con título, artista o álbum. No se infieren géneros ni BPM; energía, Karaoke y adaptación ambiental no están implementados.
         </div>
       </section>
+      )}
 
       {/* Hidden file input */}
       <input
