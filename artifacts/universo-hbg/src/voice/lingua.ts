@@ -232,7 +232,7 @@ export function parseIntent(text: string): VoiceAction {
     if (module) return { type: "NAVIGATE", module };
   }
 
-  const lyricDraft = /^(?:crea|crear|prepara|preparar|haz|hazme|escribe|escribeme|generame) (?:una )?(?:letra|borrador de letra) (?:llamada|llamado|titulada|titulado) (.+)$/.exec(n);
+  const lyricDraft = /^(?:crea|crear|prepara|preparar|haz|hazme|escribe|escribeme|generame) (?:(?:una|un) )?(?:letra|borrador de letra) (?:llamada|llamado|titulada|titulado) (.+)$/.exec(n);
   if (lyricDraft) {
     const title = /(?:llamada|llamado|titulada|titulado)\s+(.+)$/i.exec(raw)?.[1]?.trim() ?? lyricDraft[1].trim();
     return { type: "CREATE_LYRIC_DRAFT", title };
