@@ -62,6 +62,7 @@ export type VoiceAction =
   | { type: "APP_INFO"; module: "universo" | "instinto" | "vibra" }
   | { type: "CAPABILITIES" }
   | { type: "CREATE_SONG"; title: string; concept: string }
+  | { type: "CREATE_LYRIC_DRAFT"; title: string }
   | { type: "INSTINTO_IDEA"; context: string }
   | { type: "INSTINTO_HOOK" }
   | { type: "BLOCKED_DEVELOPMENT" }
@@ -236,6 +237,12 @@ export function parseIntent(text: string): VoiceAction {
   if (openRequest) {
     const module = resolvePublicModule(openRequest[1]);
     if (module) return { type: "NAVIGATE", module };
+  }
+
+  const lyricDraft = /^(?:crea|crear|prepara|preparar|haz|hazme|escribe|escribeme|generame) (?:(?:una|un) )?(?:letra|borrador de letra) (?:llamada|llamado|titulada|titulado) (.+)$/.exec(n);
+  if (lyricDraft) {
+    const title = /(?:llamada|llamado|titulada|titulado)\s+(.+)$/i.exec(raw)?.[1]?.trim() ?? lyricDraft[1].trim();
+    return { type: "CREATE_LYRIC_DRAFT", title };
   }
 
   const songCreation = classifySongCreation(n, raw);
