@@ -376,6 +376,7 @@ export function VibraModule() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
   const pendingAndroidScanRef = useRef(false);
+  const androidScanInProgressRef = useRef(false);
   const startAndroidDeviceScanRef = useRef<(() => void) | null>(null);
   const progressRafRef = useRef<number | null>(null);
   const loadGenerationRef = useRef(0);
@@ -2527,13 +2528,8 @@ export function VibraModule() {
             shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
             "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
           : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
-      );
-    }
-  };
-
-  const startAndroidDeviceScan = async () => {
-    if (deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
+            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBL  const startAndroidDeviceScan = async () => {
+    if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
     const bridge = getAndroidBridge();
     if (!bridge) {
       setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIASTORE.");
@@ -2546,9 +2542,10 @@ export function VibraModule() {
       return;
     }
 
+    androidScanInProgressRef.current = true;
     setDeviceScanStatus("PREPARANDO ESCANEO DEL DISPOSITIVO…");
     try {
-      const imported = await importAndroidAudioLibrary((processed, total) => {
+      const result = await importAndroidAudioLibrary((processed, total) => {
         setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
       }, {
         includeShortAudio: includeShortDeviceAudio,
@@ -2556,18 +2553,24 @@ export function VibraModule() {
       });
       const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
       setTracks(refreshed);
-      setImportMsg(imported.length
-        ? `✓ ${imported.length} canciones nuevas incorporadas desde el dispositivo.`
+      setImportMsg(result.imported.length
+        ? `✓ ${result.imported.length} canciones nuevas incorporadas desde el dispositivo.`
         : "✓ Biblioteca del dispositivo revisada; no hay canciones nuevas para importar.");
-      setDeviceScanStatus(imported.length
-        ? `ESCANEO TERMINADO · ${imported.length} NUEVAS · LOS ORIGINALES SIGUEN INTACTOS.`
-        : "ESCANEO TERMINADO · BIBLIOTECA AL DÍA · NO SE REIMPORTARON CANCIONES.");
+      setDeviceScanStatus(
+        "ESCANEO TERMINADO · " + result.imported.length + " NUEVAS · " +
+        result.exactDuplicates + " DUPLICADAS · " + result.alreadyRegistered + " YA REGISTRADAS · " +
+        result.shortAudio + " CORTAS OMITIDAS · " + result.voiceNotes + " NOTAS DE VOZ OMITIDAS · " +
+        result.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+      );
     } catch (cause) {
       setDeviceScanStatus("ESCANEO INTERRUMPIDO · REVISA EL PERMISO O EL ESPACIO DISPONIBLE.");
       setError(cause instanceof Error ? cause.message : "No se pudo escanear el audio del dispositivo.");
+    } finally {
+      androidScanInProgressRef.current = false;
     }
   };
   startAndroidDeviceScanRef.current = () => { void startAndroidDeviceScan(); };
+rrent = () => { void startAndroidDeviceScan(); };
 
   const startDeviceDirectoryScan = async () => {
     if (deviceScanStatus === "ESCANEANDO") return;
