@@ -90,8 +90,8 @@ test("PWA installation caches the shell and all built chunks, including lazy-loa
   assert.ok(harness.stored.has("https://hbg.test/"));
   assert.ok(harness.stored.has("https://hbg.test/manifest.webmanifest"));
   assert.ok(harness.stored.has("https://hbg.test/icons/hbg.svg"));
-  assert.ok(harness.stored.has("https://hbg.test/icons/hbg-192.png"));
-  assert.ok(harness.stored.has("https://hbg.test/icons/hbg-512.png"));
+  assert.ok(harness.stored.has("https://hbg.test/icons/hbg-192.webp"));
+  assert.ok(harness.stored.has("https://hbg.test/favicon.svg"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.js"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.css"));
   assert.ok(harness.stored.has("https://hbg.test/assets/lazy-vibra-456.js"));
@@ -99,8 +99,8 @@ test("PWA installation caches the shell and all built chunks, including lazy-loa
   assert.ok(requested.includes("/hbg-offline-assets.json"));
   assert.ok(requested.includes("/"));
   assert.ok(requested.includes("/icons/hbg.svg"));
-  assert.ok(requested.includes("/icons/hbg-192.png"));
-  assert.ok(requested.includes("/icons/hbg-512.png"));
+  assert.ok(requested.includes("/icons/hbg-192.webp"));
+  assert.ok(requested.includes("/favicon.svg"));
 });
 
 test("PWA activation removes only old HBG shell caches", async () => {
