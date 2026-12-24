@@ -2358,7 +2358,7 @@ export function VibraModule() {
     const snapshot = [...tracksRef.current];
     const exactGroups = new Map<string, string[]>();
     const probableGroups = new Map<string, string[]>();
-    const maxHashBytes = 32 * 1024 * 1024;
+    const maxHashBytes = 16 * 1024 * 1024;
 
     const hashBlob = async (blob: Blob): Promise<string | null> => {
       if (!globalThis.crypto?.subtle || blob.size > maxHashBytes) return null;
