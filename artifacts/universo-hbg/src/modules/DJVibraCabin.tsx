@@ -19,6 +19,7 @@ interface DJVibraCabinProps {
   voiceCaptureActive: boolean;
   direction: MusicDirection;
   onTrackChange: (trackId: string) => void;
+  onPlaybackChange: (playing: boolean) => void;
   onExit: (trackId: string | null, currentTime: number, resumePlayback: boolean) => void;
 }
 
@@ -55,8 +56,10 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
   const initialStartTimeRef = useRef(props.initialStartTime);
   const startPlayingRef = useRef(props.startPlayingOnEntry);
   const onTrackChangeRef = useRef(props.onTrackChange);
+  const onPlaybackChangeRef = useRef(props.onPlaybackChange);
   const onExitRef = useRef(props.onExit);
   onTrackChangeRef.current = props.onTrackChange;
+  onPlaybackChangeRef.current = props.onPlaybackChange;
   onExitRef.current = props.onExit;
 
   const [activeTrackId, setActiveTrackId] = useState<string | null>(props.initialTrackId);
@@ -108,7 +111,10 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
         try {
           await props.audioContext!.resume();
           await engine.activeAudio.play();
-          if (!disposed) setIsPlaying(true);
+          if (!disposed) {
+            setIsPlaying(true);
+            onPlaybackChangeRef.current(true);
+          }
         } catch {
           if (!disposed) setError("El navegador bloqueó el audio. Pulsa INICIAR CABINA para permitir la reproducción.");
         }
@@ -142,6 +148,7 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
         await props.audioContext?.resume();
         await audio.play();
         setIsPlaying(true);
+        onPlaybackChangeRef.current(true);
         setError(null);
       } catch {
         setError("No se pudo iniciar la reproducción de la cabina.");
@@ -149,6 +156,7 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
     } else {
       audio.pause();
       setIsPlaying(false);
+      onPlaybackChangeRef.current(false);
     }
   }, [props.audioContext]);
 
@@ -193,6 +201,7 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
     recentIdsRef.current = [trackId, ...recentIdsRef.current.filter((id) => id !== trackId)].slice(0, 20);
     preparedTrackIdRef.current = null;
     setIsPlaying(true);
+    onPlaybackChangeRef.current(true);
     if (incomingTrack) setSessionDuration(incomingTrack.duration);
     window.setTimeout(() => {
       transitionRequestedRef.current = false;
@@ -219,6 +228,7 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
         setSessionDuration(audio.duration);
       }
       setIsPlaying(!audio.paused);
+      onPlaybackChangeRef.current(!audio.paused);
       if (!props.autoDjEnabled || audio.paused || engine.isTransitioning || transitionRequestedRef.current) return;
       const candidate = selectNextTrack(props.tracks, activeTrackIdRef.current, recentIdsRef.current, props.direction);
       if (!candidate) return;
