@@ -331,7 +331,7 @@ test("UniversoModule activa local-first por defecto y conecta la detección de e
   assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\(false\)/);
   const routing = readFileSync(new URL("./universoAI.ts", import.meta.url), "utf8");
   assert.match(routing, /preferRemote = false/);
-  assert.match(source, /Las acciones reconocidas y las consultas se resuelven localmente cuando el motor está listo/);
+  assert.match(source, /Las acciones reconocidas y las consultas se resuelven localmente cuando el motor está listo\. Gemini queda como respaldo/);
   assert.match(source, /onLocalEcho: isLocalEcho/);
   assert.match(source, /Usar IA local/);
   assert.match(source, /setPreferRemoteForSession\(\(current\) => !current\)/);
