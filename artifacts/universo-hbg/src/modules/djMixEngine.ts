@@ -56,7 +56,7 @@ export class VibraDjMixEngine {
   private masterVolume = 1;
   private interactionActive = false;
 
-  constructor(private readonly context: AudioContext) {
+  constructor(private readonly context: AudioContext, outputNode?: AudioNode) {
     this.masterBus = context.createGain();
     this.musicBus = context.createGain();
     this.voiceBus = context.createGain();
@@ -68,7 +68,7 @@ export class VibraDjMixEngine {
     this.musicBus.connect(this.masterBus);
     this.voiceBus.connect(this.masterBus);
     this.fxBus.connect(this.masterBus);
-    this.masterBus.connect(context.destination);
+    this.masterBus.connect(outputNode ?? context.destination);
 
     const createDeck = (name: DjDeckName, initialGain: number): Deck => {
       const audio = new Audio();
@@ -127,6 +127,53 @@ export class VibraDjMixEngine {
 
   connectDjFx(source: AudioNode): void {
     source.connect(this.fxBus);
+  }
+
+  /** Load the active deck for the initial DJ session without using the normal player element. */
+  async loadInitial(blob: Blob, startTime = 0): Promise<boolean> {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const deck = this.decks[this.activeIndex];
+    deck.audio.pause();
+    if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
+    const objectUrl = URL.createObjectURL(blob);
+    deck.objectUrl = objectUrl;
+    deck.gain.gain.cancelScheduledValues(this.context.currentTime);
+    deck.gain.gain.setValueAtTime(1, this.context.currentTime);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (success: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        deck.audio.removeEventListener("canplay", onReady);
+        deck.audio.removeEventListener("error", onError);
+        if (success && Number.isFinite(startTime) && startTime > 0) {
+          try { deck.audio.currentTime = startTime; } catch { /* Metadata may not expose seek yet. */ }
+        }
+        if (!success) {
+          deck.audio.pause();
+          deck.audio.removeAttribute("src");
+          deck.audio.load();
+          if (deck.objectUrl === objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            deck.objectUrl = null;
+          }
+        }
+        resolve(success);
+      };
+      const onReady = () => finish(true);
+      const onError = () => finish(false);
+      const timeout = setTimeout(() => finish(false), 12000);
+      deck.audio.addEventListener("canplay", onReady, { once: true });
+      deck.audio.addEventListener("error", onError, { once: true });
+      try {
+        deck.audio.src = objectUrl;
+        deck.audio.load();
+      } catch {
+        finish(false);
+      }
+    });
   }
 
   /** Load the inactive deck while the active deck continues playing. */
