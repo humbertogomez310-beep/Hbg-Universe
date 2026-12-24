@@ -2431,8 +2431,9 @@ export function VibraModule() {
     let voiceNotes = 0;
     let failed = 0;
     let unsupported = 0;
+    let quotaExceeded = false;
     const knownTracks = [...tracksRef.current];
-    const maxHashBytes = 32 * 1024 * 1024;
+    const maxHashBytes = 16 * 1024 * 1024;
 
     const hashBlob = async (blob: Blob): Promise<string | null> => {
       if (!globalThis.crypto?.subtle || blob.size > maxHashBytes) return null;
@@ -2443,6 +2444,7 @@ export function VibraModule() {
 
     try {
       for (const file of Array.from(files)) {
+        let pendingTrackId: string | null = null;
         try {
           if (!/\.(mp3|wav|ogg|flac|aac|m4a)$/i.test(file.name)) {
             unsupported++;
@@ -2503,6 +2505,7 @@ export function VibraModule() {
           }
 
           const id = "track_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          pendingTrackId = id;
           const meta: TrackMeta = {
             id,
             title: parsed.title,
@@ -2523,14 +2526,27 @@ export function VibraModule() {
             setCurrentId(id);
             void loadTrackRef.current(id, false);
           }
-        } catch {
+        } catch (cause) {
+          if (isStorageQuotaExceeded(cause)) {
+            quotaExceeded = true;
+            if (pendingTrackId) {
+              try { await deleteAudioBlob(pendingTrackId); } catch {}
+              try { await deleteTrackMeta(pendingTrackId); } catch {}
+            }
+            failed++;
+            break;
+          }
           failed++;
         }
       }
     } finally {
       setDeviceScanStatus(
-        "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-        shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
+        quotaExceeded
+          ? "ESCANEO PARCIAL · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
+            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
+            "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
+          : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
+            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
       );
     }
   };
