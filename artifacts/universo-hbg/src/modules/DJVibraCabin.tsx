@@ -55,6 +55,10 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
   const initialTrackIdRef = useRef(props.initialTrackId);
   const initialStartTimeRef = useRef(props.initialStartTime);
   const startPlayingRef = useRef(props.startPlayingOnEntry);
+  const autoDjEnabledRef = useRef(props.autoDjEnabled);
+  const partyModeRef = useRef(props.partyMode);
+  autoDjEnabledRef.current = props.autoDjEnabled;
+  partyModeRef.current = props.partyMode;
   const onTrackChangeRef = useRef(props.onTrackChange);
   const onPlaybackChangeRef = useRef(props.onPlaybackChange);
   const onExitRef = useRef(props.onExit);
@@ -107,7 +111,9 @@ export function DJVibraCabin(props: DJVibraCabinProps) {
       setActiveTrackId(id);
       onTrackChangeRef.current(id);
       setError(null);
-      if (startPlayingRef.current || props.autoDjEnabled || props.partyMode) {
+      // Read the latest toggle values after async blob loading to avoid a race
+      // where Auto DJ/Fiesta is enabled while the initial deck is still loading.
+      if (startPlayingRef.current || autoDjEnabledRef.current || partyModeRef.current) {
         try {
           await props.audioContext!.resume();
           await engine.activeAudio.play();
