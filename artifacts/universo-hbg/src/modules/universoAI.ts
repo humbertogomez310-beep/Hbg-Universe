@@ -190,7 +190,7 @@ export async function resolveChatResponse({
   prompt,
   localStatus,
   remoteAvailable,
-  preferRemote = true,
+  preferRemote = false,
   executeVoiceAction,
   askLocal,
   requestRemote,

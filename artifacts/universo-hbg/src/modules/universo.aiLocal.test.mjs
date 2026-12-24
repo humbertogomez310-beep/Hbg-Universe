@@ -69,12 +69,14 @@ test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   assert.equal(requestedUrl, "/api/core/chat");
   assert.equal(requestInit.method, "POST");
   assert.equal(requestInit.credentials, "include");
+  assert.equal(requestInit.signal, undefined, "remote chat must not add an abort timeout");
+  assert.equal(JSON.parse(requestInit.body).stream, undefined, "remote chat remains non-streaming");
   assert.deepEqual(JSON.parse(requestInit.body), { messages: [{ role: "user", content: options.prompt }] });
   assert.equal(calls.remote, 1);
   assert.equal(calls.local, 0);
 });
 
-test("UNKNOWN + ready usa askLocal solo con opt-in local", async () => {
+test("UNKNOWN + ready usa askLocal cuando no se prefiere remoto", async () => {
   const { calls, options } = dependencies({ localStatus: "ready", preferRemote: false });
   const response = await resolveChatResponse(options);
   assert.equal(response, "respuesta local");
@@ -227,15 +229,16 @@ test("streaming local fallido limpia el parcial antes del fallback remoto", asyn
   assert.equal(calls.local, 0);
 });
 
-test("preferRemote true es el valor predeterminado y no activa streaming", async () => {
+test("local-first es el valor predeterminado y activa streaming cuando el motor está listo", async () => {
   let streamCalls = 0;
   const { calls, options } = dependencies({
     localStatus: "ready",
     remoteAvailable: true,
     streaming: {
-      askLocalStream: async () => {
+      askLocalStream: async (_prompt, onToken) => {
         streamCalls += 1;
-        return "no debe ejecutarse";
+        onToken("respuesta local");
+        return "respuesta local";
       },
       onToken: () => {},
       onReset: () => {},
@@ -244,9 +247,9 @@ test("preferRemote true es el valor predeterminado y no activa streaming", async
 
   const response = await resolveChatResponse(options);
 
-  assert.equal(response, "respuesta remota");
-  assert.equal(streamCalls, 0);
-  assert.equal(calls.remote, 1);
+  assert.equal(response, "respuesta local");
+  assert.equal(streamCalls, 1);
+  assert.equal(calls.remote, 0);
 });
 
 test("acciones deterministas no activan streaming", async () => {
@@ -325,9 +328,12 @@ test("una respuesta local real se conserva cuando el usuario elige IA local", as
   assert.equal(calls.remote, 0);
 });
 
-test("UniversoModule activa preferencia remota por defecto y conecta la detección de eco", () => {
+test("UniversoModule activa local-first por defecto y conecta la detección de eco", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\(true\)/);
+  assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\(false\)/);
+  const routing = readFileSync(new URL("./universoAI.ts", import.meta.url), "utf8");
+  assert.match(routing, /preferRemote = false/);
+  assert.match(source, /Las acciones reconocidas y las consultas se resuelven localmente cuando el motor está listo\. Gemini queda como respaldo/);
   assert.match(source, /onLocalEcho: isLocalEcho/);
   assert.match(source, /Usar IA local/);
   assert.match(source, /setPreferRemoteForSession\(\(current\) => !current\)/);

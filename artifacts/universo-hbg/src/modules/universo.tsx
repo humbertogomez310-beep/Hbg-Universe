@@ -68,8 +68,8 @@ export function UniversoModule() {
   const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
-  // Gemini es el proveedor conversacional predeterminado; la IA local requiere opt-in.
-  const [preferRemoteForSession, setPreferRemoteForSession] = useState(true);
+  // Local-first: cuando el motor local esté listo, se usa por defecto. La IA remota es una opción explícita de sesión.
+  const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const pendingTokensRef = useRef("");
@@ -656,7 +656,7 @@ export function UniversoModule() {
           )}
           {remoteApiEnabled() && remoteAIStatus.available && (
             <div role="status" className="hbg-card" style={{ marginBottom: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-              <span>Las acciones reconocidas siguen ejecutándose localmente. Las consultas desconocidas priorizan Gemini; la IA local solo se usa cuando se selecciona explícitamente.</span>
+              <span>Las acciones reconocidas y las consultas se resuelven localmente cuando el motor está listo. Gemini queda como respaldo si la IA local no está disponible, o puede activarse para esta sesión.</span>
               {localAIStatus.state === "ready" && (
                 <Button size="sm" variant="ghost" onClick={() => setPreferRemoteForSession((current) => !current)}>
                   {preferRemoteForSession ? "Usar IA local" : "Usar Gemini"}
