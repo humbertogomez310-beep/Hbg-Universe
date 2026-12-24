@@ -14,6 +14,7 @@ import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
   createInstintoBackup,
+  createInstintoLyricDraft,
   parseInstintoBackup,
   type InstintoCategory as Category,
   type InstintoNote as Note,
@@ -438,14 +439,31 @@ export function InstintoModule() {
         hbgCore.publishEvent("instinto.rhyme_generated", { mood: creativeMood });
         return { success: true, data: { category: "letras" } };
       }),
-      hbgCore.registerAction("instinto.createLyricDraft", (payload) => {
+      hbgCore.registerAction("instinto.createLyricDraft", async (payload) => {
         const title = typeof payload?.title === "string" ? payload.title.trim() : "";
         if (!title || title.length > 80) {
           return { success: false, error: "El título de la letra debe tener entre 1 y 80 caracteres." };
         }
-        setNewLyricTitle(title);
+
+        let lyric: Lyric;
+        try {
+          lyric = createInstintoLyricDraft(title);
+        } catch (error) {
+          return {
+            success: false,
+            error: error instanceof Error ? error.message : "No se pudo validar el título de la letra.",
+          };
+        }
+
+        const next = [lyric, ...lyricsRef.current];
+        const persisted = await saveLyrics(next);
+        if (!persisted) {
+          return { success: false, error: "No se pudo guardar el borrador de letra en este dispositivo." };
+        }
+        setActiveLyric(lyric);
+        setNewLyricTitle("");
         setView("letras");
-        return { success: true, data: { draft: true } };
+        return { success: true, data: { id: lyric.id, title: lyric.title, module: "instinto" } };
       }),
       hbgCore.registerAction("instinto.createSong", async (payload, context) => {
         const title = typeof payload?.title === "string" ? payload.title.trim().slice(0, 100) : "Mi historia";
