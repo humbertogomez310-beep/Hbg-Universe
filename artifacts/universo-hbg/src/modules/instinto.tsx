@@ -143,6 +143,7 @@ export function InstintoModule() {
     setStorageWarning(persistValue(NOTE_KEY, next) ? "" : "No se pudieron guardar las notas en este dispositivo.");
   };
   const saveLyrics = (next: Lyric[]) => {
+    lyricsRef.current = next;
     setLyrics(next);
     setStorageWarning(persistValue(LYRIC_KEY, next) ? "" : "No se pudieron guardar las letras en este dispositivo.");
   };
@@ -236,9 +237,7 @@ export function InstintoModule() {
       }
 
       const next = [lyric, ...lyricsRef.current];
-      lyricsRef.current = next;
-      setLyrics(next);
-      setStorageWarning(persistValue(LYRIC_KEY, next) ? "" : "La letra se creó, pero no se pudo guardar en este dispositivo.");
+      saveLyrics(next);
       setActiveLyric(lyric);
       setNewLyricTitle("");
       setView("letras");
