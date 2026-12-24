@@ -74,6 +74,28 @@ test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   assert.equal(calls.local, 0);
 });
 
+test("UNKNOWN + ready usa el motor local por defecto sin exigir opt-in", async () => {
+  const { calls, options } = dependencies({ localStatus: "ready" });
+  const response = await resolveChatResponse(options);
+  assert.equal(response, "respuesta local");
+  assert.equal(calls.local, 1);
+  assert.equal(calls.remote, 0);
+});
+
+test("la respuesta remota tiene un límite de espera y aborta la petición", async () => {
+  let receivedSignal;
+  await assert.rejects(
+    requestRemoteChat("/api/core/chat", [{ role: "user", content: "hola" }], async (_url, init) => {
+      receivedSignal = init.signal;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      });
+    }, 5),
+    /superó el límite de espera/i,
+  );
+  assert.equal(receivedSignal.aborted, true);
+});
+
 test("UNKNOWN + ready usa askLocal solo con opt-in local", async () => {
   const { calls, options } = dependencies({ localStatus: "ready", preferRemote: false });
   const response = await resolveChatResponse(options);
