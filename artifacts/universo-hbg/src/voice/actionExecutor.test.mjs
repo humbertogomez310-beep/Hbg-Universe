@@ -3,11 +3,23 @@ import test from "node:test";
 import { hbgCore } from "../core/hbgCore.ts";
 import { executeVoiceAction } from "./actionExecutor.ts";
 
-test("global voice executor navigates to public modules", async () => {
-  const result = await executeVoiceAction({ type: "NAVIGATE", module: "instinto" });
-  assert.equal(hbgCore.getModule(), "instinto");
-  assert.match(result, /INSTINTO/i);
+test("global voice executor routes navigation through the shell action", async () => {
   hbgCore.setModule("universo");
+  let received;
+  const unregister = hbgCore.registerAction("universe.navigate", (payload) => {
+    received = payload;
+    hbgCore.setModule(payload.module);
+    return { success: true, data: { module: payload.module } };
+  });
+  try {
+    const result = await executeVoiceAction({ type: "NAVIGATE", module: "instinto" });
+    assert.equal(hbgCore.getModule(), "instinto");
+    assert.deepEqual(received, { module: "instinto" });
+    assert.match(result, /INSTINTO/i);
+  } finally {
+    unregister();
+    hbgCore.setModule("universo");
+  }
 });
 
 test("global voice executor explains capabilities and module information", async () => {
