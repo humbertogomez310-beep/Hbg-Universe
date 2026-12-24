@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
 import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
-import { readVoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode.ts";
+import { readVoiceMode, shouldAcceptBrowserVoiceResult, isWakeOnlyUtterance } from "./voiceMode.ts";
 
 test("HBG LINGUA normalizes accents, punctuation and repeated spaces", () => {
   assert.equal(normalizeUtterance("  BÁJALE,   UN POQUITO!!! "), "bajale un poquito");
@@ -339,7 +339,10 @@ test("bare and prefixed HBG command text strips the wake phrase", () => {
   assert.equal(inspectUtterance("hey hache be ge, pausa").text, "pausa");
   assert.equal(inspectUtterance("HBG, pausa").text, "pausa");
   assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
+  const bareWake = interpretUtterance("HBG");
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: bareWake.wakePhrasePresent, commandText: bareWake.text }), true);
   const barePause = interpretUtterance("HBG, pausa");
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: barePause.wakePhrasePresent, commandText: barePause.text }), false);
   assert.equal(barePause.wakePhrasePresent, true);
   assert.equal(barePause.action.type, "PAUSE");
   assert.equal(interpretUtterance("HBG, siguiente").action.type, "NEXT");
