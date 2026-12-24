@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deleteTrackLyrics, getAudioDuration, getTrackLyrics, saveAudioBlob, saveTrackLyrics } from "./vibraDB.ts";
+import { deleteTrackLyrics, getAudioDuration, getTrackLyrics, isStorageQuotaExceeded, saveAudioBlob, saveTrackLyrics } from "./vibraDB.ts";
 
 function installAudioMock({ emitMetadata = true, duration = 123 } = {}) {
   const originalAudio = globalThis.Audio;
@@ -58,6 +58,13 @@ function replaceIndexedDB(value) {
     else delete globalThis.indexedDB;
   };
 }
+
+test("VIBRA identifies IndexedDB quota errors across browser error shapes", () => {
+  assert.equal(isStorageQuotaExceeded(new DOMException("quota", "QuotaExceededError")), true);
+  assert.equal(isStorageQuotaExceeded({ name: "QuotaExceededError" }), true);
+  assert.equal(isStorageQuotaExceeded(new Error("unrelated failure")), false);
+  assert.equal(isStorageQuotaExceeded(null), false);
+});
 
 test("audio metadata probe is muted and releases the media element and Blob URL", async () => {
   const mock = installAudioMock();

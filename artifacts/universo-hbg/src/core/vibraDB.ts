@@ -34,6 +34,13 @@ export interface TrackMeta {
   moodScores?: Record<string, number>;
 }
 
+export function isStorageQuotaExceeded(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "QuotaExceededError";
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
