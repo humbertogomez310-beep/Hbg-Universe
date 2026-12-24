@@ -31,6 +31,23 @@ test("global voice executor explains capabilities and module information", async
   assert.match(info, /VIBRA/i);
 });
 
+test("global voice executor creates and persists a lyric draft through INSTINTO", async () => {
+  const received = [];
+  const unregister = hbgCore.registerAction("instinto.createLyricDraft", (payload) => {
+    received.push(payload);
+    return { success: true, data: { title: payload.title, module: "instinto" } };
+  });
+  try {
+    const result = await executeVoiceAction({ type: "CREATE_LYRIC_DRAFT", title: "Mi camino" });
+    assert.equal(hbgCore.getModule(), "instinto");
+    assert.match(result, /Mi camino.*creado y guardado/i);
+    assert.deepEqual(received, [{ title: "Mi camino" }]);
+  } finally {
+    unregister();
+    hbgCore.setModule("universo");
+  }
+});
+
 test("global voice executor creates a real song through the INSTINTO songwriter", async () => {
   const received = [];
   const unregister = hbgCore.registerAction("instinto.createSong", (payload) => {
