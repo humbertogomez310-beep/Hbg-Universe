@@ -3331,7 +3331,7 @@ export function VibraModule() {
             </p>
             {getAndroidBridge() ? (
               <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startAndroidDeviceScan(); }} disabled={deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")}>
-                {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO DISPOSITIVO…" : "⌕ ESCANEAR DISPOSITIVO"}
+                {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO DISPOSITIVO…" : "⌕ ESCANEAR DISPOSITIVO"}
               </button>
             ) : (
               <>
