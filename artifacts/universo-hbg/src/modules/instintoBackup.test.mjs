@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInstintoBackup, parseInstintoBackup } from "./instintoBackup.ts";
+import { createInstintoBackup, createInstintoLyricDraft, parseInstintoBackup } from "./instintoBackup.ts";
 
 const sample = () => createInstintoBackup(
   [{
@@ -58,4 +58,17 @@ test("INSTINTO backup enforces collection and field size limits", () => {
     ...backup,
     draft: { ...backup.draft, content: "x".repeat(100_001) },
   }), /respaldo válido/i);
+});
+
+test("INSTINTO creates a validated lyric draft with an initial verse", () => {
+  const lyric = createInstintoLyricDraft("  Primera canción  ", "2026-12-23T12:00:00.000Z", "lyric-new");
+  assert.equal(lyric.id, "lyric-new");
+  assert.equal(lyric.title, "Primera canción");
+  assert.deepEqual(lyric.sections, [{ id: "lyric-new-section-1", type: "verso", content: "" }]);
+  assert.equal(lyric.createdAt, lyric.updatedAt);
+});
+
+test("INSTINTO rejects empty or oversized lyric draft titles", () => {
+  assert.throws(() => createInstintoLyricDraft("   "), /título de la letra/i);
+  assert.throws(() => createInstintoLyricDraft("x".repeat(501)), /título de la letra/i);
 });
