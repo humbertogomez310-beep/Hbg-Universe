@@ -343,9 +343,9 @@ test("bare and prefixed HBG command text strips the wake phrase", () => {
   assert.equal(inspectUtterance("HBG, pausa").text, "pausa");
   assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
   const bareWake = interpretUtterance("HBG");
-  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: bareWake.wakePhrasePresent, commandText: bareWake.text }), true);
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: bareWake.wakePhrasePresent, commandText: bareWake.normalizedText }), true);
   const barePause = interpretUtterance("HBG, pausa");
-  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: barePause.wakePhrasePresent, commandText: barePause.text }), false);
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: barePause.wakePhrasePresent, commandText: barePause.normalizedText }), false);
   assert.equal(barePause.wakePhrasePresent, true);
   assert.equal(barePause.action.type, "PAUSE");
   assert.equal(interpretUtterance("HBG, siguiente").action.type, "NEXT");
