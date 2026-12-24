@@ -2581,16 +2581,19 @@ export function VibraModule() {
     setImportMsg(null);
     let imported = 0;
     let failed = 0;
+    let quotaExceeded = false;
 
     const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
 
     for (const file of Array.from(files)) {
+      let pendingTrackId: string | null = null;
       try {
         if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
           failed++;
           continue;
         }
         const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        pendingTrackId = id;
         const { title, artist } = parseFilename(file.name);
         // File ya es un Blob: guardarlo directamente evita duplicar el archivo completo en RAM.
         const blob: Blob = file;
@@ -2613,16 +2616,33 @@ export function VibraModule() {
           setCurrentId(id);
           loadTrack(id, false);
         }
-      } catch {
+      } catch (cause) {
+        if (isStorageQuotaExceeded(cause)) {
+          quotaExceeded = true;
+          if (pendingTrackId) {
+            try { await deleteAudioBlob(pendingTrackId); } catch {}
+            try { await deleteTrackMeta(pendingTrackId); } catch {}
+          }
+          failed++;
+          break;
+        }
         failed++;
       }
     }
 
-    setImportMsg(
-      imported > 0
-        ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-        : `✗ No se pudo importar — verifica el formato del archivo`
-    );
+    if (quotaExceeded) {
+      setImportMsg(
+        imported > 0
+          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""} · almacenamiento insuficiente; libera espacio y reintenta.`
+          : "✗ Almacenamiento del navegador insuficiente. Libera espacio y reintenta."
+      );
+    } else {
+      setImportMsg(
+        imported > 0
+          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
+          : "✗ No se pudo importar — verifica el formato del archivo"
+      );
+    }
     setTimeout(() => setImportMsg(null), 5000);
     setImporting(false);
   };
