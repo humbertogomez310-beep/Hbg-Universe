@@ -20,13 +20,13 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
   assert.deepEqual(inspectUtterance("Oye INSTINTO, crea una canción").wakeTarget, "instinto");
 });
 
-test("HBG LINGUA only activates on prefixed wake phrases", () => {
+test("HBG LINGUA recognizes bare HBG and preserves the existing wake variants", () => {
   assert.equal(inspectUtterance("ayer dije oye hbg").wakePhrasePresent, false);
-  for (const phrase of ["oye HBG", "hey hache be ge", "hola ache be g", "okey h b g", "okay a b g", "ok HBG"]) {
+  for (const phrase of ["HBG", "HBG siguiente", "oye HBG", "hey hache be ge", "hola ache be g", "okey h b g", "okay a b g", "ok HBG"]) {
     assert.equal(hasHbgWakePhrase(phrase), true, phrase);
     assert.equal(inspectUtterance(phrase).wakeTarget, "hbg", phrase);
   }
-  for (const phrase of ["HBG", "HBG siguiente", "hache be ge", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
+  for (const phrase of ["hache be ge", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
 });
 
 test("HBG LINGUA classifies volume changes as persistent user intent", () => {
@@ -252,13 +252,14 @@ test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natura
   }
 });
 
-test("HBG LINGUA requires a prefix for wake but preserves direct app invocation metadata", () => {
+test("HBG LINGUA recognizes literal bare HBG and preserves direct app invocation metadata", () => {
   assert.deepEqual(inspectUtterance("HBG"), {
     raw: "HBG",
     text: "",
-    wakePhrasePresent: false,
+    wakePhrasePresent: true,
     wakeTarget: "hbg",
   });
+  assert.equal(inspectUtterance("HBG siguiente").wakePhrasePresent, true);
   assert.equal(interpretUtterance("Oye HBG, sube el volumen").action.type, "ADJUST_VOLUME");
   assert.equal(interpretUtterance("VIBRA, pausa").wakeTarget, "vibra");
   assert.equal(interpretUtterance("INSTINTO, crea una canción").wakeTarget, "instinto");
@@ -334,9 +335,15 @@ test("HBG LINGUA reuses learned DJ direction intent while preserving the user's 
   });
 });
 
-test("wake-prefixed command text strips the wake phrase", () => {
+test("bare and prefixed HBG command text strips the wake phrase", () => {
   assert.equal(inspectUtterance("hey hache be ge, pausa").text, "pausa");
+  assert.equal(inspectUtterance("HBG, pausa").text, "pausa");
   assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
+  const barePause = interpretUtterance("HBG, pausa");
+  assert.equal(barePause.wakePhrasePresent, true);
+  assert.equal(barePause.action.type, "PAUSE");
+  assert.equal(interpretUtterance("HBG, siguiente").action.type, "NEXT");
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: barePause.wakePhrasePresent }), true);
 });
 
 test("wake sessions accept chained unprefixed commands but standby ignores them", () => {
