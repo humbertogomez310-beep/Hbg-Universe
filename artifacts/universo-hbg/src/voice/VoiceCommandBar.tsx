@@ -3,7 +3,7 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { detectVoiceAvailability } from "./voiceCompatibility";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
-import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
+import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult, isWakeOnlyUtterance } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceAudioSession, beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
