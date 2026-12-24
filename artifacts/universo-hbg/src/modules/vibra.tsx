@@ -2533,6 +2533,7 @@ export function VibraModule() {
     }
   };
 
+  const startAndroidDeviceScan = async () => {
     if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
     const bridge = getAndroidBridge();
     if (!bridge) {
