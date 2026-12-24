@@ -68,8 +68,8 @@ export function UniversoModule() {
   const [localAICapability, setLocalAICapability] = useState<WebGpuGateResult | null>(null);
   const [installReminderUntil, setInstallReminderUntil] = useState<number | undefined>(undefined);
   const [installReminderChecked, setInstallReminderChecked] = useState(false);
-  // Gemini es el proveedor conversacional predeterminado; la IA local requiere opt-in.
-  const [preferRemoteForSession, setPreferRemoteForSession] = useState(true);
+  // Local-first: cuando el motor local esté listo, se usa por defecto. La IA remota es una opción explícita de sesión.
+  const [preferRemoteForSession, setPreferRemoteForSession] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
   const [streamingText, setStreamingText] = useState<string | null>(null);
   const pendingTokensRef = useRef("");
