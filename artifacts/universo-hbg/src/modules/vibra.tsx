@@ -1049,6 +1049,7 @@ export function VibraModule() {
     }
     setCurrentId(trackId);
     setCurrentTime(startAt);
+    setIsPlaying(false);
     void loadTrack(trackId, resumePlayback, startAt);
   };
 
@@ -1265,6 +1266,7 @@ export function VibraModule() {
           voiceCaptureActive={voiceCaptureActive}
           direction={musicDirection}
           onTrackChange={(trackId) => setCurrentId(trackId)}
+          onPlaybackChange={(playing) => setIsPlaying(playing)}
           onExit={exitDjCabin}
         />
       )}
