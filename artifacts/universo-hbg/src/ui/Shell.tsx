@@ -143,6 +143,24 @@ export function Shell() {
 
     return unsubscribe;
   }, []);
+  // All CORE navigation requests pass through the shell so OWNER-only
+  // modules keep the same gate as direct navigation.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("universe.navigate", (payload) => {
+      const module = payload?.module;
+      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "terminador") {
+        return { success: false, error: "El módulo solicitado no existe." };
+      }
+      if (module === "terminador" && (!isOwner || checking)) {
+        setShowOwnerGate(true);
+        return { success: false, error: "TERMINADOR requiere una sesión OWNER confirmada." };
+      }
+      hbgCore.setModule(module);
+      setShowMenu(false);
+      return { success: true, data: { module } };
+    });
+    return unregister;
+  }, [isOwner, checking]);
 
   useEffect(() => {
     void ownerSession.checkSession();
