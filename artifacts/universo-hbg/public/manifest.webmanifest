@@ -23,10 +23,16 @@
       "purpose": "any"
     },
     {
+      "src": "/icons/hbg-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/icons/hbg.svg",
       "sizes": "any 512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
