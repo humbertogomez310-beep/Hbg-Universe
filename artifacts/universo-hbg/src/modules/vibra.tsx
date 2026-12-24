@@ -318,7 +318,7 @@ export function VibraModule() {
   });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
-  const [filterFavs, setFilterFavs] = useState(false);
+  const [libraryFilter, setLibraryFilter] = useState<"all" | "favorites" | "history">("all");
   const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
@@ -375,6 +375,8 @@ export function VibraModule() {
   const currentUrlRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
+  const pendingAndroidScanRef = useRef(false);
+  const startAndroidDeviceScanRef = useRef<(() => void) | null>(null);
   const progressRafRef = useRef<number | null>(null);
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
@@ -712,44 +714,23 @@ export function VibraModule() {
     });
   }, []);
 
-  // On Android, ask permission once when VIBRA opens and import authorized audio locally.
-  // This is discovery, not a manual scan action; the normal library and original files stay intact.
+  // The full-device scan is explicit: VIBRA never starts importing audio just because the screen opened.
   useEffect(() => {
-    const bridge = getAndroidBridge();
-    if (!bridge) return;
-    let cancelled = false;
-
-    const syncAuthorizedAudio = async () => {
-      if (!bridge.hasAudioPermission()) {
-        bridge.requestAudioPermission();
-        return;
-      }
-      try {
-        const imported = await importAndroidAudioLibrary();
-        if (cancelled || imported.length === 0) return;
-        setTracks((previous) => {
-          const known = new Set(previous.map((track) => track.id));
-          return [...previous, ...imported.filter((track) => !known.has(track.id))]
-            .sort((left, right) => left.importedAt - right.importedAt);
-        });
-        setImportMsg(`${imported.length} canciones autorizadas se añadieron a la biblioteca local de VIBRA.`);
-      } catch (cause) {
-        if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "No se pudo importar el audio autorizado del dispositivo.");
-        }
-      }
-    };
-
+    if (!getAndroidBridge()) return;
     const onPermission = (event: Event) => {
       const detail = (event as CustomEvent<{ granted?: boolean }>).detail;
-      if (detail?.granted) void syncAuthorizedAudio();
+      if (detail?.granted && pendingAndroidScanRef.current) {
+        pendingAndroidScanRef.current = false;
+        startAndroidDeviceScanRef.current?.();
+      } else if (detail?.granted) {
+        setDeviceScanStatus("PERMISO CONCEDIDO · PULSA ESCANEAR DISPOSITIVO CUANDO QUIERAS.");
+      } else {
+        pendingAndroidScanRef.current = false;
+        setDeviceScanStatus("PERMISO DE AUDIO NO CONCEDIDO · LA BIBLIOTECA NO SE MODIFICÓ.");
+      }
     };
     window.addEventListener("hbg:audio-permission", onPermission);
-    void syncAuthorizedAudio();
-    return () => {
-      cancelled = true;
-      window.removeEventListener("hbg:audio-permission", onPermission);
-    };
+    return () => window.removeEventListener("hbg:audio-permission", onPermission);
   }, []);
 
   // Restore an interrupted scan as PAUSED. Never resume analysis automatically on app launch.
@@ -2551,6 +2532,43 @@ export function VibraModule() {
     }
   };
 
+  const startAndroidDeviceScan = async () => {
+    if (deviceScanStatus === "ESCANEANDO") return;
+    const bridge = getAndroidBridge();
+    if (!bridge) {
+      setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIastore.");
+      return;
+    }
+    if (!bridge.hasAudioPermission()) {
+      pendingAndroidScanRef.current = true;
+      setDeviceScanStatus("ESPERANDO AUTORIZACIÓN DE AUDIO DEL SISTEMA…");
+      bridge.requestAudioPermission();
+      return;
+    }
+
+    setDeviceScanStatus("PREPARANDO ESCANEO DEL DISPOSITIVO…");
+    try {
+      const imported = await importAndroidAudioLibrary((processed, total) => {
+        setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
+      }, {
+        includeShortAudio: includeShortDeviceAudio,
+        includeVoiceNotes,
+      });
+      const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
+      setTracks(refreshed);
+      setImportMsg(imported.length
+        ? `✓ ${imported.length} canciones nuevas incorporadas desde el dispositivo.`
+        : "✓ Biblioteca del dispositivo revisada; no hay canciones nuevas para importar.");
+      setDeviceScanStatus(imported.length
+        ? `ESCANEO TERMINADO · ${imported.length} NUEVAS · LOS ORIGINALES SIGUEN INTACTOS.`
+        : "ESCANEO TERMINADO · BIBLIOTECA AL DÍA · NO SE REIMPORTARON CANCIONES.");
+    } catch (cause) {
+      setDeviceScanStatus("ESCANEO INTERRUMPIDO · REVISA EL PERMISO O EL ESPACIO DISPONIBLE.");
+      setError(cause instanceof Error ? cause.message : "No se pudo escanear el audio del dispositivo.");
+    }
+  };
+  startAndroidDeviceScanRef.current = () => { void startAndroidDeviceScan(); };
+
   const startDeviceDirectoryScan = async () => {
     if (deviceScanStatus === "ESCANEANDO") return;
 
@@ -2775,8 +2793,12 @@ export function VibraModule() {
   };
 
   const filteredTracks = tracks
-    .filter((t) => !filterFavs || favorites.has(t.id))
+    .filter((t) => libraryFilter !== "favorites" || favorites.has(t.id))
+    .filter((t) => libraryFilter !== "history" || recentTrackIds.includes(t.id))
     .filter((t) => !searchQ || t.title.toLowerCase().includes(searchQ.toLowerCase()) || t.artist.toLowerCase().includes(searchQ.toLowerCase()));
+  if (libraryFilter === "history") {
+    filteredTracks.sort((left, right) => recentTrackIds.indexOf(left.id) - recentTrackIds.indexOf(right.id));
+  }
 
   const normalQueueTracks = useMemo(
     () => normalQueueIds.map((id) => tracks.find((track) => track.id === id)).filter((track): track is TrackMeta => Boolean(track)),
@@ -2813,7 +2835,7 @@ export function VibraModule() {
     { id: "eq", label: "EQ PRO" },
     { id: "perfil", label: "PERFIL" },
     { id: "universo", label: "UNIVERSO HBG" },
-    { id: "scan", label: "DUPLICADOS" },
+    { id: "scan", label: "ESCANEO" },
   ];
 
   return (
@@ -3303,17 +3325,26 @@ export function VibraModule() {
       {view === "scan" && (
         <>
           <div className="hbg-card" style={{ marginTop: 10, border: "1px solid var(--border-dim)" }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ESCANEAR CARPETA DE MÚSICA</div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>CENTRO DE ESCANEO MUSICAL</div>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
-              En la PWA, autoriza una carpeta y VIBRA recorrerá sus subcarpetas. En Android nativo, VIBRA puede importar la biblioteca mediante el permiso de audio del sistema. Los archivos originales no se mueven ni se suben.
+              Escanea el almacenamiento autorizado del teléfono desde la app Android. En la PWA solo se pueden leer las carpetas que selecciones manualmente; el navegador no permite recorrer todo Android.
             </p>
-            <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8 }} onClick={() => { void startDeviceDirectoryScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
-              {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO…" : "⌕ AUTORIZAR CARPETA Y ESCANEAR"}
-            </button>
+            {getAndroidBridge() ? (
+              <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startAndroidDeviceScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
+                {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO DISPOSITIVO…" : "⌕ ESCANEAR DISPOSITIVO"}
+              </button>
+            ) : (
+              <>
+                <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startDeviceDirectoryScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
+                  {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO CARPETA…" : "⌕ SELECCIONAR CARPETA Y ESCANEAR"}
+                </button>
+                <small style={{ display: "block", marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>Para escaneo completo con MediaStore, instala la compilación Android de Universo HBG.</small>
+              </>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
               <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
                 <input type="checkbox" checked={includeShortDeviceAudio} onChange={(event) => setIncludeShortDeviceAudio(event.target.checked)} />
-                Permitir archivos de menos de 60 segundos
+                Incluir música de menos de 60 segundos
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
                 <input type="checkbox" checked={includeVoiceNotes} onChange={(event) => setIncludeVoiceNotes(event.target.checked)} />
@@ -3322,10 +3353,27 @@ export function VibraModule() {
             </div>
             {deviceScanStatus && <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>{deviceScanStatus}</div>}
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 7 }}>
-              La huella SHA-256 se calcula de forma secuencial en archivos de hasta 32 MB para evitar picos de memoria. Archivos grandes se importan sin hash.
+              No se reimportan los identificadores ya registrados. Si coinciden los metadatos, VIBRA compara SHA-256 antes de importar otra copia. Los originales nunca se mueven ni se eliminan.
             </p>
           </div>
-        <section className="hbg-card" aria-label="Revisión independiente de duplicados">
+          <div className="hbg-card" style={{ marginTop: 10 }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ANÁLISIS DE BIBLIOTECA PARA AUTO DJ</div>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
+              Analiza las canciones guardadas localmente para estimar BPM, energía, ritmo y tonalidad. Auto DJ reutiliza los resultados y prepara sus siguientes candidatas.
+            </p>
+            <div style={{ display: "flex", gap: 8, marginTop: 9, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-primary" onClick={startLibraryScan} disabled={libraryScanStatus === "running" || libraryScanStatus === "pausing" || tracks.length === 0}>
+                {libraryScanStatus === "paused" ? "▶ REANUDAR ANÁLISIS" : libraryScanStatus === "running" ? "◎ ANALIZANDO…" : "▶ ANALIZAR BIBLIOTECA"}
+              </button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLibraryScan} disabled={libraryScanStatus !== "running"}>PAUSAR</button>
+            </div>
+            <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+              {libraryScanStatus === "idle" ? "ANÁLISIS PENDIENTE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
+              {libraryScanProgress.currentTitle ? " · " + libraryScanProgress.currentTitle : ""}
+              {libraryScanProgress.total > 0 ? " · " + Math.round(libraryScanProgress.processed / libraryScanProgress.total * 100) + "%" : ""}
+            </div>
+          </div>
+          <section className="hbg-card" aria-label="Revisión independiente de duplicados">
           <div className="section-title">// REVISIÓN DE DUPLICADOS</div>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", lineHeight: 1.6 }}>
             Esta revisión es independiente de Auto DJ. Compara canciones de la biblioteca local y nunca elimina archivos sin tu confirmación.
@@ -3379,9 +3427,16 @@ export function VibraModule() {
           </div>
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-            <button className="hbg-badge" style={{ cursor: "pointer", background: !filterFavs ? `${mood.color}18` : undefined, borderColor: !filterFavs ? mood.color : "var(--border-dim)", color: !filterFavs ? mood.color : "var(--text-muted)" }} onClick={() => setFilterFavs(false)}>TODAS</button>
-            <button className="hbg-badge" style={{ cursor: "pointer", background: filterFavs ? `${mood.color}18` : undefined, borderColor: filterFavs ? mood.color : "var(--border-dim)", color: filterFavs ? mood.color : "var(--text-muted)" }} onClick={() => setFilterFavs(true)}>★ FAVORITAS</button>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginLeft: "auto", alignSelf: "center" }}>{filteredTracks.length} de {tracks.length} canciones</span>
+            {([
+              { id: "all", label: "TODAS" },
+              { id: "favorites", label: "★ FAVORITAS" },
+              { id: "history", label: "◷ HISTORIAL" },
+            ] as const).map((tab) => (
+              <button key={tab.id} className="hbg-badge" aria-pressed={libraryFilter === tab.id}
+                style={{ cursor: "pointer", background: libraryFilter === tab.id ? `${mood.color}18` : undefined, borderColor: libraryFilter === tab.id ? mood.color : "var(--border-dim)", color: libraryFilter === tab.id ? mood.color : "var(--text-muted)" }}
+                onClick={() => setLibraryFilter(tab.id)}>{tab.label}</button>
+            ))}
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginLeft: "auto", alignSelf: "center" }}>{filteredTracks.length} canciones · {tracks.length} en biblioteca</span>
           </div>
 
           {tracks.length === 0 ? (
