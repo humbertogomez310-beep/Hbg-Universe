@@ -132,6 +132,17 @@ test("HBG LINGUA classifies direct play requests consistently and extracts expli
   });
 });
 
+test("HBG LINGUA distinguishes creating a saved lyric draft from generating a full song", () => {
+  assert.deepEqual(interpretUtterance("Crea una letra titulada Mi camino").action, {
+    type: "CREATE_LYRIC_DRAFT",
+    title: "Mi camino",
+  });
+  assert.deepEqual(interpretUtterance("Prepara un borrador de letra llamado Nuestra historia").action, {
+    type: "UNKNOWN",
+    raw: "Prepara un borrador de letra llamado Nuestra historia",
+  });
+});
+
 test("HBG LINGUA keeps named song requests as track searches after control priority", () => {
   assert.deepEqual(interpretUtterance("Pon Despacito").action, {
     type: "PLAY_TRACK",
