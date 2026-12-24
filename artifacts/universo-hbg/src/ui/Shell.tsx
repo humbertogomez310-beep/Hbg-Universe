@@ -249,9 +249,14 @@ export function Shell() {
 
       <div className="hbg-shell">
         <header className="hbg-topbar">
-          <span className="hbg-logo" {...logoGesture}>
-            UNIVERSO HBG
-          </span>
+          <img
+            className="hbg-logo"
+            src="/icons/hbg.svg"
+            alt="Universo HBG"
+            title="Universo HBG · acceso del OWNER"
+            draggable={false}
+            {...logoGesture}
+          />
 
           <div className="hbg-topbar-divider" />
 

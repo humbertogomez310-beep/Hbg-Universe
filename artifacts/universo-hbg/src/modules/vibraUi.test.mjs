@@ -78,7 +78,7 @@ test("library analysis uses an offline context and passes known track duration",
 test("VIBRA keeps browser folder scanning and Android MediaStore import available", () => {
   assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
   assert.match(source, /startDeviceDirectoryScan/);
-  assert.match(source, /AUTORIZAR CARPETA Y ESCANEAR/);
+  assert.match(source, /SELECCIONAR CARPETA Y ESCANEAR/);
   assert.match(source, /webkitdirectory/);
   assert.match(source, /importAndroidAudioLibrary/);
   assert.match(source, /hbg:audio-permission/);
