@@ -364,6 +364,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       } else if (voiceMode === "wake-word" && !buttonAuthorized && wakeSessionActiveRef.current) {
         resetWakeSessionTimeout();
       }
+      if (voiceMode === "wake-word" && !buttonAuthorized && isWakeOnlyUtterance({ wakePhrasePresent: interpretation.wakePhrasePresent, commandText: interpretation.text })) {
+        setWakePending(false);
+        return;
+      }
     }
     if (interpretation.action.type === "CANCEL") {
       const queuedCommands = commandQueueRef.current.length;
