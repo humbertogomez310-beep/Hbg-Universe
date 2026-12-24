@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { deleteTrackLyrics, getAudioDuration, getTrackLyrics, saveAudioBlob, saveTrackLyrics } from "./vibraDB.ts";
+import { deleteTrackLyrics, getAudioDuration, getTrackLyrics, isStorageQuotaExceeded, saveAudioBlob, saveTrackLyrics } from "./vibraDB.ts";
 
 function installAudioMock({ emitMetadata = true, duration = 123 } = {}) {
   const originalAudio = globalThis.Audio;
