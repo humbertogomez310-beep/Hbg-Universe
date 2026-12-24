@@ -2528,7 +2528,11 @@ export function VibraModule() {
             shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
             "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
           : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBL  const startAndroidDeviceScan = async () => {
+            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+      );
+    }
+  };
+
     if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
     const bridge = getAndroidBridge();
     if (!bridge) {
@@ -2570,7 +2574,6 @@ export function VibraModule() {
     }
   };
   startAndroidDeviceScanRef.current = () => { void startAndroidDeviceScan(); };
-rrent = () => { void startAndroidDeviceScan(); };
 
   const startDeviceDirectoryScan = async () => {
     if (deviceScanStatus === "ESCANEANDO") return;
