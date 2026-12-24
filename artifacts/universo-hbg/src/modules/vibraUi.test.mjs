@@ -87,7 +87,7 @@ test("VIBRA keeps browser folder scanning and Android MediaStore import availabl
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
   assert.match(source, /for \(const file of Array\.from\(files\)\)/);
   assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.match(source, /maxHashBytes = 32 \* 1024 \* 1024/);
+  assert.match(source, /maxHashBytes = 16 \* 1024 \* 1024/);
   assert.match(source, /window\.confirm\(/);
 });
 
