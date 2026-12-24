@@ -122,3 +122,29 @@ Los esquemas deben validarse en runtime. No aceptar nombres de acciones o argume
 
 ## Regla de continuidad
 Mantener el orden INSPECCIONAR → IMPLEMENTAR → PROBAR → CORREGIR → CERRAR → AVANZAR. No modificar HBG Authority ni desplegar a producción como parte de esta especificación. Registrar los incidentes y aprendizajes en una retrospectiva independiente al cierre del trabajo.
+
+## Avance de implementación — 2026-12-23
+
+### Implementado en la rama de trabajo
+- `Shell` registra `universe.navigate` en HBG CORE. Valida el módulo solicitado y mantiene la barrera de sesión OWNER para TERMINADOR.
+- El chat de HBG CORE enruta `NAVIGATE` mediante la capacidad registrada, en lugar de cambiar el módulo directamente.
+- `INSTINTO` registra `instinto.createLyricDraft` mientras el módulo está montado. La acción valida el título, crea un borrador local con un primer verso y lo guarda con el almacenamiento existente.
+- `CREATE_SONG` en HBG CORE despacha esa acción y comunica el resultado; la petición tiene timeout.
+- `djMixEngine` recibió endurecimiento preliminar: duración de crossfade normalizada y listeners instalados antes de iniciar la carga del deck. Se limpian recursos cuando falla la preparación.
+
+### Estado real de VIBRA
+- `vibra.tsx` todavía usa un único elemento `HTMLAudioElement` para reproducción, EQ y visualizador.
+- `VibraDjMixEngine` no está importado ni integrado en `vibra.tsx`; por tanto, la mezcla A/B y el crossfade no están activos en la experiencia de VIBRA.
+- La integración debe diseñarse por separado para preservar biblioteca, reproducción, EQ, visualizador, Auto DJ, ducking y restauración de estado.
+
+### Validación observada
+- GitHub Actions CI pasó en el commit `80d4313413f7e059375b6ea3620cf8213d932525`: pruebas API, pruebas de Universo HBG, typecheck y build de producción del workspace.
+- El preview de Vercel no finaliza: la compilación de Vite genera `artifacts/universo-hbg/dist/public`, pero el proyecto Vercel espera un directorio `public` en la raíz. No se alteró la configuración de Vercel.
+- PR #205 permanece abierto como borrador contra `replit-agent`; no está fusionado ni publicado.
+- No se modificó HBG Authority, autenticación ni permisos.
+
+### Próxima secuencia
+1. Diseñar la integración de dos decks con el grafo de audio actual de VIBRA, sin reemplazar la reproducción antes de tener pruebas.
+2. Añadir pruebas de ciclo de vida, preparación, error, crossfade, cambio de deck y limpieza de URLs.
+3. Integrar Auto DJ para preparar y transicionar al siguiente track sin interrumpir la canción actual.
+4. Probar en navegador y Android antes de considerar la experiencia cerrada.
