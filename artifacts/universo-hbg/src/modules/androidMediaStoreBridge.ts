@@ -152,8 +152,6 @@ export async function importAndroidAudioLibrary(
               }
             }
             if (candidateHash === contentHash) {
-              processed += 1;
-              onProgress?.(processed, items.length);
               throw new Error("HBG_EXACT_DUPLICATE");
             }
           }
