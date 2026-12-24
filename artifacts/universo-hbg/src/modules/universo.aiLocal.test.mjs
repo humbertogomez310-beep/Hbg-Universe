@@ -74,7 +74,7 @@ test("UNKNOWN + idle + remoto disponible usa remoto, no askLocal", async () => {
   assert.equal(calls.local, 0);
 });
 
-test("UNKNOWN + ready usa askLocal solo con opt-in local", async () => {
+test("UNKNOWN + ready usa askLocal cuando no se prefiere remoto", async () => {
   const { calls, options } = dependencies({ localStatus: "ready", preferRemote: false });
   const response = await resolveChatResponse(options);
   assert.equal(response, "respuesta local");
