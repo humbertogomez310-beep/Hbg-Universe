@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSupportedDeviceAudioFile } from "./deviceAudioScanner.ts";
+import { hasAudioDirectoryPicker, isSupportedDeviceAudioFile, pickAudioDirectory } from "./deviceAudioScanner.ts";
 
 test("device directory scanner accepts supported audio extensions case-insensitively", () => {
   for (const name of ["song.mp3", "track.WAV", "audio.flac", "voice.m4a", "sample.ogg", "clip.aac"]) {
