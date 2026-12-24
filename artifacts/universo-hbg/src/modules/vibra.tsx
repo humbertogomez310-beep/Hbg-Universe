@@ -2533,10 +2533,10 @@ export function VibraModule() {
   };
 
   const startAndroidDeviceScan = async () => {
-    if (deviceScanStatus === "ESCANEANDO") return;
+    if (deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
     const bridge = getAndroidBridge();
     if (!bridge) {
-      setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIastore.");
+      setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIASTORE.");
       return;
     }
     if (!bridge.hasAudioPermission()) {
@@ -3330,7 +3330,7 @@ export function VibraModule() {
               Escanea el almacenamiento autorizado del teléfono desde la app Android. En la PWA solo se pueden leer las carpetas que selecciones manualmente; el navegador no permite recorrer todo Android.
             </p>
             {getAndroidBridge() ? (
-              <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startAndroidDeviceScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
+              <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startAndroidDeviceScan(); }} disabled={deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")}>
                 {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO DISPOSITIVO…" : "⌕ ESCANEAR DISPOSITIVO"}
               </button>
             ) : (
