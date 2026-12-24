@@ -1030,8 +1030,31 @@ export function VibraModule() {
   const progressPct = Math.round(progress * 100);
   const horasEscuchadas = Math.round(tracks.reduce((a, t) => a + t.duration, 0) / 60);
 
+  const enterDjCabin = () => {
+    const audio = audioRef.current;
+    const wasPlaying = audio?.paused === false;
+    const startAt = audio?.currentTime ?? currentTime;
+    audio?.pause();
+    setIsPlaying(false);
+    setCurrentTime(startAt);
+    setDjStartPlaying(wasPlaying);
+    setView("dj");
+  };
+
+  const exitDjCabin = (trackId: string | null, startAt: number, resumePlayback: boolean) => {
+    setView("player");
+    if (!trackId) {
+      setIsPlaying(false);
+      return;
+    }
+    setCurrentId(trackId);
+    setCurrentTime(startAt);
+    void loadTrack(trackId, resumePlayback, startAt);
+  };
+
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
+    { id: "dj", label: "DJ VIBRA" },
     { id: "library", label: "BIBLIOTECA" },
     { id: "playlists", label: "PLAYLISTS" },
     { id: "modes", label: "MODOS" },
@@ -1057,7 +1080,7 @@ export function VibraModule() {
       {/* Sub-nav */}
       <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)" }}>
         {NAV_ITEMS.map((n) => (
-          <button key={n.id} onClick={() => setView(n.id)}
+          <button key={n.id} onClick={() => n.id === "dj" ? enterDjCabin() : setView(n.id)}
             style={{ flex: 1, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
             {n.label}
           </button>
