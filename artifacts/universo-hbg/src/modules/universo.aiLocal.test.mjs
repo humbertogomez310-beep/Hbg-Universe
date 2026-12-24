@@ -328,7 +328,7 @@ test("una respuesta local real se conserva cuando el usuario elige IA local", as
 
 test("UniversoModule activa preferencia remota por defecto y conecta la detección de eco", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\\(false\\)/);
+  assert.match(source, /preferRemoteForSession, setPreferRemoteForSession] = useState\(false\)/);
   const routing = readFileSync(new URL("./universoAI.ts", import.meta.url), "utf8");
   assert.match(routing, /preferRemote = false/);
   assert.match(source, /Las acciones reconocidas y las consultas se resuelven localmente cuando el motor está listo/);
