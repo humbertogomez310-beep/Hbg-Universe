@@ -136,6 +136,7 @@ export async function importAndroidAudioLibrary(
         normalizeMusicText(track.artist) === normalizeMusicText(artist)
       );
       let contentHash: string | null = null;
+      let exactDuplicate = false;
       if (candidates.length > 0) {
         contentHash = await hashAudioBlob(blob);
         if (contentHash) {
@@ -152,11 +153,13 @@ export async function importAndroidAudioLibrary(
               }
             }
             if (candidateHash === contentHash) {
-              throw new Error("HBG_EXACT_DUPLICATE");
+              exactDuplicate = true;
+              break;
             }
           }
         }
       }
+      if (exactDuplicate) continue;
       const meta: TrackMeta = {
         id,
         title,
@@ -174,23 +177,12 @@ export async function importAndroidAudioLibrary(
       imported.push(meta);
       existing.add(id);
       existingTracks.push(meta);
-    } catch (error) {
+    } catch {
       if (blobSaved) await deleteAudioBlob(id).catch(() => undefined);
-      // An exact duplicate is intentionally skipped; other unreadable files do not block the scan.
-      if (!(error instanceof Error) || error.message !== "HBG_EXACT_DUPLICATE") {
-        // One unreadable or unsupported item must not block the rest of the library.
-      }
-      if (!(error instanceof Error) || error.message !== "HBG_EXACT_DUPLICATE") {
-        processed += 1;
-        onProgress?.(processed, items.length);
-      }
-    }
-    if (blobSaved || !existing.has(id)) {
-      // Progress for successfully imported or skipped-without-storage items.
-      if (processed < items.length) {
-        processed += 1;
-        onProgress?.(processed, items.length);
-      }
+      // One unreadable file must not block the rest of the library.
+    } finally {
+      processed += 1;
+      onProgress?.(processed, items.length);
     }
   }
   return imported;
