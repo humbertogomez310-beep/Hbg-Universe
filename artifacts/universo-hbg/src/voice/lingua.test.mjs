@@ -132,6 +132,7 @@ test("HBG LINGUA classifies direct play requests consistently and extracts expli
   });
 });
 
+// Natural-language variants cover both feminine and masculine article usage.
 test("HBG LINGUA distinguishes creating a saved lyric draft from generating a full song", () => {
   assert.deepEqual(interpretUtterance("Crea una letra titulada Mi camino").action, {
     type: "CREATE_LYRIC_DRAFT",
