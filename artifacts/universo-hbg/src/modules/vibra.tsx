@@ -1102,35 +1102,15 @@ export function VibraModule() {
           />
           <button className="hbg-btn hbg-btn-primary" onClick={applyMusicDirection}>APLICAR</button>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={autoDjEnabled}
-            onClick={() => setAutoDjEnabled((enabled) => !enabled)}
-          >
-            AUTO DJ: {autoDjEnabled ? "ACTIVO" : "INACTIVO"}
-          </button>
-          <button
-            className="hbg-btn hbg-btn-ghost"
-            aria-pressed={partyMode}
-            onClick={() => {
-              const enabled = !partyMode;
-              setPartyMode(enabled);
-              if (enabled) {
-                setAutoDjEnabled(true);
-                setMusicDirection((current) => ({ ...current, energy: "up" }));
-              }
-            }}
-          >
-            FIESTA PRO: {partyMode ? "ACTIVA" : "INACTIVA"}
-          </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <span style={{ alignSelf: "center", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
-            Objetivo: {musicDirection.goal || "sin fijar"} · Preferencia de energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
-            {plannedNextTrack ? ` · Siguiente candidata: ${plannedNextTrack.title}` : ""}
+            Dirección: {musicDirection.goal || "sin fijar"} · Energía: {musicDirection.energy === "up" ? "más alta" : "estable"}
+            {plannedNextTrack ? ` · Candidata: ${plannedNextTrack.title}` : ""}
           </span>
+          <button className="hbg-btn hbg-btn-ghost" onClick={enterDjCabin}>ABRIR CABINA DJ VIBRA</button>
         </div>
         <div style={{ marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>
-          Selección local por coincidencia con título, artista o álbum. No se infieren géneros ni BPM; energía, Karaoke y adaptación ambiental no están implementados.
+          Auto DJ y Fiesta PRO se controlan dentro de la cabina única. El reproductor normal conserva su cola independiente.
         </div>
       </section>
       )}
