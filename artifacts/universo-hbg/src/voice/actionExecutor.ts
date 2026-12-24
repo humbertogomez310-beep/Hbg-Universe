@@ -94,6 +94,20 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         : result.error ?? "No se pudo abrir el módulo solicitado.";
     }
 
+    case "CREATE_LYRIC_DRAFT": {
+      hbgCore.setModule("instinto");
+      const result = await hbgCore.dispatchAction(
+        "instinto.createLyricDraft",
+        { title: action.title },
+        { timeoutMs: 30_000 },
+      );
+      if (!result.success) return result.error ?? "No se pudo crear el borrador de letra en INSTINTO.";
+      const data = result.data as { title?: string } | undefined;
+      return data?.title
+        ? `Borrador de letra "${data.title}" creado y guardado en INSTINTO.`
+        : "Borrador de letra creado y guardado en INSTINTO.";
+    }
+
     case "CREATE_SONG": {
       hbgCore.setModule("instinto");
       const result = await hbgCore.dispatchAction(
