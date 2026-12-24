@@ -182,6 +182,24 @@ export function Shell() {
     if (activeModule === "vibra") setVibraMounted(true);
   }, [activeModule]);
 
+  // CORE navigation is routed through the shell to preserve the OWNER gate.
+  useEffect(() => {
+    const unregister = hbgCore.registerAction("universe.navigate", (payload) => {
+      const module = payload?.module;
+      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "terminador") {
+        return { success: false, error: "El módulo solicitado no existe." };
+      }
+      if (module === "terminador" && (!isOwner || checking)) {
+        setShowOwnerGate(true);
+        return { success: false, error: "TERMINADOR requiere una sesión OWNER confirmada." };
+      }
+      hbgCore.setModule(module);
+      setShowMenu(false);
+      return { success: true, data: { module } };
+    });
+    return unregister;
+  }, [isOwner, checking]);
+
   useEffect(() => {
     void ownerSession.checkSession();
   }, []);
