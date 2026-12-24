@@ -87,10 +87,18 @@ test("VIBRA keeps browser folder scanning and Android MediaStore import availabl
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
   assert.match(source, /for \(const file of Array\.from\(files\)\)/);
   assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.match(source, /maxHashBytes = 32 \* 1024 \* 1024/);
+  assert.equal((source.match(/maxHashBytes = 16 \* 1024 \* 1024/g) ?? []).length, 2);
+  assert.doesNotMatch(source, /maxHashBytes = 32 \* 1024 \* 1024/);
   assert.match(source, /window\.confirm\(/);
 });
 
+
+test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
+  assert.match(source, /isStorageQuotaExceeded\(cause\)/);
+  assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
+  assert.match(source, /await deleteAudioBlob\(pendingTrackId\)/);
+  assert.match(source, /Almacenamiento del navegador insuficiente/);
+});
 
 test("VIBRA provides four primary tabs in a bottom navigation", () => {
   const itemsStart = source.indexOf("const PRIMARY_NAV_ITEMS:");
