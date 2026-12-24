@@ -18,6 +18,10 @@ export function createEqualPowerCrossfadeCurves(steps = 128): EqualPowerCurves {
   return { outgoing, incoming };
 }
 
+export function normalizeCrossfadeDurationMs(durationMs: number): number {
+  const requested = Number.isFinite(durationMs) ? durationMs : 8000;
+  return Math.round(Math.max(500, Math.min(30_000, requested)));
+}
 interface Deck {
   name: DjDeckName;
   audio: HTMLAudioElement;
@@ -133,8 +137,6 @@ export class VibraDjMixEngine {
     if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);
     const objectUrl = URL.createObjectURL(blob);
     deck.objectUrl = objectUrl;
-    deck.audio.src = objectUrl;
-    deck.audio.load();
 
     return new Promise((resolve) => {
       let settled = false;
@@ -144,13 +146,29 @@ export class VibraDjMixEngine {
         clearTimeout(timeout);
         deck.audio.removeEventListener("canplay", onReady);
         deck.audio.removeEventListener("error", onError);
+        if (!success) {
+          deck.audio.pause();
+          deck.audio.removeAttribute("src");
+          deck.audio.load();
+          if (deck.objectUrl === objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            deck.objectUrl = null;
+          }
+        }
         resolve(success);
       };
       const onReady = () => finish(true);
       const onError = () => finish(false);
       const timeout = setTimeout(() => finish(false), 12000);
+      // Attach listeners before load() so cached files cannot beat the handlers.
       deck.audio.addEventListener("canplay", onReady, { once: true });
       deck.audio.addEventListener("error", onError, { once: true });
+      try {
+        deck.audio.src = objectUrl;
+        deck.audio.load();
+      } catch {
+        finish(false);
+      }
     });
   }
 
@@ -169,7 +187,8 @@ export class VibraDjMixEngine {
     }
 
     const now = this.context.currentTime;
-    const duration = Math.max(0.5, Math.min(30, durationMs / 1000));
+    const transitionDurationMs = normalizeCrossfadeDurationMs(durationMs);
+    const duration = transitionDurationMs / 1000;
     scheduleGainCurve(outgoing.gain.gain, CURVES.outgoing, now, duration);
     scheduleGainCurve(incoming.gain.gain, CURVES.incoming, now, duration);
     this.activeIndex = 1 - this.activeIndex;
@@ -185,7 +204,7 @@ export class VibraDjMixEngine {
       outgoing.gain.gain.setValueAtTime(0, this.context.currentTime);
       incoming.gain.gain.cancelScheduledValues(this.context.currentTime);
       incoming.gain.gain.setValueAtTime(1, this.context.currentTime);
-    }, durationMs);
+    }, transitionDurationMs);
     return true;
   }
 
