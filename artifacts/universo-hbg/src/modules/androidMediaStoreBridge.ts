@@ -58,6 +58,15 @@ export interface AndroidAudioImportOptions {
   includeVoiceNotes?: boolean;
 }
 
+export interface AndroidAudioImportResult {
+  imported: TrackMeta[];
+  alreadyRegistered: number;
+  exactDuplicates: number;
+  shortAudio: number;
+  voiceNotes: number;
+  failed: number;
+}
+
 const VOICE_NOTE_NAME_PATTERN = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i;
 const MAX_DUPLICATE_HASH_BYTES = 16 * 1024 * 1024;
 
@@ -70,9 +79,11 @@ async function hashAudioBlob(blob: Blob): Promise<string | null> {
 export async function importAndroidAudioLibrary(
   onProgress?: (processed: number, total: number) => void,
   options: AndroidAudioImportOptions = {},
-): Promise<TrackMeta[]> {
+): Promise<AndroidAudioImportResult> {
   const bridge = getAndroidBridge();
-  if (!bridge || !bridge.hasAudioPermission()) return [];
+  if (!bridge || !bridge.hasAudioPermission()) {
+    return { imported: [], alreadyRegistered: 0, exactDuplicates: 0, shortAudio: 0, voiceNotes: 0, failed: 0 };
+  }
 
   let items: AndroidAudioItem[];
   try {
@@ -91,22 +102,30 @@ export async function importAndroidAudioLibrary(
   const existingTracks = await getAllTrackMeta();
   const existing = new Set(existingTracks.map((track) => track.id));
   const imported: TrackMeta[] = [];
+  let alreadyRegistered = 0;
+  let exactDuplicates = 0;
+  let shortAudio = 0;
+  let voiceNotes = 0;
+  let failed = 0;
   let processed = 0;
 
   for (const item of items) {
     const id = `android-media-${item.id}`;
     if (existing.has(id)) {
+      alreadyRegistered += 1;
       processed += 1;
       onProgress?.(processed, items.length);
       continue;
     }
     const duration = Math.max(0, Number(item.durationMs || 0) / 1000);
     if (!options.includeShortAudio && duration < 60) {
+      shortAudio += 1;
       processed += 1;
       onProgress?.(processed, items.length);
       continue;
     }
     if (!options.includeVoiceNotes && VOICE_NOTE_NAME_PATTERN.test(item.displayName)) {
+      voiceNotes += 1;
       processed += 1;
       onProgress?.(processed, items.length);
       continue;
@@ -159,7 +178,10 @@ export async function importAndroidAudioLibrary(
           }
         }
       }
-      if (exactDuplicate) continue;
+      if (exactDuplicate) {
+        exactDuplicates += 1;
+        continue;
+      }
       const meta: TrackMeta = {
         id,
         title,
@@ -178,6 +200,7 @@ export async function importAndroidAudioLibrary(
       existing.add(id);
       existingTracks.push(meta);
     } catch {
+      failed += 1;
       if (blobSaved) await deleteAudioBlob(id).catch(() => undefined);
       // One unreadable file must not block the rest of the library.
     } finally {
@@ -185,5 +208,5 @@ export async function importAndroidAudioLibrary(
       onProgress?.(processed, items.length);
     }
   }
-  return imported;
+  return { imported, alreadyRegistered, exactDuplicates, shortAudio, voiceNotes, failed };
 }
