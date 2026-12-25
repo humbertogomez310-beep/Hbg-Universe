@@ -89,11 +89,13 @@ function ModulePanel({
   isOwner,
   checking,
   onSelect,
+  onVoiceToggle,
 }: {
   module: ModuleId;
   isOwner: boolean;
   checking: boolean;
   onSelect: (id: ModuleId) => void;
+  onVoiceToggle: () => void;
 }) {
   const [key, setKey] = useState(0);
   const [displayModule, setDisplayModule] = useState(module);
@@ -105,11 +107,11 @@ function ModulePanel({
 
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
   if (displayModule === "terminador" && (!isOwner || checking)) {
-    return <UniversoLanding onSelect={onSelect} />;
+    return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} />;
   }
 
   const panels: Record<ModuleId, ReactNode> = {
-    universo: <UniversoLanding onSelect={onSelect} />,
+    universo: <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} />,
     instinto: (
       <Suspense fallback={<div className="hbg-card">CARGANDO INSTINTO…</div>}>
         <div className="hbg-app-experience hbg-app-experience-instinto"><LazyInstintoModule /></div>
@@ -344,13 +346,14 @@ export function Shell() {
             )}
 
             {isMobile && showMenu ? (
-              <UniversoLanding onSelect={selectModule} />
+              <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} />
             ) : activeModule !== "vibra" ? (
               <ModulePanel
                 module={activeModule}
                 isOwner={isOwner}
                 checking={checking}
                 onSelect={selectModule}
+                onVoiceToggle={() => setShowVoiceControls((open) => !open)}
               />
             ) : null}
 
