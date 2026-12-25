@@ -1,4 +1,4 @@
-const SW_VERSION = "hbg-pwa-v13";
+const SW_VERSION = "hbg-pwa-v14";
 const CACHE_NAME = `hbg-shell-${SW_VERSION}`;
 const CORE_ASSETS = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/hbg.svg", "/icons/hbg-192.png", "/icons/hbg-512.png", "/apple-touch-icon.png"];
 
