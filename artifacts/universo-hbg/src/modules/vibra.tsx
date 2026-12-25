@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
+import "../styles/vibra-pro-polish.css";
 import { hbgCore, type HBGActionResult } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
@@ -2846,7 +2847,7 @@ export function VibraModule() {
   ];
 
   return (
-    <div>
+    <div className="hbg-vibra-pro">
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
         <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>◉</span>
         <div className="mod-title-group">
