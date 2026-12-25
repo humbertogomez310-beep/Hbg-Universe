@@ -279,24 +279,16 @@ export function PWAUpdateButton() {
             aria-hidden="true"
             style={{
               position: "absolute",
-              top: -7,
-              right: -7,
-              display: "grid",
-              placeItems: "center",
-              width: 16,
-              height: 16,
+              top: -4,
+              right: -4,
+              width: 9,
+              height: 9,
               borderRadius: "50%",
               background: "#ef233c",
-              color: "#fff",
-              border: "1px solid #ff7b89",
-              boxShadow: "0 0 9px rgba(239,35,60,0.65)",
-              fontFamily: "Arial, sans-serif",
-              fontSize: 10,
-              fontWeight: 800,
-              lineHeight: 1,
+              border: "1px solid #ff9aa5",
+              boxShadow: "0 0 10px rgba(239,35,60,0.8)",
             }}
-          >
-            1
+          />
           </span>
         )}
       </button>
