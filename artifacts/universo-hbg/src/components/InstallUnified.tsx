@@ -150,7 +150,7 @@ export function InstallUnified({ onClose }: InstallUnifiedProps) {
             <small style={{ color: "#7cdff2", letterSpacing: ".16em" }}>INSTALACIÓN UNIFICADA</small>
             <h2 id="hbg-install-title" style={{ margin: "6px 0 0", fontSize: 22 }}>Instalar UNIVERSO HBG</h2>
           </div>
-          <button type="button" onClick={onClose} disabled={isLoading} aria-label="Cerrar instalación" style={{ border: "1px solid #36516d", borderRadius: 8, padding: "7px 11px", background: "transparent", color: "white" }}>✕</button>
+          <button type="button" onClick={onClose} aria-label="Cerrar y continuar la descarga de IA en segundo plano" title={isLoading ? "Cerrar; la descarga continuará en segundo plano" : "Cerrar"} style={{ border: "1px solid #36516d", borderRadius: 8, padding: "7px 11px", background: "transparent", color: "white" }}>✕</button>
         </div>
         <p style={{ color: "#b6c9df", lineHeight: 1.55, fontSize: 13 }}>La aplicación se instala primero. La IA se descarga después en segundo plano y puedes seguir viendo su progreso aquí.</p>
         <div style={{ display: "grid", gap: 10, margin: "18px 0" }}>
@@ -182,7 +182,7 @@ export function InstallUnified({ onClose }: InstallUnifiedProps) {
         )}
         {message && <p role="status" style={{ color: status.state === "error" ? "#ff9d9d" : "#a7e9ff", fontSize: 13, lineHeight: 1.5 }}>{message}</p>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
-          {!isLoading && !finished && <button type="button" onClick={onClose} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #40536c", background: "transparent", color: "#d6e8fa" }}>Ahora no</button>}
+          {!finished && <button type="button" onClick={onClose} style={{ padding: "10px 14px", borderRadius: 8, border: "1px solid #40536c", background: "transparent", color: "#d6e8fa" }}>{isLoading ? "Cerrar · continuar en segundo plano" : "Ahora no"}</button>}
           <button type="button" onClick={() => void handleContinue()} disabled={busy || isLoading || finished} style={{ padding: "10px 16px", borderRadius: 8, border: 0, background: busy || isLoading || finished ? "#35506a" : "linear-gradient(100deg, #00bddd, #8d5bff)", color: "#06101f", fontWeight: 800, cursor: busy || isLoading || finished ? "default" : "pointer" }}>
             {busy ? "PREPARANDO…" : finished ? "LISTO" : "INSTALAR Y CONTINUAR"}
           </button>
