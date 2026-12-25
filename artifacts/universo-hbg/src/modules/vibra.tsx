@@ -2780,7 +2780,6 @@ export function VibraModule() {
           <div className="mod-subtitle">// motor de audio · {mood.label} · {mood.bpm[0]}–{mood.bpm[1]} BPM</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-          {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
           <span className="hbg-badge" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
         </div>
       </div>
@@ -3246,6 +3245,14 @@ export function VibraModule() {
               {importing ? "◎ ESCANEANDO" : "↑ IMPORTAR MÚSICA"}
             </button>
           </div>
+          <p className="vibra-library-import-note">
+            {getAndroidBridge()
+              ? "VIBRA revisa la música del dispositivo después de que autorices el permiso de Android. Los archivos originales permanecen intactos."
+              : "En navegador, el selector del dispositivo permite elegir varias canciones a la vez; el navegador no puede recorrer todo el almacenamiento por sí solo."}
+          </p>
+          {importMsg && !importing && (
+            <div className="vibra-library-import-result" role="status" aria-live="polite">{importMsg}</div>
+          )}
 
           {importing && (
             <div className="vibra-library-import-progress" role="status" aria-live="polite">
@@ -3256,7 +3263,7 @@ export function VibraModule() {
               {libraryImportProgress.total > 0 && (
                 <progress max={libraryImportProgress.total} value={libraryImportProgress.processed} />
               )}
-              <small>{importMsg}</small>
+              <small>{importMsg}{libraryImportProgress.currentName ? " · " + libraryImportProgress.currentName : ""}</small>
             </div>
           )}
           <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
