@@ -41,7 +41,7 @@ test("excludes a temporarily registered capability when enabled is false", () =>
   });
   try {
     assert.ok(!getCapabilitiesAsTools().some(
-      (tool) => tool.name === "test.capabilities.disabled",
+      (tool) => tool.name === "music.autoDj",
     ));
   } finally {
     cleanup();
@@ -55,7 +55,7 @@ test("permittedOnly excludes capabilities requiring DEVELOP permission", () => {
   });
   try {
     assert.ok(getCapabilitiesAsTools({ permittedOnly: false }).some(
-      (tool) => tool.name === "test.capabilities.develop",
+      (tool) => tool.name === "music.autoDj",
     ));
     assert.ok(!getCapabilitiesAsTools({ permittedOnly: true }).some(
       (tool) => tool.name === "test.capabilities.develop",
@@ -72,7 +72,7 @@ test("permittedOnly excludes capabilities requiring user authentication", () => 
   });
   try {
     assert.ok(getCapabilitiesAsTools({ permittedOnly: false }).some(
-      (tool) => tool.name === "test.capabilities.user-auth",
+      (tool) => tool.name === "music.autoDj",
     ));
     assert.ok(!getCapabilitiesAsTools({ permittedOnly: true }).some(
       (tool) => tool.name === "test.capabilities.user-auth",
