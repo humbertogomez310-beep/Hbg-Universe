@@ -434,7 +434,7 @@ export function UniversoModule() {
                 getCapabilitiesAsTools({ permittedOnly: true }),
               );
               if (generated.toolCalls.length > 0) {
-                const outcomes = [];
+                const outcomes: Awaited<ReturnType<typeof executeAIModelToolCall>>[] = [];
                 for (const call of generated.toolCalls) {
                   outcomes.push(await executeAIModelToolCall(call, {
                     confirm: (message) => window.confirm(message),
