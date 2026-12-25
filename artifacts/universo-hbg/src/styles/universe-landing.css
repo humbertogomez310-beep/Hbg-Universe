@@ -651,14 +651,6 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   justify-content: center;
   gap: 2px;
 }
-.hbg-home-mini-infinity {
-  color: transparent;
-  background: linear-gradient(100deg, #22e5ff 0%, #718cff 52%, #c084fc 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  font: 400 46px/.78 Arial, sans-serif;
-  filter: drop-shadow(0 0 8px rgba(34,229,255,.45));
-}
 .hbg-home-card-mark small {
   color: #b9d8ff;
   font: 700 7px var(--font-mono);
