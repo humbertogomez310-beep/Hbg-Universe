@@ -99,3 +99,33 @@ test("ignores a stale health response after the browser goes offline", async () 
   assert.equal(manager.getSnapshot().status, "offline");
   assert.equal(manager.getSnapshot().remoteApiAvailable, false);
 });
+
+
+test("aborts an in-flight health probe when a newer refresh supersedes it", async () => {
+  let firstSignal;
+  let firstAborted = false;
+  let callCount = 0;
+  const { manager } = createManager({
+    fetcher: (_url, init) => {
+      callCount += 1;
+      if (callCount === 1) {
+        firstSignal = init.signal;
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => {
+            firstAborted = true;
+            reject(new DOMException("Aborted", "AbortError"));
+          }, { once: true });
+        });
+      }
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    },
+  });
+  const first = manager.refresh();
+  await Promise.resolve();
+  await manager.refresh();
+  await first;
+  assert.equal(firstAborted, true);
+  assert.equal(firstSignal.aborted, true);
+  assert.equal(callCount, 2);
+  assert.equal(manager.getSnapshot().status, "online");
+});
