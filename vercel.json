@@ -1,7 +1,7 @@
 {
   "framework": null,
-  "buildCommand": "echo no-build",
-  "outputDirectory": ".",
+  "buildCommand": "pnpm --filter @workspace/universo-hbg build",
+  "outputDirectory": "artifacts/universo-hbg/dist/public",
   "functions": {
     "api/gemini/*.js": {
       "maxDuration": 30
