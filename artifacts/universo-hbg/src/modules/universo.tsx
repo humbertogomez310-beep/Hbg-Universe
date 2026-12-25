@@ -16,7 +16,7 @@ import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngi
 import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
+import { buildRemoteConversation, CHAT_HISTORY_EVENT, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, parseChatHistory, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
 
 const isLocalEcho = (text: string): boolean => {
   const markers = ["hbg_context", "Eres HBG IA local", "Módulo HBG activo:", "Snapshot de contexto HBG", "No afirmes que ejecutaste", "No puedes modificar la información"];
@@ -78,6 +78,17 @@ export function UniversoModule() {
   const pendingTokensRef = useRef("");
   const rafRef = useRef<number | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  useEffect(() => {
+    const syncSharedChatHistory = (event: Event) => {
+      const history = parseChatHistory((event as CustomEvent<unknown>).detail);
+      if (history.length > 0) {
+        setMessages(history);
+        setHistoryLoaded(true);
+      }
+    };
+    window.addEventListener(CHAT_HISTORY_EVENT, syncSharedChatHistory);
+    return () => window.removeEventListener(CHAT_HISTORY_EVENT, syncSharedChatHistory);
+  }, []);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
