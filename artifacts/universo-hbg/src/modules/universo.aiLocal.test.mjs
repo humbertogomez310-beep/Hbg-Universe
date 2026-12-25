@@ -424,7 +424,9 @@ test("Universo HBG landing restores the infinity-centered mobile reference and f
   assert.match(css, /\.hbg-home-infinity-banner/);
   assert.match(css, /\.hbg-home-main-card/);
   assert.match(css, /\.hbg-home-install-row/);
-  assert.match(brand, /infinito cian y violeta/);
-  assert.match(brand, /#00e5ff/);
-  assert.match(brand, /#a855f7/);
+  assert.match(brand, /UNIVERSO HBG — emblema cósmico/);
+  assert.match(brand, /UNIVERSO/);
+  assert.match(brand, /HBG/);
+  assert.match(brand, /id="earth"/);
+  assert.match(brand, /#39eaff/);
 });
