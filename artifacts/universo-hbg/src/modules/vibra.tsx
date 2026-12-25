@@ -547,7 +547,7 @@ export function VibraModule() {
           const runtimeStatus = getLocalWebLLMRuntimeStatus();
           if (runtimeStatus.state === "ready" && !runtimeStatus.busy && !djVoiceGenerationPromiseRef.current) {
             const localEngineModule = await import("../core/aiLocalEngine.ts");
-            if (!localEngineModule.isLocalAIInferenceBusy()) {
+            if (!localEngineModule.isLocalAIInferenceBusy() && localEngineModule.getAIStatus().state === "ready") {
               const sessionIds = autoDjQueueIdsRef.current;
               const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
               const nextTrack = selectNextAutoDjTrack(
