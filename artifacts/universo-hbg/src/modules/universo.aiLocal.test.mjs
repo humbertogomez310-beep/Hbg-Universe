@@ -386,7 +386,8 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
   assert.match(landing, /↓ INSTALAR/i);
   assert.match(landing, /UNIVERSO HBG/i);
-  assert.match(landing, /<InstallUnified/);
+  assert.match(landing, /<LazyInstallUnified/);
+  assert.match(landing, /lazy\(\(\) =>\s*import\("\.\/InstallUnified"\)/);
   assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
   assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
   assert.match(install, /App \+ IA completa \(~271 MB\) · Mejor calidad/);
@@ -405,6 +406,7 @@ test("Universo HBG landing renders the current compact cover and public module c
   assert.match(landing, /hbg-cover-v3/);
   assert.match(landing, /hbg-home-main-card/);
   assert.match(landing, /hbg-home-modules/);
+  assert.match(landing, /lazy\(\(\) =>\s*import\("\.\.\/modules\/universo"\)/);
   assert.match(landing, /MÓDULOS DISPONIBLES/);
   assert.match(landing, /MODULES\.filter\(\(module\) => module\.id !== "universo" && module\.id !== "terminador"\)/);
   assert.match(landing, /hbg-home-module-card/);
@@ -414,7 +416,7 @@ test("Universo HBG landing renders the current compact cover and public module c
   assert.match(landing, /aria-label="INSTALAR UNIVERSO HBG"/);
   assert.match(landing, /onVoiceToggle/);
   assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
-  assert.match(landing, /<InstallUnified/);
+  assert.match(landing, /<LazyInstallUnified/);
 
   assert.doesNotMatch(landing, /hbg-home-infinity-banner|hbg-home-infinity/);
   assert.doesNotMatch(css, /\.hbg-home-infinity-banner|\.hbg-home-infinity/);
