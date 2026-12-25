@@ -637,6 +637,16 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   color: #9dbbd9; font: 8px var(--font-mono); letter-spacing: .16em;
 }
 .hbg-cover-signal b { color: #61f0cb; font-weight: 400; }
+.hbg-cover-signal-offline b,
+.hbg-cover-signal-degraded b { color: #ffbf7a; }
+.hbg-cover-signal-checking b { color: #9dbbd9; }
+.hbg-cover-install-note {
+  display: block;
+  margin: 8px auto 0;
+  color: #a9c3df;
+  font: 10px/1.45 var(--font-ui);
+  text-align: center;
+}
 .hbg-cover-signal i { width: 5px; height: 5px; border-radius: 50%; background: #61f0cb; box-shadow: 0 0 9px #61f0cb; }
 .hbg-cover-apps {
   position: relative; z-index: 2; display: grid;
