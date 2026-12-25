@@ -19,9 +19,9 @@ export interface VoiceInteractionAudioState {
   browserListening: boolean;
 }
 
-/** Always-on wake-word standby is not an active interaction and must not duck music. */
+/** Standby and unconfirmed microphone capture never duck music; only a confirmed wake or active command does. */
 export function shouldDuckForVoiceInteraction(state: VoiceInteractionAudioState): boolean {
-  return state.wakePending || state.browserWakeArmed || state.processing || (!state.isAndroidApp && state.browserListening);
+  return state.wakePending || state.browserWakeArmed || state.processing;
 }
 
 const outputs = new Map<string, AudioDuckingTarget>();
