@@ -50,7 +50,7 @@ test("contextual AutoDJ prompt includes current/next track, direction and recent
   assert.ok(prompt.includes("pop de los 90 para bailar"));
   assert.ok(prompt.includes("¡Seguimos con toda la energía!"));
   assert.ok(prompt.includes("pregunta corta"));
-  assert.ok(prompt.includes("no inventes"));
+  assert.match(prompt, /no inventes/i);
 });
 
 test("contextual prompt is bounded and rejects missing track title", () => {
