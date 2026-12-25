@@ -1,4 +1,4 @@
-const SW_VERSION = "hbg-pwa-v16";
+const SW_VERSION = "hbg-pwa-v17";
 const CACHE_NAME = `hbg-shell-${SW_VERSION}`;
 const CORE_ASSETS = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/hbg.svg", "/icons/hbg-192.png", "/icons/hbg-512.png", "/apple-touch-icon.png"];
 
@@ -95,6 +95,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // The manifest must be refreshed from the network so Android/Chrome can
+  // discover updated app names and launcher icons; keep the cached copy offline.
+  if (url.pathname === "/manifest.webmanifest") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(request)) || new Response("Manifest no disponible.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+    })());
+    return;
+  }
+
   const isStaticAsset =
     request.destination === "script" ||
     request.destination === "style" ||
@@ -102,8 +121,7 @@ self.addEventListener("fetch", (event) => {
     request.destination === "font" ||
     url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname === "/favicon.svg" ||
-    url.pathname === "/manifest.webmanifest";
+    url.pathname === "/favicon.svg";
 
   if (!isStaticAsset) return;
 
