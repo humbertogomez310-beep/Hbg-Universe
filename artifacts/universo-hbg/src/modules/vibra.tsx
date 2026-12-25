@@ -300,7 +300,6 @@ export function VibraModule() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQ, setSearchQ] = useState("");
@@ -329,8 +328,6 @@ export function VibraModule() {
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [libraryScanStatus, setLibraryScanStatus] = useState<"idle" | "running" | "pausing" | "paused" | "completed">("idle");
   const [deviceScanStatus, setDeviceScanStatus] = useState<string | null>(null);
-  const [includeShortDeviceAudio, setIncludeShortDeviceAudio] = useState(false);
-  const [includeVoiceNotes, setIncludeVoiceNotes] = useState(false);
   const [duplicateScanStatus, setDuplicateScanStatus] = useState<"idle" | "running" | "completed">("idle");
   const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[]>([]);
   const [duplicateKeepIds, setDuplicateKeepIds] = useState<Record<string, string>>({});
@@ -378,7 +375,6 @@ export function VibraModule() {
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const currentUrlRef = useRef<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
   const pendingAndroidScanRef = useRef(false);
   const androidScanInProgressRef = useRef(false);
@@ -2586,12 +2582,12 @@ export function VibraModule() {
           }
 
           const voiceNoteName = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i.test(file.name);
-          if (voiceNoteName && !includeVoiceNotes) {
+          if (voiceNoteName) {
             voiceNotes++;
             continue;
           }
           const duration = await getAudioDuration(file);
-          if (!Number.isFinite(duration) || (duration < 60 && !includeShortDeviceAudio)) {
+          if (!Number.isFinite(duration) || duration < 60) {
             shortFiles++;
             continue;
           }
@@ -2705,8 +2701,6 @@ export function VibraModule() {
       const result = await importAndroidAudioLibrary((processed, total) => {
         setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
       }, {
-        includeShortAudio: includeShortDeviceAudio,
-        includeVoiceNotes,
       });
       const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
       setTracks(refreshed);
@@ -2727,6 +2721,16 @@ export function VibraModule() {
     }
   };
   startAndroidDeviceScanRef.current = () => { void startAndroidDeviceScan(); };
+
+  const importFromLibrary = () => {
+    setError(null);
+    setImportMsg(null);
+    if (getAndroidBridge()) {
+      void startAndroidDeviceScan();
+      return;
+    }
+    void startDeviceDirectoryScan();
+  };
 
   const startDeviceDirectoryScan = async () => {
     if (deviceScanStatus === "ESCANEANDO") return;
@@ -2750,78 +2754,6 @@ export function VibraModule() {
       setDeviceScanStatus("NO SE PUDO ACCEDER A LA CARPETA. REVISA EL PERMISO Y VUELVE A INTENTAR.");
       setError(cause instanceof Error ? cause.message : "No se pudo leer la carpeta seleccionada.");
     }
-  };
-
-  const handleImport = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setImporting(true);
-    setImportMsg(null);
-    let imported = 0;
-    let failed = 0;
-    let quotaExceeded = false;
-
-    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
-
-    for (const file of Array.from(files)) {
-      let pendingTrackId: string | null = null;
-      try {
-        if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
-          failed++;
-          continue;
-        }
-        const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        pendingTrackId = id;
-        const { title, artist } = parseFilename(file.name);
-        // File ya es un Blob: guardarlo directamente evita duplicar el archivo completo en RAM.
-        const blob: Blob = file;
-        const dur = await getAudioDuration(blob);
-
-        const meta: TrackMeta = {
-          id, title, artist, album: "", duration: dur,
-          size: file.size, type: file.type || "audio/mpeg",
-          importedAt: Date.now(),
-        };
-
-        await saveAudioBlob(id, blob);
-        await saveTrackMeta(meta);
-        setTracks((prev) => [...prev, meta]);
-        // Auto DJ recogerá esta pista en su cola local de análisis progresivo.
-        imported++;
-
-        // Auto-select first imported track
-        if (imported === 1) {
-          setCurrentId(id);
-          loadTrack(id, false);
-        }
-      } catch (cause) {
-        if (isStorageQuotaExceeded(cause)) {
-          quotaExceeded = true;
-          if (pendingTrackId) {
-            try { await deleteAudioBlob(pendingTrackId); } catch {}
-            try { await deleteTrackMeta(pendingTrackId); } catch {}
-          }
-          failed++;
-          break;
-        }
-        failed++;
-      }
-    }
-
-    if (quotaExceeded) {
-      setImportMsg(
-        imported > 0
-          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""} · almacenamiento insuficiente; libera espacio y reintenta.`
-          : "✗ Almacenamiento del navegador insuficiente. Libera espacio y reintenta."
-      );
-    } else {
-      setImportMsg(
-        imported > 0
-          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-          : "✗ No se pudo importar — verifica el formato del archivo"
-      );
-    }
-    setTimeout(() => setImportMsg(null), 5000);
-    setImporting(false);
   };
 
   const deleteTrack = async (id: string) => {
@@ -3322,17 +3254,6 @@ export function VibraModule() {
         </section>
       )}
 
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,audio/*"
-        multiple
-        style={{ display: "none" }}
-        onChange={(e) => handleImport(e.target.files)}
-        onClick={(e) => { (e.target as HTMLInputElement).value = ""; }}
-      />
-
       {/* Bulk folder selection for browsers without the native Android MediaStore bridge. */}
       <input
         ref={deviceScanDirectoryInputRef}
@@ -3368,9 +3289,6 @@ export function VibraModule() {
             ) : (
               <div style={{ textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 6 }}>Sin música importada</div>
-                <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()} style={{ margin: "0 auto" }}>
-                  ↑ IMPORTAR MÚSICA
-                </button>
               </div>
             )}
 
@@ -3467,9 +3385,6 @@ export function VibraModule() {
           </div>
 
           <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => fileInputRef.current?.click()} disabled={importing}>
-              {importing ? "◎ IMPORTANDO..." : "↑ IMPORTAR MÚSICA"}
-            </button>
             <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => setView("library")}>
               ⬡ BIBLIOTECA ({tracks.length})
             </button>
@@ -3483,38 +3398,6 @@ export function VibraModule() {
       {/* DUPLICADOS — herramienta independiente; no forma parte del análisis musical de Auto DJ. */}
       {view === "scan" && (
         <>
-          <div className="hbg-card" style={{ marginTop: 10, border: "1px solid var(--border-dim)" }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>CENTRO DE ESCANEO MUSICAL</div>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
-              Escanea el almacenamiento autorizado del teléfono desde la app Android. En la PWA solo se pueden leer las carpetas que selecciones manualmente; el navegador no permite recorrer todo Android.
-            </p>
-            {getAndroidBridge() ? (
-              <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startAndroidDeviceScan(); }} disabled={deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")}>
-                {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO DISPOSITIVO…" : "⌕ ESCANEAR DISPOSITIVO"}
-              </button>
-            ) : (
-              <>
-                <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} onClick={() => { void startDeviceDirectoryScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
-                  {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO CARPETA…" : "⌕ SELECCIONAR CARPETA Y ESCANEAR"}
-                </button>
-                <small style={{ display: "block", marginTop: 7, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>Para escaneo completo con MediaStore, instala la compilación Android de Universo HBG.</small>
-              </>
-            )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <input type="checkbox" checked={includeShortDeviceAudio} onChange={(event) => setIncludeShortDeviceAudio(event.target.checked)} />
-                Incluir música de menos de 60 segundos
-              </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <input type="checkbox" checked={includeVoiceNotes} onChange={(event) => setIncludeVoiceNotes(event.target.checked)} />
-                Incluir archivos que parecen notas de voz
-              </label>
-            </div>
-            {deviceScanStatus && <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>{deviceScanStatus}</div>}
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 7 }}>
-              No se reimportan los identificadores ya registrados. Si coinciden los metadatos, VIBRA compara SHA-256 antes de importar otra copia. Los originales nunca se mueven ni se eliminan.
-            </p>
-          </div>
           <div className="hbg-card" style={{ marginTop: 10 }}>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ANÁLISIS DE BIBLIOTECA PARA AUTO DJ</div>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
@@ -3580,10 +3463,15 @@ export function VibraModule() {
         <div>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <input className="hbg-input" style={{ flex: 1 }} placeholder="// buscar en biblioteca..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
-            <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()} disabled={importing} style={{ whiteSpace: "nowrap" }}>
-              {importing ? "◎" : "↑ IMPORTAR"}
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
+              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ IMPORTAR MÚSICA"}
             </button>
           </div>
+          {(deviceScanStatus || importMsg) && (
+            <div role="status" aria-live="polite" style={{ marginBottom: 10, padding: "8px 10px", border: "1px solid var(--border-dim)", borderRadius: 4, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
+              {deviceScanStatus || importMsg}
+            </div>
+          )}
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
             {([
@@ -3603,7 +3491,6 @@ export function VibraModule() {
               <div style={{ fontSize: 36, marginBottom: 12 }}>◉</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>BIBLIOTECA VACÍA</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG o FLAC</div>
-              <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()}>↑ IMPORTAR MÚSICA</button>
             </div>
           ) : (
             <div className="hbg-list">
