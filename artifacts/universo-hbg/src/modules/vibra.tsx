@@ -583,6 +583,7 @@ export function VibraModule() {
               }
             }
           }
+        }
 
         if (
           generation !== djSpeechGenerationRef.current ||
