@@ -19,9 +19,9 @@ export interface VoiceInteractionAudioState {
   browserListening: boolean;
 }
 
-/** Standby and unconfirmed microphone capture never duck music; only a confirmed wake or active command does. */
+/** Only a confirmed wake acknowledgement or active command ducks music. Session standby never does. */
 export function shouldDuckForVoiceInteraction(state: VoiceInteractionAudioState): boolean {
-  return state.wakePending || state.browserWakeArmed || state.processing;
+  return state.wakePending || state.processing;
 }
 
 const outputs = new Map<string, AudioDuckingTarget>();
