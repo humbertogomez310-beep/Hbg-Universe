@@ -48,6 +48,9 @@ function validBoolean(value: unknown): value is boolean {
 function validIndex(value: unknown): value is number {
   return Number.isInteger(value) && typeof value === "number" && value >= 1;
 }
+function validZeroIndex(value: unknown): value is number {
+  return Number.isInteger(value) && typeof value === "number" && value >= 0;
+}
 
 function validatePayload(action: HBGActionName, payload: Record<string, unknown>): string | null {
   const hasOnly = (allowed: string[]) => Object.keys(payload).every((key) => allowed.includes(key));
@@ -102,7 +105,7 @@ function validatePayload(action: HBGActionName, payload: Record<string, unknown>
           (!boundedString(payload.name, 100) || !boundedString(payload.id, 180))) {
         return "La operación requiere name e id de pista.";
       }
-      if (mode === "move" && !validIndex(payload.index)) return "move requiere index positivo.";
+      if (mode === "move" && !validZeroIndex(payload.index)) return "move requiere index entero desde cero.";
       return null;
     }
     case "universe.navigate":
