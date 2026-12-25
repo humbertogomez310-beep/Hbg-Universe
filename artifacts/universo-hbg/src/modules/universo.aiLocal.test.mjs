@@ -384,7 +384,8 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /↓ INSTALAR/i);\n  assert.match(landing, /UNIVERSO HBG/i);
+  assert.match(landing, /↓ INSTALAR/i);
+  assert.match(landing, /UNIVERSO HBG/i);
   assert.match(landing, /<InstallUnified/);
   assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
   assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
@@ -397,7 +398,7 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(install, /progressText/);
 });
 
-\ntest("Universo HBG landing restores the infinity-centered mobile reference and functional controls", () => {
+test("Universo HBG landing restores the infinity-centered mobile reference and functional controls", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles/universe-landing.css", import.meta.url), "utf8");
   const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
@@ -415,6 +416,9 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(landing, /ESTADO DEL SISTEMA/);
   assert.match(landing, /La IA es opcional y puedes/);
   assert.match(landing, /onVoiceToggle/);
+  assert.match(landing, /onSelect\("vibra"\)/);
+  assert.match(landing, /onSelect\("instinto"\)/);
+  assert.match(landing, /aria-label="INSTALAR UNIVERSO HBG"/);
   assert.match(shell, /onVoiceToggle=\{\(\) => setShowVoiceControls/);
   assert.match(css, /#060c18/);
   assert.match(css, /\.hbg-home-infinity-banner/);
