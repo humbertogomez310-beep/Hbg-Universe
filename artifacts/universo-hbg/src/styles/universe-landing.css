@@ -552,6 +552,37 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   filter: drop-shadow(0 0 12px rgba(34, 229, 255, .34)) drop-shadow(0 0 24px rgba(168, 85, 247, .26));
 }
 
+.hbg-home-app-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  min-width: 0;
+}
+.hbg-home-instinto-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 4px;
+  color: #d6c9ff;
+  background: transparent;
+  border: 0;
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: .16em;
+  cursor: pointer;
+}
+.hbg-home-brain {
+  color: #b18aff;
+  font: 24px/1 Arial, sans-serif;
+  text-shadow: 0 0 10px rgba(168,85,247,.72);
+}
+@media (max-width: 390px) {
+  .hbg-home-app-shortcuts { gap: 2px 5px; }
+  .hbg-home-vibra-shortcut, .hbg-home-instinto-shortcut { font-size: 8px; letter-spacing: .09em; gap: 5px; }
+  .hbg-home-target, .hbg-home-brain { font-size: 20px; }
+}
+
 /* Quick actions strip between the infinity banner and the primary card. */
 .hbg-home-controlbar {
   display: flex;
