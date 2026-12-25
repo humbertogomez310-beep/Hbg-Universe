@@ -1,6 +1,7 @@
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
 import type { InitProgressCallback, MLCEngine } from "@mlc-ai/web-llm";
 import { hbgCore } from "./hbgCore.ts";
+import { beginLocalWebLLMInference, endLocalWebLLMInference, publishLocalWebLLMState } from "./localAIStatus.ts";
 import { checkWebGpuCompatibility, isSmolLM2ExperimentalEnabled, type WebGpuNavigatorLike, type WebGpuGateResult } from "./webGpuCompatibility.ts";
 
 export const LOCAL_AI_MODEL_ID = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
@@ -48,11 +49,13 @@ async function runLocalInferenceExclusive<T>(operation: () => Promise<T>): Promi
   let release!: () => void;
   localInferenceQueue = new Promise<void>((resolve) => { release = resolve; });
   localInferenceCount += 1;
+  beginLocalWebLLMInference();
   await previous;
   try {
     return await operation();
   } finally {
     localInferenceCount = Math.max(0, localInferenceCount - 1);
+    endLocalWebLLMInference();
     release();
   }
 }
@@ -68,6 +71,7 @@ function publishProgress(progress: number, text: string): void {
     progress: Math.max(0, Math.min(1, progress)),
     progressText: text,
   };
+  publishLocalWebLLMState("loading");
   for (const listener of [...progressListeners]) {
     try {
       listener(status.progress, status.progressText);
@@ -134,6 +138,7 @@ export async function initLocalAI(
       progress: 0,
       progressText: "Verificando compatibilidad WebGPU…",
     };
+    publishLocalWebLLMState("loading");
     const gpu = typeof navigator !== "undefined"
       ? (navigator as Navigator & { gpu?: WebGpuNavigatorLike }).gpu
       : undefined;
@@ -145,6 +150,7 @@ export async function initLocalAI(
       if (!gate.supported) {
         const message = gate.message || "IA completa requiere un dispositivo compatible con WebGPU.";
         status = { state: "error", modelId: requestedModelId, progress: 0, progressText: "WebGPU no compatible con IA completa", error: message };
+        publishLocalWebLLMState("error");
         if (onProgress) progressListeners.delete(onProgress);
         throw new Error(message);
       }
@@ -161,6 +167,7 @@ export async function initLocalAI(
           progressText: "GPU no compatible con el modelo local",
           error: message,
         };
+        publishLocalWebLLMState("error");
         if (onProgress) progressListeners.delete(onProgress);
         throw new Error(message);
       }
@@ -181,6 +188,7 @@ export async function initLocalAI(
             ? "SmolLM2 experimental listo — resultado pendiente de validación en dispositivo"
             : "Modelo local listo",
         };
+        publishLocalWebLLMState("ready");
         return createdEngine;
       })
       .catch((error: unknown) => {
@@ -196,6 +204,7 @@ export async function initLocalAI(
           progressText: "Error al iniciar la IA local",
           error: message,
         };
+        publishLocalWebLLMState("error");
         throw new Error(message);
       })
       .finally(() => {
@@ -432,11 +441,4 @@ export async function disposeLocalAI(): Promise<void> {
     state: "idle",
     modelId: LOCAL_AI_MODEL_ID,
     progress: 0,
-    progressText: "IA local sin inicializar",
-  };
-}
-
-/** Returns a defensive copy of the current local AI status. */
-export function getAIStatus(): LocalAIStatus {
-  return { ...status };
-}
+undefined
