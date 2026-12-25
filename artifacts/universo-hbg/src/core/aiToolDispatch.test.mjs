@@ -117,3 +117,16 @@ test("returns the module's failure instead of claiming execution", async () => {
   assert.equal(result.code, "NO_NEXT");
   assert.equal(result.response, "No hay siguiente pista");
 });
+
+test("accepts zero-based first position when moving a playlist track", async () => {
+  const setup = makeRouter("music.playlist");
+  const result = await executeAIModelToolCall(tool("music.playlist", {
+    mode: "move",
+    name: "Favoritas",
+    id: "track-1",
+    index: 0,
+  }), { router: setup.router, confirm: () => true });
+  assert.equal(result.success, true);
+  assert.equal(setup.dispatched, 1);
+  assert.equal(setup.received.payload.index, 0);
+});
