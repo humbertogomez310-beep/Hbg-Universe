@@ -268,7 +268,7 @@ export function Shell() {
             {config.icon} {config.label}
           </span>
 
-          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "MÁS"}</button>
+          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "SISTEMA"}</button>
           <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
             <PWAInstallButton />
             <Suspense fallback={null}>
@@ -312,7 +312,7 @@ export function Shell() {
           )}
 
           <div className="hbg-topbar-voice">
-            <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>
+            {activeModule !== "universo" && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
             {showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
           </div>
         </header>
