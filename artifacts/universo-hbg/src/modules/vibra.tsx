@@ -221,44 +221,121 @@ function formatDjAnalysis(track: TrackMeta | null): string {
   return facts.length ? facts.join(" · ") : "ANÁLISIS EN PROCESO";
 }
 
-function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
-  const [heights, setHeights] = useState<number[]>(() => Array(24).fill(4));
+function VisualizerBars({
+  active,
+  color,
+  analyser,
+  variant = "hero",
+}: {
+  active: boolean;
+  color: string;
+  analyser: AnalyserNode | null;
+  variant?: "hero" | "compact";
+}) {
+  const barCount = variant === "hero" ? 72 : 56;
+  const [levels, setLevels] = useState<number[]>(() => Array(barCount).fill(0.06));
+
   useEffect(() => {
     if (!active || !analyser) {
-      setHeights(Array(24).fill(4));
+      setLevels(Array(barCount).fill(0.06));
       return;
     }
 
     const values = new Uint8Array(analyser.frequencyBinCount);
+    const smoothed = Array(barCount).fill(0.06) as number[];
     let frame = 0;
     let lastUpdateAt = -80;
+
     const draw = (timestamp: number) => {
-      // Keep the spectrum useful without forcing a React render on every
-      // display frame; mobile audio playback gets more main-thread headroom.
-      if (timestamp - lastUpdateAt >= 80) {
+      if (timestamp - lastUpdateAt >= 64) {
         analyser.getByteFrequencyData(values);
-        const next = Array.from({ length: 24 }, (_, index) => {
-          const bin = Math.min(values.length - 1, Math.floor((index / 24) * values.length));
-          return 4 + (values[bin] / 255) * 50;
+        const next = Array.from({ length: barCount }, (_, index) => {
+          const lower = Math.floor(Math.pow(index / barCount, 1.65) * values.length);
+          const upper = Math.max(lower + 1, Math.floor(Math.pow((index + 1) / barCount, 1.65) * values.length));
+          let total = 0;
+          for (let bin = lower; bin < Math.min(upper, values.length); bin += 1) total += values[bin];
+          const energy = total / Math.max(1, Math.min(upper, values.length) - lower) / 255;
+          smoothed[index] = Math.max(0.035, smoothed[index] * 0.58 + energy * 0.42);
+          return smoothed[index];
         });
-        setHeights(next);
+        setLevels(next);
         lastUpdateAt = timestamp;
       }
       frame = window.requestAnimationFrame(draw);
     };
+
     frame = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frame);
-  }, [active, analyser]);
+  }, [active, analyser, barCount]);
+
+  const hero = variant === "hero";
+  const centerX = 360;
+  const centerY = hero ? 118 : 90;
+  const innerRadius = hero ? 61 : 48;
+  const maxBarHeight = hero ? 77 : 48;
+  const viewHeight = hero ? 236 : 180;
 
   return (
     <div
+      className={`vibra-audio-visualizer ${hero ? "is-hero" : "is-compact"} ${active && analyser ? "is-active" : ""}`}
+      style={{ "--visualizer-accent": color } as React.CSSProperties}
       role="img"
-      aria-label={analyser ? (active ? "Visualizador de frecuencias de audio en tiempo real" : "Visualizador de audio inactivo") : "Visualizador de frecuencias no disponible en este navegador"}
-      style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 56, padding: "0 4px" }}
+      aria-label={analyser
+        ? active ? "Visualizador circular de frecuencias en tiempo real" : "Visualizador de audio en espera"
+        : "Visualizador de audio decorativo; el análisis de frecuencias no está disponible"}
     >
-      {heights.map((height, index) => (
-        <div key={index} style={{ flex: 1, height: `${height}px`, background: color, borderRadius: "1px 1px 0 0", boxShadow: active && analyser ? `0 0 4px ${color}` : "none", transition: "height 0.06s linear", opacity: 0.75 }} />
-      ))}
+      <div className="vibra-visualizer-ambient" />
+      <svg className="vibra-visualizer-svg" viewBox={`0 0 720 ${viewHeight}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="vibraSpectrumGradient" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stopColor="#6c42ff" />
+            <stop offset="52%" stopColor="var(--visualizer-accent)" />
+            <stop offset="100%" stopColor="#e8fbff" />
+          </linearGradient>
+          <radialGradient id="vibraCoreGradient">
+            <stop offset="0%" stopColor="#172d59" />
+            <stop offset="68%" stopColor="#091326" />
+            <stop offset="100%" stopColor="#040813" />
+          </radialGradient>
+          <filter id="vibraSpectrumGlow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+        <ellipse cx={centerX} cy={centerY} rx={hero ? 300 : 240} ry={hero ? 100 : 74} fill="var(--visualizer-accent)" opacity=".035" />
+        <g className="vibra-visualizer-orbit">
+          <circle cx={centerX} cy={centerY} r={hero ? 102 : 78} fill="none" stroke="var(--visualizer-accent)" strokeOpacity=".13" strokeWidth="1" strokeDasharray="3 8" />
+          <circle cx={centerX} cy={centerY} r={hero ? 91 : 68} fill="none" stroke="#8b6bff" strokeOpacity=".22" strokeWidth="1" strokeDasharray="1 7" />
+        </g>
+        <g filter="url(#vibraSpectrumGlow)">
+          {levels.map((level, index) => {
+            const angle = index * 360 / barCount - 90;
+            const height = 8 + level * maxBarHeight;
+            return (
+              <rect
+                key={index}
+                x={centerX - (hero ? 2.4 : 2)}
+                y={centerY - innerRadius - height}
+                width={hero ? 4.8 : 4}
+                height={height}
+                rx={hero ? 2.4 : 2}
+                fill="url(#vibraSpectrumGradient)"
+                opacity={active && analyser ? 0.96 : 0.48}
+                transform={`rotate(${angle} ${centerX} ${centerY})`}
+              />
+            );
+          })}
+        </g>
+        <circle cx={centerX} cy={centerY} r={hero ? 54 : 42} fill="url(#vibraCoreGradient)" stroke="var(--visualizer-accent)" strokeOpacity=".62" strokeWidth="1.5" />
+        <circle cx={centerX} cy={centerY} r={hero ? 47 : 36} fill="none" stroke="#ffffff" strokeOpacity=".10" strokeWidth="1" />
+        <circle cx={centerX} cy={centerY} r={hero ? 38 : 29} fill="none" stroke="var(--visualizer-accent)" strokeOpacity=".18" strokeWidth="1" />
+        <text x={centerX} y={centerY - 1} textAnchor="middle" fill="#f4fbff" fontSize={hero ? 17 : 14} fontWeight="800" letterSpacing="3">VIBRA</text>
+        <text x={centerX} y={centerY + (hero ? 16 : 13)} textAnchor="middle" fill="var(--visualizer-accent)" fontSize={hero ? 7 : 6} letterSpacing="2.2">AUDIO ENGINE</text>
+      </svg>
+      <div className="vibra-visualizer-status">
+        <span className="vibra-visualizer-status-dot" />
+        {active && analyser ? "LIVE AUDIO SPECTRUM" : "VIBRA SOUNDSPACE"}
+      </div>
     </div>
   );
 }
@@ -2813,7 +2890,7 @@ export function VibraModule() {
               </div>
             )}
             <div className="vibra-dj-spectrum">
-              <VisualizerBars active={isPlaying} color={partyMode ? "var(--neon-pink)" : "var(--neon-cyan)"} analyser={audioAnalyser} />
+              <VisualizerBars active={isPlaying} color={partyMode ? "var(--neon-pink)" : "var(--neon-cyan)"} analyser={audioAnalyser} variant="hero" />
             </div>
             <div className="vibra-dj-stage-foot">
               <span>{isPlaying ? "AUDIO ACTIVO" : "REPRODUCCIÓN DETENIDA"}</span>
@@ -2988,8 +3065,8 @@ export function VibraModule() {
         <div style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="hbg-card hbg-card-accent" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
             {/* Visualizer */}
-            <div style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
-              <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
+            <div className="vibra-player-visualizer">
+              <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} variant="compact" />
             </div>
 
             {/* Track info */}
