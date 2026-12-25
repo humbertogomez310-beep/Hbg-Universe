@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { MODULES, type ModuleId } from "../core/hbgCore";
-import { UniversoModule } from "../modules/universo";
+// HBG Core/IA local se descarga solo cuando el usuario abre el panel de Core.
+const LazyUniversoModule = lazy(() =>
+  import("../modules/universo").then((module) => ({ default: module.UniversoModule })),
+);
 import { InstallUnified } from "./InstallUnified";
 
 interface UniversoLandingProps {
@@ -28,7 +31,9 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button className="hbg-landing-back" onClick={() => setShowCore(false)}>
           ← VOLVER A UNIVERSO HBG
         </button>
-        <UniversoModule />
+        <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
+          <LazyUniversoModule />
+        </Suspense>
       </section>
     );
   }
