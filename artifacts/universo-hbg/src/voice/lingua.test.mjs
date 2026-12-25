@@ -21,15 +21,20 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
   assert.deepEqual(inspectUtterance("Hola INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.deepEqual(inspectUtterance("Okey INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.deepEqual(inspectUtterance("Oye INSTINTO, crea una canción").wakeTarget, "instinto");
+  for (const phrase of ["Hola HBG", "Hey HBG", "Ok HBG", "holaaaa hbg", "heyyyy vibra", "okkk instintooo", "ola vibra", "ei instinto"]) {
+    const result = inspectUtterance(phrase);
+    assert.equal(result.wakePhrasePresent, true, phrase);
+    assert.ok(result.wakeTarget, phrase);
+  }
 });
 
-test("HBG LINGUA recognizes bare HBG and preserves the existing wake variants", () => {
+test("HBG LINGUA requires a greeting prefix and preserves the supported wake variants", () => {
   assert.equal(inspectUtterance("ayer dije oye hbg").wakePhrasePresent, false);
-  for (const phrase of ["HBG", "HBG siguiente", "oye HBG", "hey hache be ge", "hola ache be g", "okey h b g", "okay a b g", "ok HBG"]) {
+  for (const phrase of ["oye HBG", "hey hache be ge", "hola ache be g", "okey h b g", "okay a b g", "ok HBG"]) {
     assert.equal(hasHbgWakePhrase(phrase), true, phrase);
     assert.equal(inspectUtterance(phrase).wakeTarget, "hbg", phrase);
   }
-  for (const phrase of ["hache be ge", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
+  for (const phrase of ["HBG", "HBG siguiente", "hache be ge", "la canción dice HBG siguiente"]) assert.equal(hasHbgWakePhrase(phrase), false, phrase);
 });
 
 test("HBG LINGUA classifies volume changes as persistent user intent", () => {
@@ -267,18 +272,13 @@ test("HBG LINGUA navigates to INSTINTO and returns to the main menu using natura
   }
 });
 
-test("HBG LINGUA recognizes literal bare HBG and preserves direct app invocation metadata", () => {
-  assert.deepEqual(inspectUtterance("HBG"), {
-    raw: "HBG",
-    text: "",
-    wakePhrasePresent: true,
-    wakeTarget: "hbg",
-  });
-  assert.equal(inspectUtterance("HBG siguiente").wakePhrasePresent, true);
+test("HBG LINGUA requires the prefix before every directly invoked module", () => {
+  assert.equal(inspectUtterance("HBG").wakePhrasePresent, false);
+  assert.equal(inspectUtterance("HBG siguiente").wakePhrasePresent, false);
   assert.equal(interpretUtterance("Oye HBG, sube el volumen").action.type, "ADJUST_VOLUME");
-  assert.equal(interpretUtterance("VIBRA, pausa").wakeTarget, "vibra");
-  assert.equal(interpretUtterance("INSTINTO, crea una canción").wakeTarget, "instinto");
-  assert.equal(interpretUtterance("por INSTINTO, créame una canción").action.type, "CREATE_SONG");
+  assert.equal(interpretUtterance("Hey VIBRA, pausa").wakeTarget, "vibra");
+  assert.equal(interpretUtterance("Hola INSTINTO, crea una canción").wakeTarget, "instinto");
+  assert.equal(interpretUtterance("Ok INSTINTO, créame una canción").action.type, "CREATE_SONG");
 });
 
 test("HBG LINGUA recognizes colloquial Spanish song creation aliases", () => {
@@ -352,16 +352,16 @@ test("HBG LINGUA reuses learned DJ direction intent while preserving the user's 
 
 test("bare and prefixed HBG command text strips the wake phrase", () => {
   assert.equal(inspectUtterance("hey hache be ge, pausa").text, "pausa");
-  assert.equal(inspectUtterance("HBG, pausa").text, "pausa");
+  assert.equal(inspectUtterance("Hola HBG, pausa").text, "pausa");
   assert.equal(interpretUtterance("okey HBG pausa").action.type, "PAUSE");
-  const bareWake = interpretUtterance("HBG");
-  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: bareWake.wakePhrasePresent, commandText: bareWake.normalizedText }), true);
-  const barePause = interpretUtterance("HBG, pausa");
-  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: barePause.wakePhrasePresent, commandText: barePause.normalizedText }), false);
-  assert.equal(barePause.wakePhrasePresent, true);
-  assert.equal(barePause.action.type, "PAUSE");
-  assert.equal(interpretUtterance("HBG, siguiente").action.type, "NEXT");
-  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: barePause.wakePhrasePresent }), true);
+  const wakeOnly = interpretUtterance("Hey HBG");
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: wakeOnly.wakePhrasePresent, commandText: wakeOnly.normalizedText }), true);
+  const prefixedPause = interpretUtterance("Hola HBG, pausa");
+  assert.equal(isWakeOnlyUtterance({ wakePhrasePresent: prefixedPause.wakePhrasePresent, commandText: prefixedPause.normalizedText }), false);
+  assert.equal(prefixedPause.wakePhrasePresent, true);
+  assert.equal(prefixedPause.action.type, "PAUSE");
+  assert.equal(interpretUtterance("Ok HBG, siguiente").action.type, "NEXT");
+  assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: prefixedPause.wakePhrasePresent }), true);
 });
 
 test("wake sessions accept chained unprefixed commands but standby ignores them", () => {
