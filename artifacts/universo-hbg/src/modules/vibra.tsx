@@ -2944,9 +2944,9 @@ export function VibraModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
+      <div className="vibra-subnav" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
         {NAV_ITEMS.map((n) => (
-          <button key={n.id} onClick={() => setView(n.id)}
+          <button className="vibra-subnav-button" key={n.id} onClick={() => setView(n.id)}
             style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
             {n.label}
           </button>
@@ -3267,16 +3267,16 @@ export function VibraModule() {
       />
       {/* PLAYER */}
       {view === "player" && (
-        <div style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
-          <div className="hbg-card hbg-card-accent" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
+        <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
+          <div className="hbg-card hbg-card-accent vibra-player-card" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
             {/* Visualizer */}
-            <div style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
+            <div className="vibra-visualizer-stage" style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
               <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
             </div>
 
             {/* Track info */}
             {currentTrack ? (
-              <div style={{ textAlign: "center", marginBottom: 14 }}>
+              <div className="vibra-track-info" style={{ textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: isPlaying ? mood.color : "var(--text-primary)", textShadow: isPlaying ? `0 0 16px ${mood.color}` : "none", marginBottom: 4, letterSpacing: "0.06em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {currentTrack.title}
                 </div>
