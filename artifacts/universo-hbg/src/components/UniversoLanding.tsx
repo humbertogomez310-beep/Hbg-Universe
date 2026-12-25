@@ -5,7 +5,10 @@ import { MODULES, type ModuleId } from "../core/hbgCore";
 const LazyUniversoModule = lazy(() =>
   import("../modules/universo").then((module) => ({ default: module.UniversoModule })),
 );
-import { InstallUnified } from "./InstallUnified";
+// El instalador incluye selectores de motores IA; también debe quedar fuera del arranque.
+const LazyInstallUnified = lazy(() =>
+  import("./InstallUnified").then((module) => ({ default: module.InstallUnified })),
+);
 
 interface UniversoLandingProps {
   onSelect: (module: ModuleId) => void;
@@ -122,7 +125,11 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         </div>
       </section>
 
-      {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
+      {showUnifiedInstall && (
+        <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}>
+          <LazyInstallUnified onClose={() => setShowUnifiedInstall(false)} />
+        </Suspense>
+      )}
     </main>
   );
 }
