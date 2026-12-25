@@ -11,6 +11,7 @@ on:
       - replit-agent
       - local-first/**
       - deploy/pwa-render
+      - work/isolated-improvements-2026-12-25
       - security/**
       - stabilize/**
       - core/**
