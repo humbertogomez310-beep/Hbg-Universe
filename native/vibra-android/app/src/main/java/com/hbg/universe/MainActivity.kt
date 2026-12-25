@@ -279,7 +279,7 @@ class MainActivity : Activity() {
         runOnUiThread {
             AlertDialog.Builder(this)
                 .setTitle("Manos Libres")
-                .setMessage("Permite el micrófono para que el asistente local detecte «Oye VIBRA», «Oye INSTINTO» u «Oye HBG». La escucha se muestra mediante una notificación y puedes detenerla cuando quieras.")
+                .setMessage("Permite el micrófono para que el asistente local detecte «Hola», «Hey» u «Ok» antes de HBG, VIBRA o INSTINTO. La escucha se muestra mediante una notificación y puedes detenerla cuando quieras.")
                 .setNegativeButton("Cancelar") { _, _ ->
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", "permission-denied"))
                 }
