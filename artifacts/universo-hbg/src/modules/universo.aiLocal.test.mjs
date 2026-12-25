@@ -398,37 +398,27 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(install, /progressText/);
 });
 
-test("Universo HBG landing restores the infinity-centered mobile reference and functional controls", () => {
+test("Universo HBG landing renders the current compact cover and public module catalog", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles/universe-landing.css", import.meta.url), "utf8");
-  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
-  const brand = readFileSync(new URL("../../public/icons/hbg.svg", import.meta.url), "utf8");
+
   assert.match(landing, /hbg-cover-v3/);
-  assert.match(landing, /hbg-home-infinity-banner/);
-  assert.match(landing, /hbg-home-infinity/);
-  assert.match(landing, /TU MUNDO/);
-  assert.match(landing, /TUS APPS/);
-  assert.match(landing, /TU UNIVERSO/);
-  assert.match(landing, /CREA/);
-  assert.match(landing, /EVOLUCIONA/);
-  assert.match(landing, /UN ECOSISTEMA · POSIBILIDADES SIN LÍMITE/);
-  assert.match(landing, /TU VIDA DIGITAL, EN SU PROPIO UNIVERSO/);
-  assert.match(landing, /ESTADO DEL SISTEMA/);
-  assert.match(landing, /La IA es opcional y puedes/);
-  assert.match(landing, /onVoiceToggle/);
-  assert.match(landing, /OCULTAR VOZ/);
-  assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
+  assert.match(landing, /hbg-home-main-card/);
+  assert.match(landing, /hbg-home-modules/);
+  assert.match(landing, /MÓDULOS DISPONIBLES/);
+  assert.match(landing, /MODULES\.filter\(\(module\) => module\.id !== "universo" && module\.id !== "terminador"\)/);
+  assert.match(landing, /hbg-home-module-card/);
+  assert.match(landing, /onSelect\(module\.id\)/);
   assert.match(landing, /onSelect\("vibra"\)/);
   assert.match(landing, /onSelect\("instinto"\)/);
   assert.match(landing, /aria-label="INSTALAR UNIVERSO HBG"/);
-  assert.match(shell, /onVoiceToggle=\{\(\) => setShowVoiceControls/);
-  assert.match(css, /#060c18/);
-  assert.match(css, /\.hbg-home-infinity-banner/);
+  assert.match(landing, /onVoiceToggle/);
+  assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
+  assert.match(landing, /<InstallUnified/);
+
+  assert.doesNotMatch(landing, /hbg-home-infinity-banner|hbg-home-infinity/);
+  assert.doesNotMatch(css, /\.hbg-home-infinity-banner|\.hbg-home-infinity/);
   assert.match(css, /\.hbg-home-main-card/);
+  assert.match(css, /\.hbg-home-modules/);
   assert.match(css, /\.hbg-home-install-row/);
-  assert.match(brand, /UNIVERSO HBG — emblema cósmico/);
-  assert.match(brand, /UNIVERSO/);
-  assert.match(brand, /HBG/);
-  assert.match(brand, /id="earth"/);
-  assert.match(brand, /#39eaff/);
 });
