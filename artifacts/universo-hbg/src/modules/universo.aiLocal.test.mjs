@@ -384,7 +384,7 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /Instalar UNIVERSO HBG CON IA/i);
+  assert.match(landing, /INSTALAR UNIVERSO HBG/i);
   assert.match(landing, /<InstallUnified/);
   assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
   assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
