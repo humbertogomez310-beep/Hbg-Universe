@@ -54,7 +54,6 @@ export function getAndroidBridge(): HBGAndroidBridge | null {
  * Import is sequential to bound memory usage on large libraries.
  */
 export interface AndroidAudioImportOptions {
-  includeShortAudio?: boolean;
   includeVoiceNotes?: boolean;
 }
 
@@ -118,7 +117,7 @@ export async function importAndroidAudioLibrary(
       continue;
     }
     const duration = Math.max(0, Number(item.durationMs || 0) / 1000);
-    if (!options.includeShortAudio && duration < 60) {
+    if (duration < 60) {
       shortAudio += 1;
       processed += 1;
       onProgress?.(processed, items.length);
