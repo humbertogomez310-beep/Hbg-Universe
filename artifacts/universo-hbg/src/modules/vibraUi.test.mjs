@@ -75,13 +75,24 @@ test("library analysis uses an offline context and passes known track duration",
 });
 
 
-test("VIBRA keeps browser folder scanning and Android MediaStore import available", () => {
+test("VIBRA exposes exactly one library import action and routes it to device scanning", () => {
+  assert.equal((source.match(/IMPORTAR MÚSICA/g) ?? []).length, 1, "only the Library screen has an import button");
+  assert.match(source, /onClick=\{importFromLibrary\}/);
+  assert.match(source, /const importFromLibrary = \(\) =>/);
   assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
   assert.match(source, /startDeviceDirectoryScan/);
-  assert.match(source, /SELECCIONAR CARPETA Y ESCANEAR/);
   assert.match(source, /webkitdirectory/);
   assert.match(source, /importAndroidAudioLibrary/);
   assert.match(source, /hbg:audio-permission/);
+  assert.doesNotMatch(source, /fileInputRef|handleImport/);
+});
+
+test("device music import always excludes audio shorter than 60 seconds", () => {
+  const bridgeSource = readFileSync(new URL("./androidMediaStoreBridge.ts", import.meta.url), "utf8");
+  assert.match(source, /!Number\.isFinite\(duration\) \|\| duration < 60/);
+  assert.match(bridgeSource, /if \(duration < 60\)/);
+  assert.doesNotMatch(bridgeSource, /includeShortAudio/);
+  assert.doesNotMatch(source, /Incluir música de menos de 60 segundos/);
 });
 
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
