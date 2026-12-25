@@ -6,6 +6,7 @@ import { InstallUnified } from "./InstallUnified";
 
 interface UniversoLandingProps {
   onSelect: (module: ModuleId) => void;
+  onVoiceToggle?: () => void;
 }
 
 const APPS = [
