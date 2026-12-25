@@ -59,6 +59,7 @@ export class HBGConnectivityManager {
   private readonly listeners = new Set<() => void>();
   private consumers = 0;
   private requestSequence = 0;
+  private activeRequest: AbortController | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryDelayMs = INITIAL_RETRY_MS;
 
@@ -114,6 +115,7 @@ export class HBGConnectivityManager {
     const apiEnabled = this.dependencies.isRemoteApiEnabled();
 
     if (!browserOnline) {
+      this.cancelActiveRequest();
       this.requestSequence += 1;
       this.clearRetry();
       this.publish({
@@ -128,6 +130,7 @@ export class HBGConnectivityManager {
     }
 
     if (!apiEnabled) {
+      this.cancelActiveRequest();
       this.requestSequence += 1;
       this.clearRetry();
       this.publish({
@@ -141,8 +144,10 @@ export class HBGConnectivityManager {
       return;
     }
 
+    this.cancelActiveRequest();
     const requestId = ++this.requestSequence;
     const controller = new AbortController();
+    this.activeRequest = controller;
     this.publish({
       ...this.state,
       status: "checking",
@@ -190,9 +195,10 @@ export class HBGConnectivityManager {
       });
     } finally {
       this.dependencies.clearTimer(timeout);
+      if (this.activeRequest === controller) this.activeRequest = null;
     }
 
-    this.scheduleNextCheck(available);
+    if (requestId === this.requestSequence) this.scheduleNextCheck(available);
   }
 
   private readonly handleOnline = (): void => {
@@ -200,6 +206,7 @@ export class HBGConnectivityManager {
   };
 
   private readonly handleOffline = (): void => {
+    this.cancelActiveRequest();
     this.requestSequence += 1;
     this.clearRetry();
     this.publish({
@@ -232,6 +239,12 @@ export class HBGConnectivityManager {
     }, delay);
   }
 
+  private cancelActiveRequest(): void {
+    if (!this.activeRequest) return;
+    this.activeRequest.abort();
+    this.activeRequest = null;
+  }
+
   private clearRetry(): void {
     if (this.retryTimer === null) return;
     this.dependencies.clearTimer(this.retryTimer);
@@ -239,6 +252,7 @@ export class HBGConnectivityManager {
   }
 
   private stopMonitoring(): void {
+    this.cancelActiveRequest();
     this.requestSequence += 1;
     this.clearRetry();
     if (typeof window !== "undefined") {
