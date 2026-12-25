@@ -39,7 +39,10 @@ import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
-import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { askLocal as askWebGpuLocal, isLocalAIInferenceBusy } from "../core/aiLocalEngine.ts";
+import { getAIStatus as getLocalAIStatus } from "../core/aiLocalEngineSelector";
+import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -358,6 +361,9 @@ export function VibraModule() {
   const activeDjUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const djSpeechGenerationRef = useRef(0);
   const lastAnnouncedTrackRef = useRef<string | null>(null);
+  const djAnnouncementPendingTrackRef = useRef<string | null>(null);
+  const djVoiceGenerationPromiseRef = useRef<Promise<string | null> | null>(null);
+  const [djSpeechRetryTick, setDjSpeechRetryTick] = useState(0);
   const djAnnouncementSequenceRef = useRef(0);
   const backgroundPlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
   const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; djTransitionEnabled: boolean } | null>(null);
@@ -506,46 +512,177 @@ export function VibraModule() {
       return;
     }
     if (!djVoiceEnabled || !isPlaying || !currentTrack || voiceSessionActive) return;
-    if (lastAnnouncedTrackRef.current === currentTrack.id) return;
+    if (
+      lastAnnouncedTrackRef.current === currentTrack.id ||
+      djAnnouncementPendingTrackRef.current === currentTrack.id
+    ) return;
     if (typeof window === "undefined" || typeof window.speechSynthesis === "undefined" ||
         typeof SpeechSynthesisUtterance === "undefined") return;
+
     const speech = window.speechSynthesis;
-    if (!canStartDjAnnouncement(speech.speaking, speech.pending)) return;
-    const message = createDjAnnouncement({ title: currentTrack.title, artist: currentTrack.artist }, musicDirection.energy, djAnnouncementSequenceRef.current++);
-    if (!message) return;
-    lastAnnouncedTrackRef.current = currentTrack.id;
-    const generation = ++djSpeechGenerationRef.current;
-    try {
-      const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = "es-MX";
-      utterance.rate = 1.04;
-      utterance.pitch = 1.06;
-      const start = () => {
-        if (generation !== djSpeechGenerationRef.current) return;
-        const mutedForVoice = voiceSessionActiveRef.current;
-        utterance.volume = mutedForVoice ? 0 : 1;
-        djSpeechActiveRef.current = !mutedForVoice;
-        djMixEngineRef.current?.setInteractionActive(mutedForVoice || djSpeechActiveRef.current);
-      };
-      const finish = () => {
-        if (generation !== djSpeechGenerationRef.current) return;
-        djSpeechActiveRef.current = false;
-        activeDjUtteranceRef.current = null;
-        djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
-      };
-      utterance.onstart = start;
-      utterance.onend = finish;
-      utterance.onerror = finish;
-      utterance.onpause = finish;
-      utterance.onresume = start;
-      activeDjUtteranceRef.current = utterance;
-      speech.speak(utterance);
-    } catch {
-      djSpeechActiveRef.current = false;
-      activeDjUtteranceRef.current = null;
-      djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+    if (!canStartDjAnnouncement(speech.speaking, speech.pending)) {
+      const retryTimer = window.setTimeout(() => setDjSpeechRetryTick((tick) => tick + 1), 1_000);
+      return () => window.clearTimeout(retryTimer);
     }
-  }, [partyMode, djVoiceEnabled, isPlaying, currentTrack?.id, currentTrack?.title, currentTrack?.artist, musicDirection.energy, voiceSessionActive]);
+
+    const trackId = currentTrack.id;
+    const generation = ++djSpeechGenerationRef.current;
+    const sequence = djAnnouncementSequenceRef.current++;
+    djAnnouncementPendingTrackRef.current = trackId;
+    let message = createDjAnnouncement(
+      { title: currentTrack.title, artist: currentTrack.artist },
+      musicDirection.energy,
+      sequence,
+    );
+
+    void (async () => {
+      try {
+        const localStatus = getLocalAIStatus();
+        if (
+          message &&
+          localStatus.state === "ready" &&
+          localStatus.engine === "webllm" &&
+          !isLocalAIInferenceBusy() &&
+          !djVoiceGenerationPromiseRef.current
+        ) {
+          const sessionIds = autoDjQueueIdsRef.current;
+          const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
+          const nextTrack = selectNextAutoDjTrack(
+            candidatePool,
+            currentId,
+            recentTrackIds,
+            { ...musicDirection, mood: undefined },
+          );
+          const remembered = hbgCore.recall<unknown>("vibra.autodj.voice.history");
+          const recentAnnouncements = Array.isArray(remembered)
+            ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
+            : [];
+          const prompt = buildDjAnnouncementPrompt({
+            track: { title: currentTrack.title, artist: currentTrack.artist },
+            nextTrack: nextTrack ? { title: nextTrack.title, artist: nextTrack.artist } : null,
+            energy: musicDirection.energy,
+            directionGoal: musicDirection.goal,
+            mood: activeMode,
+            sequence,
+            recentAnnouncements,
+          });
+          if (prompt) {
+            const generationTask = askWebGpuLocal(prompt, { maxTokens: 64, temperature: 0.72 })
+              .then(cleanGeneratedDjAnnouncement)
+              .catch(() => null);
+            djVoiceGenerationPromiseRef.current = generationTask;
+            void generationTask.then(() => {
+              if (djVoiceGenerationPromiseRef.current === generationTask) {
+                djVoiceGenerationPromiseRef.current = null;
+              }
+            });
+            let timeoutId: number | null = null;
+            const timeout = new Promise<null>((resolve) => {
+              timeoutId = window.setTimeout(() => resolve(null), 2_200);
+            });
+            const generated = await Promise.race([generationTask, timeout]);
+            if (timeoutId !== null) window.clearTimeout(timeoutId);
+            if (generated) message = generated;
+          }
+        }
+
+        if (
+          generation !== djSpeechGenerationRef.current ||
+          !partyMode ||
+          !djVoiceEnabled ||
+          !isPlaying ||
+          voiceSessionActiveRef.current
+        ) {
+          if (djAnnouncementPendingTrackRef.current === trackId) {
+            djAnnouncementPendingTrackRef.current = null;
+          }
+          return;
+        }
+        if (!message) {
+          djAnnouncementPendingTrackRef.current = null;
+          return;
+        }
+
+        lastAnnouncedTrackRef.current = trackId;
+        djAnnouncementPendingTrackRef.current = null;
+        const utterance = new SpeechSynthesisUtterance(message);
+        const preferredLocale = getDeviceSpeechLocale();
+        utterance.lang = preferredLocale;
+        utterance.rate = musicDirection.energy === "up" ? 1.07 : 0.99;
+        utterance.pitch = musicDirection.energy === "up" ? 1.07 : 1.02;
+        try {
+          const selectedVoice = selectSpeechSynthesisVoice(speech.getVoices(), preferredLocale);
+          if (selectedVoice) {
+            utterance.voice = selectedVoice;
+            utterance.lang = selectedVoice.lang || preferredLocale;
+          }
+        } catch {
+          // Keep the resolved device locale and let the speech engine choose.
+        }
+
+        const start = () => {
+          if (generation !== djSpeechGenerationRef.current) return;
+          const mutedForVoice = voiceSessionActiveRef.current;
+          utterance.volume = mutedForVoice ? 0 : 1;
+          djSpeechActiveRef.current = !mutedForVoice;
+          djMixEngineRef.current?.setInteractionActive(mutedForVoice || djSpeechActiveRef.current);
+        };
+        const finish = () => {
+          if (generation !== djSpeechGenerationRef.current) return;
+          djSpeechActiveRef.current = false;
+          activeDjUtteranceRef.current = null;
+          djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+        };
+        utterance.onstart = start;
+        utterance.onend = finish;
+        utterance.onerror = finish;
+        utterance.onpause = finish;
+        utterance.onresume = start;
+        activeDjUtteranceRef.current = utterance;
+        speech.speak(utterance);
+        const history = [
+          ...recentAnnouncements,
+          message,
+        ].slice(-8);
+        hbgCore.remember("vibra.autodj.voice.history", history);
+      } catch {
+        if (generation === djSpeechGenerationRef.current) {
+          djSpeechActiveRef.current = false;
+          activeDjUtteranceRef.current = null;
+          djAnnouncementPendingTrackRef.current = null;
+          djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+        }
+      }
+    })();
+
+    return () => {
+      if (generation === djSpeechGenerationRef.current) {
+        djSpeechGenerationRef.current += 1;
+        if (djAnnouncementPendingTrackRef.current === trackId) {
+          djAnnouncementPendingTrackRef.current = null;
+        }
+        const activeUtterance = activeDjUtteranceRef.current;
+        if (activeUtterance) activeUtterance.volume = 0;
+        djSpeechActiveRef.current = false;
+        djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+      }
+    };
+  }, [
+    partyMode,
+    djVoiceEnabled,
+    isPlaying,
+    currentTrack?.id,
+    currentTrack?.title,
+    currentTrack?.artist,
+    musicDirection.energy,
+    musicDirection.goal,
+    activeMode,
+    voiceSessionActive,
+    djSpeechRetryTick,
+    tracks,
+    currentId,
+    recentTrackIds,
+  ]);
 
   const handleLyricsImport = async (file: File) => {
     const trackId = currentIdRef.current;
