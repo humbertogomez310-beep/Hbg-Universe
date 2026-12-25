@@ -9,11 +9,15 @@ import org.junit.Test
 
 class VoiceWakeModuleRegistryTest {
     @Test
-    fun recognizesCurrentPublicWakePhrasesAndAliases() {
+    fun recognizesHolaHeyAndOkForEveryPublicModule() {
         val cases = listOf(
-            "oye hbg" to "hbg",
-            "oye vibra" to "vibra",
-            "oye instinto" to "instinto",
+            "hola hbg" to "hbg", "hey hbg" to "hbg", "ok hbg" to "hbg",
+            "okay hbg" to "hbg", "okey hbg" to "hbg", "oye hbg" to "hbg",
+            "ola hbg" to "hbg", "holaaaa hbg" to "hbg", "heyyyy hbg" to "hbg",
+            "okkk hbg" to "hbg", "hola vibra" to "vibra", "hey vibra" to "vibra",
+            "ok vibra" to "vibra", "oye vibra" to "vibra", "hola bibra" to "vibra",
+            "hey instinto" to "instinto", "hola instintooo" to "instinto",
+            "ok instinto" to "instinto", "oye instinto" to "instinto",
         )
         cases.forEach { (phrase, expectedId) ->
             val match = VoiceWakeModuleRegistry.match(phrase)
@@ -25,27 +29,29 @@ class VoiceWakeModuleRegistryTest {
 
     @Test
     fun keepsCommandAfterWakePhraseForSingleUtteranceExecution() {
-        val match = VoiceWakeModuleRegistry.match("oye vibra pon musica")
+        val match = VoiceWakeModuleRegistry.match("hey vibra pon musica")
         assertNotNull(match)
         assertEquals("vibra", match?.module?.id)
         assertEquals("pon musica", match?.remainder)
     }
 
     @Test
-    fun rejectsModuleNamesMentionedInsideOrdinaryConversation() {
-        assertNull(VoiceWakeModuleRegistry.match("ayer dije oye vibra"))
-        assertNull(VoiceWakeModuleRegistry.match("estoy hablando de instinto"))
-        assertNull(VoiceWakeModuleRegistry.match("abre qr"))
-        assertNull(VoiceWakeModuleRegistry.match("oye qr"))
-        assertNull(VoiceWakeModuleRegistry.match("oye chatgpt"))
+    fun acceptsPausesAndPunctuationBetweenPrefixModuleAndCommand() {
+        val match = VoiceWakeModuleRegistry.match("Hola,   VIBRA... pon música")
+        assertNotNull(match)
+        assertEquals("vibra", match?.module?.id)
+        assertEquals("pon musica", match?.remainder)
     }
 
     @Test
-    fun requiresTheExplicitApprovedOyePrefix() {
+    fun rejectsModuleNamesMentionedInsideOrdinaryConversationOrWithoutPrefix() {
+        assertNull(VoiceWakeModuleRegistry.match("ayer dije oye vibra"))
+        assertNull(VoiceWakeModuleRegistry.match("estoy hablando de instinto"))
         assertNull(VoiceWakeModuleRegistry.match("vibra pon musica"))
-        assertNull(VoiceWakeModuleRegistry.match("hola vibra"))
-        assertNull(VoiceWakeModuleRegistry.match("para instinto"))
-        assertNull(VoiceWakeModuleRegistry.match("hey hbg"))
+        assertNull(VoiceWakeModuleRegistry.match("instinto"))
+        assertNull(VoiceWakeModuleRegistry.match("abre qr"))
+        assertNull(VoiceWakeModuleRegistry.match("hola qr"))
+        assertNull(VoiceWakeModuleRegistry.match("hey chatgpt"))
     }
 
     @Test
@@ -59,8 +65,9 @@ class VoiceWakeModuleRegistryTest {
     @Test
     fun notificationListsOnlyCurrentPublicWakeTargets() {
         val phrases = VoiceWakeModuleRegistry.notificationPhrases()
-        assertTrue(phrases.contains("Oye VIBRA"))
-        assertTrue(phrases.contains("Oye INSTINTO"))
+        assertTrue(phrases.contains("Hola HBG"))
+        assertTrue(phrases.contains("Hey VIBRA"))
+        assertTrue(phrases.contains("Ok INSTINTO"))
         assertFalse(phrases.contains("Oye QR"))
     }
 }
