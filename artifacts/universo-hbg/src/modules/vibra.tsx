@@ -40,8 +40,7 @@ import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStore
 import { VibraDjMixEngine } from "./djMixEngine";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
-import { askLocal as askWebGpuLocal, isLocalAIInferenceBusy } from "../core/aiLocalEngine.ts";
-import { getAIStatus as getLocalAIStatus } from "../core/aiLocalEngineSelector";
+// Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
   selectNextPlaybackId,
@@ -541,14 +540,20 @@ export function VibraModule() {
         const recentAnnouncements = Array.isArray(remembered)
           ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
           : [];
-        const localStatus = getLocalAIStatus();
-        if (
-          message &&
-          localStatus.state === "ready" &&
-          localStatus.engine === "webllm" &&
-          !isLocalAIInferenceBusy() &&
-          !djVoiceGenerationPromiseRef.current
-        ) {
+        if (message && !djVoiceGenerationPromiseRef.current) {
+          // El reproductor y Auto DJ no deben descargar motores IA al abrir VIBRA.
+          // Solo se cargan si la generación inteligente de anuncios llega a ser necesaria.
+          const [selectorModule, localEngineModule] = await Promise.all([
+            import("../core/aiLocalEngineSelector.ts"),
+            import("../core/aiLocalEngine.ts"),
+          ]);
+          const localStatus = selectorModule.getAIStatus();
+          if (
+            localStatus.state === "ready" &&
+            localStatus.engine === "webllm" &&
+            !localEngineModule.isLocalAIInferenceBusy() &&
+            !djVoiceGenerationPromiseRef.current
+          ) {
           const sessionIds = autoDjQueueIdsRef.current;
           const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
           const nextTrack = selectNextAutoDjTrack(
@@ -567,7 +572,7 @@ export function VibraModule() {
             recentAnnouncements,
           });
           if (prompt) {
-            const generationTask = askWebGpuLocal(prompt, { maxTokens: 64, temperature: 0.72 })
+            const generationTask = localEngineModule.askLocal(prompt, { maxTokens: 64, temperature: 0.72 })
               .then(cleanGeneratedDjAnnouncement)
               .catch(() => null);
             djVoiceGenerationPromiseRef.current = generationTask;
@@ -584,6 +589,7 @@ export function VibraModule() {
             if (timeoutId !== null) window.clearTimeout(timeoutId);
             if (generated) message = generated;
           }
+        }
         }
 
         if (
