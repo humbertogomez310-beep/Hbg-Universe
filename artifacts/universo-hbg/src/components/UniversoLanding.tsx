@@ -123,6 +123,20 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
             </button>
           ))}
         </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 16 }}>
+          <button type="button" className="hbg-home-module-card hbg-home-module-universo" onClick={() => setShowCore(true)} style={{ textAlign: "left", border: "1px solid rgba(124,77,255,.55)", background: "rgba(124,77,255,.08)" }}>
+            <span className="hbg-home-module-icon" aria-hidden="true">◈</span>
+            <strong>HBG CORE · ASISTENTE DEL UNIVERSO</strong>
+            <small>Chat conversacional transversal para acompañar los módulos de Universo HBG.</small>
+            <span className="hbg-home-module-open">ABRIR HBG CORE →</span>
+          </button>
+          <div className="hbg-home-module-card" role="note" style={{ textAlign: "left", border: "1px solid rgba(0,229,255,.35)", background: "rgba(0,229,255,.04)" }}>
+            <span className="hbg-home-module-icon" aria-hidden="true">⬡</span>
+            <strong>HBG AUTHORITY · SEGURIDAD</strong>
+            <small>Autoridad transversal de permisos. La IA asiste; HBG Authority valida las operaciones protegidas.</small>
+            <span className="hbg-home-module-open">CONTROL DE PERMISOS DEL ECOSISTEMA</span>
+          </div>
+        </div>
       </section>
 
       {showUnifiedInstall && (
