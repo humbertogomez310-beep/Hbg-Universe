@@ -462,8 +462,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
-      if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
       if (status.startsWith("wake-ack-")) {
+        setWakePending(true);
         const target = status.slice("wake-ack-".length);
         const response = target === "vibra" ? "VIBRA está lista. Dime."
           : target === "instinto" ? "INSTINTO está listo. Dime qué necesitas."
