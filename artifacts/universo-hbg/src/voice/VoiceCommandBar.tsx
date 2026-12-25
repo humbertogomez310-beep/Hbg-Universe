@@ -466,11 +466,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("wake-ack-")) {
         setWakePending(true);
         const target = status.slice("wake-ack-".length);
-        const response = target === "vibra" ? "VIBRA está lista. Dime."
-          : target === "instinto" ? "INSTINTO está listo. Dime qué necesitas."
-            : "Sí, dime.";
-        showRecentInteraction(`Oye ${target.toUpperCase()}`, response);
-        void speak(response);
+        const response = target === "vibra" ? "Hola, aquí está VIBRA. Dime."
+          : target === "instinto" ? "Hola, aquí está INSTINTO. Dime qué necesitas."
+            : "Hola, aquí estoy. Dime.";
+        showRecentInteraction(`Llamada a ${target.toUpperCase()}`, response);
+        void speak(response).finally(() => setWakePending(false));
       }
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
