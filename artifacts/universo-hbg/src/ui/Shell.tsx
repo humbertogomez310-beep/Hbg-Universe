@@ -245,6 +245,11 @@ export function Shell() {
       : activeModule
   );
 
+  const isLandingVisible =
+    (isMobile && showMenu) ||
+    activeModule === "universo" ||
+    (activeModule === "terminador" && (!isOwner || checking));
+
 
 
   return (
@@ -312,7 +317,7 @@ export function Shell() {
           )}
 
           <div className="hbg-topbar-voice">
-            {activeModule !== "universo" && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
+            {!isLandingVisible && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
             {showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
           </div>
         </header>
