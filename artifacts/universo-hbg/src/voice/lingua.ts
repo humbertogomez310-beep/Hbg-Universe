@@ -13,7 +13,7 @@ export interface NormalizedUtterance {
   wakeTarget: "hbg" | "vibra" | "instinto" | null;
 }
 
-const WAKE_PREFIX = /^(?:(?:oye|hey|hola|okey|okay|ok)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
+const WAKE_PREFIX = /^(?:(?:oye|hey|hola|ola|ei|ey|okey|okay|ok)\s+)(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
 
 function normalizeText(input: string): string {
   return input
@@ -31,7 +31,11 @@ function normalizeBase(input: string): string {
     .replace(/\b(?:hache|ache)\s+(?:be|ve)\s+(?:ge|g|k)\b/g, "hbg")
     .replace(/\b[ha]\s+[bv]\s+(?:g|k)\b/g, "hbg")
     .replace(/\b[ha][bv][gk]\b/g, "hbg")
-    .replace(/\bhvg\b/g, "hbg");
+    .replace(/\bhvg\b/g, "hbg")
+    .replace(/\bho+la+\b/g, "hola")
+    .replace(/\b(?:ei|ey)\b/g, "hey")
+    .replace(/\bbi+bra\b/g, "vibra")
+    .replace(/\binstinto+\b/g, "instinto");
 }
 
 export function normalizeUtterance(input: string): string {
@@ -40,11 +44,8 @@ export function normalizeUtterance(input: string): string {
 
 export function inspectUtterance(input: string): NormalizedUtterance {
   const normalized = normalizeBase(input);
-  const invocationMatch = /^(?:(?:oye|hey|hola|okey|okay|ok)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
-  const prefixedWakeMatch = /^(?:oye|hey|hola|okey|okay|ok)\s+(hbg)\b/.exec(normalized);
-  // Bare literal "HBG" is a wake word; phonetic acronym corrections still require a prefix to avoid false wakes.
-  const literalBareWakeMatch = /^hbg\b/.exec(normalizeText(input));
-  const wakeMatch = prefixedWakeMatch ?? literalBareWakeMatch;
+  const invocationMatch = /^(?:oye|hey|hola|ola|ei|ey|okey|okay|ok)\s+(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
+  const wakeMatch = invocationMatch;
   return {
     raw: input,
     text: normalized.replace(WAKE_PREFIX, "").trim(),
