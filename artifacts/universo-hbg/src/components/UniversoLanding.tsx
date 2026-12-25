@@ -55,7 +55,7 @@ function RestaurantMark() {
   );
 }
 
-export function UniversoLanding({ onSelect }: UniversoLandingProps) {
+export function UniversoLanding({ onSelect, onVoiceToggle }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
   const [showCore, setShowCore] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
@@ -79,106 +79,91 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
   }
 
   return (
-    <main className="hbg-universe-landing hbg-cover-v2">
-      <div className="hbg-cover-nebula hbg-cover-nebula-one" aria-hidden="true" />
-      <div className="hbg-cover-nebula hbg-cover-nebula-two" aria-hidden="true" />
-      <div className="hbg-cover-starfield" aria-hidden="true" />
-      <div className="hbg-cover-orbit hbg-cover-orbit-one" aria-hidden="true" />
-      <div className="hbg-cover-orbit hbg-cover-orbit-two" aria-hidden="true" />
-      <div className="hbg-cover-horizon" aria-hidden="true">
-        <div className="hbg-cover-horizon-glow" />
-        <div className="hbg-cover-city-lights" />
-      </div>
-
-      <header className="hbg-cover-header">
-        <div className="hbg-cover-manifesto">
-          <span>TU MUNDO</span>
-          <span>TUS APPS</span>
-          <span>TU UNIVERSO</span>
-          <i />
-        </div>
-        <div className="hbg-cover-brand-mark" aria-label="Universo HBG">
-          <img src="/icons/hbg.svg" alt="" width="58" height="58" />
-          <small>HBG</small>
-        </div>
-        <div className="hbg-cover-values">
-          <span>CREA</span><span>CONECTA</span><span>DISFRUTA</span><span>EVOLUCIONA</span>
-          <i />
-        </div>
-      </header>
-
-      <section className="hbg-cover-hero">
-        <div className="hbg-cover-overline"><span /> UN ECOSISTEMA · POSIBILIDADES SIN LÍMITE <span /></div>
-        <h1><span>UNIVERSO</span><strong>HBG</strong></h1>
-        <div className="hbg-cover-tagline">TU VIDA DIGITAL, EN SU PROPIO UNIVERSO.</div>
-        <p>Aplicaciones independientes. Un universo conectado. Infinitas posibilidades.</p>
-        <div className={`hbg-cover-signal hbg-cover-signal-${connectivity.status}`} role="status" aria-live="polite">
-          <i aria-hidden="true" /> ESTADO DEL SISTEMA <b>{connectionLabel}</b><i aria-hidden="true" />
-        </div>
+    <main className="hbg-universe-landing hbg-cover-v3">
+      <section className="hbg-home-infinity-banner" aria-label="Identidad visual Universo HBG">
+        <div className="hbg-home-starfield" aria-hidden="true" />
+        <div className="hbg-home-halo hbg-home-halo-cyan" aria-hidden="true" />
+        <div className="hbg-home-halo hbg-home-halo-violet" aria-hidden="true" />
+        <svg className="hbg-home-infinity" viewBox="0 0 160 128" role="img" aria-label="Símbolo infinito neón cian y violeta con estrella central">
+          <defs>
+            <linearGradient id="hbg-infinity-gradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#00E5FF" />
+              <stop offset="48%" stopColor="#438BFF" />
+              <stop offset="100%" stopColor="#A855F7" />
+            </linearGradient>
+            <filter id="hbg-infinity-glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="7" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <path d="M18 64 C18 32 56 32 80 64 C104 96 142 96 142 64 C142 32 104 32 80 64 C56 96 18 96 18 64"
+            fill="none" stroke="url(#hbg-infinity-gradient)" strokeWidth="24" strokeLinecap="round" filter="url(#hbg-infinity-glow)" opacity=".95" />
+          <path d="M18 64 C18 32 56 32 80 64 C56 96 18 96 18 64"
+            fill="none" stroke="#00E5FF" strokeWidth="15" strokeLinecap="round" opacity=".72" />
+          <path d="M80 64 C104 96 142 96 142 64 C142 32 104 32 80 64"
+            fill="none" stroke="#A855F7" strokeWidth="15" strokeLinecap="round" opacity=".72" />
+          <path d="M80 49 L85 59 L96 64 L85 69 L80 80 L75 69 L64 64 L75 59 Z"
+            fill="#fff" filter="url(#hbg-infinity-glow)" />
+          <path d="M80 53 L83 61 L91 64 L83 67 L80 75 L77 67 L69 64 L77 61 Z" fill="#fff" />
+        </svg>
       </section>
 
-      <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "center", margin: "0 auto 22px" }}>
-        <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setShowUnifiedInstall(true)} style={{ padding: "12px 22px", fontSize: 11, letterSpacing: ".12em" }}>
-          ↓ INSTALAR UNIVERSO HBG
+      <nav className="hbg-home-controlbar" aria-label="Accesos rápidos">
+        <button type="button" className="hbg-home-vibra-shortcut" onClick={() => onSelect("vibra")}>
+          <span className="hbg-home-target" aria-hidden="true">◎</span>
+          <span>VIBRA PRO</span>
         </button>
-        <span className="hbg-cover-install-note">La IA es opcional y puedes instalarla después.</span>
-      </div>
-      {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
-
-      <section className="hbg-cover-apps" aria-label="Aplicaciones del ecosistema">
-        {APPS.map((app) => (
-          <button
-            key={app.id}
-            type="button"
-            className={"hbg-cover-app hbg-cover-app-" + app.tone}
-            onClick={() => onSelect(app.id)}
-          >
-            <span className="hbg-cover-app-top"><small>{app.eyebrow}</small><b>↗</b></span>
-            <span className="hbg-cover-app-art">
-              {app.id === "vibra" ? <VibraMark /> : <InstintoMark />}
-              <i />
-            </span>
-            <strong className="hbg-cover-app-title">{app.title}</strong>
-            <span className="hbg-cover-app-subtitle">{app.subtitle}</span>
-            <span className="hbg-cover-app-description">{app.description}</span>
-            <span className="hbg-cover-app-action">ENTRAR AL MÓDULO <b>⟶</b></span>
+        <div className="hbg-home-control-stack">
+          <button type="button" className="hbg-home-control" onClick={() => setShowUnifiedInstall(true)}>MÁS</button>
+          <button type="button" className="hbg-home-control hbg-home-voice" onClick={onVoiceToggle}>
+            <span aria-hidden="true">●</span> VOZ
           </button>
-        ))}
+        </div>
+      </nav>
 
-        <article className="hbg-cover-app hbg-cover-app-restaurant" aria-label="QR Restaurant próximamente">
-          <span className="hbg-cover-app-top"><small>03 / SOLUCIONES PARA NEGOCIOS</small><b>SOON</b></span>
-          <span className="hbg-cover-app-art"><RestaurantMark /><i /></span>
-          <strong className="hbg-cover-app-title">QR RESTAURANT</strong>
-          <span className="hbg-cover-app-subtitle">MENÚ DIGITAL · FINANZAS · INSIGHTS</span>
-          <span className="hbg-cover-app-description">La operación de tu restaurante, conectada en una experiencia simple y poderosa.</span>
-          <span className="hbg-cover-app-action hbg-cover-app-action-soon">PRÓXIMAMENTE</span>
-        </article>
-      </section>
-
-      <section className="hbg-cover-foundation" aria-label="Tecnología del ecosistema">
-        <div className="hbg-cover-foundation-heading"><span>LA TECNOLOGÍA DETRÁS</span><i /></div>
-        <div className="hbg-cover-foundation-grid">
-          <button type="button" onClick={() => setShowCore(true)} className="hbg-cover-service hbg-cover-service-core">
-            <span className="hbg-cover-service-icon">⌘</span><strong>HBG CORE</strong><small>CENTRO DE CONEXIÓN</small>
-          </button>
-          <div className="hbg-cover-service hbg-cover-service-authority">
-            <span className="hbg-cover-service-icon">⬡</span><strong>HBG AUTHORITY</strong><small>PERMISOS Y SEGURIDAD</small>
+      <section className="hbg-home-main-card" aria-label="Bienvenida e instalación de Universo HBG">
+        <div className="hbg-home-card-header">
+          <div className="hbg-home-manifesto">
+            <span>TU MUNDO</span><span>TUS APPS</span><span>TU UNIVERSO</span><i />
           </div>
-          <div className="hbg-cover-service hbg-cover-service-ai">
-            <span className="hbg-cover-service-icon">✳</span><strong>IA HBG</strong><small>INTELIGENCIA TRANSVERSAL</small>
+          <div className="hbg-home-card-mark" aria-label="HBG">
+            <span className="hbg-home-mini-infinity" aria-hidden="true">∞</span>
+            <small>HBG</small>
           </div>
-          <div className="hbg-cover-service hbg-cover-service-insights">
-            <span className="hbg-cover-service-icon">⌁</span><strong>HBG INSIGHTS</strong><small>DATOS Y OPORTUNIDADES</small>
+          <div className="hbg-home-values">
+            <span>CREA</span><span>CONECTA</span><span>DISFRUTA</span><span>EVOLUCIONA</span><i />
           </div>
         </div>
+
+        <div className="hbg-home-overline">
+          <i aria-hidden="true" /><span>UN ECOSISTEMA · POSIBILIDADES SIN LÍMITE</span><i aria-hidden="true" />
+        </div>
+
+        <h1 className="hbg-home-title"><span>•UNIVERSO</span> <strong>HBG</strong></h1>
+
+        <div className="hbg-home-description">
+          <strong>TU VIDA DIGITAL, EN SU PROPIO UNIVERSO.</strong>
+          <p>Aplicaciones independientes. Un universo conectado.</p>
+          <p>Infinitas posibilidades.</p>
+        </div>
+
+        <div className={`hbg-home-system-status hbg-home-status-${connectivity.status}`} role="status" aria-live="polite">
+          <i aria-hidden="true" />
+          <span>ESTADO DEL SISTEMA</span>
+          <b>{connectionLabel}</b>
+          <i aria-hidden="true" />
+        </div>
+
+        <div className="hbg-home-install-row">
+          <button type="button" className="hbg-home-install-button" onClick={() => setShowUnifiedInstall(true)}>
+            <span>↓ INSTALAR</span><strong>UNIVERSO HBG</strong>
+          </button>
+          <p>La IA es opcional y puedes<br />instalarla después.</p>
+        </div>
+        <span className="hbg-home-scroll-indicator" aria-hidden="true" />
       </section>
 
-      <footer className="hbg-cover-footer">
-        <span />
-        <strong>CREA · CONECTA · EVOLUCIONA</strong>
-        <small>UNIVERSO HBG</small>
-        <span />
-      </footer>
+      {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
     </main>
   );
 }
