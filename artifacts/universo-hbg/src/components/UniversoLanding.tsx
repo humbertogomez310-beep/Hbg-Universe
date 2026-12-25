@@ -7,9 +7,10 @@ import { InstallUnified } from "./InstallUnified";
 interface UniversoLandingProps {
   onSelect: (module: ModuleId) => void;
   onVoiceToggle?: () => void;
+  voiceControlsVisible?: boolean;
 }
 
-export function UniversoLanding({ onSelect, onVoiceToggle }: UniversoLandingProps) {
+export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
   const [showCore, setShowCore] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
@@ -75,8 +76,8 @@ export function UniversoLanding({ onSelect, onVoiceToggle }: UniversoLandingProp
         </div>
         <div className="hbg-home-control-stack">
           <button type="button" className="hbg-home-control" onClick={() => setShowUnifiedInstall(true)}>MÁS</button>
-          <button type="button" className="hbg-home-control hbg-home-voice" onClick={onVoiceToggle}>
-            <span aria-hidden="true">●</span> VOZ
+          <button type="button" className="hbg-home-control hbg-home-voice" aria-expanded={voiceControlsVisible} aria-label={voiceControlsVisible ? "Ocultar controles de voz" : "Mostrar controles de voz"} onClick={onVoiceToggle}>
+            <span aria-hidden="true">●</span> {voiceControlsVisible ? "OCULTAR VOZ" : "VOZ"}
           </button>
         </div>
       </nav>
