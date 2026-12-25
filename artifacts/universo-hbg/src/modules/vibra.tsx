@@ -2351,7 +2351,20 @@ export function VibraModule() {
         import("./djAudioAnalysis"),
         import("./moodEngine"),
       ]);
+      const waitForIdleWindow = () => new Promise<void>((resolve) => {
+        const idleWindow = window as Window & {
+          requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+        };
+        if (typeof idleWindow.requestIdleCallback === "function") {
+          idleWindow.requestIdleCallback(() => resolve(), { timeout: 750 });
+        } else {
+          window.setTimeout(resolve, 32);
+        }
+      });
       while (libraryScanQueueRef.current.length > 0 && !libraryScanPauseRequestedRef.current) {
+        // Process one track per idle window so a large library cannot monopolize the UI thread.
+        await waitForIdleWindow();
+        if (libraryScanPauseRequestedRef.current) break;
         // Keep the current ID in the persisted queue until it finishes. If the app closes,
         // this song is safely retried on the next manual resume.
         const id = libraryScanQueueRef.current[0];
