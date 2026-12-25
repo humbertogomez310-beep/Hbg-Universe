@@ -115,7 +115,7 @@ const PARAMETER_SCHEMAS: Partial<Record<HBGActionName, AITool["parameters"]>> = 
       name: STRING("Nombre o ID de la playlist.", 100),
       query: STRING("Tema para una playlist nueva.", 180),
       id: STRING("ID de la pista.", 180),
-      index: INTEGER("Nueva posición de la pista."),
+      index: INTEGER("Nueva posición de la pista (índice desde cero).", 0),
     },
     required: ["mode"],
     additionalProperties: false,
