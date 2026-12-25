@@ -1170,3 +1170,18 @@ body,
 .vibra-library-import-progress progress::-webkit-progress-bar { border-radius: 99px; background: rgba(255,255,255,.08); }
 .vibra-library-import-progress progress::-webkit-progress-value { border-radius: 99px; background: linear-gradient(90deg, #8654ff, #20d9ff); box-shadow: 0 0 12px rgba(24,200,255,.5); }
 .vibra-library-import-progress small { color: var(--text-secondary); font: 9px/1.5 var(--font-mono); }
+
+.vibra-library-import-note {
+  margin: -4px 0 14px;
+  color: var(--text-muted);
+  font: 9px/1.55 var(--font-mono);
+}
+.vibra-library-import-result {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(83,224,193,.28);
+  border-radius: 12px;
+  background: rgba(13,49,48,.38);
+  color: var(--text-secondary);
+  font: 10px/1.5 var(--font-mono);
+}
