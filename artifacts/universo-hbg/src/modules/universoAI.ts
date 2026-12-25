@@ -8,6 +8,7 @@ export interface ChatMessage {
 }
 
 export const CHAT_HISTORY_KEY = "universo.chat.history";
+export const CHAT_HISTORY_EVENT = "hbg:core-chat-history-updated";
 export const CHAT_HISTORY_LIMIT = 50;
 const CHAT_WELCOME_TEXT = "HBG CORE está conectado al enrutador local. Puedo ejecutar acciones reconocidas y responder consultas con IA local o remota cuando estén disponibles.";
 // TODO: identificación de welcome por texto es frágil. Considerar añadir campo isWelcome?: boolean
@@ -59,6 +60,9 @@ export function persistCompletedChatTurn(
   } catch {
     // A storage failure must never interrupt the chat response.
   }
+  if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CHAT_HISTORY_EVENT, { detail: completedHistory }));
+  }
   return completedHistory;
 }
 
@@ -69,6 +73,9 @@ export function clearChatHistory(
 ): void {
   forget(CHAT_HISTORY_KEY);
   setMessages([welcome]);
+  if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CHAT_HISTORY_EVENT, { detail: [welcome] }));
+  }
 }
 
 export function buildRemoteConversation(
