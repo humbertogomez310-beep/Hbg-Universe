@@ -32,10 +32,8 @@ import {
   explainAutoDjSelection,
   type MusicDirection,
 } from "./musicDirector";
-import { analyzeAudioBlob } from "./djAudioAnalysis";
 import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanner";
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
-import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
@@ -2347,6 +2345,11 @@ export function VibraModule() {
     setLibraryScanStatus("running");
 
     try {
+      // Audio analysis is a secondary workflow: keep its DSP code out of the player chunk.
+      const [audioAnalysisModule, moodModule] = await Promise.all([
+        import("./djAudioAnalysis"),
+        import("./moodEngine"),
+      ]);
       while (libraryScanQueueRef.current.length > 0 && !libraryScanPauseRequestedRef.current) {
         // Keep the current ID in the persisted queue until it finishes. If the app closes,
         // this song is safely retried on the next manual resume.
@@ -2360,9 +2363,9 @@ export function VibraModule() {
             const blob = await getAudioBlob(id);
             if (!blob) throw new Error("El archivo ya no está disponible en la biblioteca.");
             const needsAudioAnalysis = meta.beatStrength === undefined || meta.energyLevel === undefined || meta.impactStrength === undefined || meta.analyzedAt === undefined;
-            const analysis = needsAudioAnalysis ? await analyzeAudioBlob(blob, meta.duration) : {};
+            const analysis = needsAudioAnalysis ? await audioAnalysisModule.analyzeAudioBlob(blob, meta.duration) : {};
             const analyzedTrack = { ...meta, ...analysis };
-            const enriched = { ...analyzedTrack, moodScores: classifyTrackMoods(analyzedTrack) };
+            const enriched = { ...analyzedTrack, moodScores: moodModule.classifyTrackMoods(analyzedTrack) };
             await saveTrackMeta(enriched);
             setTracks((previous) => previous.map((track) => track.id === id ? enriched : track));
             setAnalysisRevision((previous) => previous + 1);
