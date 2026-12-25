@@ -384,7 +384,7 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /INSTALAR UNIVERSO HBG/i);
+  assert.match(landing, /↓ INSTALAR/i);\n  assert.match(landing, /UNIVERSO HBG/i);
   assert.match(landing, /<InstallUnified/);
   assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
   assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
@@ -395,4 +395,32 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(selector, /installModel === "light"/);
   assert.match(selector, /installModel === "complete"/);
   assert.match(install, /progressText/);
+});
+
+\ntest("Universo HBG landing restores the infinity-centered mobile reference and functional controls", () => {
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/universe-landing.css", import.meta.url), "utf8");
+  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  const brand = readFileSync(new URL("../../public/icons/hbg.svg", import.meta.url), "utf8");
+  assert.match(landing, /hbg-cover-v3/);
+  assert.match(landing, /hbg-home-infinity-banner/);
+  assert.match(landing, /hbg-home-infinity/);
+  assert.match(landing, /TU MUNDO/);
+  assert.match(landing, /TUS APPS/);
+  assert.match(landing, /TU UNIVERSO/);
+  assert.match(landing, /CREA/);
+  assert.match(landing, /EVOLUCIONA/);
+  assert.match(landing, /UN ECOSISTEMA · POSIBILIDADES SIN LÍMITE/);
+  assert.match(landing, /TU VIDA DIGITAL, EN SU PROPIO UNIVERSO/);
+  assert.match(landing, /ESTADO DEL SISTEMA/);
+  assert.match(landing, /La IA es opcional y puedes/);
+  assert.match(landing, /onVoiceToggle/);
+  assert.match(shell, /onVoiceToggle=\{\(\) => setShowVoiceControls/);
+  assert.match(css, /#060c18/);
+  assert.match(css, /\.hbg-home-infinity-banner/);
+  assert.match(css, /\.hbg-home-main-card/);
+  assert.match(css, /\.hbg-home-install-row/);
+  assert.match(brand, /infinito cian y violeta/);
+  assert.match(brand, /#00e5ff/);
+  assert.match(brand, /#a855f7/);
 });
