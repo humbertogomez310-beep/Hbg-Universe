@@ -8,12 +8,15 @@ import { clarifyUtterance } from "../voice/lingua";
 import { applyLearningIfEligible, getLearnableIntent, type LearnableIntent } from "../voice/learningDetection";
 import { loadSharedLearningProfile } from "../core/learning";
 import { askLocal, askLocalStream, getAIStatus, initLocalAI, readLocalAIInstallRecord, saveLocalAIInstallRecord, clearLocalAIInstallRecord } from "../core/aiLocalEngineSelector";
+import { askLocalStreamWithTools } from "../core/aiLocalEngine.ts";
+import { getCapabilitiesAsTools } from "../core/capabilitiesAsTools.ts";
+import { executeAIModelToolCall } from "../core/aiToolDispatch.ts";
 import { pauseWllamaDownload, resumeWllamaDownload, cancelWllamaDownload, hasCachedWllamaModel } from "../core/aiLocalEngineWllama";
 import type { LocalAISelectorStatus as LocalAIStatus } from "../core/aiLocalEngineSelector";
 import { checkWebGpuCompatibility, type WebGpuNavigatorLike, type WebGpuGateResult } from "../core/webGpuCompatibility";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
-import { buildRemoteConversation, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
+import { buildRemoteConversation, CHAT_HISTORY_EVENT, CHAT_HISTORY_KEY, clearChatHistory, createWelcomeMessage, getAIStatusLabel, parseChatHistory, persistCompletedChatTurn, requestRemoteChat, resolveChatResponse, restoreChatHistory, shouldShowInstallBanner, type ChatMessage } from "./universoAI";
 
 const isLocalEcho = (text: string): boolean => {
   const markers = ["hbg_context", "Eres HBG IA local", "Módulo HBG activo:", "Snapshot de contexto HBG", "No afirmes que ejecutaste", "No puedes modificar la información"];
@@ -75,6 +78,17 @@ export function UniversoModule() {
   const pendingTokensRef = useRef("");
   const rafRef = useRef<number | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  useEffect(() => {
+    const syncSharedChatHistory = (event: Event) => {
+      const history = parseChatHistory((event as CustomEvent<unknown>).detail);
+      if (history.length > 0) {
+        setMessages(history);
+        setHistoryLoaded(true);
+      }
+    };
+    window.addEventListener(CHAT_HISTORY_EVENT, syncSharedChatHistory);
+    return () => window.removeEventListener(CHAT_HISTORY_EVENT, syncSharedChatHistory);
+  }, []);
   const [memory, setMemory] = useState<Record<string, unknown>>(() => hbgCore.getMemorySnapshot());
   const [memoryPersistent, setMemoryPersistent] = useState(() => hbgCore.isMemoryPersistenceAvailable());
   const [remoteAIStatus, setRemoteAIStatus] = useState<{ available: boolean; model: string }>({
@@ -392,7 +406,7 @@ export function UniversoModule() {
           const interpretation = interpretUtterance(input, learningProfile);
           learnableIntent = getLearnableIntent(interpretation.action.type);
           const action = interpretation.action;
-          response = await resolveChatResponse({
+          const resolveStandardResponse = () => resolveChatResponse({
             action,
             prompt: input,
             localStatus: localAIStatus.state,
@@ -414,7 +428,53 @@ export function UniversoModule() {
               onReset: resetStreaming,
             },
           });
-          executionSucceeded = true;
+
+          // P1-B: when WebGPU is ready, let HBG Core request typed capability
+          // tools. The CPU wllama path stays on the existing safe text/intent flow.
+          if (
+            action.type === "UNKNOWN" &&
+            localAIStatus.state === "ready" &&
+            localAIStatus.engine === "webllm" &&
+            !preferRemoteForSession
+          ) {
+            resetStreaming();
+            try {
+              const generated = await askLocalStreamWithTools(
+                input,
+                handleToken,
+                getCapabilitiesAsTools({ permittedOnly: true }),
+              );
+              if (generated.toolCalls.length > 0) {
+                const outcomes: Awaited<ReturnType<typeof executeAIModelToolCall>>[] = [];
+                for (const call of generated.toolCalls) {
+                  outcomes.push(await executeAIModelToolCall(call, {
+                    confirm: (message) => window.confirm(message),
+                  }));
+                }
+                response = [
+                  generated.text.trim(),
+                  outcomes.map((outcome) => outcome.response).filter(Boolean).join("\n"),
+                ].filter(Boolean).join("\n\n");
+                executionSucceeded = outcomes.every((outcome) => outcome.success);
+              } else if (generated.text.trim() && !isLocalEcho(generated.text)) {
+                response = generated.text.trim();
+                executionSucceeded = true;
+              } else {
+                resetStreaming();
+                response = await resolveStandardResponse();
+                executionSucceeded = true;
+              }
+            } catch {
+              // Unsupported model tool-calling or a stream failure falls back to
+              // the established LINGUA/local/remote response path.
+              resetStreaming();
+              response = await resolveStandardResponse();
+              executionSucceeded = true;
+            }
+          } else {
+            response = await resolveStandardResponse();
+            executionSucceeded = true;
+          }
         } catch (cause) {
           response = cause instanceof Error ? cause.message : "No se pudo procesar la solicitud.";
         } finally {

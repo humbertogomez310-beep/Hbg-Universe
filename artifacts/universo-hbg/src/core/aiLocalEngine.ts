@@ -38,6 +38,29 @@ let status: LocalAIStatus = {
 };
 const progressListeners = new Set<LocalAIProgressListener>();
 
+// WebLLM shares one browser engine across HBG Core and AutoDJ. Serialize full
+// generation lifetimes (including stream consumption) to avoid concurrent KV-cache use.
+let localInferenceQueue: Promise<void> = Promise.resolve();
+let localInferenceCount = 0;
+
+async function runLocalInferenceExclusive<T>(operation: () => Promise<T>): Promise<T> {
+  const previous = localInferenceQueue;
+  let release!: () => void;
+  localInferenceQueue = new Promise<void>((resolve) => { release = resolve; });
+  localInferenceCount += 1;
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    localInferenceCount = Math.max(0, localInferenceCount - 1);
+    release();
+  }
+}
+
+export function isLocalAIInferenceBusy(): boolean {
+  return localInferenceCount > 0;
+}
+
 function publishProgress(progress: number, text: string): void {
   status = {
     ...status,
@@ -242,13 +265,13 @@ export async function askLocal(
     throw new Error("La IA local no está disponible en este dispositivo.");
   }
 
-  const completion = await activeEngine.chat.completions.create({
+  const completion = await runLocalInferenceExclusive(() => activeEngine.chat.completions.create({
     model: activeModelId,
     messages: buildMessages(normalizedPrompt, options),
     temperature: getTemperature(options),
     max_tokens: getMaxTokens(options),
     stream: false,
-  });
+  }));
   const response = completion.choices[0]?.message.content;
   return typeof response === "string" ? response.trim() : "";
 }
@@ -265,22 +288,131 @@ export async function askLocalStream(
     throw new Error("La IA local no está disponible en este dispositivo.");
   }
 
-  const stream = await initialized.chat.completions.create({
-    model: activeModelId,
-    messages: buildMessages(normalizedPrompt, options),
-    temperature: getTemperature(options),
-    max_tokens: getMaxTokens(options),
-    stream: true,
-  });
+  return runLocalInferenceExclusive(async () => {
+    const stream = await initialized.chat.completions.create({
+      model: activeModelId,
+      messages: buildMessages(normalizedPrompt, options),
+      temperature: getTemperature(options),
+      max_tokens: getMaxTokens(options),
+      stream: true,
+    });
 
-  let fullResponse = "";
-  for await (const chunk of stream) {
-    const token = chunk.choices[0]?.delta.content;
-    if (typeof token !== "string" || !token) continue;
-    fullResponse += token;
-    onToken(token);
-  }
-  return fullResponse.trim();
+    let fullResponse = "";
+    for await (const chunk of stream) {
+      const token = chunk.choices[0]?.delta.content;
+      if (typeof token !== "string" || !token) continue;
+      fullResponse += token;
+      onToken(token);
+    }
+    return fullResponse.trim();
+  });
+}
+
+export interface LocalAIToolDefinition {
+  name: string;
+  description: string;
+  parameters: {
+    type: "object";
+    properties: Record<string, unknown>;
+    required?: string[];
+    additionalProperties?: boolean;
+  };
+}
+
+export interface LocalAIToolCall {
+  id: string;
+  function: { name: string; arguments: string };
+}
+
+export interface LocalAIStreamWithToolsResult {
+  text: string;
+  toolCalls: LocalAIToolCall[];
+}
+
+/**
+ * Streams one WebLLM completion with OpenAI-compatible function tools.
+ * Function calling remains unavailable in the CPU-only wllama adapter; callers
+ * must select this path only while the WebGPU engine is active.
+ */
+export async function askLocalStreamWithTools(
+  prompt: string,
+  onToken: (token: string) => void,
+  tools: LocalAIToolDefinition[],
+  options: LocalAIRequestOptions = {},
+): Promise<LocalAIStreamWithToolsResult> {
+  const normalizedPrompt = requirePrompt(prompt);
+  const initialized = engine ?? (await initLocalAI(), engine);
+  if (!initialized) throw new Error("La IA local WebGPU no está disponible en este dispositivo.");
+  if (!tools.length) throw new Error("La llamada con herramientas requiere al menos una capacidad HBG.");
+
+  return runLocalInferenceExclusive(async () => {
+    const request = {
+      model: activeModelId,
+      messages: buildMessages(normalizedPrompt, options),
+      tools: tools.map((tool) => ({
+        type: "function",
+        function: {
+          name: tool.name,
+          description: tool.description,
+          parameters: tool.parameters,
+        },
+      })),
+      tool_choice: "auto",
+      temperature: getTemperature(options),
+      max_tokens: getMaxTokens(options),
+      stream: true,
+    };
+
+    type ToolCallDelta = {
+      index?: unknown;
+      id?: unknown;
+      function?: { name?: unknown; arguments?: unknown };
+    };
+    type StreamChunk = {
+      choices?: Array<{
+        delta?: { content?: unknown; tool_calls?: unknown };
+      }>;
+    };
+    const stream = await initialized.chat.completions.create(
+      request as unknown as Parameters<typeof initialized.chat.completions.create>[0],
+    ) as AsyncIterable<StreamChunk>;
+
+    let fullResponse = "";
+    const accumulated = new Map<number, { id: string; name: string; arguments: string }>();
+    for await (const chunk of stream) {
+      const delta = chunk.choices?.[0]?.delta;
+      const token = delta?.content;
+      if (typeof token === "string" && token) {
+        fullResponse += token;
+        onToken(token);
+      }
+      const rawCalls = delta?.tool_calls;
+      if (!Array.isArray(rawCalls)) continue;
+      for (const rawCall of rawCalls) {
+        if (typeof rawCall !== "object" || rawCall === null) continue;
+        const call = rawCall as ToolCallDelta;
+        const index = typeof call.index === "number" && Number.isInteger(call.index) ? call.index : 0;
+        const current = accumulated.get(index) ?? {
+          id: `hbg-tool-${index}`,
+          name: "",
+          arguments: "",
+        };
+        if (typeof call.id === "string" && call.id) current.id = call.id;
+        if (typeof call.function?.name === "string") current.name += call.function.name;
+        if (typeof call.function?.arguments === "string") current.arguments += call.function.arguments;
+        accumulated.set(index, current);
+      }
+    }
+
+    const toolCalls = [...accumulated.entries()]
+      .sort(([left], [right]) => left - right)
+      .filter(([, call]) => call.name.trim().length > 0)
+      .map(([, call]) => ({
+        id: call.id,
+        function: { name: call.name.trim(), arguments: call.arguments || "{}" },
+      }));
+    return { text: fullResponse.trim(), toolCalls };
+  });
 }
 
 /** Releases the WebGPU engine and resets the local engine state. */

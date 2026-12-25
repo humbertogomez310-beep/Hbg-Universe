@@ -116,6 +116,11 @@ body,
 }
 
 .hbg-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  object-fit: contain;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;

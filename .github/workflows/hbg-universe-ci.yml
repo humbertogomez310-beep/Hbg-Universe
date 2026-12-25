@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/device-webgpu-voice
+      - fix/header-logo-sizing
       - feat/local-ai-wllama
       - feat/hbg-beta-ready
       - replit-agent

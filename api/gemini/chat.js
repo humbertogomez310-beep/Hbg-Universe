@@ -10,28 +10,10 @@ const MAX_TOTAL_CHARS = 16_000;
 // not a substitute for platform-level rate limiting.
 const requestWindows = new Map();
 
-function allowedOrigins() {
-  return new Set(
-    (process.env.HBG_ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((value) => value.trim().replace(/\/$/, ""))
-      .filter(Boolean),
-  );
-}
+const { isAllowedOrigin } = require("./originGuard");
 
 function applyCors(req, res) {
-  const origin = req.headers.origin;
-  const allowed = allowedOrigins();
-  if (typeof origin !== "string" || !allowed.has(origin.replace(/\/$/, ""))) {
-    return false;
-  }
-  res.setHeader("Vary", "Origin");
-  res.setHeader("Access-Control-Allow-Origin", origin);
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  res.setHeader("Access-Control-Max-Age", "600");
-  return true;
+  return isAllowedOrigin(req, res, "POST, OPTIONS");
 }
 
 function rateLimited(req) {

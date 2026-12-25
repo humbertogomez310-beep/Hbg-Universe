@@ -497,61 +497,6 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   box-shadow: inset 0 0 60px rgba(24, 70, 130, .08), 0 12px 42px rgba(0,0,0,.22);
 }
 
-/* Top 40–45% hero: dark star field, overlapping halos and the infinity mark. */
-.hbg-home-infinity-banner {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  height: clamp(220px, 41dvh, 330px);
-  min-height: 210px;
-  overflow: hidden;
-  background: #050912;
-  border-bottom: 1px solid rgba(34, 229, 255, .08);
-}
-.hbg-home-starfield {
-  position: absolute;
-  inset: 0;
-  opacity: .58;
-  background-image:
-    radial-gradient(1px 1px at 9% 16%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 19% 42%, #b8d9ff 98%, transparent),
-    radial-gradient(1.5px 1.5px at 31% 24%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 44% 12%, #a8efff 98%, transparent),
-    radial-gradient(1px 1px at 58% 31%, #fff 98%, transparent),
-    radial-gradient(1.5px 1.5px at 73% 18%, #c7baff 98%, transparent),
-    radial-gradient(1px 1px at 88% 39%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 93% 12%, #a8efff 98%, transparent),
-    radial-gradient(1px 1px at 14% 77%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 82% 73%, #fff 98%, transparent);
-}
-.hbg-home-halo {
-  position: absolute;
-  width: min(68vw, 390px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(15, 32, 58, .42);
-  border: 1px solid rgba(120, 155, 210, .035);
-}
-.hbg-home-halo-cyan {
-  left: -22%;
-  top: 12%;
-  box-shadow: inset 0 0 80px rgba(0, 216, 255, .06);
-}
-.hbg-home-halo-violet {
-  right: -22%;
-  bottom: -20%;
-  box-shadow: inset 0 0 80px rgba(168, 85, 247, .07);
-}
-.hbg-home-infinity {
-  position: relative;
-  z-index: 1;
-  width: clamp(185px, 56vw, 260px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 0 12px rgba(34, 229, 255, .34)) drop-shadow(0 0 24px rgba(168, 85, 247, .26));
-}
-
 .hbg-home-app-shortcuts {
   display: flex;
   align-items: center;
@@ -706,14 +651,6 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   justify-content: center;
   gap: 2px;
 }
-.hbg-home-mini-infinity {
-  color: transparent;
-  background: linear-gradient(100deg, #22e5ff 0%, #718cff 52%, #c084fc 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  font: 400 46px/.78 Arial, sans-serif;
-  filter: drop-shadow(0 0 8px rgba(34,229,255,.45));
-}
 .hbg-home-card-mark small {
   color: #b9d8ff;
   font: 700 7px var(--font-mono);
@@ -865,10 +802,8 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
 }
 @media (min-width: 801px) {
   .hbg-universe-landing.hbg-cover-v3 { min-height: min(860px, calc(100dvh - 108px)); }
-  .hbg-home-infinity-banner { height: clamp(230px, 40dvh, 340px); }
   .hbg-home-card-header { grid-template-columns: 1fr 64px 1fr; }
   .hbg-home-manifesto, .hbg-home-values { font-size: 9px; }
-  .hbg-home-mini-infinity { font-size: 56px; }
   .hbg-home-overline { font-size: 8px; }
   .hbg-home-title { font-size: clamp(36px, 4vw, 46px); }
   .hbg-home-description strong { font-size: 10px; }
@@ -881,7 +816,6 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   .hbg-home-main-card { padding-inline: 11px; }
   .hbg-home-card-header { grid-template-columns: 1fr 46px 1fr; gap: 3px; }
   .hbg-home-manifesto, .hbg-home-values { font-size: 6px; letter-spacing: .09em; }
-  .hbg-home-mini-infinity { font-size: 40px; }
   .hbg-home-overline { font-size: 5.5px; letter-spacing: .07em; }
   .hbg-home-title { font-size: clamp(23px, 7.2vw, 28px); }
   .hbg-home-system-status { gap: 4px; font-size: 5.5px; letter-spacing: .04em; }
@@ -889,11 +823,99 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   .hbg-home-install-row p { font-size: 10px; }
 }
 @media (max-height: 740px) and (max-width: 800px) {
-  .hbg-home-infinity-banner { height: 34dvh; min-height: 175px; }
   .hbg-home-main-card { padding-top: 14px; }
   .hbg-home-card-header { margin-bottom: 12px; }
   .hbg-home-system-status { margin-block: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hbg-home-infinity, .hbg-home-control, .hbg-home-install-button { transition: none !important; }
+  .hbg-home-control, .hbg-home-install-button { transition: none !important; }
+}
+
+
+/* Catálogo público de módulos: se alimenta del registro central HBG Core. */
+.hbg-home-modules {
+  position: relative;
+  z-index: 1;
+  padding: 18px 15px 22px;
+  background: linear-gradient(180deg, #070e1c, #081426);
+  border-top: 1px solid rgba(34,229,255,.18);
+}
+.hbg-home-modules-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 0 0 12px;
+  color: #dff8ff;
+  font: 700 9px/1.4 var(--font-mono);
+  letter-spacing: .16em;
+}
+.hbg-home-modules-heading small {
+  color: #8ca8c4;
+  font: 500 7px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+}
+.hbg-home-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hbg-home-module-card {
+  display: flex;
+  min-width: 0;
+  min-height: 142px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  padding: 13px;
+  text-align: left;
+  color: #effaff;
+  border: 1px solid rgba(34,229,255,.32);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(10,31,54,.96), rgba(8,15,32,.98));
+  box-shadow: inset 0 1px rgba(255,255,255,.04), 0 8px 22px rgba(0,0,0,.18);
+  cursor: pointer;
+}
+.hbg-home-module-card:focus-visible,
+.hbg-home-module-card:hover {
+  outline: none;
+  border-color: #5deaff;
+  box-shadow: 0 0 18px rgba(34,229,255,.15);
+}
+.hbg-home-module-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  color: #6deaff;
+  font-size: 21px;
+  background: rgba(34,229,255,.08);
+}
+.hbg-home-module-instinto { border-color: rgba(168,85,247,.42); }
+.hbg-home-module-instinto .hbg-home-module-icon { color: #c29aff; background: rgba(168,85,247,.1); }
+.hbg-home-module-card strong {
+  font: 700 10px/1.3 var(--font-display);
+  letter-spacing: .12em;
+}
+.hbg-home-module-card small {
+  min-height: 28px;
+  color: #aebfd3;
+  font: 400 8px/1.5 var(--font-mono);
+}
+.hbg-home-module-open {
+  margin-top: 2px;
+  color: #64eaff;
+  font: 700 7px/1.4 var(--font-mono);
+  letter-spacing: .12em;
+}
+@media (max-width: 390px) {
+  .hbg-home-modules { padding-inline: 11px; }
+  .hbg-home-modules-grid { gap: 7px; }
+  .hbg-home-module-card { min-height: 132px; padding: 10px; }
+  .hbg-home-module-card strong { font-size: 9px; }
+  .hbg-home-module-card small { font-size: 7px; }
 }

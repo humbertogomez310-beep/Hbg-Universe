@@ -1,26 +1,33 @@
 export type ModuleId = "universo" | "instinto" | "vibra" | "terminador";
 
-export type HBGActionName =
-  | "music.play"
-  | "music.pause"
-  | "music.next"
-  | "music.previous"
-  | "music.shuffle"
-  | "music.repeat"
-  | "music.search"
-  | "music.mood"
-  | "music.playTrack"
-  | "music.volume"
-  | "music.direct"
-  | "music.autoDj"
-  | "music.party"
-  | "music.favorite"
-  | "music.playlist"
-  | "universe.navigate"
-  | "instinto.createLyricDraft"
-  | "instinto.createSong"
-  | "instinto.generateIdea"
-  | "instinto.generateHook";
+export const HBG_ACTION_NAMES = [
+  "music.play",
+  "music.pause",
+  "music.next",
+  "music.previous",
+  "music.shuffle",
+  "music.repeat",
+  "music.search",
+  "music.mood",
+  "music.playTrack",
+  "music.volume",
+  "music.direct",
+  "music.autoDj",
+  "music.party",
+  "music.favorite",
+  "music.playlist",
+  "universe.navigate",
+  "instinto.createLyricDraft",
+  "instinto.createSong",
+  "instinto.generateIdea",
+  "instinto.generateHook",
+] as const;
+
+export type HBGActionName = (typeof HBG_ACTION_NAMES)[number];
+
+export function isHBGActionName(value: unknown): value is HBGActionName {
+  return typeof value === "string" && HBG_ACTION_NAMES.includes(value as HBGActionName);
+}
 
 export type HBGPermissionScope = "USE" | "DEVELOP" | "SENSITIVE";
 

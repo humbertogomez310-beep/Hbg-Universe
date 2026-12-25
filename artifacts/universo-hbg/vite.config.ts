@@ -68,21 +68,33 @@ const wllamaWasmAsset: Plugin = {
 const hbgOfflineAssetsManifest: Plugin = {
   name: "hbg-offline-assets-manifest",
   generateBundle(_options, bundle) {
-    const wllamaLazyChunks = new Set(
+    // Precache only the entry-point dependency graph. Dynamic imports are
+    // cached by the service worker on first use, not during PWA installation.
+    const chunks = new Map(
       Object.values(bundle)
-        .filter((item) => item.type === "chunk" &&
-          Object.keys(item.modules).some((id) => id.includes("/node_modules/@wllama/wllama/")))
-        .map((item) => "/" + item.fileName),
+        .filter((item) => item.type === "chunk")
+        .map((item) => [item.fileName, item]),
     );
+    const initialFiles = new Set<string>();
+    const visit = (fileName: string) => {
+      const chunk = chunks.get(fileName);
+      if (!chunk || initialFiles.has(fileName)) return;
+      initialFiles.add(fileName);
+      for (const imported of chunk.imports) visit(imported);
+      const metadata = (chunk as unknown as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
+      for (const css of metadata?.importedCss ?? []) initialFiles.add(css);
+    };
+    for (const chunk of chunks.values()) if (chunk.isEntry) visit(chunk.fileName);
+
     const assets = Object.values(bundle)
-      .filter((item) => item.type === "chunk" || item.type === "asset")
+      .filter((item) => (item.type === "asset" && !item.fileName.endsWith(".css")) || initialFiles.has(item.fileName))
       .map((item) => "/" + item.fileName)
       .filter((fileName) => ![
         "/version.json",
         "/hbg-offline-assets.json",
         "/sw.js",
         "/assets/wllama.wasm",
-      ].includes(fileName) && !wllamaLazyChunks.has(fileName));
+      ].includes(fileName));
 
     this.emitFile({
       type: "asset",
