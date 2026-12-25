@@ -115,7 +115,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle }: UniversoLandingProp
         </div>
 
         <div className="hbg-home-install-row">
-          <button type="button" className="hbg-home-install-button" onClick={() => setShowUnifiedInstall(true)}>
+          <button type="button" className="hbg-home-install-button" aria-label="INSTALAR UNIVERSO HBG" onClick={() => setShowUnifiedInstall(true)}>
             <span>↓ INSTALAR</span><strong>UNIVERSO HBG</strong>
           </button>
           <p>La IA es opcional y puedes<br />instalarla después.</p>
