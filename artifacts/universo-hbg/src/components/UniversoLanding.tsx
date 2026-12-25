@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
-import type { ModuleId } from "../core/hbgCore";
+import { MODULES, type ModuleId } from "../core/hbgCore";
 import { UniversoModule } from "../modules/universo";
 import { InstallUnified } from "./InstallUnified";
 
@@ -93,6 +93,28 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <p>La IA es opcional y puedes<br />instalarla después.</p>
         </div>
         <span className="hbg-home-scroll-indicator" aria-hidden="true" />
+      </section>
+
+      <section className="hbg-home-modules" aria-label="Módulos disponibles">
+        <div className="hbg-home-modules-heading">
+          <span>MÓDULOS DISPONIBLES</span>
+          <small>ELIGE UNA APLICACIÓN PARA ENTRAR</small>
+        </div>
+        <div className="hbg-home-modules-grid">
+          {MODULES.filter((module) => module.id !== "universo" && module.id !== "terminador").map((module) => (
+            <button
+              type="button"
+              key={module.id}
+              className={`hbg-home-module-card hbg-home-module-${module.id}`}
+              onClick={() => onSelect(module.id)}
+            >
+              <span className="hbg-home-module-icon" aria-hidden="true">{module.icon}</span>
+              <strong>{module.label}</strong>
+              <small>{module.description}</small>
+              <span className="hbg-home-module-open">ABRIR MÓDULO →</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
