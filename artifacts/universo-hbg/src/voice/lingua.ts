@@ -26,7 +26,15 @@ function normalizeText(input: string): string {
 }
 
 function normalizeBase(input: string): string {
-  return normalizeText(input)
+  // Collapse elongation only in the first wake token. Do not collapse repeated
+  // letters globally: that would corrupt ordinary Spanish words such as "llévame".
+  const normalized = normalizeText(input)
+    .replace(/^h+o+l+a+(?=\s)/, "hola")
+    .replace(/^h+e+y+(?=\s)/, "hey")
+    .replace(/^o+k+(?=\s)/, "ok")
+    .replace(/^o+k+a+y+(?=\s)/, "okay")
+    .replace(/^o+k+e+y+(?=\s)/, "okey");
+  return normalized
     // Speech engines may transcribe the spoken acronym phonetically.
     .replace(/\b(?:hache|ache)\s+(?:be|ve)\s+(?:ge|g|k)\b/g, "hbg")
     .replace(/\b[ha]\s+[bv]\s+(?:g|k)\b/g, "hbg")
