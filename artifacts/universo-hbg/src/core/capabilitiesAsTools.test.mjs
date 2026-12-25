@@ -36,7 +36,7 @@ test("returns an array of AITool entries with non-empty names and descriptions",
 
 test("excludes a temporarily registered capability when enabled is false", () => {
   const cleanup = registerTemporaryCapability({
-    action: "test.capabilities.disabled",
+    action: "music.autoDj",
     enabled: false,
   });
   try {
@@ -50,7 +50,7 @@ test("excludes a temporarily registered capability when enabled is false", () =>
 
 test("permittedOnly excludes capabilities requiring DEVELOP permission", () => {
   const cleanup = registerTemporaryCapability({
-    action: "test.capabilities.develop",
+    action: "music.autoDj",
     requiredPermission: "DEVELOP",
   });
   try {
@@ -67,7 +67,7 @@ test("permittedOnly excludes capabilities requiring DEVELOP permission", () => {
 
 test("permittedOnly excludes capabilities requiring user authentication", () => {
   const cleanup = registerTemporaryCapability({
-    action: "test.capabilities.user-auth",
+    action: "music.autoDj",
     requiresUserAuth: true,
   });
   try {
