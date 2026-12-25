@@ -87,7 +87,7 @@ const hbgOfflineAssetsManifest: Plugin = {
     for (const chunk of chunks.values()) if (chunk.isEntry) visit(chunk.fileName);
 
     const assets = Object.values(bundle)
-      .filter((item) => item.type === "asset" || initialFiles.has(item.fileName))
+      .filter((item) => (item.type === "asset" && !item.fileName.endsWith(".css")) || initialFiles.has(item.fileName))
       .map((item) => "/" + item.fileName)
       .filter((fileName) => ![
         "/version.json",
