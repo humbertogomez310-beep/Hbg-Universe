@@ -257,17 +257,11 @@ class MainActivity : Activity() {
             dispatchEvent("hbg:audio-permission", JSONObject().put("granted", true))
             return
         }
+        // The user has already chosen "Importar música" in VIBRA Library.
+        // Request the Android runtime permission directly; avoid a second
+        // explanatory dialog before the actual system permission prompt.
         runOnUiThread {
-            AlertDialog.Builder(this)
-                .setTitle("Acceso a tu música")
-                .setMessage("VIBRA necesita permiso para descubrir los archivos de audio del dispositivo y organizarlos localmente con Auto DJ. Tus archivos originales no se moverán ni se subirán a servidores.")
-                .setNegativeButton("Ahora no") { _, _ ->
-                    dispatchEvent("hbg:audio-permission", JSONObject().put("granted", false))
-                }
-                .setPositiveButton("Continuar") { _, _ ->
-                    ActivityCompat.requestPermissions(this, arrayOf(audioPermission()), audioPermissionRequest)
-                }
-                .show()
+            ActivityCompat.requestPermissions(this, arrayOf(audioPermission()), audioPermissionRequest)
         }
     }
 
