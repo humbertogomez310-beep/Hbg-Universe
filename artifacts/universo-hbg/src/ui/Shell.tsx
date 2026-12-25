@@ -90,12 +90,14 @@ function ModulePanel({
   checking,
   onSelect,
   onVoiceToggle,
+  voiceControlsVisible,
 }: {
   module: ModuleId;
   isOwner: boolean;
   checking: boolean;
   onSelect: (id: ModuleId) => void;
   onVoiceToggle: () => void;
+  voiceControlsVisible: boolean;
 }) {
   const [key, setKey] = useState(0);
   const [displayModule, setDisplayModule] = useState(module);
@@ -107,11 +109,11 @@ function ModulePanel({
 
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
   if (displayModule === "terminador" && (!isOwner || checking)) {
-    return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} />;
+    return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />;
   }
 
   const panels: Record<ModuleId, ReactNode> = {
-    universo: <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} />,
+    universo: <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />,
     instinto: (
       <Suspense fallback={<div className="hbg-card">CARGANDO INSTINTO…</div>}>
         <div className="hbg-app-experience hbg-app-experience-instinto"><LazyInstintoModule /></div>
@@ -346,7 +348,7 @@ export function Shell() {
             )}
 
             {isMobile && showMenu ? (
-              <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} />
+              <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} voiceControlsVisible={showVoiceControls} />
             ) : activeModule !== "vibra" ? (
               <ModulePanel
                 module={activeModule}
@@ -354,6 +356,7 @@ export function Shell() {
                 checking={checking}
                 onSelect={selectModule}
                 onVoiceToggle={() => setShowVoiceControls((open) => !open)}
+                voiceControlsVisible={showVoiceControls}
               />
             ) : null}
 
