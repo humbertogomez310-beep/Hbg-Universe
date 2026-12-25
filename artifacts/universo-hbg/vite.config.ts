@@ -37,7 +37,7 @@ const hbgBuildManifest: Plugin = {
   },
 };
 
-// Include every built chunk, including lazy-loaded modules, in the offline shell.
+// Precache only assets statically imported by the initial entry-point graph.
 const wllamaWasmAsset: Plugin = {
   name: "hbg-wllama-wasm-asset",
   buildStart() {
@@ -81,14 +81,17 @@ const hbgOfflineAssetsManifest: Plugin = {
       if (!chunk || initialFiles.has(fileName)) return;
       initialFiles.add(fileName);
       for (const imported of chunk.imports) visit(imported);
-      const metadata = (chunk as unknown as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
+      const metadata = (chunk as unknown as {
+        viteMetadata?: { importedCss?: Set<string>; importedAssets?: Set<string> };
+      }).viteMetadata;
       for (const css of metadata?.importedCss ?? []) initialFiles.add(css);
+      for (const asset of metadata?.importedAssets ?? []) initialFiles.add(asset);
     };
     for (const chunk of chunks.values()) if (chunk.isEntry) visit(chunk.fileName);
 
-    const assets = Object.values(bundle)
-      .filter((item) => (item.type === "asset" && !item.fileName.endsWith(".css")) || initialFiles.has(item.fileName))
-      .map((item) => "/" + item.fileName)
+    const assets = [...initialFiles]
+      .filter((fileName) => bundle[fileName]?.type === "asset")
+      .map((fileName) => "/" + fileName)
       .filter((fileName) => ![
         "/version.json",
         "/hbg-offline-assets.json",
