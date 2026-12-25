@@ -204,3 +204,33 @@ test("PWA serves the cached app shell for offline navigation but never intercept
   });
   assert.equal(versionManifestIntercepted, false);
 });
+
+
+test("PWA installation tolerates failed optional assets", async () => {
+  const harness = createWorkerHarness(async (request) => {
+    const url = String(request);
+    if (url === "/") return new Response("<main>HBG shell</main>", { status: 200 });
+    if (url === "/hbg-offline-assets.json") {
+      return new Response(JSON.stringify(["/assets/initial.js", "/assets/optional.css"]), { status: 200 });
+    }
+    if (url === "/assets/optional.css" || url === "/icons/hbg-512.png") throw new Error("network interrupted");
+    return new Response("asset", { status: 200 });
+  });
+  let installPromise;
+  harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
+  await installPromise;
+  assert.equal(harness.skippedWaiting, true);
+  assert.ok(harness.stored.has("https://hbg.test/"));
+  assert.ok(harness.stored.has("https://hbg.test/assets/initial.js"));
+  assert.ok(!harness.stored.has("https://hbg.test/assets/optional.css"));
+});
+
+test("PWA installation still fails when the minimum document shell is unavailable", async () => {
+  const harness = createWorkerHarness(async (request) => {
+    if (String(request) === "/") return new Response("unavailable", { status: 503 });
+    return new Response("asset", { status: 200 });
+  });
+  let installPromise;
+  harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
+  await assert.rejects(installPromise, /No se pudo precargar la aplicación/);
+});
