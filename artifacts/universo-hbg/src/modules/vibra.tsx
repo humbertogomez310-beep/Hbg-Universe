@@ -537,6 +537,10 @@ export function VibraModule() {
 
     void (async () => {
       try {
+        const remembered = hbgCore.recall<unknown>("vibra.autodj.voice.history");
+        const recentAnnouncements = Array.isArray(remembered)
+          ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
+          : [];
         const localStatus = getLocalAIStatus();
         if (
           message &&
@@ -553,10 +557,6 @@ export function VibraModule() {
             recentTrackIds,
             { ...musicDirection, mood: undefined },
           );
-          const remembered = hbgCore.recall<unknown>("vibra.autodj.voice.history");
-          const recentAnnouncements = Array.isArray(remembered)
-            ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
-            : [];
           const prompt = buildDjAnnouncementPrompt({
             track: { title: currentTrack.title, artist: currentTrack.artist },
             nextTrack: nextTrack ? { title: nextTrack.title, artist: nextTrack.artist } : null,
@@ -679,9 +679,6 @@ export function VibraModule() {
     activeMode,
     voiceSessionActive,
     djSpeechRetryTick,
-    tracks,
-    currentId,
-    recentTrackIds,
   ]);
 
   const handleLyricsImport = async (file: File) => {
