@@ -476,419 +476,393 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
 }
 
 
-/* ──────────────────────────────────────────────────────────────────────────
-   UNIVERSO HBG · PORTADA CINEMÁTICA V2
-   Rediseño real de composición: marca, horizonte, tres aplicaciones y núcleo.
-   ────────────────────────────────────────────────────────────────────────── */
-.hbg-universe-landing.hbg-cover-v2 {
-  --cover-cyan: #31e8ff;
-  --cover-blue: #4b9cff;
-  --cover-violet: #ad75ff;
-  --cover-magenta: #ff55c8;
-  --cover-orange: #ffad57;
+/* UNIVERSO HBG — restored mobile-first infinity home screen from the user's visual reference */
+.hbg-universe-landing.hbg-cover-v3 {
+  --home-cyan: #22e5ff;
+  --home-violet: #a855f7;
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: none;
-  min-height: max(690px, calc(100dvh - 108px));
+  max-width: 700px;
+  min-height: calc(100dvh - 112px);
+  margin: 0 auto;
+  padding: 0;
   overflow: hidden;
-  padding: clamp(20px, 2.5vw, 38px) clamp(16px, 3.2vw, 48px) 26px;
-  border: 1px solid rgba(75, 174, 255, .25);
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 50% 68%, rgba(10, 114, 205, .22), transparent 45%),
-    radial-gradient(ellipse at 12% 32%, rgba(0, 219, 255, .13), transparent 33%),
-    radial-gradient(ellipse at 90% 24%, rgba(153, 75, 255, .16), transparent 36%),
-    linear-gradient(180deg, #030817 0%, #07142d 48%, #050b1c 100%);
-  box-shadow: inset 0 0 100px rgba(22, 91, 185, .12), 0 20px 70px rgba(0,0,0,.28);
+  color: #fff;
+  border: 1px solid rgba(34, 229, 255, .13);
+  border-radius: 20px;
+  background: #060c18;
+  box-shadow: inset 0 0 60px rgba(24, 70, 130, .08), 0 12px 42px rgba(0,0,0,.22);
 }
-.hbg-cover-nebula, .hbg-cover-starfield, .hbg-cover-orbit, .hbg-cover-horizon {
+
+/* Top 40–45% hero: dark star field, overlapping halos and the infinity mark. */
+.hbg-home-infinity-banner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  height: clamp(220px, 41dvh, 330px);
+  min-height: 210px;
+  overflow: hidden;
+  background: #050912;
+  border-bottom: 1px solid rgba(34, 229, 255, .08);
+}
+.hbg-home-starfield {
   position: absolute;
+  inset: 0;
+  opacity: .58;
+  background-image:
+    radial-gradient(1px 1px at 9% 16%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 19% 42%, #b8d9ff 98%, transparent),
+    radial-gradient(1.5px 1.5px at 31% 24%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 44% 12%, #a8efff 98%, transparent),
+    radial-gradient(1px 1px at 58% 31%, #fff 98%, transparent),
+    radial-gradient(1.5px 1.5px at 73% 18%, #c7baff 98%, transparent),
+    radial-gradient(1px 1px at 88% 39%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 93% 12%, #a8efff 98%, transparent),
+    radial-gradient(1px 1px at 14% 77%, #fff 98%, transparent),
+    radial-gradient(1px 1px at 82% 73%, #fff 98%, transparent);
+}
+.hbg-home-halo {
+  position: absolute;
+  width: min(68vw, 390px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(15, 32, 58, .42);
+  border: 1px solid rgba(120, 155, 210, .035);
+}
+.hbg-home-halo-cyan {
+  left: -22%;
+  top: 12%;
+  box-shadow: inset 0 0 80px rgba(0, 216, 255, .06);
+}
+.hbg-home-halo-violet {
+  right: -22%;
+  bottom: -20%;
+  box-shadow: inset 0 0 80px rgba(168, 85, 247, .07);
+}
+.hbg-home-infinity {
+  position: relative;
+  z-index: 1;
+  width: clamp(185px, 56vw, 260px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 12px rgba(34, 229, 255, .34)) drop-shadow(0 0 24px rgba(168, 85, 247, .26));
+}
+
+/* Quick actions strip between the infinity banner and the primary card. */
+.hbg-home-controlbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 70px;
+  padding: 9px 15px;
+  background: #070e1c;
+  border-bottom: 1px solid rgba(34, 229, 255, .08);
+}
+.hbg-home-vibra-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 4px;
+  color: #c9eaff;
+  background: transparent;
+  border: 0;
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: .2em;
+  cursor: pointer;
+}
+.hbg-home-target {
+  color: #70edff;
+  font: 26px/1 Arial, sans-serif;
+  text-shadow: 0 0 10px rgba(34,229,255,.7);
+}
+.hbg-home-control-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 76px;
+}
+.hbg-home-control {
+  min-height: 27px;
+  padding: 4px 9px;
+  color: #dff8ff;
+  background: rgba(11, 25, 46, .9);
+  border: 1px solid rgba(34, 229, 255, .32);
+  border-radius: 7px;
+  font: 700 8px/1.2 var(--font-mono);
+  letter-spacing: .13em;
+  cursor: pointer;
+}
+.hbg-home-control:hover,
+.hbg-home-control:focus-visible {
+  border-color: var(--home-cyan);
+  box-shadow: 0 0 12px rgba(34,229,255,.13);
+}
+.hbg-home-voice span {
+  color: #22e5ff;
+  margin-right: 5px;
+  text-shadow: 0 0 8px #22e5ff;
+}
+
+/* The main card carries the actual title, ecosystem status and install CTA. */
+.hbg-home-main-card {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 390px;
+  margin: 0;
+  padding: clamp(16px, 4.5vw, 25px) clamp(13px, 4vw, 22px) 20px;
+  overflow: hidden;
+  border: 1px solid rgba(34, 229, 255, .2);
+  border-top: 1px solid rgba(34, 229, 255, .32);
+  border-radius: 22px 22px 0 0;
+  background:
+    radial-gradient(ellipse at 52% 14%, rgba(78, 54, 145, .15), transparent 45%),
+    radial-gradient(ellipse at 4% 78%, rgba(0, 216, 255, .07), transparent 38%),
+    linear-gradient(155deg, #081121 0%, #0b1427 55%, #070d1a 100%);
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.hbg-home-main-card::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(34,229,255,.7), rgba(34,229,255,.08) 70%, transparent);
+  box-shadow: 0 0 8px rgba(34,229,255,.28);
   pointer-events: none;
 }
-.hbg-cover-starfield {
-  z-index: -5;
-  inset: 0;
-  opacity: .78;
-  background-image:
-    radial-gradient(2px 2px at 7% 14%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 14% 42%, #9deeff 98%, transparent),
-    radial-gradient(2px 2px at 21% 23%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 32% 9%, #fff 98%, transparent),
-    radial-gradient(2px 2px at 43% 35%, #c7b6ff 98%, transparent),
-    radial-gradient(1px 1px at 57% 15%, #fff 98%, transparent),
-    radial-gradient(2px 2px at 69% 29%, #8ceaff 98%, transparent),
-    radial-gradient(1px 1px at 78% 11%, #fff 98%, transparent),
-    radial-gradient(2px 2px at 91% 38%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 95% 17%, #b9a5ff 98%, transparent),
-    radial-gradient(1px 1px at 11% 73%, #fff 98%, transparent),
-    radial-gradient(1px 1px at 86% 72%, #fff 98%, transparent);
-  background-size: 100% 100%;
+.hbg-home-card-header {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 54px 1fr;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: clamp(15px, 4vw, 23px);
 }
-.hbg-cover-nebula { z-index: -4; border-radius: 50%; filter: blur(44px); }
-.hbg-cover-nebula-one {
-  width: 38vw; height: 22vw; left: -12%; top: 20%;
-  background: rgba(0, 185, 255, .10); transform: rotate(-24deg);
+.hbg-home-manifesto,
+.hbg-home-values {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #e8f5ff;
+  font: 600 7px/1.3 var(--font-mono);
+  letter-spacing: .13em;
 }
-.hbg-cover-nebula-two {
-  width: 36vw; height: 24vw; right: -12%; top: 8%;
-  background: rgba(153, 71, 255, .12); transform: rotate(28deg);
-}
-.hbg-cover-orbit {
-  z-index: -3; left: 50%; top: 38%; width: min(78vw, 1050px); height: 250px;
-  border: 1px solid rgba(71, 201, 255, .12); border-radius: 50%;
-  transform: translate(-50%, -50%) rotate(-9deg);
-  box-shadow: 0 0 28px rgba(0, 197, 255, .05), inset 0 0 28px rgba(0, 197, 255, .04);
-}
-.hbg-cover-orbit-two {
-  width: min(90vw, 1200px); height: 330px; top: 42%;
-  border-color: rgba(171, 103, 255, .10); transform: translate(-50%, -50%) rotate(9deg);
-}
-.hbg-cover-horizon {
-  z-index: -2; left: -12%; right: -12%; bottom: 7%; height: 27%;
-  border-radius: 50% 50% 0 0 / 24% 24% 0 0;
-  border-top: 2px solid rgba(69, 216, 255, .72);
-  background:
-    linear-gradient(180deg, rgba(13, 99, 185, .08), rgba(5, 22, 55, .88) 35%, #020716 94%);
-  box-shadow: 0 -7px 34px rgba(0, 190, 255, .24), 0 -1px 9px rgba(0, 229, 255, .55);
-  transform: perspective(500px) rotateX(5deg);
-}
-.hbg-cover-horizon-glow {
-  position: absolute; top: -15px; left: 8%; right: 8%; height: 28px;
-  border-radius: 50%; background: rgba(0, 194, 255, .28); filter: blur(20px);
-}
-.hbg-cover-city-lights {
-  position: absolute; inset: 28% 0 0; opacity: .48;
-  background:
-    radial-gradient(ellipse at 18% 42%, rgba(255,180,82,.9), transparent 2%),
-    radial-gradient(ellipse at 24% 55%, rgba(255,180,82,.8), transparent 2.5%),
-    radial-gradient(ellipse at 38% 48%, rgba(69,220,255,.75), transparent 2%),
-    radial-gradient(ellipse at 61% 43%, rgba(255,180,82,.85), transparent 2.5%),
-    radial-gradient(ellipse at 76% 52%, rgba(69,220,255,.8), transparent 2%),
-    radial-gradient(ellipse at 85% 40%, rgba(255,180,82,.7), transparent 2%);
-}
-.hbg-cover-header {
-  position: relative; z-index: 2; display: grid;
-  grid-template-columns: 1fr auto 1fr; align-items: start;
-  width: 100%; max-width: 1180px; margin: 0 auto;
-}
-.hbg-cover-manifesto, .hbg-cover-values {
-  display: flex; flex-direction: column; gap: 4px;
-  color: rgba(226,242,255,.9); font: 600 10px/1.25 var(--font-mono);
-  letter-spacing: .22em;
-}
-.hbg-cover-values { align-items: flex-end; }
-.hbg-cover-manifesto i, .hbg-cover-values i {
-  display: block; width: 76px; height: 2px; margin-top: 7px;
-  background: linear-gradient(90deg, var(--cover-cyan), var(--cover-violet));
-  box-shadow: 0 0 12px rgba(49,232,255,.65);
-}
-.hbg-cover-values i { background: linear-gradient(90deg, var(--cover-violet), var(--cover-cyan)); }
-.hbg-cover-brand-mark {
-  position: relative; display: flex; flex-direction: column; align-items: center;
-  min-width: 110px; margin-top: -12px;
-}
-.hbg-cover-brand-mark span {
-  height: 54px; font: 400 82px/.72 Arial,sans-serif;
-  color: transparent; background: linear-gradient(105deg,#1eeaff 8%,#9b77ff 52%,#ff65d4 94%);
-  background-clip: text; -webkit-background-clip: text;
-  filter: drop-shadow(0 0 9px rgba(0,220,255,.85)) drop-shadow(0 0 24px rgba(167,80,255,.65));
-}
-.hbg-cover-brand-mark small {
-  margin-top: 5px; color: #b9d8ff; font: 700 8px var(--font-display);
-  letter-spacing: .42em; text-indent: .42em;
-}
-.hbg-cover-hero {
-  position: relative; z-index: 1; text-align: center;
-  margin: clamp(18px, 2.8vh, 34px) auto clamp(18px, 2.5vh, 30px);
-}
-.hbg-cover-overline {
-  display: flex; justify-content: center; align-items: center; gap: 12px;
-  color: #a8c9e9; font: 9px var(--font-mono); letter-spacing: .26em;
-}
-.hbg-cover-overline span { width: clamp(20px, 5vw, 66px); height: 1px; background: linear-gradient(90deg, transparent, #43dfff); }
-.hbg-cover-overline span:last-child { transform: rotate(180deg); }
-.hbg-cover-hero h1 {
-  display: flex; justify-content: center; align-items: baseline; gap: .22em;
-  margin: 9px 0 5px; font: 800 clamp(38px, 6.2vw, 78px)/1.06 var(--font-display);
-  letter-spacing: .13em; text-shadow: 0 0 30px rgba(40,185,255,.17);
-}
-.hbg-cover-hero h1 span { color: #f2f8ff; }
-.hbg-cover-hero h1 strong {
-  font-weight: 900; color: transparent;
-  background: linear-gradient(105deg,#25eaff 0%,#8c9cff 48%,#d66cff 100%);
-  background-clip: text; -webkit-background-clip: text;
-  filter: drop-shadow(0 0 15px rgba(0,204,255,.25));
-}
-.hbg-cover-tagline {
-  color: #e4f4ff; font: 600 clamp(9px, 1vw, 12px) var(--font-mono);
-  letter-spacing: .28em;
-}
-.hbg-cover-hero p {
-  margin: 8px 0 12px; color: #a9c3df;
-  font: 500 clamp(14px, 1.5vw, 18px) var(--font-ui); letter-spacing: .04em;
-}
-.hbg-cover-signal {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 12px; border: 1px solid rgba(81,215,255,.22);
-  border-radius: 99px; background: rgba(5,31,60,.54);
-  color: #9dbbd9; font: 8px var(--font-mono); letter-spacing: .16em;
-}
-.hbg-cover-signal b { color: #61f0cb; font-weight: 400; }
-.hbg-cover-signal-offline b,
-.hbg-cover-signal-degraded b { color: #ffbf7a; }
-.hbg-cover-signal-checking b { color: #9dbbd9; }
-.hbg-cover-install-note {
+.hbg-home-values { align-items: flex-end; text-align: right; }
+.hbg-home-manifesto i,
+.hbg-home-values i {
   display: block;
-  margin: 8px auto 0;
-  color: #a9c3df;
-  font: 10px/1.45 var(--font-ui);
+  width: 42px;
+  height: 2px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, #22e5ff, #a855f7);
+  box-shadow: 0 0 9px rgba(34,229,255,.35);
+}
+.hbg-home-values i { background: linear-gradient(90deg, #a855f7, #22e5ff); }
+.hbg-home-card-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.hbg-home-mini-infinity {
+  color: transparent;
+  background: linear-gradient(100deg, #22e5ff 0%, #718cff 52%, #c084fc 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  font: 400 46px/.78 Arial, sans-serif;
+  filter: drop-shadow(0 0 8px rgba(34,229,255,.45));
+}
+.hbg-home-card-mark small {
+  color: #b9d8ff;
+  font: 700 7px var(--font-mono);
+  letter-spacing: .3em;
+  text-indent: .3em;
+}
+.hbg-home-overline {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 auto 11px;
+  color: #b8d9ef;
+  font: 600 6.5px/1.4 var(--font-mono);
+  letter-spacing: .12em;
   text-align: center;
 }
-.hbg-cover-signal i { width: 5px; height: 5px; border-radius: 50%; background: #61f0cb; box-shadow: 0 0 9px #61f0cb; }
-.hbg-cover-apps {
-  position: relative; z-index: 2; display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.6vw, 20px); width: 100%; max-width: 1120px;
-  margin: 0 auto clamp(20px, 2.8vh, 32px);
+.hbg-home-overline i {
+  flex: 1;
+  min-width: 10px;
+  max-width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34,229,255,.55));
 }
-.hbg-cover-app {
-  --app-accent: var(--cover-cyan);
-  --app-glow: rgba(0,220,255,.18);
-  position: relative; display: flex; flex-direction: column; align-items: center;
-  min-width: 0; min-height: 292px; padding: 16px 18px 17px;
-  overflow: hidden; isolation: isolate; text-align: center; color: #f4f8ff;
-  border: 1px solid color-mix(in srgb, var(--app-accent) 58%, transparent);
-  border-radius: 17px;
-  background:
-    radial-gradient(ellipse at 50% 0%, var(--app-glow), transparent 62%),
-    linear-gradient(155deg, rgba(13,31,61,.94), rgba(5,13,31,.94));
-  box-shadow: inset 0 1px rgba(255,255,255,.13), inset 0 -22px 44px rgba(0,0,0,.18),
-    0 15px 38px rgba(0,0,0,.27), 0 0 28px var(--app-glow);
-  backdrop-filter: blur(14px);
+.hbg-home-overline i:last-child { transform: rotate(180deg); }
+.hbg-home-title {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .12em;
+  margin: 0 0 12px;
+  color: #fff;
+  font: 900 clamp(25px, 7.8vw, 38px)/1.12 var(--font-display);
+  letter-spacing: .025em;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0 18px rgba(34,229,255,.1);
 }
-button.hbg-cover-app { cursor: pointer; font: inherit; transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
-button.hbg-cover-app:hover {
-  transform: translateY(-7px);
-  border-color: var(--app-accent);
-  box-shadow: inset 0 1px rgba(255,255,255,.2), 0 20px 48px rgba(0,0,0,.32), 0 0 34px var(--app-glow);
+.hbg-home-title span { color: #fff; }
+.hbg-home-title strong {
+  color: transparent;
+  background: linear-gradient(105deg, #22e5ff, #9b75ff 58%, #c084fc);
+  background-clip: text;
+  -webkit-background-clip: text;
+  font-weight: 900;
 }
-.hbg-cover-app::before {
-  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255,255,255,.09), transparent 34%, transparent 70%, rgba(255,255,255,.025));
-  pointer-events: none;
+.hbg-home-description {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: #b8c4d9;
 }
-.hbg-cover-app::after {
-  content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -52px;
-  height: 100px; border-radius: 50%; background: var(--app-glow); filter: blur(28px);
+.hbg-home-description strong {
+  display: block;
+  margin: 0 auto 7px;
+  color: #e8f8ff;
+  font: 700 8px/1.55 var(--font-mono);
+  letter-spacing: .12em;
 }
-.hbg-cover-app-vibra { --app-accent: #39eaff; --app-glow: rgba(0,220,255,.2); }
-.hbg-cover-app-instinto { --app-accent: #bb8aff; --app-glow: rgba(154,83,255,.23); }
-.hbg-cover-app-restaurant { --app-accent: #ffad57; --app-glow: rgba(255,139,45,.2); }
-.hbg-cover-app-top {
-  display: flex; justify-content: space-between; align-items: center; width: 100%;
-  color: color-mix(in srgb, var(--app-accent) 84%, white);
-  font: 8px var(--font-mono); letter-spacing: .12em;
+.hbg-home-description p {
+  margin: 3px 0;
+  color: #c4cfe0;
+  font: 400 12px/1.45 var(--font-ui);
 }
-.hbg-cover-app-top b { font-size: 10px; font-weight: 400; opacity: .8; }
-.hbg-cover-app-art {
-  position: relative; display: grid; place-items: center;
-  width: 94px; height: 94px; margin: 12px 0 11px;
-  border: 1px solid color-mix(in srgb, var(--app-accent) 80%, transparent);
-  border-radius: 27px; color: var(--app-accent);
-  background: radial-gradient(circle at 35% 20%, rgba(255,255,255,.22), transparent 45%), linear-gradient(145deg, color-mix(in srgb, var(--app-accent) 24%, #08152b), rgba(5,11,26,.9));
-  box-shadow: inset 0 2px rgba(255,255,255,.24), inset 0 -10px 20px rgba(0,0,0,.25),
-    0 0 28px var(--app-glow), 0 13px 24px rgba(0,0,0,.28);
-  transform: perspective(240px) rotateX(5deg);
+.hbg-home-system-status {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  margin: 15px auto 16px;
+  padding: 8px 10px;
+  border: 1px solid rgba(34,229,255,.25);
+  border-radius: 999px;
+  background: rgba(5, 20, 39, .72);
+  color: #a8c6df;
+  font: 600 6.5px/1.35 var(--font-mono);
+  letter-spacing: .09em;
+  text-align: center;
 }
-.hbg-cover-app-art i {
-  position: absolute; inset: -9px; border: 1px solid color-mix(in srgb, var(--app-accent) 26%, transparent);
-  border-radius: 32px; transform: rotate(14deg); opacity: .7;
+.hbg-home-system-status b { color: #61f0cb; font-weight: 500; }
+.hbg-home-status-offline b,
+.hbg-home-status-degraded b { color: #ffc27e; }
+.hbg-home-status-checking b { color: #b8c4d9; }
+.hbg-home-system-status i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: #61f0cb;
+  box-shadow: 0 0 8px #61f0cb;
 }
-.hbg-cover-vibra-mark, .hbg-cover-instinto-mark, .hbg-cover-restaurant-mark {
-  width: 70px; height: 70px; overflow: visible; fill: none;
-  stroke: currentColor; stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round;
-  filter: drop-shadow(0 0 8px currentColor);
+.hbg-home-install-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 3px;
 }
-.hbg-cover-vibra-mark { stroke: #ecfbff; }
-.hbg-cover-vibra-mark path:first-child { stroke: #3beaff; stroke-width: 3.6; }
-.hbg-cover-vibra-mark .hbg-cover-mark-secondary { stroke: #ff68c9; stroke-width: 2; opacity: .85; }
-.hbg-cover-instinto-mark { stroke: #d7baff; fill: rgba(178,128,255,.12); }
-.hbg-cover-instinto-mark g { fill: #59eaff; stroke: #e5fdff; stroke-width: 1.2; }
-.hbg-cover-restaurant-mark { stroke: #fff5e9; stroke-width: 3.8; }
-.hbg-cover-mark-highlight { stroke: #fff; stroke-width: 2; }
-.hbg-cover-app-title {
-  margin: 0 0 6px; color: #fff; font: 800 clamp(14px, 1.35vw, 18px) var(--font-display);
-  letter-spacing: .13em; text-shadow: 0 0 15px var(--app-glow);
+.hbg-home-install-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 10px 8px;
+  color: #22e5ff;
+  background: linear-gradient(145deg, rgba(11,35,58,.92), rgba(7,19,37,.96));
+  border: 1px solid rgba(34,229,255,.62);
+  border-radius: 11px;
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 0 18px rgba(34,229,255,.07);
+  font: 700 8px/1.3 var(--font-mono);
+  letter-spacing: .11em;
+  text-align: center;
+  cursor: pointer;
 }
-.hbg-cover-app-subtitle {
-  min-height: 24px; color: var(--app-accent); font: 8px/1.5 var(--font-mono);
-  letter-spacing: .1em;
+.hbg-home-install-button span { font-size: 8px; }
+.hbg-home-install-button strong { font-size: 10px; }
+.hbg-home-install-button:hover,
+.hbg-home-install-button:focus-visible {
+  border-color: #8cf6ff;
+  box-shadow: 0 0 20px rgba(34,229,255,.18);
 }
-.hbg-cover-app-description {
-  max-width: 300px; margin: 7px auto 12px; color: #a9bdd5;
-  font: 500 13px/1.45 var(--font-ui); letter-spacing: .015em;
+.hbg-home-install-row p {
+  margin: 0;
+  color: #b8c4d9;
+  font: 400 11px/1.5 var(--font-ui);
+  text-align: left;
 }
-.hbg-cover-app-action {
-  display: flex; align-items: center; justify-content: space-between;
-  width: 100%; margin-top: auto; padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--app-accent) 46%, transparent);
-  border-radius: 7px; background: color-mix(in srgb, var(--app-accent) 9%, transparent);
-  color: var(--app-accent); font: 9px var(--font-mono); letter-spacing: .13em;
+.hbg-home-scroll-indicator {
+  position: absolute;
+  top: 18%;
+  right: 3px;
+  width: 2px;
+  height: 38%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #22e5ff, rgba(34,229,255,.1));
+  box-shadow: 0 0 7px rgba(34,229,255,.4);
 }
-.hbg-cover-app-action b { font-size: 15px; font-weight: 400; }
-.hbg-cover-app-action-soon { justify-content: center; color: #ffc27e; border-color: rgba(255,173,87,.35); }
-.hbg-cover-foundation {
-  position: relative; z-index: 2; width: 100%; max-width: 1120px;
-  margin: auto auto 0; padding: 12px 0 10px;
-  border-top: 1px solid rgba(118,177,235,.24);
-  background: linear-gradient(90deg, transparent, rgba(47,113,190,.07), transparent);
+@media (min-width: 801px) {
+  .hbg-universe-landing.hbg-cover-v3 { min-height: min(860px, calc(100dvh - 108px)); }
+  .hbg-home-infinity-banner { height: clamp(230px, 40dvh, 340px); }
+  .hbg-home-card-header { grid-template-columns: 1fr 64px 1fr; }
+  .hbg-home-manifesto, .hbg-home-values { font-size: 9px; }
+  .hbg-home-mini-infinity { font-size: 56px; }
+  .hbg-home-overline { font-size: 8px; }
+  .hbg-home-title { font-size: clamp(36px, 4vw, 46px); }
+  .hbg-home-description strong { font-size: 10px; }
+  .hbg-home-system-status { font-size: 8px; }
+  .hbg-home-install-button { min-height: 70px; font-size: 10px; }
+  .hbg-home-install-button strong { font-size: 12px; }
+  .hbg-home-install-row p { font-size: 13px; }
 }
-.hbg-cover-foundation-heading {
-  display: flex; align-items: center; gap: 12px; margin: 0 0 9px;
-  color: #87a9cc; font: 8px var(--font-mono); letter-spacing: .2em;
+@media (max-width: 390px) {
+  .hbg-home-main-card { padding-inline: 11px; }
+  .hbg-home-card-header { grid-template-columns: 1fr 46px 1fr; gap: 3px; }
+  .hbg-home-manifesto, .hbg-home-values { font-size: 6px; letter-spacing: .09em; }
+  .hbg-home-mini-infinity { font-size: 40px; }
+  .hbg-home-overline { font-size: 5.5px; letter-spacing: .07em; }
+  .hbg-home-title { font-size: clamp(23px, 7.2vw, 28px); }
+  .hbg-home-system-status { gap: 4px; font-size: 5.5px; letter-spacing: .04em; }
+  .hbg-home-install-row { gap: 8px; }
+  .hbg-home-install-row p { font-size: 10px; }
 }
-.hbg-cover-foundation-heading i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(79,174,255,.32), transparent); }
-.hbg-cover-foundation-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
-.hbg-cover-service {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  min-width: 0; padding: 5px 8px; text-align: center; color: #f0f6ff;
-  border: 0; border-right: 1px solid rgba(115,165,220,.18); background: transparent;
-}
-.hbg-cover-service:last-child { border-right: 0; }
-button.hbg-cover-service { cursor: pointer; font: inherit; }
-button.hbg-cover-service:hover strong { color: var(--cover-cyan); }
-.hbg-cover-service-icon {
-  height: 24px; color: #53dfff; font: 24px/1 var(--font-ui);
-  filter: drop-shadow(0 0 8px rgba(49,220,255,.55));
-}
-.hbg-cover-service-authority .hbg-cover-service-icon { color: #77aaff; }
-.hbg-cover-service-ai .hbg-cover-service-icon { color: #c18bff; }
-.hbg-cover-service-insights .hbg-cover-service-icon { color: #e18bff; }
-.hbg-cover-service strong { font: 700 9px var(--font-display); letter-spacing: .1em; }
-.hbg-cover-service small { color: #8da9c8; font: 7px var(--font-mono); letter-spacing: .06em; }
-.hbg-cover-footer {
-  position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;
-  gap: 13px; margin: 12px auto 0; color: #9deaff;
-  font: 8px var(--font-display); letter-spacing: .2em; text-align: center;
-  text-shadow: 0 0 12px rgba(49,220,255,.48);
-}
-.hbg-cover-footer span { width: clamp(18px, 6vw, 80px); height: 1px; background: linear-gradient(90deg, transparent, #9b65ff); }
-.hbg-cover-footer span:last-child { background: linear-gradient(90deg, #32eaff, transparent); }
-.hbg-cover-footer small { color: #6685aa; font: 7px var(--font-mono); white-space: nowrap; }
-
-@media (min-width: 1100px) and (min-height: 760px) {
-  .hbg-universe-landing.hbg-cover-v2 { min-height: calc(100dvh - 104px); }
-  .hbg-cover-app { min-height: 314px; padding: 18px 22px; }
-  .hbg-cover-app-art { width: 104px; height: 104px; margin: 15px 0 13px; }
-}
-@media (max-width: 800px) {
-  .hbg-universe-landing.hbg-cover-v2 {
-    min-height: 0; padding: 18px 13px 22px; border-radius: 12px;
-  }
-  .hbg-cover-header { gap: 4px; }
-  .hbg-cover-manifesto, .hbg-cover-values { font-size: 7px; letter-spacing: .11em; gap: 4px; }
-  .hbg-cover-manifesto i, .hbg-cover-values i { width: 42px; margin-top: 4px; }
-  .hbg-cover-brand-mark { min-width: 68px; margin-top: -5px; }
-  .hbg-cover-brand-mark span { height: 36px; font-size: 56px; }
-  .hbg-cover-brand-mark small { font-size: 6px; }
-  .hbg-cover-hero { margin: 22px auto 18px; }
-  .hbg-cover-overline { gap: 7px; font-size: 7px; letter-spacing: .12em; }
-  .hbg-cover-hero h1 { gap: .16em; font-size: clamp(31px, 8.4vw, 48px); letter-spacing: .07em; }
-  .hbg-cover-tagline { font-size: 8px; letter-spacing: .14em; }
-  .hbg-cover-hero p { max-width: 330px; margin: 7px auto 10px; font-size: 13px; line-height: 1.3; }
-  .hbg-cover-apps { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-bottom: 18px; }
-  .hbg-cover-app { min-height: 258px; padding: 12px 9px 11px; border-radius: 12px; }
-  .hbg-cover-app-restaurant { grid-column: 1 / -1; min-height: 204px; }
-  .hbg-cover-app-top { font-size: 7px; letter-spacing: .06em; }
-  .hbg-cover-app-art { width: 66px; height: 66px; margin: 11px 0 8px; border-radius: 19px; }
-  .hbg-cover-vibra-mark, .hbg-cover-instinto-mark, .hbg-cover-restaurant-mark { width: 51px; height: 51px; }
-  .hbg-cover-app-art i { inset: -6px; border-radius: 23px; }
-  .hbg-cover-app-title { font-size: clamp(10px, 3vw, 13px); letter-spacing: .08em; }
-  .hbg-cover-app-subtitle { min-height: 27px; font-size: 6px; letter-spacing: .04em; }
-  .hbg-cover-app-description { margin: 5px auto 9px; font-size: 11px; line-height: 1.35; }
-  .hbg-cover-app-action { padding: 8px 7px; font-size: 7px; letter-spacing: .06em; }
-  .hbg-cover-app-restaurant .hbg-cover-app-art { width: 58px; height: 58px; margin: 7px 0 5px; }
-  .hbg-cover-app-restaurant .hbg-cover-app-description { max-width: 280px; }
-  .hbg-cover-foundation { padding: 10px 0 8px; }
-  .hbg-cover-foundation-heading { font-size: 7px; }
-  .hbg-cover-foundation-grid { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 8px; }
-  .hbg-cover-service { padding: 7px 4px; }
-  .hbg-cover-service:nth-child(2) { border-right: 0; }
-  .hbg-cover-service:nth-child(1), .hbg-cover-service:nth-child(2) { border-bottom: 1px solid rgba(115,165,220,.14); }
-  .hbg-cover-service strong { font-size: 8px; }
-  .hbg-cover-service small { font-size: 6px; }
-  .hbg-cover-footer { flex-wrap: wrap; gap: 7px; margin-top: 10px; font-size: 7px; letter-spacing: .1em; }
-  .hbg-cover-footer span { width: 18px; }
-  .hbg-cover-horizon { bottom: 4%; height: 18%; }
-  .hbg-cover-orbit { top: 34%; height: 160px; }
-  .hbg-cover-orbit-two { height: 210px; }
-}
-@media (max-width: 370px) {
-  .hbg-cover-manifesto, .hbg-cover-values { font-size: 6px; }
-  .hbg-cover-apps { gap: 7px; }
-  .hbg-cover-app { min-height: 248px; padding-inline: 7px; }
-  .hbg-cover-app-top { font-size: 6px; }
-  .hbg-cover-app-description { font-size: 10px; }
-  .hbg-cover-app-action { font-size: 6px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hbg-cover-brand-mark span { animation: hbg-cover-brand-breathe 4s ease-in-out infinite alternate; }
-  .hbg-cover-orbit-one { animation: hbg-cover-orbit-drift 18s ease-in-out infinite alternate; }
-  .hbg-cover-orbit-two { animation: hbg-cover-orbit-drift 24s ease-in-out infinite alternate-reverse; }
-}
-@keyframes hbg-cover-brand-breathe {
-  from { filter: drop-shadow(0 0 7px rgba(0,220,255,.65)) drop-shadow(0 0 16px rgba(167,80,255,.4)); }
-  to { filter: drop-shadow(0 0 13px rgba(0,220,255,.95)) drop-shadow(0 0 30px rgba(167,80,255,.7)); }
-}
-@keyframes hbg-cover-orbit-drift {
-  from { scale: .98; }
-  to { scale: 1.02; }
+@media (max-height: 740px) and (max-width: 800px) {
+  .hbg-home-infinity-banner { height: 34dvh; min-height: 175px; }
+  .hbg-home-main-card { padding-top: 14px; }
+  .hbg-home-card-header { margin-bottom: 12px; }
+  .hbg-home-system-status { margin-block: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hbg-cover-brand-mark span, .hbg-cover-orbit { animation: none !important; }
-  .hbg-cover-app { transition: none !important; }
-}
-
-
-/* Compacta la portada en móviles para mostrar más identidad y aplicaciones
-   sin reducir el texto a un tamaño difícil de leer. */
-@media (max-width: 800px) {
-  .hbg-universe-landing.hbg-cover-v2 {
-    padding: 12px 10px 16px;
-    min-height: 0;
-  }
-  .hbg-cover-header { gap: 2px; }
-  .hbg-cover-manifesto, .hbg-cover-values { font-size: 6.5px; line-height: 1.2; gap: 3px; }
-  .hbg-cover-brand-mark { margin-top: 0; }
-  .hbg-cover-brand-mark span { height: 31px; font-size: 48px; }
-  .hbg-cover-hero { margin: 13px auto 12px; }
-  .hbg-cover-overline { font-size: 6px; letter-spacing: .09em; gap: 5px; }
-  .hbg-cover-hero h1 { font-size: clamp(28px, 7.5vw, 42px); margin: 6px 0 4px; }
-  .hbg-cover-tagline { font-size: 7px; letter-spacing: .1em; }
-  .hbg-cover-hero p { margin: 5px auto 7px; font-size: 12px; line-height: 1.25; }
-  .hbg-cover-apps { gap: 8px; margin-bottom: 12px; }
-  .hbg-cover-app { min-height: 208px; padding: 9px 7px 8px; border-radius: 10px; }
-  .hbg-cover-app-art { width: 54px; height: 54px; margin: 7px 0 5px; border-radius: 15px; }
-  .hbg-cover-vibra-mark, .hbg-cover-instinto-mark, .hbg-cover-restaurant-mark { width: 42px; height: 42px; }
-  .hbg-cover-app-art i { inset: -5px; border-radius: 18px; }
-  .hbg-cover-app-title { font-size: clamp(10px, 2.8vw, 12px); }
-  .hbg-cover-app-subtitle { min-height: 20px; font-size: 6px; line-height: 1.35; }
-  .hbg-cover-app-description { margin: 4px auto 6px; font-size: 10px; line-height: 1.25; }
-  .hbg-cover-app-action { padding: 6px 6px; font-size: 6px; }
-  .hbg-cover-app-restaurant { min-height: 174px; }
-  .hbg-cover-app-restaurant .hbg-cover-app-art { width: 48px; height: 48px; margin: 5px 0 4px; }
-  .hbg-cover-foundation { padding: 7px 0 6px; }
-  .hbg-cover-foundation-heading { margin-bottom: 6px; }
-  .hbg-cover-service { padding: 5px 3px; gap: 3px; }
-  .hbg-cover-service-icon { height: 20px; font-size: 20px; }
-  .hbg-cover-footer { margin-top: 7px; }
-}
-@media (max-width: 800px) and (max-height: 760px) {
-  .hbg-cover-hero { margin-block: 8px; }
-  .hbg-cover-app { min-height: 184px; }
-  .hbg-cover-app-description { display: none; }
-  .hbg-cover-foundation { padding-block: 5px; }
+  .hbg-home-infinity, .hbg-home-control, .hbg-home-install-button { transition: none !important; }
 }
