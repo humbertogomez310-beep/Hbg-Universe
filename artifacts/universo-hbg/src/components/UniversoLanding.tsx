@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import type { ModuleId } from "../core/hbgCore";
 import { UniversoModule } from "../modules/universo";
 import { InstallUnified } from "./InstallUnified";
@@ -55,8 +56,16 @@ function RestaurantMark() {
 }
 
 export function UniversoLanding({ onSelect }: UniversoLandingProps) {
+  const connectivity = useHBGConnectivity();
   const [showCore, setShowCore] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
+  const connectionLabel = {
+    offline: "SIN CONEXIÓN · FUNCIONES LOCALES",
+    "local-only": "MODO LOCAL · DISPONIBLE",
+    checking: "COMPROBANDO SERVICIOS",
+    online: "SERVICIOS REMOTOS DISPONIBLES",
+    degraded: "SERVICIO REMOTO NO DISPONIBLE",
+  }[connectivity.status];
 
   if (showCore) {
     return (
@@ -103,13 +112,16 @@ export function UniversoLanding({ onSelect }: UniversoLandingProps) {
         <h1><span>UNIVERSO</span><strong>HBG</strong></h1>
         <div className="hbg-cover-tagline">TU VIDA DIGITAL, EN SU PROPIO UNIVERSO.</div>
         <p>Aplicaciones independientes. Un universo conectado. Infinitas posibilidades.</p>
-        <div className="hbg-cover-signal"><i /> SISTEMA HBG <b>EN LÍNEA</b><i /></div>
+        <div className={`hbg-cover-signal hbg-cover-signal-${connectivity.status}`} role="status" aria-live="polite">
+          <i aria-hidden="true" /> ESTADO DEL SISTEMA <b>{connectionLabel}</b><i aria-hidden="true" />
+        </div>
       </section>
 
       <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "center", margin: "0 auto 22px" }}>
         <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setShowUnifiedInstall(true)} style={{ padding: "12px 22px", fontSize: 11, letterSpacing: ".12em" }}>
-          ↓ INSTALAR UNIVERSO HBG CON IA
+          ↓ INSTALAR UNIVERSO HBG
         </button>
+        <span className="hbg-cover-install-note">La IA es opcional y puedes instalarla después.</span>
       </div>
       {showUnifiedInstall && <InstallUnified onClose={() => setShowUnifiedInstall(false)} />}
 

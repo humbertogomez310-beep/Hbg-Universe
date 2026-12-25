@@ -3,9 +3,9 @@ import { useVoiceCapture } from "./useVoiceCapture";
 import { detectVoiceAvailability } from "./voiceCompatibility";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
 import { interpretUtterance } from "./lingua";
-import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult, isWakeOnlyUtterance } from "./voiceMode";
+import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
-import { beginVoiceAudioSession, beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
+import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
@@ -73,7 +73,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakeSessionActive, setWakeSessionActive] = useState(false);
   const wakeSessionActiveRef = useRef(false);
   const wakeSessionTimeoutRef = useRef<number | null>(null);
-  const wakeSessionDuckReleaseRef = useRef<(() => void) | null>(null);
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => readVoiceMode());
   const browserButtonCommandRef = useRef(false);
   const browserDuckTimeoutRef = useRef<number | null>(null);
@@ -330,8 +329,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       window.clearTimeout(wakeSessionTimeoutRef.current);
       wakeSessionTimeoutRef.current = null;
     }
-    wakeSessionDuckReleaseRef.current?.();
-    wakeSessionDuckReleaseRef.current = null;
   }, []);
   const resetWakeSessionTimeout = useCallback(() => {
     if (wakeSessionTimeoutRef.current !== null) window.clearTimeout(wakeSessionTimeoutRef.current);
@@ -359,14 +356,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (voiceMode === "wake-word" && !buttonAuthorized && interpretation.wakePhrasePresent) {
         wakeSessionActiveRef.current = true;
         setWakeSessionActive(true);
-        if (!wakeSessionDuckReleaseRef.current) wakeSessionDuckReleaseRef.current = beginVoiceDuckingSession();
         resetWakeSessionTimeout();
       } else if (voiceMode === "wake-word" && !buttonAuthorized && wakeSessionActiveRef.current) {
         resetWakeSessionTimeout();
-      }
-      if (voiceMode === "wake-word" && !buttonAuthorized && isWakeOnlyUtterance({ wakePhrasePresent: interpretation.wakePhrasePresent, commandText: interpretation.normalizedText })) {
-        setWakePending(false);
-        return;
       }
     }
     if (interpretation.action.type === "CANCEL") {
@@ -462,14 +454,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setHandsFreeEnabled(false);
         setWakePending(false);
       }
-      if (status.startsWith("wake-") && status !== "wake-timeout") setWakePending(true);
+      if (status === "wake-command-heard") setWakePending(true);
       if (status.startsWith("wake-ack-")) {
+        setWakePending(true);
         const target = status.slice("wake-ack-".length);
-        const response = target === "vibra" ? "VIBRA está lista. Dime."
-          : target === "instinto" ? "INSTINTO está listo. Dime qué necesitas."
-            : "Sí, dime.";
-        showRecentInteraction(`Oye ${target.toUpperCase()}`, response);
-        void speak(response);
+        const response = target === "vibra" ? "Hola, aquí está VIBRA. Dime."
+          : target === "instinto" ? "Hola, aquí está INSTINTO. Dime qué necesitas."
+            : "Hola, aquí estoy. Dime.";
+        showRecentInteraction(`Llamada a ${target.toUpperCase()}`, response);
+        void speak(response).finally(() => setWakePending(false));
       }
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {

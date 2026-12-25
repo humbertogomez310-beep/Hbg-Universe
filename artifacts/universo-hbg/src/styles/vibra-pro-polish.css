@@ -1,0 +1,52 @@
+/* VIBRA PRO visual refinement — preserves the existing view logic and controls. */
+.hbg-vibra-pro {
+  color: #f3f7ff;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(92, 39, 184, .18), transparent 48%),
+    linear-gradient(180deg, #05050d 0%, #080a18 58%, #03040a 100%);
+  border: 1px solid rgba(75, 210, 255, .12);
+  border-radius: 18px;
+  padding: clamp(10px, 2.5vw, 20px);
+  overflow: hidden;
+}
+.hbg-vibra-pro .mod-header {
+  border-bottom: 1px solid rgba(82, 207, 255, .22);
+  padding: 12px 4px 16px;
+}
+.hbg-vibra-pro .mod-title {
+  color: #f4f8ff;
+  text-shadow: 0 0 18px rgba(64, 205, 255, .28);
+  letter-spacing: .1em;
+}
+.hbg-vibra-pro .hbg-card {
+  border-radius: 16px !important;
+  border-color: rgba(107, 111, 255, .24) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(103, 56, 190, .10), transparent 55%),
+    linear-gradient(155deg, rgba(13, 17, 37, .96), rgba(4, 6, 15, .98)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.04), 0 8px 24px rgba(0,0,0,.24);
+}
+.hbg-vibra-pro button.hbg-btn,
+.hbg-vibra-pro button.hbg-card {
+  border-radius: 12px !important;
+}
+.hbg-vibra-pro input[type="range"] {
+  accent-color: #9c63ff;
+}
+.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] {
+  border-radius: 16px 16px 0 0;
+  border-top-color: rgba(64, 216, 255, .22) !important;
+  background: rgba(3, 5, 14, .96) !important;
+  backdrop-filter: blur(16px);
+}
+.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] button {
+  border-radius: 12px !important;
+  min-height: 52px !important;
+}
+@media (max-width: 600px) {
+  .hbg-vibra-pro { padding: 8px; border-radius: 14px; }
+  .hbg-vibra-pro .hbg-card { border-radius: 13px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbg-vibra-pro * { scroll-behavior: auto !important; transition-duration: 0s !important; }
+}

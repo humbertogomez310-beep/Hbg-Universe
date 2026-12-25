@@ -42,6 +42,7 @@ class VoiceWakeService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var recognitionLanguage = Locale.getDefault().toLanguageTag()
     private var partialWakeActivated = false
+    private var partialCommandAnnounced = false
     private var listenRequestedAtMs = 0L
     private var speechStartedAtMs = 0L
     private var restartScheduledAtMs = 0L
@@ -144,6 +145,7 @@ class VoiceWakeService : Service() {
                     Log.d(TAG, "recognizer_ready startup_ms=${if (listenRequestedAtMs > 0L) readyAt - listenRequestedAtMs else -1L}")
                     consecutiveErrors = 0
                     partialWakeActivated = false
+                    partialCommandAnnounced = false
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
                 }
                 override fun onBeginningOfSpeech() {
@@ -246,22 +248,30 @@ class VoiceWakeService : Service() {
                         transcript?.let { processTranscript(it) }
                     }
                     partialWakeActivated = false
+                    partialCommandAnnounced = false
                     scheduleRestart()
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
                     if (pausedForSpeech || stopping) return
-                    val candidate = partialResults
+                    val candidates = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
-                        .firstOrNull { hasWakePrefix(it) }
-                        ?: return
-
-                    if (!partialWakeActivated) {
-                        // Partial results may arm the wake target, but never execute
-                        // the command: the recognizer may still be transcribing the
-                        // verb or object. The complete final result is authoritative.
-                        partialWakeActivated = true
-                        detectWakePhrase(candidate, dispatchCommand = false)
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                    val wakeCandidate = candidates.firstOrNull { hasWakePrefix(it) }
+                    if (wakeCandidate != null) {
+                        if (!partialWakeActivated) {
+                            // Partial results may arm a target, but never execute a command.
+                            partialWakeActivated = true
+                            detectWakePhrase(wakeCandidate, dispatchCommand = false)
+                        }
+                        return
+                    }
+                    // Once a target has been explicitly woken, attenuate music only
+                    // after the user actually starts saying the next command.
+                    if (target != null && candidates.isNotEmpty() && !partialCommandAnnounced) {
+                        partialCommandAnnounced = true
+                        sendStatus("wake-command-heard")
                     }
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -335,7 +345,7 @@ class VoiceWakeService : Service() {
                 putStringArrayListExtra(
                     RecognizerIntent.EXTRA_BIASING_STRINGS,
                     arrayListOf(
-                        "Oye HBG", "Oye VIBRA", "Oye INSTINTO", "Auto DJ", "modo fiesta",
+                        "Hola HBG", "Hey HBG", "Ok HBG", "Oye HBG", "Hola VIBRA", "Hey VIBRA", "Ok VIBRA", "Oye VIBRA", "Hola INSTINTO", "Hey INSTINTO", "Ok INSTINTO", "Oye INSTINTO", "Auto DJ", "modo fiesta",
                         "sube el volumen", "baja el volumen", "ajusta el volumen",
                         "pausa", "reanuda", "siguiente canción", "canción anterior",
                         "playlist", "lista de reproducción", "música para bailar",
