@@ -114,7 +114,7 @@ test("Android MediaStore import reports progress, duplicates, and failed files",
 
 test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
   assert.match(source, /isStorageQuotaExceeded\(cause\)/);
-  assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
+  assert.match(source, /almacenamiento insuficiente; libera espacio y reintenta/i);
   assert.match(source, /await deleteAudioBlob\(pendingTrackId\)/);
   assert.match(source, /Almacenamiento del navegador insuficiente/);
 });
