@@ -40,6 +40,7 @@ import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStore
 import { VibraDjMixEngine } from "./djMixEngine";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
@@ -541,56 +542,49 @@ export function VibraModule() {
           ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
           : [];
         if (message && !djVoiceGenerationPromiseRef.current) {
-          // El reproductor y Auto DJ no deben descargar motores IA al abrir VIBRA.
-          // Solo se cargan si la generación inteligente de anuncios llega a ser necesaria.
-          const [selectorModule, localEngineModule] = await Promise.all([
-            import("../core/aiLocalEngineSelector.ts"),
-            import("../core/aiLocalEngine.ts"),
-          ]);
-          const localStatus = selectorModule.getAIStatus();
-          if (
-            localStatus.state === "ready" &&
-            localStatus.engine === "webllm" &&
-            !localEngineModule.isLocalAIInferenceBusy() &&
-            !djVoiceGenerationPromiseRef.current
-          ) {
-          const sessionIds = autoDjQueueIdsRef.current;
-          const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
-          const nextTrack = selectNextAutoDjTrack(
-            candidatePool,
-            currentId,
-            recentTrackIds,
-            { ...musicDirection, mood: undefined },
-          );
-          const prompt = buildDjAnnouncementPrompt({
-            track: { title: currentTrack.title, artist: currentTrack.artist },
-            nextTrack: nextTrack ? { title: nextTrack.title, artist: nextTrack.artist } : null,
-            energy: musicDirection.energy,
-            directionGoal: musicDirection.goal,
-            mood: activeMode,
-            sequence,
-            recentAnnouncements,
-          });
-          if (prompt) {
-            const generationTask = localEngineModule.askLocal(prompt, { maxTokens: 64, temperature: 0.72 })
-              .then(cleanGeneratedDjAnnouncement)
-              .catch(() => null);
-            djVoiceGenerationPromiseRef.current = generationTask;
-            void generationTask.then(() => {
-              if (djVoiceGenerationPromiseRef.current === generationTask) {
-                djVoiceGenerationPromiseRef.current = null;
+          // VIBRA consulta primero una señal ligera; no descarga el selector ni el motor.
+          // El módulo WebLLM solo se importa si ya está inicializado y disponible.
+          const runtimeStatus = getLocalWebLLMRuntimeStatus();
+          if (runtimeStatus.state === "ready" && !runtimeStatus.busy && !djVoiceGenerationPromiseRef.current) {
+            const localEngineModule = await import("../core/aiLocalEngine.ts");
+            if (!localEngineModule.isLocalAIInferenceBusy()) {
+              const sessionIds = autoDjQueueIdsRef.current;
+              const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
+              const nextTrack = selectNextAutoDjTrack(
+                candidatePool,
+                currentId,
+                recentTrackIds,
+                { ...musicDirection, mood: undefined },
+              );
+              const prompt = buildDjAnnouncementPrompt({
+                track: { title: currentTrack.title, artist: currentTrack.artist },
+                nextTrack: nextTrack ? { title: nextTrack.title, artist: nextTrack.artist } : null,
+                energy: musicDirection.energy,
+                directionGoal: musicDirection.goal,
+                mood: activeMode,
+                sequence,
+                recentAnnouncements,
+              });
+              if (prompt) {
+                const generationTask = localEngineModule.askLocal(prompt, { maxTokens: 64, temperature: 0.72 })
+                  .then(cleanGeneratedDjAnnouncement)
+                  .catch(() => null);
+                djVoiceGenerationPromiseRef.current = generationTask;
+                void generationTask.then(() => {
+                  if (djVoiceGenerationPromiseRef.current === generationTask) {
+                    djVoiceGenerationPromiseRef.current = null;
+                  }
+                });
+                let timeoutId: number | null = null;
+                const timeout = new Promise<null>((resolve) => {
+                  timeoutId = window.setTimeout(() => resolve(null), 2_200);
+                });
+                const generated = await Promise.race([generationTask, timeout]);
+                if (timeoutId !== null) window.clearTimeout(timeoutId);
+                if (generated) message = generated;
               }
-            });
-            let timeoutId: number | null = null;
-            const timeout = new Promise<null>((resolve) => {
-              timeoutId = window.setTimeout(() => resolve(null), 2_200);
-            });
-            const generated = await Promise.race([generationTask, timeout]);
-            if (timeoutId !== null) window.clearTimeout(timeoutId);
-            if (generated) message = generated;
+            }
           }
-        }
-        }
 
         if (
           generation !== djSpeechGenerationRef.current ||
