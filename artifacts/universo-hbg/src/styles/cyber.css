@@ -1,6 +1,6 @@
 /* UNIVERSO HBG — Cyberpunk Dark Theme */
 
-@import url("https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap");
+/* Typography uses local/system fallbacks so slow networks never block the shell. */
 
 :root {
   /* Identidad cósmica oficial: azul profundo, horizonte cian y acentos violeta. */
