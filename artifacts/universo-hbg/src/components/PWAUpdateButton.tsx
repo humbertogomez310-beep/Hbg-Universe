@@ -289,7 +289,6 @@ export function PWAUpdateButton() {
               boxShadow: "0 0 10px rgba(239,35,60,0.8)",
             }}
           />
-          </span>
         )}
       </button>
       <span
