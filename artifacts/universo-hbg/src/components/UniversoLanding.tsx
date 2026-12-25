@@ -35,34 +35,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
   return (
     <main className="hbg-universe-landing hbg-cover-v3">
-      <section className="hbg-home-infinity-banner" aria-label="Identidad visual Universo HBG">
-        <div className="hbg-home-starfield" aria-hidden="true" />
-        <div className="hbg-home-halo hbg-home-halo-cyan" aria-hidden="true" />
-        <div className="hbg-home-halo hbg-home-halo-violet" aria-hidden="true" />
-        <svg className="hbg-home-infinity" viewBox="0 0 160 128" role="img" aria-label="Símbolo infinito neón cian y violeta con estrella central">
-          <defs>
-            <linearGradient id="hbg-infinity-gradient" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#00E5FF" />
-              <stop offset="48%" stopColor="#438BFF" />
-              <stop offset="100%" stopColor="#A855F7" />
-            </linearGradient>
-            <filter id="hbg-infinity-glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="7" result="blur" />
-              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
-          <path d="M18 64 C18 32 56 32 80 64 C104 96 142 96 142 64 C142 32 104 32 80 64 C56 96 18 96 18 64"
-            fill="none" stroke="url(#hbg-infinity-gradient)" strokeWidth="24" strokeLinecap="round" filter="url(#hbg-infinity-glow)" opacity=".95" />
-          <path d="M18 64 C18 32 56 32 80 64 C56 96 18 96 18 64"
-            fill="none" stroke="#00E5FF" strokeWidth="15" strokeLinecap="round" opacity=".72" />
-          <path d="M80 64 C104 96 142 96 142 64 C142 32 104 32 80 64"
-            fill="none" stroke="#A855F7" strokeWidth="15" strokeLinecap="round" opacity=".72" />
-          <path d="M80 49 L85 59 L96 64 L85 69 L80 80 L75 69 L64 64 L75 59 Z"
-            fill="#fff" filter="url(#hbg-infinity-glow)" />
-          <path d="M80 53 L83 61 L91 64 L83 67 L80 75 L77 67 L69 64 L77 61 Z" fill="#fff" />
-        </svg>
-      </section>
-
       <nav className="hbg-home-controlbar" aria-label="Accesos rápidos">
         <div className="hbg-home-app-shortcuts">
           <button type="button" className="hbg-home-vibra-shortcut" onClick={() => onSelect("vibra")}>
@@ -88,7 +60,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
             <span>TU MUNDO</span><span>TUS APPS</span><span>TU UNIVERSO</span><i />
           </div>
           <div className="hbg-home-card-mark" aria-label="HBG">
-            <span className="hbg-home-mini-infinity" aria-hidden="true">∞</span>
             <small>HBG</small>
           </div>
           <div className="hbg-home-values">
