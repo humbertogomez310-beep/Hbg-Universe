@@ -441,4 +441,13 @@ export async function disposeLocalAI(): Promise<void> {
     state: "idle",
     modelId: LOCAL_AI_MODEL_ID,
     progress: 0,
-undefined
+    progressText: "IA local sin inicializar",
+  };
+  publishLocalWebLLMState("idle");
+}
+
+/** Returns a defensive copy of the current local AI status. */
+export function getAIStatus(): LocalAIStatus {
+  publishLocalWebLLMState(status.state);
+  return { ...status };
+}
