@@ -416,6 +416,8 @@ test("Universo HBG landing restores the infinity-centered mobile reference and f
   assert.match(landing, /ESTADO DEL SISTEMA/);
   assert.match(landing, /La IA es opcional y puedes/);
   assert.match(landing, /onVoiceToggle/);
+  assert.match(landing, /OCULTAR VOZ/);
+  assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
   assert.match(landing, /onSelect\("vibra"\)/);
   assert.match(landing, /onSelect\("instinto"\)/);
   assert.match(landing, /aria-label="INSTALAR UNIVERSO HBG"/);
