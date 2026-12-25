@@ -75,13 +75,29 @@ test("library analysis uses an offline context and passes known track duration",
 });
 
 
-test("VIBRA keeps browser folder scanning and Android MediaStore import available", () => {
-  assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
-  assert.match(source, /startDeviceDirectoryScan/);
-  assert.match(source, /AUTORIZAR CARPETA Y ESCANEAR/);
-  assert.match(source, /webkitdirectory/);
-  assert.match(source, /importAndroidAudioLibrary/);
-  assert.match(source, /hbg:audio-permission/);
+test("music import is offered once, only from Biblioteca, and starts on explicit user action", () => {
+  assert.equal((source.match(/IMPORTAR MÚSICA/g) ?? []).length, 1, "only one music import action is rendered");
+  assert.match(source, /\{view === "library" && \(/);
+  assert.match(source, /onClick=\{\(\) => \{ void startLibraryImport\(\); \}\}/);
+  assert.match(source, /pendingAndroidImportRef\.current = true/);
+  assert.match(source, /bridge\.requestAudioPermission\(\)/);
+  assert.match(source, /importAndroidAudioLibrary\(\(progress\)/);
+  assert.match(source, /setLibraryImportProgress\(progress\)/);
+  assert.doesNotMatch(source, /pickAudioDirectory|hasAudioDirectoryPicker|webkitdirectory|AUTORIZAR CARPETA Y ESCANEAR/);
+  const permissionEffectStart = source.indexOf("// Ask for music access only after the user presses Importar música");
+  const permissionEffectEnd = source.indexOf("// Restore an interrupted scan as PAUSED", permissionEffectStart);
+  const permissionEffect = source.slice(permissionEffectStart, permissionEffectEnd);
+  assert.ok(permissionEffectStart >= 0 && permissionEffectEnd > permissionEffectStart);
+  assert.doesNotMatch(permissionEffect, /requestAudioPermission|importAndroidAudioLibrary/, "opening VIBRA does not request permission or scan");
+});
+
+test("VIBRA uses a large circular audio spectrum instead of tiny line bars", () => {
+  assert.match(source, /const barCount = variant === "hero" \? 72 : 56/);
+  assert.match(source, /vibra-audio-visualizer/);
+  assert.match(source, /vibra-visualizer-orbit/);
+  assert.match(source, /variant="hero"/);
+  assert.match(source, /variant="compact"/);
+  assert.doesNotMatch(source, /Array\(24\)\.fill\(4\)/);
 });
 
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
