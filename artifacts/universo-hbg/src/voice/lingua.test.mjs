@@ -21,7 +21,7 @@ test("HBG LINGUA recognizes HBG, VIBRA and INSTINTO invocation prefixes", () => 
   assert.deepEqual(inspectUtterance("Hola INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.deepEqual(inspectUtterance("Okey INSTINTO, crea una canción").wakeTarget, "instinto");
   assert.deepEqual(inspectUtterance("Oye INSTINTO, crea una canción").wakeTarget, "instinto");
-  for (const phrase of ["Hola HBG", "Hey HBG", "Ok HBG", "holaaaa hbg", "heyyyy vibra", "okkk instintooo", "ola vibra", "ei instinto"]) {
+  for (const phrase of ["Hola HBG", "Hey HBG", "Ok HBG", "holaaaa hbg", "heyyyy vibra", "okkk instintooo", "ola vibra", "ei instinto", "heyyyy,   vibra", "okkk, hbg", "holaaaa instintooo"]) {
     const result = inspectUtterance(phrase);
     assert.equal(result.wakePhrasePresent, true, phrase);
     assert.ok(result.wakeTarget, phrase);
