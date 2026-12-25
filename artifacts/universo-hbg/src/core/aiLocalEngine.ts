@@ -343,12 +343,10 @@ export async function askLocalStreamWithTools(
   const normalizedPrompt = requirePrompt(prompt);
   const initialized = engine ?? (await initLocalAI(), engine);
   if (!initialized) throw new Error("La IA local WebGPU no está disponible en este dispositivo.");
-  if (!tools.length) return { text: await askLocalStream(normalizedPrompt, onToken, options), toolCalls: [] };
-
   if (!tools.length) throw new Error("La llamada con herramientas requiere al menos una capacidad HBG.");
 
   return runLocalInferenceExclusive(async () => {
-  const request = {
+    const request = {
       model: activeModelId,
       messages: buildMessages(normalizedPrompt, options),
       tools: tools.map((tool) => ({
@@ -364,7 +362,7 @@ export async function askLocalStreamWithTools(
       max_tokens: getMaxTokens(options),
       stream: true,
     };
-  
+
     type ToolCallDelta = {
       index?: unknown;
       id?: unknown;
@@ -378,7 +376,7 @@ export async function askLocalStreamWithTools(
     const stream = await initialized.chat.completions.create(
       request as unknown as Parameters<typeof initialized.chat.completions.create>[0],
     ) as AsyncIterable<StreamChunk>;
-  
+
     let fullResponse = "";
     const accumulated = new Map<number, { id: string; name: string; arguments: string }>();
     for await (const chunk of stream) {
@@ -405,7 +403,7 @@ export async function askLocalStreamWithTools(
         accumulated.set(index, current);
       }
     }
-  
+
     const toolCalls = [...accumulated.entries()]
       .sort(([left], [right]) => left - right)
       .filter(([, call]) => call.name.trim().length > 0)
@@ -414,9 +412,10 @@ export async function askLocalStreamWithTools(
         function: { name: call.name.trim(), arguments: call.arguments || "{}" },
       }));
     return { text: fullResponse.trim(), toolCalls };
-  }
-  
-  /** Releases the WebGPU engine and resets the local engine state. */
+  });
+}
+
+/** Releases the WebGPU engine and resets the local engine state. */
 export async function disposeLocalAI(): Promise<void> {
   let activeEngine = engine;
   if (!activeEngine && enginePromise) {
