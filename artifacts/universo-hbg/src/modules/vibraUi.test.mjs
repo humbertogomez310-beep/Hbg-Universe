@@ -100,12 +100,15 @@ test("VIBRA uses a large circular audio spectrum instead of tiny line bars", () 
   assert.doesNotMatch(source, /Array\(24\)\.fill\(4\)/);
 });
 
-test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
-  assert.match(source, /for \(const file of Array\.from\(files\)\)/);
-  assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
-  assert.equal((source.match(/maxHashBytes = 16 \* 1024 \* 1024/g) ?? []).length, 2);
-  assert.doesNotMatch(source, /maxHashBytes = 32 \* 1024 \* 1024/);
-  assert.match(source, /window\.confirm\(/);
+test("Android MediaStore import reports progress, duplicates, and failed files", () => {
+  const bridgeSource = readFileSync(new URL("./androidMediaStoreBridge.ts", import.meta.url), "utf8");
+  assert.match(bridgeSource, /export interface AndroidAudioImportResult/);
+  assert.match(bridgeSource, /alreadyRegistered: number/);
+  assert.match(bridgeSource, /failed: number/);
+  assert.match(bridgeSource, /onProgress\?\.\(\{ processed, total: items\.length, currentName: item\.displayName \}\)/);
+  assert.match(bridgeSource, /failed \+= 1/);
+  assert.match(bridgeSource, /deleteAudioBlob\(id\)\.catch/);
+  assert.match(bridgeSource, /for \(const item of items\)/);
 });
 
 
