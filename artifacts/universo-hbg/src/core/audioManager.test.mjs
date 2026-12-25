@@ -114,10 +114,10 @@ test("always-on Android wake standby does not keep music ducked", () => {
   }), false);
 });
 
-test("only a confirmed wake, follow-up window, or active command ducks music", () => {
+test("only a confirmed wake acknowledgement or active command ducks music, never the idle session", () => {
   const idle = { wakePending: false, browserWakeArmed: false, processing: false, isAndroidApp: true, browserListening: false };
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, wakePending: true }), true);
-  assert.equal(shouldDuckForVoiceInteraction({ ...idle, browserWakeArmed: true }), true);
+  assert.equal(shouldDuckForVoiceInteraction({ ...idle, browserWakeArmed: true }), false);
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, processing: true }), true);
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: false, browserListening: true }), false);
   assert.equal(shouldDuckForVoiceInteraction({ ...idle, isAndroidApp: true, browserListening: true }), false);
