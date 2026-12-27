@@ -219,7 +219,7 @@ test("legacy INSTINTO draft migration ignores malformed project associations", (
       content: "Continuar",
       category: "ideas",
       tags: [],
-      projectId: "../outside",
+      projectId: "x".repeat(101),
     }),
   }));
   assert.equal(Object.hasOwn(data.draft, "projectId"), false);
