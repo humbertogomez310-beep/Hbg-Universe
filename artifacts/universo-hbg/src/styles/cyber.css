@@ -891,6 +891,8 @@ body,
 .vibra-dj-spectrum { height: 92px; display: flex; align-items: center; padding: 12px 4px 4px; }
 .vibra-dj-spectrum > div { width: 100%; height: 68px !important; }
 .vibra-dj-stage-foot { color: var(--text-muted); letter-spacing: 0.08em; }
+.vibra-dj-stage-foot { flex-wrap: wrap; justify-content: flex-start; gap: 6px 12px; }
+.vibra-dj-stage-foot > span { white-space: nowrap; }
 .vibra-dj-deck-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
