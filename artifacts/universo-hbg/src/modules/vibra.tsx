@@ -2939,16 +2939,13 @@ export function VibraModule() {
     { id: "perfil", label: "Perfil", icon: "◉" },
   ];
 
-  const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "player", label: "REPRODUCTOR" },
-    { id: "dj", label: "MODO FIESTA" },
-    { id: "library", label: "BIBLIOTECA" },
-    { id: "playlists", label: "PLAYLISTS" },
-    { id: "modes", label: "MODOS" },
-    { id: "eq", label: "EQ PRO" },
-    { id: "perfil", label: "PERFIL" },
-    { id: "universo", label: "UNIVERSO HBG" },
-    { id: "scan", label: "ESCANEO" },
+  // Secondary tools stay in a compact visible grid; the four primary screens live in the bottom navigation.
+  const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
+    { id: "dj", label: "MODO FIESTA", icon: "♛" },
+    { id: "modes", label: "MOOD", icon: "✦" },
+    { id: "eq", label: "EQ PRO", icon: "≋" },
+    { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
+    { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
   ];
 
   return (
@@ -2978,7 +2975,8 @@ export function VibraModule() {
             setView(n.id);
           }}
             style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
-            {n.label}
+            <span className="vibra-subnav-icon" aria-hidden="true">{n.icon}</span>
+            <span>{n.label}</span>
           </button>
         ))}
       </div>
