@@ -3640,8 +3640,8 @@ export function VibraModule() {
           <div className="section-title">// seleccionar modo de ánimo</div>
           <div className="hbg-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
             {MOODS.map((m) => (
-              <button key={m.mode} className="hbg-card"
-                style={{ cursor: "pointer", textAlign: "left", padding: "12px 14px", border: `1px solid ${activeMode === m.mode ? m.color : "var(--border-dim)"}`, background: activeMode === m.mode ? `${m.color}10` : "var(--bg-card)", boxShadow: activeMode === m.mode ? `0 0 16px ${m.color}25` : "none" }}
+              <button key={m.mode} className={`hbg-card vibra-mood-card ${activeMode === m.mode ? "is-selected" : ""}`} aria-pressed={activeMode === m.mode}
+                style={{ "--mood-color": m.color, cursor: "pointer", textAlign: "left", padding: "12px 14px", border: `1px solid ${activeMode === m.mode ? m.color : "var(--border-dim)"}`, background: activeMode === m.mode ? `${m.color}10` : "var(--bg-card)", boxShadow: activeMode === m.mode ? `0 0 16px ${m.color}25` : "none" } as React.CSSProperties>
                 onClick={() => { void activateMood(m.mode).then((result) => { if (!result.success && result.error) setError(result.error); }); }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
                   <span style={{ fontSize: 16, color: m.color, filter: activeMode === m.mode ? `drop-shadow(0 0 6px ${m.color})` : "none" }}>{m.icon}</span>
