@@ -104,7 +104,7 @@ export function UniversoModule() {
   const chatRef = useRef<HTMLDivElement>(null);
   const localAIToastTimerRef = useRef<number | null>(null);
   const localAIAbortRef = useRef<AbortController | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
 
   const moodProfile = MOOD_PROFILES[mood];
@@ -388,6 +388,7 @@ export function UniversoModule() {
     const userMessage: ChatMessage = { from: "user", text: input, time };
     setMessages((prev) => [...prev, userMessage]);
     setChatInput("");
+    if (inputRef.current) inputRef.current.style.height = "44px";
     setProcessing(true);
 
     void (async () => {
@@ -790,14 +791,25 @@ export function UniversoModule() {
           </div>
 
           <div className="hbg-core-chat-input" style={{ display: "flex", gap: 8 }}>
-            <input
+            <textarea
               ref={inputRef}
-              className="hbg-input"
-              placeholder="Habla con HBG Core..."
+              className="hbg-input hbg-core-composer-field"
+              aria-label="Mensaje para HBG CORE"
+              placeholder="Escribe a HBG CORE..."
               value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-              style={{ flex: 1 }}
+              rows={1}
+              onChange={(event) => {
+                setChatInput(event.target.value);
+                event.currentTarget.style.height = "auto";
+                event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 116)}px`;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  sendMessage();
+                }
+              }}
+              style={{ flex: 1, minWidth: 0, resize: "none", overflowY: "auto" }}
             />
             <button className="hbg-btn hbg-btn-primary hbg-core-send" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
           </div>
