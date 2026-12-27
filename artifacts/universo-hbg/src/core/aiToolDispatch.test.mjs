@@ -66,6 +66,21 @@ test("blocks capabilities that require permission or user authentication", async
   assert.equal(auth.dispatched, 0);
 });
 
+test("blocks AI navigation into OWNER-only Terminador before dispatch", async () => {
+  const setup = makeRouter("universe.navigate");
+  const result = await executeAIModelToolCall(tool("universe.navigate", { module: "terminador" }), { router: setup.router });
+  assert.equal(result.success, false);
+  assert.equal(result.code, "AI_TOOL_INVALID_PAYLOAD");
+  assert.equal(setup.dispatched, 0);
+});
+
+test("allows AI navigation only among public modules", async () => {
+  const setup = makeRouter("universe.navigate");
+  const result = await executeAIModelToolCall(tool("universe.navigate", { module: "vibra" }), { router: setup.router });
+  assert.equal(result.success, true);
+  assert.equal(setup.dispatched, 1);
+});
+
 test("dispatches valid Auto DJ action through HBG Core and formats confirmed result", async () => {
   const setup = makeRouter("music.autoDj", {}, { success: true, data: { enabled: true } });
   const result = await executeAIModelToolCall(tool("music.autoDj", { enabled: true }), { router: setup.router });
