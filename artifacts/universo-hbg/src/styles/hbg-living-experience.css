@@ -621,3 +621,45 @@
   }
 }
 
+
+/* Core chat viewport: pass the available height through the Shell's module wrapper. */
+.hbg-main:has(.hbg-core-module-chat) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter > .hbg-landing-core {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter > .hbg-landing-core > .hbg-app-experience-core {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+@media (max-width: 800px) {
+  .hbg-panel:has(.hbg-core-module-chat) {
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
