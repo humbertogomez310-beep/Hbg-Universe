@@ -7,6 +7,7 @@ import "./styles/mobile.css";
 import "./styles/universe-landing.css";
 import "./styles/beta-experience.css";
 import "./styles/hbg-living-experience.css";
+import "./styles/hbg-home-dashboard.css";
 
 export default function App() {
   useEffect(() => {
