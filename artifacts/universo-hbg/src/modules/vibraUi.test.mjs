@@ -202,4 +202,6 @@ test("secondary VIBRA tools stay visible without duplicating the four primary bo
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
+  const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import "\.\/styles\/vibra-pro-polish\.css";/);
 });
