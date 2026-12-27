@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
-import "../styles/vibra-pro-polish.css";
+// VIBRA visual styles are loaded by App.tsx so lazy module CSS is present in the initial bundle.
 import { hbgCore, type HBGActionResult } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
