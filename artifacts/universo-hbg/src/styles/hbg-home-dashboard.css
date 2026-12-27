@@ -45,7 +45,7 @@
 .hbg-home-hero h1{margin:10px 0;font-size:clamp(34px,4vw,58px);line-height:1.04;letter-spacing:.04em;font-weight:900;text-shadow:0 4px 22px #000,0 0 25px #a25aff66}
 .hbg-home-hero h1 strong{background:linear-gradient(100deg,#fff 0%,#d5b4ff 42%,#77d9ff 90%);background-clip:text;-webkit-background-clip:text;color:transparent}
 .hbg-home-hero-copy p{margin:8px 0;color:#e3dcf4;font-size:15px;letter-spacing:.04em}
-.hbg-home-signature{display:inline-flex;align-items:center;justify-content:center;min-width:112px;margin-top:13px;padding:7px 16px;border:1px solid #a879ff66;border-radius:999px;color:#f4eaff;font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 13px #b58aff;background:linear-gradient(100deg,#1b1034aa,#0b1830aa);box-shadow:0 0 20px #9b5cff26,inset 0 1px #ffffff16}
+.hbg-home-signature{display:inline-flex;align-items:center;justify-content:center;width:156px;height:48px;margin-top:13px;padding:4px 12px;border:1px solid #a879ff66;border-radius:999px;background:linear-gradient(100deg,#1b1034aa,#0b1830aa);box-shadow:0 0 20px #9b5cff26,inset 0 1px #ffffff16}.hbg-home-signature svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 7px #b58affaa)}
 .hbg-home-profile{position:relative;z-index:2;padding:15px 16px;border:1px solid #9560d8;border-radius:15px;background:linear-gradient(145deg,#100c26dc,#080b1ce8);box-shadow:0 0 28px #873eff36,inset 0 1px #ffffff12;backdrop-filter:blur(12px)}
 .hbg-home-profile-heading{display:flex;align-items:center;gap:7px;color:#cba8ff;font-size:9px;letter-spacing:.18em}.hbg-home-profile-heading span{color:#ffe39a}
 .hbg-home-profile-main{display:flex;align-items:center;gap:11px;margin:12px 0}
