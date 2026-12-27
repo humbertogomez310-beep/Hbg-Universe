@@ -2562,8 +2562,6 @@ export function VibraModule() {
     setDeviceScanStatus("ESCANEANDO");
     let imported = 0;
     let duplicates = 0;
-    let shortFiles = 0;
-    let voiceNotes = 0;
     let failed = 0;
     let unsupported = 0;
     let quotaExceeded = false;
@@ -2586,15 +2584,11 @@ export function VibraModule() {
             continue;
           }
 
-          const voiceNoteName = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i.test(file.name);
-          if (voiceNoteName) {
-            voiceNotes++;
-            continue;
-          }
-          const duration = await getAudioDuration(file);
-          if (!Number.isFinite(duration) || duration < 60) {
-            shortFiles++;
-            continue;
+          let duration = 0;
+          try {
+            duration = await getAudioDuration(file);
+          } catch {
+            // Keep the authorized audio file; unknown duration only limits duplicate matching.
           }
 
           const parsed = parseFilename(file.name);
@@ -2678,7 +2672,7 @@ export function VibraModule() {
       setDeviceScanStatus(
         quotaExceeded
           ? "ESCANEO PARCIAL · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
+            unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
             "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
           : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
             shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
@@ -2705,7 +2699,6 @@ export function VibraModule() {
     try {
       const result = await importAndroidAudioLibrary((processed, total) => {
         setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
-      }, {
       });
       const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
       setTracks(refreshed);
@@ -2715,8 +2708,7 @@ export function VibraModule() {
       setDeviceScanStatus(
         "ESCANEO TERMINADO · " + result.imported.length + " NUEVAS · " +
         result.exactDuplicates + " DUPLICADAS · " + result.alreadyRegistered + " YA REGISTRADAS · " +
-        result.shortAudio + " CORTAS OMITIDAS · " + result.voiceNotes + " NOTAS DE VOZ OMITIDAS · " +
-        result.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+                result.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
       );
     } catch (cause) {
       setDeviceScanStatus("ESCANEO INTERRUMPIDO · REVISA EL PERMISO O EL ESPACIO DISPONIBLE.");
