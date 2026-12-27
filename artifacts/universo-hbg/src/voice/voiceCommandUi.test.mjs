@@ -84,3 +84,12 @@ test("voice commands retain browser capture and add native Android hands-free", 
   assert.match(source, /window\.speechSynthesis\.speak/);
   assert.match(source, /no garantiza procesamiento local/);
 });
+
+test("Android offline speech model download reports progress and can be cancelled", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /offline-language-download-requested-/);
+  assert.match(source, /offline-language-download-progress-/);
+  assert.match(source, /offline-language-download-scheduled-/);
+  assert.match(source, /CANCELAR DESCARGA/);
+  assert.match(source, /androidBridge\?\.stopVoiceWake\(\)/);
+});
