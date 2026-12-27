@@ -53,3 +53,18 @@ La activación común de «Oye, VIBRA», «Oye, INSTINTO» y «Oye, HBG» compar
 - Auto DJ y Modo Fiesta no necesitan red ni servicios de terceros para seleccionar y reproducir música local.
 - Duplicados permanece como herramienta separada.
 - No se declara cierre Android hasta completar pruebas físicas en el teléfono objetivo.
+
+## Estado vigente — 26-12-2026
+
+La implementación actual está en `humbertogomez310-beep/Hbg-Universe`, rama `work/isolated-improvements-2026-12-25`. No se está editando el proyecto desde Replit.
+
+- El puente nativo Android MediaStore ya está implementado en el repositorio; el requisito de implementación que figuraba en la sección histórica anterior se considera atendido en código, no en validación física.
+- MediaStore consulta la colección de audio sin filtrar por duración ni por nombre. El permiso sigue siendo explícito.
+- Se corrigieron también los dos importadores de la interfaz: Android y el escaneo local de carpetas conservan pistas cortas y grabaciones/notas de voz. La duración desconocida ya no provoca que se descarte el archivo.
+- Se añadió una prueba de regresión para impedir que se reintroduzcan los filtros por duración o nombre.
+- Los formatos que el dispositivo o navegador no pueda decodificar pueden importarse, pero eso no garantiza que se puedan reproducir. La compatibilidad de decodificación se valida con archivos reales.
+- Los originales del dispositivo permanecen intactos; la importación es secuencial y local.
+- La implementación nativa y los permisos no se consideran cerrados para el usuario hasta probar en Android real permiso concedido/denegado/revocado, variedad de formatos, biblioteca extensa, almacenamiento, interrupciones y reproducción.
+- El CI de la corrección debe terminar correctamente antes de marcar el cierre técnico automatizado.
+
+Esta sección es la referencia vigente y reemplaza el estado anterior que decía que MediaStore todavía no existía.
