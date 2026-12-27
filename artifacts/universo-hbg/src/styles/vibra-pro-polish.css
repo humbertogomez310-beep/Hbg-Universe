@@ -520,3 +520,204 @@
 @media (prefers-reduced-motion: reduce) {
   .hbg-vibra-pro .vibra-mood-card { transition: none !important; }
 }
+
+
+/* VIBRA profile insights — contextual recommendation + real local listening history. */
+.hbg-vibra-pro .vibra-profile-insights {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+.hbg-vibra-pro .vibra-profile-insight-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: clamp(15px, 2.8vw, 22px);
+  border: 1px solid rgba(111, 151, 255, .28);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(155, 92, 255, .17), transparent 44%),
+    linear-gradient(150deg, rgba(11, 19, 43, .96), rgba(3, 7, 19, .98));
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 14px 34px rgba(0,0,0,.24);
+}
+.hbg-vibra-pro .vibra-profile-recommendation {
+  border-color: rgba(53, 232, 255, .34);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(53, 232, 255, .16), transparent 46%),
+    radial-gradient(ellipse at 100% 100%, rgba(255, 67, 198, .12), transparent 48%),
+    linear-gradient(145deg, rgba(8, 17, 40, .98), rgba(3, 6, 18, .99));
+}
+.hbg-vibra-pro .vibra-profile-insight-kicker {
+  color: #83b7d9;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.6;
+}
+.hbg-vibra-pro .vibra-profile-recommendation-title {
+  margin-top: 14px;
+  color: #f5fbff;
+  font-family: var(--font-display, "Orbitron", monospace);
+  font-size: clamp(18px, 2.5vw, 25px);
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.25;
+  text-shadow: 0 0 20px rgba(53,232,255,.24), 0 0 28px rgba(155,92,255,.20);
+}
+.hbg-vibra-pro .vibra-profile-recommendation p {
+  margin: 8px 0 0;
+  color: #a8bfd9;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.hbg-vibra-pro .vibra-profile-recommendation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.hbg-vibra-pro .vibra-profile-recommendation-meta span {
+  padding: 5px 9px;
+  border: 1px solid rgba(53,232,255,.22);
+  border-radius: 999px;
+  background: rgba(53,232,255,.07);
+  color: #a4edff;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+.hbg-vibra-pro .vibra-profile-recommendation-action {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 18px;
+  border: 1px solid rgba(161,210,255,.35) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(105deg, rgba(0,196,255,.22), rgba(132,70,255,.36), rgba(255,57,195,.20)) !important;
+  box-shadow: 0 0 22px rgba(53,232,255,.10), inset 0 1px rgba(255,255,255,.12);
+  color: #f4fbff !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .12em;
+}
+.hbg-vibra-pro .vibra-profile-recommendation-action:hover:not(:disabled) {
+  border-color: rgba(53,232,255,.65) !important;
+  box-shadow: 0 0 26px rgba(53,232,255,.20), 0 0 24px rgba(155,92,255,.12);
+}
+.hbg-vibra-pro .vibra-profile-insight-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.hbg-vibra-pro .vibra-profile-insight-heading h3 {
+  margin: 5px 0 0;
+  color: #f2f7ff;
+  font-family: var(--font-display, "Orbitron", monospace);
+  font-size: 15px;
+  letter-spacing: .06em;
+}
+.hbg-vibra-pro .vibra-profile-count {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(155,92,255,.28);
+  border-radius: 999px;
+  background: rgba(155,92,255,.09);
+  color: #d2b9ff;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+}
+.hbg-vibra-pro .vibra-profile-recent-list {
+  display: grid;
+  gap: 7px;
+}
+.hbg-vibra-pro .vibra-profile-recent-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid rgba(103,151,255,.16);
+  border-radius: 13px;
+  background: linear-gradient(100deg, rgba(14,23,49,.86), rgba(4,9,24,.88));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.hbg-vibra-pro .vibra-profile-recent-track:hover {
+  transform: translateY(-1px);
+  border-color: rgba(53,232,255,.42);
+  box-shadow: 0 0 18px rgba(53,232,255,.08);
+}
+.hbg-vibra-pro .vibra-profile-track-index {
+  color: #77cfff;
+  font-family: var(--font-display, "Orbitron", monospace);
+  font-size: 10px;
+  font-weight: 700;
+}
+.hbg-vibra-pro .vibra-profile-track-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.hbg-vibra-pro .vibra-profile-track-copy strong,
+.hbg-vibra-pro .vibra-profile-track-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbg-vibra-pro .vibra-profile-track-copy strong {
+  color: #edf6ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.hbg-vibra-pro .vibra-profile-track-copy small {
+  color: #91a9c7;
+  font-size: 10px;
+}
+.hbg-vibra-pro .vibra-profile-track-play {
+  color: #a9eaff;
+  font-size: 12px;
+  text-shadow: 0 0 12px rgba(53,232,255,.42);
+}
+.hbg-vibra-pro .vibra-profile-empty {
+  padding: 18px 12px;
+  border: 1px dashed rgba(103,151,255,.22);
+  border-radius: 13px;
+  color: #8fa6c4;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+.hbg-vibra-pro .vibra-profile-analysis-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(103,151,255,.15);
+}
+.hbg-vibra-pro .vibra-profile-analysis-footer span {
+  color: #7799b9;
+  font-family: var(--font-mono, monospace);
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+.hbg-vibra-pro .vibra-profile-analysis-footer strong {
+  color: #9deaff;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+}
+@media (max-width: 720px) {
+  .hbg-vibra-pro .vibra-profile-insights { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbg-vibra-pro .vibra-profile-recent-track { transition: none !important; }
+}
