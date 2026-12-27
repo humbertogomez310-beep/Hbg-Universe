@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 // TODO: test de integración con montaje real de UniversoModule: verificar restore y wiring de chat.
 // Requiere @testing-library/react + jsdom; reservarlo para un bloque propio.
 import {
@@ -121,4 +122,26 @@ test("request remoto envía los cinco mensajes cuando el historial es menor que 
   const conversation = buildRemoteConversation(history.slice(0, 4), history[4]);
   assert.equal(conversation.length, 5);
   assert.deepEqual(conversation.map((item) => item.content), ["0", "1", "2", "3", "4"]);
+});
+
+test("dashboard brand and lower Core action point to HBG chat without invented identity", () => {
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(landing, /aria-label="Emblema de marca HBG">HBG<\/span>/);
+  assert.doesNotMatch(landing, /Humberto Gómez Pedro/);
+  assert.match(landing, /onClick=\{\(\) => setShowCore\(true\)\}/);
+  assert.match(landing, /Abrir chat HBG CORE/);
+});
+
+test("HBG Core composer is multiline and mobile layout keeps it in the visible flex viewport", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  const mobile = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
+  const experience = readFileSync(new URL("../styles/hbg-living-experience.css", import.meta.url), "utf8");
+  assert.match(source, /const inputRef = useRef<HTMLTextAreaElement>\(null\)/);
+  assert.match(source, /<textarea[\s\S]*?className="hbg-input hbg-core-composer-field"/);
+  assert.match(source, /event\.key === "Enter" && !event\.shiftKey/);
+  assert.match(source, /scrollHeight, 116/);
+  assert.match(mobile, /\.hbg-main:has\(\.hbg-core-module-chat\)[\s\S]*?overflow: hidden/);
+  assert.match(mobile, /\.hbg-core-chat-messages\s*\{[^}]*overflow-y: auto/s);
+  assert.match(mobile, /\.hbg-core-chat-input\s*\{[^}]*position: relative/s);
+  assert.match(experience, /\.hbg-app-experience-core:has\(\.hbg-core-module-chat\)/);
 });
