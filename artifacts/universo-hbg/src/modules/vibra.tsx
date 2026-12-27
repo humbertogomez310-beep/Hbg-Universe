@@ -795,6 +795,13 @@ export function VibraModule() {
             currentIdRef.current === candidate.id
           ) return;
           const ready = await engine.prepareNext(blob);
+          if (ready) {
+            const currentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
+              ? currentTrack.bpm * (engine.activeAudio.playbackRate || 1)
+              : null;
+            const nextBpm = (candidate.bpmConfidence ?? 0) >= 0.4 ? candidate.bpm : null;
+            engine.setIncomingTempoMatch(currentBpm, nextBpm);
+          }
           if (ready && plannedNextTrackRef.current?.id === candidate.id && djTransitionEnabledRef.current) {
             djPreparedTrackIdRef.current = candidate.id;
             setDjMixStatus("ready");
@@ -3076,6 +3083,9 @@ export function VibraModule() {
             <div className="vibra-dj-stage-foot">
               <span>{isPlaying ? "AUDIO ACTIVO" : "REPRODUCCIÓN DETENIDA"}</span>
               <span>{audioAnalyser ? "ESPECTRO REAL" : "ESPECTRO NO DISPONIBLE"}</span>
+              <span>{djMixEngineRef.current && Math.abs(djMixEngineRef.current.incomingAudio.playbackRate - 1) > 0.001
+                ? `AJUSTE TEMPO ${Math.round((djMixEngineRef.current.incomingAudio.playbackRate - 1) * 100)}%`
+                : "TEMPO BASE"}</span>
               <span>
                 {djMixStatus === "mixing" ? "CROSSFADE EN CURSO" :
                   djMixStatus === "ready" ? "SIGUIENTE DECK LISTO" :
@@ -3271,7 +3281,7 @@ export function VibraModule() {
           </div>
 
           <p className="vibra-dj-footnote">
-            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Prepara el siguiente deck y realiza crossfade cuando Web Audio está disponible; el beatmatching con sincronización de tempo y el análisis ambiental aún no están implementados.
+            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid y el análisis ambiental aún no están implementados.
           </p>
         </section>
       )}
