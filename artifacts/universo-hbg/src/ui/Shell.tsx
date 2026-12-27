@@ -239,8 +239,10 @@ export function Shell() {
 
   const logoGesture = useLogoGesture(handleLogoUnlock);
 
+  // En móvil, al volver al catálogo se muestra UNIVERSO aunque el módulo
+  // anterior siga seleccionado internamente. El encabezado debe reflejar la vista real.
   const config = hbgCore.getModuleConfig(
-    activeModule === "terminador" && (!isOwner || checking)
+    ((isMobile && showMenu) || (activeModule === "terminador" && (!isOwner || checking)))
       ? "universo"
       : activeModule
   );

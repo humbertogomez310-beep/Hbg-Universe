@@ -8,3 +8,53 @@
 .hbg-core-module-chat .hbg-core-chat-messages{overscroll-behavior:contain;scrollbar-gutter:stable}
 @media(max-width:800px){.hbg-topbar-status{display:none;width:100%}.hbg-topbar-status.is-open{display:flex}.hbg-topbar-tools-toggle{margin-left:auto}.hbg-topbar-voice{flex:1 0 100%;justify-content:flex-end}}
 @media(prefers-reduced-motion:reduce){.hbg-universe-landing *,.hbg-app-experience *,.hbg-scanlines{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* Compact, legible system drawer on phones — keep status useful without taking over the screen. */
+@media (max-width: 800px) {
+  .hbg-topbar-tools-toggle,
+  .hbg-voice-toggle {
+    min-height: 34px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 9px;
+    letter-spacing: .08em;
+  }
+  .hbg-topbar-status.is-open {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    align-items: center;
+    gap: 7px 10px;
+    width: 100%;
+    margin: 3px 0 0;
+    padding: 9px 10px;
+    border: 1px solid rgba(105, 167, 207, .17);
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(11,25,45,.94), rgba(7,15,29,.96));
+  }
+  .hbg-topbar-status > div:first-child { justify-self: start; }
+  .hbg-topbar-status .hbg-update-control {
+    display: grid !important;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 0;
+    flex: initial !important;
+  }
+  .hbg-topbar-status .hbg-update-control > button {
+    min-height: 31px;
+    white-space: nowrap;
+  }
+  .hbg-topbar-status .hbg-update-version {
+    max-width: none !important;
+    width: auto !important;
+    min-width: 0;
+    font-size: 7px !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+  }
+  .hbg-topbar-status .hbg-connectivity { justify-self: start; }
+  .hbg-topbar-status .hbg-clock { justify-self: end; }
+  .hbg-topbar-status .hbg-topbar-btn { min-height: 31px; }
+}
