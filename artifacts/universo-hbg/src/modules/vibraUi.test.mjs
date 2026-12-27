@@ -4,13 +4,14 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
 
-test("DJ VIBRA has its own navigation view", () => {
+test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "DJ VIBRA" \}/);
+  assert.match(source, /\{ id: "dj", label: "MODO FIESTA" \}/);
+  assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
-test("Auto DJ and Fiesta PRO share one DJ console", () => {
-  const panelIndex = source.indexOf('aria-label="Consola DJ VIBRA"');
+test("one Modo Fiesta control contains the single DJ console; Auto DJ is an internal engine", () => {
+  const panelIndex = source.indexOf('aria-label="Cabina única DJ VIBRA · Modo Fiesta"');
   const djGateIndex = source.lastIndexOf('{view === "dj" && (', panelIndex);
   const panelCloseIndex = source.indexOf("</section>", panelIndex);
   const gateCloseIndex = source.indexOf("      )}", panelCloseIndex);
@@ -19,13 +20,18 @@ test("Auto DJ and Fiesta PRO share one DJ console", () => {
   assert.ok(djGateIndex >= 0 && djGateIndex < panelIndex, "console is gated by DJ view");
   assert.ok(panelCloseIndex > panelIndex && gateCloseIndex > panelCloseIndex, "console closes inside its conditional");
   assert.ok(gateCloseIndex < playerIndex, "console closes before player view");
-  assert.match(source, /AUTO DJ/);
-  assert.match(source, /FIESTA PRO/);
+  const modeGridStart = source.indexOf('<div className="vibra-dj-mode-grid">', panelIndex);
+  const modeGridEnd = source.indexOf('</div>', source.indexOf('</button>', modeGridStart)) + '</div>'.length;
+  const modeGrid = source.slice(modeGridStart, modeGridEnd);
+  assert.equal((modeGrid.match(/className=\{\x60vibra-dj-mode/g) ?? []).length, 1, "exactly one visible mode control exists");
+  assert.match(modeGrid, /<strong>MODO FIESTA<\/strong>/);
+  assert.doesNotMatch(modeGrid, /<strong>AUTO DJ<\/strong>/);
+  assert.match(source, /AUTO DJ CONDUCE LA MEZCLA/);
   assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
 });
 
 test("voice and HBG Core activation open the shared DJ console", () => {
-  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?if \(enabled\) setView\("dj"\)/);
+  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?setPartyMode\(enabled\)[\s\S]*?if \(enabled\) setView\("dj"\)/);
   assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
 });
 
