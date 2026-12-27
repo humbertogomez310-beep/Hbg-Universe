@@ -487,3 +487,36 @@
 @media (prefers-reduced-motion: reduce) {
   .hbg-vibra-pro .vibra-visualizer-stage::before { animation: none !important; }
 }
+
+
+/* Mood selector: make the active choice unmistakable despite inline card styles. */
+.hbg-vibra-pro .vibra-mood-card {
+  position: relative;
+  min-height: 76px;
+  border-radius: 17px !important;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(124,93,255,.13), transparent 60%),
+    linear-gradient(145deg, rgba(12,21,46,.96), rgba(4,8,22,.98)) !important;
+  border-color: rgba(108,145,255,.24) !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.hbg-vibra-pro .vibra-mood-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 58%, transparent) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.25), 0 0 18px color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 14%, transparent);
+}
+.hbg-vibra-pro .vibra-mood-card.is-selected,
+.hbg-vibra-pro .vibra-mood-card[aria-pressed="true"] {
+  border-color: var(--mood-color, var(--vibra-cyan)) !important;
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 26%, transparent), transparent 65%),
+    linear-gradient(145deg, rgba(18,22,54,.98), rgba(5,8,24,.99)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 22%, transparent), 0 0 26px color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 24%, transparent), inset 0 0 24px color-mix(in srgb, var(--mood-color, var(--vibra-cyan)) 9%, transparent) !important;
+}
+.hbg-vibra-pro .vibra-mood-card:focus-visible {
+  outline: 2px solid var(--mood-color, var(--vibra-cyan));
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbg-vibra-pro .vibra-mood-card { transition: none !important; }
+}
