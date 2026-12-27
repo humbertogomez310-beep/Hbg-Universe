@@ -52,7 +52,7 @@
 .hbg-home-profile-avatar{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:2px solid #b16aff;border-radius:50%;background:radial-gradient(circle,#3b2b5b,#080b1a);box-shadow:0 0 18px #a14aff7a;font-size:32px}
 .hbg-home-profile-main>span:last-child{display:flex;flex-direction:column;gap:5px}.hbg-home-profile-main strong{font-size:14px}.hbg-home-profile-main small{font-size:10px;color:#b5a9c9}
 .hbg-home-xp-label{display:flex;justify-content:space-between;gap:8px;color:#b9a9ce;font-size:9px}
-.hbg-home-xp-track{height:7px;margin:8px 0 11px;border-radius:20px;background:#211832;overflow:hidden}.hbg-home-xp-track i{display:block;width:62%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8a42ff,#38cfff);box-shadow:0 0 12px #9a54ff}
+.hbg-home-xp-track{height:7px;margin:8px 0 11px;border-radius:20px;background:#211832;overflow:hidden}.hbg-home-xp-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8a42ff,#38cfff);box-shadow:0 0 12px #9a54ff}
 .hbg-home-profile>button{width:100%;padding:8px;border:1px solid #7545a7;border-radius:8px;background:#211038;color:#e7caff;font-size:10px;cursor:pointer}
 .hbg-home-app-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;scroll-margin-top:18px}
 .hbg-home-app-card{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:255px;padding:13px;overflow:hidden;border:1px solid #493264;border-radius:16px;background:linear-gradient(160deg,#101022,#090a17 65%,#100a20);color:#f8f4ff;text-align:left;cursor:pointer;box-shadow:0 13px 28px #0007,inset 0 1px #ffffff0c;transition:transform .2s,border-color .2s,box-shadow .2s}
