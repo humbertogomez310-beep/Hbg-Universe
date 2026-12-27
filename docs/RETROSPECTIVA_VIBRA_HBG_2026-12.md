@@ -85,3 +85,8 @@ Durante la revisión del PR completo se detectó que la herramienta de navegaci�
 - El APK es de depuración y está separado del paquete estable mediante `com.hbg.universe.debug`. No es release firmado.
 - El trabajo permanece en GitHub, rama aislada y PR borrador #219. No se modificó el proyecto en Replit, no se fusionó y no se desplegó.
 - **Pendiente únicamente para cerrar la aceptación del producto:** instalación y pruebas técnicas/visuales reales del OWNER en su teléfono, con correcciones posteriores si reporta defectos. No declarar distribución estable antes de ese gate.
+
+
+## Privacidad de voz — revisión posterior
+
+Al revisar la integración nativa antes de entregar el APK, se encontró que TextToSpeech elegía primero voces offline, pero conservaba un fallback a voces que requieren conexión de red. Ese comportamiento no cumplía el principio de procesamiento local documentado para Manos Libres. Se retiró el fallback remoto: ahora se seleccionan únicamente voces offline instaladas y, si el dispositivo no tiene ninguna, se informa que la voz hablada no está disponible. Se añadieron pruebas que verifican que una voz de red nunca se elige, incluso si coincide con el idioma del dispositivo. Esta corrección se añadió antes de la validación física del OWNER.
