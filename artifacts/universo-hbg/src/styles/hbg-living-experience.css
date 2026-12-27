@@ -539,3 +539,85 @@
   .hbg-app-experience-core .hbg-core-composer-field { min-height: 44px; font-size: 16px; }
 }
 
+/* Shared interaction language: HBG Core conversation and INSTINTO studio. */
+.hbg-app-experience-core .hbg-core-chat-messages > div {
+  align-items: flex-start !important;
+}
+.hbg-app-experience-core .hbg-core-chat-messages > div > div:last-child {
+  max-width: min(78%, 740px) !important;
+  padding: 12px 16px !important;
+  border-radius: 17px !important;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.055);
+}
+.hbg-app-experience-core .hbg-core-chat-messages > div[style*="row-reverse"] > div:last-child {
+  border-color: rgba(75,217,231,.34) !important;
+  box-shadow: 0 8px 24px rgba(0,185,225,.06), inset 0 1px rgba(255,255,255,.06);
+}
+.hbg-app-experience-core .hbg-core-subnav button {
+  min-height: 38px;
+  border-radius: 999px !important;
+  letter-spacing: .08em;
+}
+.hbg-app-experience-core .hbg-core-chat-status {
+  color: #d9caff;
+  text-shadow: 0 0 14px rgba(179,154,255,.2);
+}
+
+/* INSTINTO stays unmistakably its creative studio while sharing VIBRA's cosmos. */
+.hbg-app-experience-instinto {
+  --app-accent: #4bdcff;
+  --app-accent-rgb: 75,220,255;
+  --app-secondary: #a56aff;
+}
+.hbg-app-experience-instinto .mod-header {
+  background:
+    radial-gradient(ellipse at 82% 110%, rgba(165,106,255,.22), transparent 42%),
+    linear-gradient(105deg, rgba(75,220,255,.15), transparent 55%),
+    linear-gradient(145deg, #0b2142, #0b102a);
+}
+.hbg-app-experience-instinto .mod-icon {
+  color: #75e9ff;
+  filter: drop-shadow(0 0 10px rgba(75,220,255,.72));
+}
+.hbg-app-experience-instinto .mod-title {
+  text-shadow: 0 0 20px rgba(75,220,255,.28), 0 0 30px rgba(165,106,255,.15);
+}
+.hbg-app-experience-instinto .hbg-card {
+  border-color: rgba(75,220,255,.20);
+}
+.hbg-app-experience-instinto .hbg-input {
+  border-color: rgba(75,220,255,.27);
+}
+.hbg-app-experience-instinto .mod-header + div {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px !important;
+  background: linear-gradient(120deg, rgba(4,12,31,.96), rgba(21,15,49,.9)) !important;
+  border: 1px solid rgba(75,220,255,.18) !important;
+  border-radius: 16px !important;
+}
+.hbg-app-experience-instinto .mod-header + div button {
+  min-width: 0 !important;
+  min-height: 38px;
+  padding: 6px 4px !important;
+  border-radius: 10px !important;
+  font-size: 8px !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .hbg-app-experience-instinto .mod-header + div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hbg-app-experience-core .hbg-core-chat-messages > div > div:last-child {
+    max-width: 88% !important;
+    padding: 10px 12px !important;
+  }
+}
+@media (max-width: 390px) {
+  .hbg-app-experience-instinto .mod-header + div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
