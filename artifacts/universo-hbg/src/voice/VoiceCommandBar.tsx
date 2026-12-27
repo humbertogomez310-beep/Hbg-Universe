@@ -614,7 +614,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : processing || nativeVoiceDownloadProgress !== null || nativeVoiceStatus.startsWith("offline-language-download-scheduled-")
+    : processing || nativeVoiceDownloadProgress !== null || nativeVoiceStatus.startsWith("offline-language-download-scheduled-") || nativeVoiceStatus === "offline-language-download-cancelled"
       ? lastResponseText
       : null;
 
