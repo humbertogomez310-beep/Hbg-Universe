@@ -94,14 +94,13 @@ test("VIBRA exposes exactly one library import action and routes it to device sc
   assert.doesNotMatch(source, /fileInputRef|handleImport/);
 });
 
-test("device music import always excludes audio shorter than 60 seconds", () => {
+test("device scans preserve short tracks and voice recordings regardless of duration or filename", () => {
   const bridgeSource = readFileSync(new URL("./androidMediaStoreBridge.ts", import.meta.url), "utf8");
-  assert.match(source, /!Number\.isFinite\(duration\) \|\| duration < 60/);
-  assert.match(bridgeSource, /if \(duration < 60\)/);
-  assert.doesNotMatch(bridgeSource, /includeShortAudio/);
-  assert.doesNotMatch(source, /Incluir música de menos de 60 segundos/);
+  assert.doesNotMatch(source, /voiceNoteName|duration < 60|shortFiles|voiceNotes/);
+  assert.doesNotMatch(bridgeSource, /VOICE_NOTE_NAME_PATTERN|duration < 60|shortAudio|voiceNotes|includeVoiceNotes/);
+  assert.match(source, /let duration = 0;[\\s\\S]*?duration = await getAudioDuration\\(file\\)/);
+  assert.match(bridgeSource, /const duration = Number\\.isFinite\\(rawDuration\\) \\? Math\\.max\\(0, rawDuration\\) : 0/);
 });
-
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
   assert.match(source, /for \(const file of Array\.from\(files\)\)/);
   assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
