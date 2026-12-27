@@ -2139,7 +2139,7 @@ export function VibraModule() {
       }),
       registerCancellableAction("music.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
+          return result(false, undefined, "Indica si Modo Fiesta debe activarse o desactivarse.");
         }
         const enabled = payload.enabled;
         setPartyMode(enabled);
