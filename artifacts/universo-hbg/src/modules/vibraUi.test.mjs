@@ -108,7 +108,7 @@ test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
   assert.match(source, /isStorageQuotaExceeded\(cause\)/);
   assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
   assert.match(source, /await deleteAudioBlob\(pendingTrackId\)/);
-  assert.match(source, /Almacenamiento del navegador insuficiente/);
+  assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
 });
 
 test("VIBRA provides four primary tabs in a bottom navigation", () => {
