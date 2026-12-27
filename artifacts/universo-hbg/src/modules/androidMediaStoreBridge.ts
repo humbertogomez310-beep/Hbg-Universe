@@ -53,20 +53,13 @@ export function getAndroidBridge(): HBGAndroidBridge | null {
  * Original device files are never moved, deleted, or uploaded.
  * Import is sequential to bound memory usage on large libraries.
  */
-export interface AndroidAudioImportOptions {
-  includeVoiceNotes?: boolean;
-}
-
 export interface AndroidAudioImportResult {
   imported: TrackMeta[];
   alreadyRegistered: number;
   exactDuplicates: number;
-  shortAudio: number;
-  voiceNotes: number;
   failed: number;
 }
 
-const VOICE_NOTE_NAME_PATTERN = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i;
 const MAX_DUPLICATE_HASH_BYTES = 16 * 1024 * 1024;
 
 async function hashAudioBlob(blob: Blob): Promise<string | null> {
@@ -77,11 +70,10 @@ async function hashAudioBlob(blob: Blob): Promise<string | null> {
 
 export async function importAndroidAudioLibrary(
   onProgress?: (processed: number, total: number) => void,
-  options: AndroidAudioImportOptions = {},
 ): Promise<AndroidAudioImportResult> {
   const bridge = getAndroidBridge();
   if (!bridge || !bridge.hasAudioPermission()) {
-    return { imported: [], alreadyRegistered: 0, exactDuplicates: 0, shortAudio: 0, voiceNotes: 0, failed: 0 };
+    return { imported: [], alreadyRegistered: 0, exactDuplicates: 0, failed: 0 };
   }
 
   let items: AndroidAudioItem[];
@@ -103,8 +95,6 @@ export async function importAndroidAudioLibrary(
   const imported: TrackMeta[] = [];
   let alreadyRegistered = 0;
   let exactDuplicates = 0;
-  let shortAudio = 0;
-  let voiceNotes = 0;
   let failed = 0;
   let processed = 0;
 
@@ -116,19 +106,8 @@ export async function importAndroidAudioLibrary(
       onProgress?.(processed, items.length);
       continue;
     }
-    const duration = Math.max(0, Number(item.durationMs || 0) / 1000);
-    if (duration < 60) {
-      shortAudio += 1;
-      processed += 1;
-      onProgress?.(processed, items.length);
-      continue;
-    }
-    if (!options.includeVoiceNotes && VOICE_NOTE_NAME_PATTERN.test(item.displayName)) {
-      voiceNotes += 1;
-      processed += 1;
-      onProgress?.(processed, items.length);
-      continue;
-    }
+    const rawDuration = Number(item.durationMs ?? 0) / 1000;
+    const duration = Number.isFinite(rawDuration) ? Math.max(0, rawDuration) : 0;
     let blobSaved = false;
     try {
       const sourceUrl = new URL(item.url);
@@ -207,5 +186,5 @@ export async function importAndroidAudioLibrary(
       onProgress?.(processed, items.length);
     }
   }
-  return { imported, alreadyRegistered, exactDuplicates, shortAudio, voiceNotes, failed };
+  return { imported, alreadyRegistered, exactDuplicates, failed };
 }
