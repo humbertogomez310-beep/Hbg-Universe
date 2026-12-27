@@ -122,7 +122,7 @@ const PARAMETER_SCHEMAS: Partial<Record<HBGActionName, AITool["parameters"]>> = 
   },
   "universe.navigate": {
     type: "object",
-    properties: { module: ENUM("Módulo destino.", ["universo", "instinto", "vibra", "terminador"]) },
+    properties: { module: ENUM("Módulo público destino.", ["universo", "instinto", "vibra"]) },
     required: ["module"],
     additionalProperties: false,
   },
