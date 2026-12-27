@@ -324,6 +324,7 @@ export function VibraModule() {
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
+  const [karaokeEnabled, setKaraokeEnabled] = useState(() => readStoredValue("hbg_vibra_karaoke_enabled") === "true");
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [libraryScanStatus, setLibraryScanStatus] = useState<"idle" | "running" | "pausing" | "paused" | "completed">("idle");
@@ -3162,12 +3163,29 @@ export function VibraModule() {
 
           <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div>
-              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · ANIMACIÓN DE VOZ</div>
+              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · VOZ Y KARAOKE</div>
               <small style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>Anuncios hablados locales durante Modo Fiesta. La música baja temporalmente y continúa sonando.</small>
             </div>
-            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={djVoiceEnabled} onClick={() => setDjVoiceEnabled((enabled) => !enabled)}>
-              VOZ {djVoiceEnabled ? "ACTIVA" : "INACTIVA"}
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={djVoiceEnabled} onClick={() => {
+                setDjVoiceEnabled((enabled) => {
+                  const next = !enabled;
+                  writeStoredValue("hbg_vibra_dj_voice", String(next));
+                  return next;
+                });
+              }}>
+                VOZ {djVoiceEnabled ? "ACTIVA" : "INACTIVA"}
+              </button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeEnabled} onClick={() => {
+                setKaraokeEnabled((enabled) => {
+                  const next = !enabled;
+                  writeStoredValue("hbg_vibra_karaoke_enabled", String(next));
+                  return next;
+                });
+              }}>
+                KARAOKE {karaokeEnabled ? "ACTIVO" : "INACTIVO"}
+              </button>
+            </div>
           </div>
 
           <div className="vibra-dj-direction-panel">
@@ -3190,9 +3208,9 @@ export function VibraModule() {
             </div>
           </div>
 
-          {partyMode && (
+          {partyMode && karaokeEnabled && (
             <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
-              <div className="section-title">// KARAOKE · MODO FIESTA PRO</div>
+              <div className="section-title">// KARAOKE · MODO FIESTA</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
                 <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!currentTrack}>IMPORTAR LETRA .LRC</button>
                 <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => {
