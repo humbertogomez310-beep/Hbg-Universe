@@ -8,7 +8,7 @@ const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", impor
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "MODO FIESTA" \}/);
+  assert.match(source, /\{ id: "dj", label: "MODO FIESTA", icon: "♛" \}/);
   assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
