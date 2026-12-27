@@ -84,7 +84,7 @@ Estado: PR #57 reúne INSTINTO, VIBRA, escaneo local y comandos de voz. CI web y
 
 **Fuente de trabajo:** `humbertogomez310-beep/Hbg-Universe`  
 **Rama aislada:** `work/isolated-improvements-2026-12-25`  
-**Commit de referencia de esta revisión:** `3862758b2d5966a63b0161993524fa05a7dfddbc`
+**Commit de referencia del candidato:** `70b10088cbb8493f5b4fd823c3dbda3b95b6e8dd`
 
 Esta actualización sustituye cualquier estado anterior que describa como pendiente la integración del puente Android o que indique que el CI de la candidata sigue en curso.
 
@@ -94,7 +94,7 @@ Esta actualización sustituye cualquier estado anterior que describa como pendie
 - Se añadió una prueba de regresión que exige conservar pistas cortas y grabaciones independientemente del nombre o duración.
 - El crossfade de dos decks existe como mezcla real con curvas de potencia constante. Se añadió corrección automática de tempo BPM de hasta ±6% cuando ambos análisis tienen confianza suficiente, con conservación de tono cuando el navegador la soporta. La alineación de fase/transitorios (beat-grid) y el análisis ambiental siguen pendientes; no debe presentarse el beatmatching completo como terminado.
 - El visualizador de frecuencias utiliza el analizador de audio cuando está disponible. La comprobación visual y de comportamiento en el teléfono real sigue siendo del propietario.
-- El CI anterior del commit `3af392b59ecb46fbaa1c88fb1130474fdaa6ca45` pasó todas sus etapas. El CI del commit de esta corrección `3862758b2d5966a63b0161993524fa05a7dfddbc` debe terminar en verde antes de considerar cerrada la validación automatizada.
+- El CI del commit anterior `3af392b59ecb46fbaa1c88fb1130474fdaa6ca45` pasó todas sus etapas. El candidato actual está en el PR borrador #219 (`work/isolated-improvements-2026-12-25` → `deploy/pwa-render`); su CI y su build APK deben terminar en verde para el SHA exacto del PR antes de cerrar la validación automatizada.
 - No se ha fusionado esta rama ni se ha desplegado a producción. No se debe declarar VIBRA cerrada para distribución hasta completar las pruebas físicas y resolver los defectos que reporte el propietario.
 
 **Gate físico del propietario:** instalar la candidata Android; probar importación con pistas cortas y grabaciones, biblioteca grande, permisos, reproducción, Auto DJ, continuidad, crossfade, ducking, Karaoke independiente, voz, pantalla apagada y estabilidad térmica/batería. Registrar los resultados y corregir cualquier regresión antes del release.
@@ -103,3 +103,6 @@ Esta actualización sustituye cualquier estado anterior que describa como pendie
 ### Actualización de mezcla — BPM sync
 
 La candidata incorpora ajuste de velocidad del deck entrante con un límite de ±6%, normalización de lecturas de medio/doble tiempo y activación solo cuando los dos BPM superan el umbral de confianza. El motor intenta conservar el tono mediante la capacidad del navegador/WebView. Esto mejora la compatibilidad de tempo, pero no alinea la fase exacta de los golpes ni sustituye un beat-grid basado en transitorios. La validación auditiva en el teléfono sigue pendiente.
+
+
+**PR de validación:** [#219 — candidata VIBRA PRO / Universo HBG](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219). Está en borrador, no fusionado y sin despliegue. El flujo Android genera un APK debug para que el OWNER haga las pruebas físicas una vez que el workflow termine correctamente.
