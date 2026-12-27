@@ -5,6 +5,7 @@ on:
     branches:
       - deploy/pwa-render
       - test/**
+      - work/isolated-improvements-2026-12-25
   pull_request:
     branches:
       - deploy/pwa-render
