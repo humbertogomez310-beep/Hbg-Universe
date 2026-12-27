@@ -20,7 +20,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/hbg_launcher"
         android:roundIcon="@mipmap/hbg_launcher"
-        android:label="Universo HBG"
+        android:label="${applicationLabel}"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
