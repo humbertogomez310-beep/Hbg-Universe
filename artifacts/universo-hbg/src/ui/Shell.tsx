@@ -126,10 +126,10 @@ function ModulePanel({
     ),
     terminador: (
       <Suspense fallback={<div className="hbg-card">CARGANDO TERMINADOR…</div>}>
-        <>
+        <div className="hbg-app-experience hbg-app-experience-terminador">
           <LazyTerminadorAppsSection />
           <LazyTerminadorModule />
-        </>
+        </div>
       </Suspense>
     ),
   };

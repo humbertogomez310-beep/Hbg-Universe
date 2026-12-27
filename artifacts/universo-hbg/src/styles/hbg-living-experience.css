@@ -161,3 +161,30 @@
   .hbg-app-experience .hbg-btn { transition: none; }
   .hbg-app-experience .hbg-btn:hover { transform: none; }
 }
+
+/* TERMINADOR — premium systems-control presentation, scoped to its protected module. */
+.hbg-app-experience-terminador {
+  --app-accent: #69ff47;
+  --app-accent-rgb: 105,255,71;
+  --app-secondary: #ff4d8d;
+}
+.hbg-app-experience-terminador .mod-header::before {
+  content: "TERMINADOR  /  SOVEREIGN SYSTEMS CONTROL";
+}
+.hbg-app-experience-terminador .mod-icon {
+  color: #a4ff83;
+  text-shadow: 0 0 14px rgba(105,255,71,.68);
+}
+.hbg-app-experience-terminador .mod-header {
+  background:
+    radial-gradient(ellipse at 82% 110%, rgba(255,77,141,.18), transparent 42%),
+    linear-gradient(105deg, rgba(105,255,71,.12), transparent 55%),
+    linear-gradient(145deg, #10251d, #090d25);
+}
+.hbg-app-experience-terminador .hbg-card {
+  border-color: rgba(105,255,71,.17);
+}
+.hbg-app-experience-terminador .hbg-card:hover {
+  border-color: rgba(105,255,71,.40);
+  box-shadow: 0 0 24px rgba(105,255,71,.08), inset 0 1px rgba(255,255,255,.05);
+}
