@@ -2910,6 +2910,24 @@ export function VibraModule() {
   const progressPct = Math.round(progress * 100);
   const horasEscuchadas = Math.round(tracks.reduce((a, t) => a + t.duration, 0) / 60);
 
+  // Contextual listening suggestion recovered from the standalone VIBRA PRO insights.
+  // It is advisory and uses only the device's local clock and the user's local library.
+  const profileTimeMoodSuggestion = (() => {
+    const hour = new Date().getHours();
+    if (hour >= 6 && hour < 12) return { mode: "happy" as MoodMode, label: "MAÑANA ACTIVA", note: "Un impulso luminoso para empezar el día." };
+    if (hour >= 12 && hour < 15) return { mode: "dance" as MoodMode, label: "ENERGÍA DE MEDIODÍA", note: "Ritmo y movimiento para recargar." };
+    if (hour >= 15 && hour < 19) return { mode: "chill" as MoodMode, label: "TARDE TRANQUILA", note: "Baja el ritmo y deja fluir la tarde." };
+    if (hour >= 19 && hour < 23) return { mode: "party" as MoodMode, label: "NOCHE VIBRA", note: "Activa la sesión y eleva la energía." };
+    return { mode: "ambient" as MoodMode, label: "MADRUGADA AMBIENT", note: "Una atmósfera suave para cerrar el día." };
+  })();
+  const profileRecentTracks = recentTrackIds
+    .slice(0, 4)
+    .map((id) => tracks.find((track) => track.id === id))
+    .filter((track): track is TrackMeta => Boolean(track));
+  const profileAnalyzedTrackCount = tracks.filter(
+    (track) => (track.bpmConfidence ?? 0) >= 0.25 || (track.keyConfidence ?? 0) >= 0.25,
+  ).length;
+
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
     { id: "player", label: "Inicio", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
@@ -3737,6 +3755,63 @@ export function VibraModule() {
               ))}
             </div>
           </div>
+          <section className="vibra-profile-insights" aria-label="Insights musicales VIBRA">
+            <div className="vibra-profile-insight-card vibra-profile-recommendation">
+              <div className="vibra-profile-insight-kicker">HBG MUSIC INTELLIGENCE · SUGERENCIA LOCAL</div>
+              <div className="vibra-profile-recommendation-title">{profileTimeMoodSuggestion.label}</div>
+              <p>{profileTimeMoodSuggestion.note}</p>
+              <div className="vibra-profile-recommendation-meta">
+                <span>{profileTimeMoodSuggestion.mode.toUpperCase()}</span>
+                <span>{MOODS.find((candidate) => candidate.mode === profileTimeMoodSuggestion.mode)?.bpm.join("–") ?? "—"} BPM</span>
+              </div>
+              <button
+                type="button"
+                className="hbg-btn hbg-btn-primary vibra-profile-recommendation-action"
+                onClick={() => {
+                  void activateMood(profileTimeMoodSuggestion.mode).then((result) => {
+                    if (!result.success && result.error) setError(result.error);
+                  });
+                }}
+              >
+                ▶ REPRODUCIR SUGERENCIA
+              </button>
+            </div>
+            <div className="vibra-profile-insight-card vibra-profile-recent">
+              <div className="vibra-profile-insight-heading">
+                <div>
+                  <div className="vibra-profile-insight-kicker">TU SESIÓN RECIENTE</div>
+                  <h3>Últimas escuchas</h3>
+                </div>
+                <span className="vibra-profile-count">{profileRecentTracks.length} pistas</span>
+              </div>
+              {profileRecentTracks.length ? (
+                <div className="vibra-profile-recent-list">
+                  {profileRecentTracks.map((track, index) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      className="vibra-profile-recent-track"
+                      onClick={() => { void playTrack(track.id); }}
+                      aria-label={`Reproducir ${track.title}`}
+                    >
+                      <span className="vibra-profile-track-index">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="vibra-profile-track-copy">
+                        <strong>{track.title}</strong>
+                        <small>{track.artist || "Artista desconocido"}</small>
+                      </span>
+                      <span className="vibra-profile-track-play" aria-hidden="true">▶</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="vibra-profile-empty">Tus escuchas recientes aparecerán aquí cuando reproduzcas música local.</div>
+              )}
+              <div className="vibra-profile-analysis-footer">
+                <span>ANÁLISIS MUSICAL LOCAL</span>
+                <strong>{profileAnalyzedTrackCount} / {tracks.length} pistas analizadas</strong>
+              </div>
+            </div>
+          </section>
         </div>
       )}
 
