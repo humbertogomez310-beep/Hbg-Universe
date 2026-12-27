@@ -145,6 +145,8 @@ test("HBG Core composer is multiline and mobile layout keeps it in the visible f
   assert.match(mobile, /\.hbg-core-chat-messages\s*\{[^}]*overflow-y: auto/s);
   assert.match(mobile, /\.hbg-core-chat-input\s*\{[^}]*position: relative/s);
   assert.match(experience, /\.hbg-app-experience-core:has\(\.hbg-core-module-chat\)/);
+  assert.match(experience, /\.hbg-panel:has\(\.hbg-core-module-chat\) > \.module-enter\s*\{[^}]*height: 100%/s);
+  assert.match(experience, /\.hbg-panel:has\(\.hbg-core-module-chat\) > \.module-enter > \.hbg-landing-core\s*\{[^}]*overflow: hidden/s);
 });
 
 test("INSTINTO keeps its creative purpose inside the same cosmic visual system as VIBRA", () => {
