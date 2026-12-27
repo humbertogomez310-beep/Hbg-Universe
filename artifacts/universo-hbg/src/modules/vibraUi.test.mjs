@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
@@ -37,6 +38,11 @@ test("Auto DJ applies bounded tempo matching only after the next deck is prepare
   assert.match(source, /AJUSTE TEMPO/);
   assert.match(source, /alineación de fase\/beat-grid.*no están implementados/);
 });
+test("DJ stage telemetry wraps on mobile instead of overflowing", () => {
+  assert.match(djStyles, /\.vibra-dj-stage-foot\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(djStyles, /\.vibra-dj-stage-foot\s*>\s*span\s*\{[^}]*white-space:\s*nowrap/s);
+});
+
 test("voice and HBG Core activation open the shared DJ console", () => {
   assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?setPartyMode\(enabled\)[\s\S]*?if \(enabled\) setView\("dj"\)/);
   assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
