@@ -32,6 +32,22 @@ internal object SpeechLocaleSelector {
         return installed.first()
     }
 
+    fun selectPreferredLanguage(deviceLocaleTags: List<String>, availableLanguageTags: List<String>): String? {
+        val available = availableLanguageTags.mapNotNull(::normalizeLanguageTag)
+        if (available.isEmpty()) return null
+        val preferred = deviceLocaleTags.mapNotNull(::normalizeLanguageTag)
+        for (deviceTag in preferred) {
+            available.firstOrNull { it.equals(deviceTag, ignoreCase = true) }?.let { return it }
+            val deviceLanguage = Locale.forLanguageTag(deviceTag).language
+            if (deviceLanguage.isNotBlank()) {
+                available.firstOrNull {
+                    Locale.forLanguageTag(it).language.equals(deviceLanguage, ignoreCase = true)
+                }?.let { return it }
+            }
+        }
+        return null
+    }
+
     /**
      * Selects an installed offline voice only. If no offline voice matches the
      * device language preferences, use another offline voice rather than
