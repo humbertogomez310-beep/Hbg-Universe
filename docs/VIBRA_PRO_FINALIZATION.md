@@ -79,3 +79,22 @@ Estado: CI aprobó pruebas API/aplicación, typecheck, build de producción, bui
 - Entregar el APK de pruebas y la PWA desplegada para validación directa en Android.
 
 Estado: PR #57 reúne INSTINTO, VIBRA, escaneo local y comandos de voz. CI web y APK aprobados; fusión a deploy/pwa-render autorizada. Render publicará ambos sitios desde el mismo commit. Las pruebas físicas serán el gate final de distribución estable.
+
+## Estado vigente — revisión técnica 26-12-2026
+
+**Fuente de trabajo:** `humbertogomez310-beep/Hbg-Universe`  
+**Rama aislada:** `work/isolated-improvements-2026-12-25`  
+**Commit de referencia de esta revisión:** `3862758b2d5966a63b0161993524fa05a7dfddbc`
+
+Esta actualización sustituye cualquier estado anterior que describa como pendiente la integración del puente Android o que indique que el CI de la candidata sigue en curso.
+
+- La aplicación Android nativa y el puente MediaStore están presentes en el repositorio. Solicitan permiso de audio y consultan `MediaStore.Audio`; el propietario todavía debe verificar permisos concedidos, denegados y revocados en su teléfono.
+- El importador Android copia secuencialmente audio autorizado a la biblioteca local de VIBRA. Los archivos originales no se mueven ni se borran.
+- Se corrigió una regresión: el escaneo Android y el escaneo local de carpetas ya no descartan audio por durar menos de 60 segundos ni por llamarse nota de voz/grabación. Si no se pueden leer metadatos de duración, el archivo autorizado se conserva y se registra con duración desconocida para limitar únicamente la comparación de duplicados.
+- Se añadió una prueba de regresión que exige conservar pistas cortas y grabaciones independientemente del nombre o duración.
+- El crossfade de dos decks existe como mezcla real con curvas de potencia constante. La sincronización automática de tempo/beatmatching entre canciones todavía no está implementada; no debe presentarse como terminada.
+- El visualizador de frecuencias utiliza el analizador de audio cuando está disponible. La comprobación visual y de comportamiento en el teléfono real sigue siendo del propietario.
+- El CI anterior del commit `3af392b59ecb46fbaa1c88fb1130474fdaa6ca45` pasó todas sus etapas. El CI del commit de esta corrección `3862758b2d5966a63b0161993524fa05a7dfddbc` debe terminar en verde antes de considerar cerrada la validación automatizada.
+- No se ha fusionado esta rama ni se ha desplegado a producción. No se debe declarar VIBRA cerrada para distribución hasta completar las pruebas físicas y resolver los defectos que reporte el propietario.
+
+**Gate físico del propietario:** instalar la candidata Android; probar importación con pistas cortas y grabaciones, biblioteca grande, permisos, reproducción, Auto DJ, continuidad, crossfade, ducking, Karaoke independiente, voz, pantalla apagada y estabilidad térmica/batería. Registrar los resultados y corregir cualquier regresión antes del release.
