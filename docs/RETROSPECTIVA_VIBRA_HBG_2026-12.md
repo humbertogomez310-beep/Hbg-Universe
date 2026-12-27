@@ -12,7 +12,7 @@ Registrar las causas de retrasos y regresiones observadas durante la evolución 
 2. **Los criterios de producto y el comportamiento real del importador se desalinearon.** La especificación exigía descubrir audio sin filtrar por duración o por nombres de notas de voz, pero ambos caminos de importación descartaban esos archivos. La suite incluso contenía una aserción que consolidaba ese comportamiento contrario al requisito.
 3. **La cobertura de UI se apoyaba parcialmente en aserciones estáticas de fuente.** Son útiles para impedir duplicados estructurales, pero no sustituyen pruebas de interacción, audio real, estados de error ni renderizado en el dispositivo.
 4. **La documentación acumuló estados históricos sin una actualización única de autoridad.** Algunos documentos aún describían como inexistente el puente Android o como pendiente un CI ya terminado. Esto podía inducir a decisiones basadas en un estado obsoleto.
-5. **La cabina DJ ya tiene dos decks y crossfade, pero el beatmatching/sincronización automática de tempo sigue pendiente.** Debe describirse como pendiente y no como capacidad terminada.
+5. **La cabina DJ ya tiene dos decks y crossfade.** Se añadió ajuste de tempo BPM acotado (±6%) con umbral de confianza y conservación de tono cuando está soportada. La alineación exacta de fase/beat-grid sigue pendiente y no debe confundirse con el ajuste BPM.
 6. **La estética premium y el responsive se pueden revisar en CSS, pero no se pueden certificar sin observar la aplicación en el teléfono real.** El usuario debe hacer esa validación final y reportar las diferencias.
 
 ## Por qué se priorizó la integración con cautela insuficiente
@@ -46,8 +46,12 @@ La secuencia de trabajo favoreció completar piezas de arquitectura y conectar m
 - Se corrigió el filtrado indebido de pistas cortas y grabaciones/notas de voz en importación Android y escaneo local.
 - Se añadió una prueba de regresión para esa regla.
 - El CI de la corrección debe finalizar en verde antes de cerrar la validación automatizada.
-- El crossfade de dos decks está implementado; beatmatching automático de tempo sigue pendiente.
+- El crossfade de dos decks está implementado y se añadió ajuste automático de tempo BPM acotado; la alineación exacta de fase/beat-grid sigue pendiente.
 - La revisión visual y funcional en el teléfono del propietario está pendiente.
 - No se ha fusionado la rama ni se ha publicado a producción.
 
 **Criterio de cierre real:** el trabajo de VIBRA solo puede pasar a distribución cuando el CI del candidato, el APK de ese mismo commit, la revisión del OWNER en su teléfono y la corrección de los defectos reportados estén completados.
+
+## Actualización posterior — mezcla BPM
+
+Se añadió al motor de dos decks un ajuste de tempo de hasta ±6% cuando el BPM actual y el entrante superan el umbral de confianza. Se normalizan lecturas de mitad/doble tiempo y se solicita conservación de tono cuando la plataforma lo soporta. Se añadieron pruebas unitarias para la función de cálculo, el deck entrante y el reinicio del ajuste. Esto no acredita sincronización de fase real; esa capacidad continúa pendiente de una implementación basada en beat-grid/transitorios y de validación auditiva en el teléfono.
