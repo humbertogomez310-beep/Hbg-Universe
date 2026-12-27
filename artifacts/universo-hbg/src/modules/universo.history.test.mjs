@@ -126,7 +126,8 @@ test("request remoto envía los cinco mensajes cuando el historial es menor que 
 
 test("dashboard brand and lower Core action point to HBG chat without invented identity", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
-  assert.match(landing, /aria-label="Emblema de marca HBG">HBG<\/span>/);
+  assert.match(landing, /aria-label="Emblema abstracto de la marca HBG"/);
+  assert.match(landing, /hbg-signature-metal/);
   assert.doesNotMatch(landing, /Humberto Gómez Pedro/);
   assert.match(landing, /onClick=\{\(\) => setShowCore\(true\)\}/);
   assert.match(landing, /Abrir chat HBG CORE/);
