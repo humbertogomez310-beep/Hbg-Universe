@@ -67,6 +67,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
+  const [nativeVoiceDownloadProgress, setNativeVoiceDownloadProgress] = useState<number | null>(null);
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserSpeechVoices, setBrowserSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
@@ -445,6 +446,27 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       setNativeVoiceStatus(status || "unknown");
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
+        setNativeVoiceDownloadProgress(null);
+      }
+      if (status.startsWith("offline-language-download-requested-")) {
+        setNativeVoiceDownloadProgress(0);
+        setLastResponseText("Android está preparando la descarga del modelo de voz sin conexión. El audio permanece en el dispositivo.");
+      }
+      const downloadProgress = status.match(/^offline-language-download-progress-(\\d{1,3})$/);
+      if (downloadProgress) {
+        const progress = Math.max(0, Math.min(100, Number(downloadProgress[1])));
+        setNativeVoiceDownloadProgress(progress);
+        setLastResponseText(`Descargando modelo de voz local · ${progress}%`);
+      }
+      if (status.startsWith("offline-language-download-scheduled-")) {
+        setNativeVoiceDownloadProgress(null);
+        setHandsFreeEnabled(false);
+        setLastResponseText("Android programó la descarga del modelo de voz. Cuando termine, vuelve a activar MANOS LIBRES.");
+      }
+      if (status.startsWith("offline-language-download-failed")) {
+        setNativeVoiceDownloadProgress(null);
+        setHandsFreeEnabled(false);
+        setPersistentError("Android no pudo descargar el modelo de voz sin conexión. Revisa la conexión y los servicios de voz del sistema; HBG no enviará tu audio a servicios externos.");
       }
       if (status === "listening-wake-word" || status === "listening-command") {
         setHandsFreeEnabled(true);
@@ -727,6 +749,30 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               </button>
             )}
           </div>
+          {isAndroidApp && nativeVoiceDownloadProgress !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                try { androidBridge?.stopVoiceWake(); } catch { /* optional native bridge */ }
+                setNativeVoiceDownloadProgress(null);
+                setHandsFreeEnabled(false);
+                setLastResponseText("Descarga del modelo de voz cancelada desde Universo HBG.");
+              }}
+              style={{
+                marginTop: 8,
+                border: "1px solid var(--neon-pink)",
+                borderRadius: 6,
+                padding: "7px 10px",
+                background: "var(--bg-card)",
+                color: "var(--neon-pink)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 10,
+                cursor: "pointer",
+              }}
+            >
+              CANCELAR DESCARGA · {nativeVoiceDownloadProgress}%
+            </button>
+          )}
           {!handsFreeEnabled && !dismissedError && (
             <button
               type="button"
