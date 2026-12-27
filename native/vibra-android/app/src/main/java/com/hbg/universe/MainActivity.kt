@@ -172,16 +172,26 @@ class MainActivity : Activity() {
             val qualityOrderedVoices = availableVoices.sortedWith(
                 compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { it.latency },
             )
-            val offlineVoices = qualityOrderedVoices.filter { !it.isNetworkConnectionRequired }
-            // Prefer an offline voice matching the device locale. If the device
-            // exposes only a network-backed voice, use that engine-provided voice
-            // rather than silently forcing Spanish or disabling spoken responses.
-            val selectedVoice =
-                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocales) { it.locale }
-                    ?: SpeechLocaleSelector.selectBestVoice(qualityOrderedVoices, deviceLocales) { it.locale }
-                    ?: engine.defaultVoice
+            // Speech stays on-device: if no offline voice is installed, spoken
+            // responses are unavailable instead of falling back to a network TTS.
+            val selectedVoice = SpeechLocaleSelector.selectOfflineVoice(
+                qualityOrderedVoices,
+                deviceLocales,
+                { !it.isNetworkConnectionRequired },
+            ) { it.locale }
             selectedVoice?.let {
                 Log.d("HBGVoiceTTS", "voice_selected locale=${it.locale.toLanguageTag()} quality=${it.quality} latency=${it.latency} offline=${!it.isNetworkConnectionRequired}")
+            }
+
+            if (selectedVoice == null) {
+                deviceTtsReady = false
+                ttsLanguageTag = null
+                ttsOffline = false
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject().put("available", false).put("offline", false),
+                )
+                return@TextToSpeech
             }
 
             if (selectedVoice != null) {
