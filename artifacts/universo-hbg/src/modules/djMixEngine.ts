@@ -38,7 +38,7 @@ export function calculateTempoMatchRate(
   nextBpm: number | null | undefined,
   maxAdjustment = 0.06,
 ): number | null {
-  if (!Number.isFinite(currentBpm) || !Number.isFinite(nextBpm) || !currentBpm || !nextBpm || currentBpm <= 0 || nextBpm <= 0) {
+  if (typeof currentBpm !== "number" || typeof nextBpm !== "number" || !Number.isFinite(currentBpm) || !Number.isFinite(nextBpm) || currentBpm <= 0 || nextBpm <= 0) {
     return null;
   }
   const adjustment = Number.isFinite(maxAdjustment) ? Math.max(0, Math.min(0.12, maxAdjustment)) : 0.06;
