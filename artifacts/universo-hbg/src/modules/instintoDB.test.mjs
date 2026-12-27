@@ -196,3 +196,31 @@ test("learning profile read reports IndexedDB failures instead of returning an e
     else delete globalThis.indexedDB;
   }
 });
+
+
+test("legacy INSTINTO draft migration preserves a valid project association", () => {
+  const data = readLegacyInstintoData(createStorage({
+    hbg_instinto_draft_v1: JSON.stringify({
+      title: "Sesión",
+      content: "Continuar",
+      category: "ideas",
+      tags: ["proyecto"],
+      projectId: "project-1",
+    }),
+  }));
+  assert.equal(data.draft.projectId, "project-1");
+  assert.equal(data.draft.title, "Sesión");
+});
+
+test("legacy INSTINTO draft migration ignores malformed project associations", () => {
+  const data = readLegacyInstintoData(createStorage({
+    hbg_instinto_draft_v1: JSON.stringify({
+      title: "Sesión",
+      content: "Continuar",
+      category: "ideas",
+      tags: [],
+      projectId: "../outside",
+    }),
+  }));
+  assert.equal(Object.hasOwn(data.draft, "projectId"), false);
+});
