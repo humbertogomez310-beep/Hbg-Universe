@@ -72,3 +72,36 @@ test("INSTINTO backup enforces collection and field size limits", () => {
     draft: { ...backup.draft, content: "x".repeat(100_001) },
   }), /respaldo válido/i);
 });
+
+
+test("INSTINTO backup preserves project workspaces and note/lyric associations", () => {
+  const backup = sample();
+  backup.notes[0].projectId = "project-1";
+  backup.lyrics[0].projectId = "project-1";
+  backup.projects[0].workspace = {
+    title: "Sesión guardada",
+    content: "Continuar mañana",
+    category: "ideas",
+    tags: ["continuidad"],
+    projectId: "project-1",
+  };
+  backup.draft.projectId = "project-1";
+
+  const restored = parseInstintoBackup(backup);
+  assert.equal(restored.notes[0].projectId, "project-1");
+  assert.equal(restored.lyrics[0].projectId, "project-1");
+  assert.equal(restored.projects[0].workspace.content, "Continuar mañana");
+  assert.equal(restored.draft.projectId, "project-1");
+});
+
+test("INSTINTO backup rejects a workspace linked to a different project", () => {
+  const backup = sample();
+  backup.projects[0].workspace = {
+    title: "Sesión",
+    content: "No debe cruzar proyectos",
+    category: "ideas",
+    tags: [],
+    projectId: "another-project",
+  };
+  assert.throws(() => parseInstintoBackup(backup), /respaldo válido/i);
+});
