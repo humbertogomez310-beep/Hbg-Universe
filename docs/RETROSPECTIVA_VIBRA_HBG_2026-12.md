@@ -73,3 +73,15 @@ Durante la revisión del PR completo se detectó que la herramienta de navegaci�
 - El APK de depuración usa ahora el identificador independiente `com.hbg.universe.debug` y la etiqueta `Universo HBG (Prueba)`, para poder instalarse junto a una futura versión estable `com.hbg.universe` sin reemplazarla. El manifiesto resuelve la etiqueta por variante. El APK de depuración no es una versión firmada de producción.
 - El trabajo de código se realiza en GitHub, en la rama aislada indicada y mediante PR #219 hacia `deploy/pwa-render`; no se está editando el proyecto en Replit.
 - La ejecución automatizada debe volver a pasar sobre el SHA final que incluya estas correcciones de seguridad y del paquete Android. Hasta entonces no se declara el candidato automatizado cerrado.
+
+
+## Resultado de cierre automatizado — candidata para pruebas del OWNER
+
+- **SHA exacto:** `d87f32a260fe6d19b82f93bafee98f9ac8f316fc`.
+- **CI HBG Universe:** aprobado, incluyendo pruebas de API, pruebas de aplicación, typecheck, build de producción y build PWA. Run: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52052599110
+- **Android debug APK:** aprobado; compilación del APK y pruebas unitarias Android correctas. Run: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52052599126
+- **Artefacto GitHub:** `universo-hbg-android-debug-d87f32a260fe6d19b82f93bafee98f9ac8f316fc`, artifact ID `17953595822`, disponible hasta 10-01-2027.
+- **SHA-256 del APK:** `5fc720df359edac6f4e8370515dacf04c5b9f54577e97385b96fe6968bb93d0b`.
+- El APK es de depuración y está separado del paquete estable mediante `com.hbg.universe.debug`. No es release firmado.
+- El trabajo permanece en GitHub, rama aislada y PR borrador #219. No se modificó el proyecto en Replit, no se fusionó y no se desplegó.
+- **Pendiente únicamente para cerrar la aceptación del producto:** instalación y pruebas técnicas/visuales reales del OWNER en su teléfono, con correcciones posteriores si reporta defectos. No declarar distribución estable antes de ese gate.
