@@ -2963,9 +2963,9 @@ export function VibraModule() {
       </div>
 
       {/* Sub-nav */}
-      <div className="vibra-subnav" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
+      <div className="vibra-subnav" role="group" aria-label="Herramientas secundarias de VIBRA" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
         {NAV_ITEMS.map((n) => (
-          <button className="vibra-subnav-button" key={n.id} onClick={() => {
+          <button type="button" className="vibra-subnav-button" key={n.id} aria-current={view === n.id ? "page" : undefined} onClick={() => {
             if (n.id === "dj" && !partyMode) {
               void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
                 if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
