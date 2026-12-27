@@ -95,7 +95,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
             <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar">🐺</span><span><strong>Tu perfil HBG</strong><small>Identidad del universo</small></span></div><div className="hbg-home-xp-label"><span>Tu actividad</span><span>Se construye al explorar</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Conoce tu universo →</button></section>
           </section>
 
-          <section className="hbg-home-app-grid" aria-label="Módulos principales">
+          <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
             {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-art">{item.art}</span><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
             {appCards.length === 0 && <p role="status" className="hbg-home-empty-search">No encontramos módulos para «{search}».</p>}
           </section>
