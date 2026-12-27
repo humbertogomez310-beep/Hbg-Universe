@@ -7,6 +7,9 @@ test("BPM tempo matching handles small corrections and half/double-time readings
   assert.equal(calculateTempoMatchRate(120, 60), 1);
   assert.equal(calculateTempoMatchRate(120, 240), 1);
   assert.equal(calculateTempoMatchRate(120, 140), null);
+  assert.equal(calculateTempoMatchRate(120, 128), null);
+  assert.equal(calculateTempoMatchRate(120, 132, 0.12), 0.909);
+  assert.equal(calculateTempoMatchRate(120, 100, 1), null, "maximum adjustment remains capped at 12%");
   assert.equal(calculateTempoMatchRate(undefined, 120), null);
   assert.equal(calculateTempoMatchRate(0, 120), null);
 });
