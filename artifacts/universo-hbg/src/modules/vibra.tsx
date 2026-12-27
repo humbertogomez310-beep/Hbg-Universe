@@ -3416,14 +3416,30 @@ export function VibraModule() {
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => setView("library")}>
-              ⬡ BIBLIOTECA ({tracks.length})
+          <div className="vibra-player-shortcuts">
+            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>
+              ♫ BIBLIOTECA <span>{tracks.length} pistas</span>
             </button>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => setView("modes")}>
-              ◆ {mood.label}
+            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("modes")}>
+              ◈ MOOD <span>{mood.label}</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="vibra-party-entry"
+            onClick={() => {
+              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
+                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
+              });
+            }}
+          >
+            <span className="vibra-party-entry-crown" aria-hidden="true">♛</span>
+            <span className="vibra-party-entry-copy">
+              <strong>MODO FIESTA PRO</strong>
+              <small>Auto DJ · mezcla continua en una sola cabina</small>
+            </span>
+            <b aria-hidden="true">→</b>
+          </button>
         </div>
       )}
 
