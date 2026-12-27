@@ -60,3 +60,16 @@ Se añadió al motor de dos decks un ajuste de tempo de hasta ±6% cuando el BPM
 ## Preparación de candidata para validación del OWNER
 
 Se abrió el PR borrador #219 desde `work/isolated-improvements-2026-12-25` hacia `deploy/pwa-render`. El PR no está fusionado ni desplegado; su propósito es ejecutar CI y compilar el APK debug sobre el commit exacto. La validación final en el teléfono pertenece al OWNER y es condición previa a cualquier release.
+
+
+## Revisión de seguridad complementaria — HBG Core
+
+Durante la revisión del PR completo se detectó que la herramienta de navegación expuesta a la IA aceptaba `terminador` como destino. Aunque el enrutador ya bloqueaba capacidades que declararan permisos de desarrollo o autenticación, esa ruta de navegación podía abrir el módulo privado sin pasar por una autorización explícita. Se corrigió la lista de destinos permitidos en el despachador y en el esquema de herramientas: la IA solo puede navegar entre Universo, INSTINTO y VIBRA. Se añadieron pruebas que rechazan Terminador antes de despachar la acción y permiten la navegación pública. Esta corrección protege la frontera OWNER; no cambia el panel secreto ni habilita acceso público a Terminador.
+
+## Ajustes adicionales de la candidata
+
+- La cabina DJ mantiene una sola entrada de Modo Fiesta y el Auto DJ como motor interno. Se añadió protección CSS y prueba para que los indicadores de la cabina puedan envolver en móvil sin desbordar.
+- Se corrigió el escape de una expresión regular en la prueba del escaneo/importación; el requisito de conservar audios cortos y notas de voz sigue cubierto.
+- El APK de depuración usa ahora el identificador independiente `com.hbg.universe.debug` y la etiqueta `Universo HBG (Prueba)`, para poder instalarse junto a una futura versión estable `com.hbg.universe` sin reemplazarla. El manifiesto resuelve la etiqueta por variante. El APK de depuración no es una versión firmada de producción.
+- El trabajo de código se realiza en GitHub, en la rama aislada indicada y mediante PR #219 hacia `deploy/pwa-render`; no se está editando el proyecto en Replit.
+- La ejecución automatizada debe volver a pasar sobre el SHA final que incluya estas correcciones de seguridad y del paquete Android. Hasta entonces no se declara el candidato automatizado cerrado.
