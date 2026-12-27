@@ -26,6 +26,8 @@ El OWNER hará la ronda final de pruebas técnicas y visuales en su teléfono cu
 - Importación Android MediaStore y escaneo local ya no descartan archivos por durar menos de 60 segundos ni por nombres de grabaciones/notas de voz. Metadatos de duración desconocidos no impiden conservar el archivo autorizado.
 - Pruebas de regresión añadidas para el único Modo Fiesta, Karaoke separado, filtros de importación y ajuste BPM.
 - Se guardó la retrospectiva en `docs/RETROSPECTIVA_VIBRA_HBG_2026-12.md`.
+- En la revisión del PR se detectó que la herramienta pública de navegación por IA admitía `terminador`; se cerró esa ruta en el despachador y en el esquema de herramientas, con pruebas que rechazan el destino OWNER antes de ejecutar. Terminador y la opción [b] permanecen exclusivos del OWNER.
+- El APK debug se separó mediante `applicationIdSuffix = ".debug"` y etiqueta `Universo HBG (Prueba)` para no sustituir el paquete estable.
 
 ## Integridad de alcance
 El diff del PR #219 no modifica `instinto.tsx` ni archivos del módulo INSTINTO. INSTINTO debe permanecer intacto durante el cierre de VIBRA. No se deben mezclar trabajos del prototipo separado `Vibra` con el módulo integrado, que es la fuente de verdad.
