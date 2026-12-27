@@ -54,7 +54,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const availableModules = MODULES.filter((module) => module.id === "instinto" || module.id === "vibra").length;
 
   return (
     <main className="hbg-universe-landing hbg-home-dashboard">
@@ -77,7 +76,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         </div>
         <div className="hbg-home-sidebar-bottom">
           <button title="Instalar Universo HBG" onClick={() => setShowUnifiedInstall(true)}>＋ <span>Instalar Universo</span></button>
-          <button title="Controles de voz HBG" onClick={onVoiceToggle}>◉ <span>{voiceControlsVisible ? "Ocultar voz" : "Voz HBG"}</span></button>
+          <button title="Controles de voz HBG" onClick={onVoiceToggle} aria-expanded={voiceControlsVisible}>◉ <span>{voiceControlsVisible ? "Ocultar voz" : "Voz HBG"}</span></button>
           <div className="hbg-home-socials" aria-label="Accesos del sistema"><span title="Configuración">⚙</span><span title="VIBRA">♫</span><span title="Explorar">✧</span><span title="Comunidad">◎</span><span title="HBG">∞</span></div>
         </div>
       </aside>
