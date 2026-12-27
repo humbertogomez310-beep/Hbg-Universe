@@ -15,10 +15,12 @@ on:
       - security/**
       - stabilize/**
       - core/**
+      - integration/**
       - test/**
   pull_request:
     branches:
       - main
+      - work/isolated-improvements-2026-12-25
       - replit-agent
       - deploy/pwa-render
       - test/**
