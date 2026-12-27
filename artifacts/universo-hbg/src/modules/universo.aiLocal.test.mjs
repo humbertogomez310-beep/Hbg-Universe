@@ -406,11 +406,11 @@ test("HBG cosmic dashboard preserves public module routes, profile sections and 
 
   assert.match(landing, /hbg-home-dashboard/);
   assert.match(landing, /hbg-home-hero/);
-  assert.match(landing, /UNIVERSO <strong>HBG<\\/strong>/);
-  assert.match(landing, /id: "instinto"[\\s\\S]*onSelect\\("instinto" as ModuleId\\)/);
-  assert.match(landing, /id: "vibra"[\\s\\S]*onSelect\\("vibra" as ModuleId\\)/);
-  assert.match(landing, /id: "music"[\\s\\S]*onSelect\\("vibra" as ModuleId\\)/);
-  assert.match(landing, /id: "core"[\\s\\S]*setShowCore\\(true\\)/);
+  assert.match(landing, /UNIVERSO <strong>HBG<\/strong>/);
+  assert.match(landing, /id: "instinto"[\s\S]*onSelect\("instinto" as ModuleId\)/);
+  assert.match(landing, /id: "vibra"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "music"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "core"[\s\S]*setShowCore\(true\)/);
   assert.match(landing, /hbg-profile/);
   assert.match(landing, /hbg-dna/);
   assert.match(landing, /hbg-achievements/);
@@ -419,7 +419,7 @@ test("HBG cosmic dashboard preserves public module routes, profile sections and 
   assert.match(landing, /HBG CORE/);
   assert.match(landing, /onVoiceToggle/);
   assert.match(landing, /<LazyInstallUnified/);
-  assert.match(css, /\\.hbg-home-dashboard/);
-  assert.match(css, /@media\\(max-width:650px\\)/);
+  assert.match(css, /\.hbg-home-dashboard/);
+  assert.match(css, /@media\(max-width:650px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
