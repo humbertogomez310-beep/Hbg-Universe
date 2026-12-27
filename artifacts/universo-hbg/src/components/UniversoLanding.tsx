@@ -35,7 +35,9 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           ← VOLVER A UNIVERSO HBG
         </button>
         <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
-          <LazyUniversoModule />
+          <div className="hbg-app-experience-core">
+            <LazyUniversoModule />
+          </div>
         </Suspense>
       </section>
     );
