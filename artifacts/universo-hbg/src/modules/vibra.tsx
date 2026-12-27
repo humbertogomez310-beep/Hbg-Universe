@@ -2675,7 +2675,7 @@ export function VibraModule() {
             unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
             "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
           : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+            unsupported + " NO COMPATIBLES · " + failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
       );
     }
   };
