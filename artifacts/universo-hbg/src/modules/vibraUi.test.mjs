@@ -188,8 +188,15 @@ test("player exposes the single integrated Party Pro entry without creating a se
   assert.equal((source.match(/aria-label="Cabina única DJ VIBRA · Modo Fiesta"/g) ?? []).length, 1);
 });
 
-test("all nine VIBRA sections stay visible in a mobile grid without horizontal swipe", () => {
+test("secondary VIBRA tools stay visible without duplicating the four primary bottom tabs", () => {
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
+  const navItemsStart = source.indexOf("const NAV_ITEMS:");
+  const navItemsEnd = source.indexOf("];", navItemsStart);
+  const navItems = source.slice(navItemsStart, navItemsEnd);
+  for (const id of ["dj", "modes", "eq", "universo", "scan"]) {
+    assert.match(navItems, new RegExp("id: \"" + id + "\""));
+  }
+  assert.equal((navItems.match(/id: "/g) ?? []).length, 5);
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
