@@ -400,21 +400,24 @@ test("unified splash install remains reachable from the HBG dashboard", () => {
   assert.match(install, /progressText/);
 });
 
-test("HBG dashboard landing preserves the public module routes and Core/install access", () => {
+test("HBG cosmic dashboard preserves public module routes, profile sections and Core/install access", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles/hbg-home-dashboard.css", import.meta.url), "utf8");
 
   assert.match(landing, /hbg-home-dashboard/);
   assert.match(landing, /hbg-home-hero/);
   assert.match(landing, /UNIVERSO <strong>HBG<\/strong>/);
-  assert.match(landing, /MODULES\.filter\(\(module\) => \(module\.id === "instinto" \|\| module\.id === "vibra"\)/);
-  assert.match(landing, /onSelect\(module\.id\)/);
-  assert.match(landing, /onSelect\("instinto"\)/);
-  assert.match(landing, /onSelect\("vibra"\)/);
-  assert.match(landing, /setShowCore\(true\)/);
+  assert.match(landing, /id: "instinto"[\s\S]*onSelect\("instinto" as ModuleId\)/);
+  assert.match(landing, /id: "vibra"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "music"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "core"[\s\S]*setShowCore\(true\)/);
+  assert.match(landing, /hbg-profile/);
+  assert.match(landing, /hbg-dna/);
+  assert.match(landing, /hbg-achievements/);
+  assert.match(landing, /hbg-news/);
+  assert.match(landing, /hbg-community/);
   assert.match(landing, /HBG CORE/);
   assert.match(landing, /onVoiceToggle/);
-  assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
   assert.match(landing, /<LazyInstallUnified/);
   assert.match(css, /\.hbg-home-dashboard/);
   assert.match(css, /@media\(max-width:650px\)/);
