@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { HBG_RELEASE_VERSION } from "./src/pwa/versioning";
+import { collectOfflineAssets } from "./src/pwa/offlineAssetsManifest";
 
 const rawPort = process.env.PORT ?? "5173";
 const port = Number(rawPort);
@@ -68,41 +69,14 @@ const wllamaWasmAsset: Plugin = {
 const hbgOfflineAssetsManifest: Plugin = {
   name: "hbg-offline-assets-manifest",
   generateBundle(_options, bundle) {
-    // Precache only the entry-point dependency graph. Dynamic imports are
-    // cached by the service worker on first use, not during PWA installation.
-    const chunks = new Map(
-      Object.values(bundle)
-        .filter((item) => item.type === "chunk")
-        .map((item) => [item.fileName, item]),
+    // Precache initial JS, CSS and static assets. Dynamic imports remain lazy.
+    const assets = collectOfflineAssets(
+      bundle as unknown as Parameters<typeof collectOfflineAssets>[0],
     );
-    const initialFiles = new Set<string>();
-    const visit = (fileName: string) => {
-      const chunk = chunks.get(fileName);
-      if (!chunk || initialFiles.has(fileName)) return;
-      initialFiles.add(fileName);
-      for (const imported of chunk.imports) visit(imported);
-      const metadata = (chunk as unknown as {
-        viteMetadata?: { importedCss?: Set<string>; importedAssets?: Set<string> };
-      }).viteMetadata;
-      for (const css of metadata?.importedCss ?? []) initialFiles.add(css);
-      for (const asset of metadata?.importedAssets ?? []) initialFiles.add(asset);
-    };
-    for (const chunk of chunks.values()) if (chunk.isEntry) visit(chunk.fileName);
-
-    const assets = [...initialFiles]
-      .filter((fileName) => bundle[fileName]?.type === "asset")
-      .map((fileName) => "/" + fileName)
-      .filter((fileName) => ![
-        "/version.json",
-        "/hbg-offline-assets.json",
-        "/sw.js",
-        "/assets/wllama.wasm",
-      ].includes(fileName));
-
     this.emitFile({
       type: "asset",
       fileName: "hbg-offline-assets.json",
-      source: JSON.stringify([...new Set(assets)].sort(), null, 2),
+      source: JSON.stringify(assets, null, 2),
     });
   },
 };
