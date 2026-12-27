@@ -452,7 +452,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setNativeVoiceDownloadProgress(0);
         setLastResponseText("Android está preparando la descarga del modelo de voz sin conexión. El audio permanece en el dispositivo.");
       }
-      const downloadProgress = status.match(/^offline-language-download-progress-(\\d{1,3})$/);
+      const downloadProgress = status.match(/^offline-language-download-progress-(\d{1,3})$/);
       if (downloadProgress) {
         const progress = Math.max(0, Math.min(100, Number(downloadProgress[1])));
         setNativeVoiceDownloadProgress(progress);
