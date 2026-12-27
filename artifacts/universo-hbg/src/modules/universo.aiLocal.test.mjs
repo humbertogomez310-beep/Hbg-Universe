@@ -380,11 +380,12 @@ test("CORE IA notifies download progress, completion and errors, and prevents du
 });
 
 
-test("unified splash install offers app-only, light AI and complete AI choices", () => {
+test("unified splash install remains reachable from the HBG dashboard", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /↓ INSTALAR/i);
+  assert.match(landing, /Instalar Universo/i);
+  assert.match(landing, /setShowUnifiedInstall\(true\)/);
   assert.match(landing, /UNIVERSO HBG/i);
   assert.match(landing, /<LazyInstallUnified/);
   assert.match(landing, /lazy\(\(\) =>\s*import\("\.\/InstallUnified"\)/);
@@ -399,28 +400,23 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(install, /progressText/);
 });
 
-test("Universo HBG landing renders the current compact cover and public module catalog", () => {
+test("HBG dashboard landing preserves the public module routes and Core/install access", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../styles/universe-landing.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/hbg-home-dashboard.css", import.meta.url), "utf8");
 
-  assert.match(landing, /hbg-cover-v3/);
-  assert.match(landing, /hbg-home-main-card/);
-  assert.match(landing, /hbg-home-modules/);
-  assert.match(landing, /lazy\(\(\) =>\s*import\("\.\.\/modules\/universo"\)/);
-  assert.match(landing, /MÓDULOS DISPONIBLES/);
-  assert.match(landing, /MODULES\.filter\(\(module\) => module\.id !== "universo" && module\.id !== "terminador"\)/);
-  assert.match(landing, /hbg-home-module-card/);
+  assert.match(landing, /hbg-home-dashboard/);
+  assert.match(landing, /hbg-home-hero/);
+  assert.match(landing, /UNIVERSO <strong>HBG<\/strong>/);
+  assert.match(landing, /MODULES\.filter\(\(module\) => \(module\.id === "instinto" \|\| module\.id === "vibra"\)/);
   assert.match(landing, /onSelect\(module\.id\)/);
-  assert.match(landing, /onSelect\("vibra"\)/);
   assert.match(landing, /onSelect\("instinto"\)/);
-  assert.match(landing, /aria-label="INSTALAR UNIVERSO HBG"/);
+  assert.match(landing, /onSelect\("vibra"\)/);
+  assert.match(landing, /setShowCore\(true\)/);
+  assert.match(landing, /HBG CORE/);
   assert.match(landing, /onVoiceToggle/);
   assert.match(landing, /aria-expanded=\{voiceControlsVisible\}/);
   assert.match(landing, /<LazyInstallUnified/);
-
-  assert.doesNotMatch(landing, /hbg-home-infinity-banner|hbg-home-infinity/);
-  assert.doesNotMatch(css, /\.hbg-home-infinity-banner|\.hbg-home-infinity/);
-  assert.match(css, /\.hbg-home-main-card/);
-  assert.match(css, /\.hbg-home-modules/);
-  assert.match(css, /\.hbg-home-install-row/);
+  assert.match(css, /\.hbg-home-dashboard/);
+  assert.match(css, /@media\(max-width:650px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
 });
