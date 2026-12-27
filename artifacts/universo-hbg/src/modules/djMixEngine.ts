@@ -46,7 +46,7 @@ export function calculateTempoMatchRate(
     .map((candidateBpm) => currentBpm / candidateBpm)
     .sort((left, right) => Math.abs(left - 1) - Math.abs(right - 1));
   const rate = rates[0];
-  if (!Number.isFinite(rate) || Math.abs(rate - 1) > adjustment) return null;
+  if (typeof rate !== "number" || !Number.isFinite(rate) || Math.abs(rate - 1) > adjustment) return null;
   return Math.round(rate * 1000) / 1000;
 }
 
