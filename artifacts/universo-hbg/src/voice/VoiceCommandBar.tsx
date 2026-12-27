@@ -614,7 +614,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : processing ? lastResponseText : null;
+    : processing || nativeVoiceDownloadProgress !== null || nativeVoiceStatus.startsWith("offline-language-download-scheduled-")
+      ? lastResponseText
+      : null;
 
   return (
     <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
@@ -755,6 +757,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               onClick={() => {
                 try { androidBridge?.stopVoiceWake(); } catch { /* optional native bridge */ }
                 setNativeVoiceDownloadProgress(null);
+                setNativeVoiceStatus("offline-language-download-cancelled");
                 setHandsFreeEnabled(false);
                 setLastResponseText("Descarga del modelo de voz cancelada desde Universo HBG.");
               }}
