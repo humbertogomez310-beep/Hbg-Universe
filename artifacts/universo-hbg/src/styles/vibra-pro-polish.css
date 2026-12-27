@@ -721,3 +721,161 @@
 @media (prefers-reduced-motion: reduce) {
   .hbg-vibra-pro .vibra-profile-recent-track { transition: none !important; }
 }
+
+
+/* One Modo Fiesta entry point, one immersive DJ booth. Auto DJ is an engine, not a second mode. */
+.hbg-vibra-pro .vibra-dj-console {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(96, 199, 255, .42) !important;
+  background:
+    radial-gradient(ellipse at 50% -4%, rgba(255, 55, 197, .20), transparent 48%),
+    radial-gradient(ellipse at 8% 44%, rgba(0, 205, 255, .12), transparent 36%),
+    linear-gradient(150deg, rgba(9, 12, 34, .99), rgba(3, 6, 19, .99)) !important;
+}
+.hbg-vibra-pro .vibra-dj-console::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .22;
+  background-image: linear-gradient(rgba(98, 188, 255, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(98, 188, 255, .09) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(180deg, #000, transparent 76%);
+}
+.hbg-vibra-pro .vibra-dj-header,
+.hbg-vibra-pro .vibra-dj-stage,
+.hbg-vibra-pro .vibra-dj-deck-grid,
+.hbg-vibra-pro .vibra-dj-energy,
+.hbg-vibra-pro .vibra-dj-mode-grid,
+.hbg-vibra-pro .vibra-dj-direction-panel,
+.hbg-vibra-pro .vibra-dj-track-grid,
+.hbg-vibra-pro .vibra-dj-controls {
+  position: relative;
+  z-index: 1;
+}
+.hbg-vibra-pro .vibra-dj-title {
+  color: #f4fbff;
+  font-family: var(--font-display, "Orbitron", monospace);
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 900;
+  letter-spacing: .16em;
+  text-shadow: 0 0 24px rgba(53, 232, 255, .28), 0 0 36px rgba(255, 67, 198, .22);
+}
+.hbg-vibra-pro .vibra-dj-subtitle {
+  max-width: 620px;
+  color: #a6bad6;
+  line-height: 1.65;
+}
+.hbg-vibra-pro .vibra-dj-live {
+  padding: 8px 12px;
+  border: 1px solid rgba(113, 152, 196, .25);
+  border-radius: 999px;
+  background: rgba(6, 13, 31, .76);
+  color: #9cb2cc;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+.hbg-vibra-pro .vibra-dj-live.is-live {
+  border-color: rgba(255, 67, 198, .56);
+  background: rgba(255, 67, 198, .10);
+  color: #ffc1ed;
+  box-shadow: 0 0 22px rgba(255, 67, 198, .14);
+}
+.hbg-vibra-pro .vibra-dj-stage {
+  margin-top: 16px;
+  padding: clamp(12px, 2.5vw, 20px);
+  border: 1px solid rgba(76, 203, 255, .34);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(73, 52, 183, .26), transparent 58%),
+    linear-gradient(145deg, rgba(5, 12, 31, .96), rgba(4, 7, 20, .98));
+  box-shadow: inset 0 0 44px rgba(60, 122, 255, .09), 0 16px 38px rgba(0, 0, 0, .26);
+}
+.hbg-vibra-pro .vibra-dj-spectrum {
+  margin: 14px 0 8px;
+  padding: 12px 10px 4px;
+  border: 1px solid rgba(81, 195, 255, .20);
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(0, 193, 255, .08), rgba(132, 76, 255, .13), rgba(255, 59, 190, .08));
+}
+.hbg-vibra-pro .vibra-dj-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.hbg-vibra-pro .vibra-dj-deck {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid rgba(93, 154, 255, .26);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(13, 24, 53, .92), rgba(4, 9, 24, .96));
+}
+.hbg-vibra-pro .vibra-dj-deck.is-active {
+  border-color: rgba(53, 232, 255, .54);
+  box-shadow: inset 0 0 24px rgba(53, 232, 255, .07), 0 0 22px rgba(53, 232, 255, .08);
+}
+.hbg-vibra-pro .vibra-dj-deck.is-next.is-prepared {
+  border-color: rgba(255, 67, 198, .50);
+  box-shadow: inset 0 0 24px rgba(255, 67, 198, .07), 0 0 22px rgba(255, 67, 198, .08);
+}
+.hbg-vibra-pro .vibra-dj-deck strong,
+.hbg-vibra-pro .vibra-dj-track strong {
+  display: block;
+  margin: 12px 0 6px;
+  overflow: hidden;
+  color: #f0f7ff;
+  font-family: var(--font-display, "Orbitron", monospace);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbg-vibra-pro .vibra-dj-energy {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid rgba(145, 107, 255, .24);
+  border-radius: 16px;
+  background: linear-gradient(100deg, rgba(32, 21, 71, .45), rgba(5, 12, 29, .82));
+}
+.hbg-vibra-pro .vibra-dj-energy-meter {
+  height: 8px;
+  margin: 10px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(117, 143, 189, .16);
+}
+.hbg-vibra-pro .vibra-dj-energy-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #35e8ff, #865cff 55%, #ff43c6);
+  box-shadow: 0 0 16px rgba(255, 67, 198, .30);
+}
+.hbg-vibra-pro .vibra-dj-mode-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 620px;
+  margin: 18px auto;
+}
+.hbg-vibra-pro .vibra-dj-mode-grid .vibra-dj-mode {
+  min-height: 76px;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 67, 198, .50);
+  border-radius: 18px;
+  background: linear-gradient(105deg, rgba(0, 191, 255, .12), rgba(113, 64, 222, .20), rgba(255, 55, 190, .16));
+  box-shadow: 0 0 28px rgba(110, 79, 255, .12), inset 0 1px rgba(255, 255, 255, .10);
+}
+.hbg-vibra-pro .vibra-dj-mode-grid .vibra-dj-mode.is-active {
+  border-color: rgba(255, 100, 212, .78);
+  box-shadow: 0 0 0 1px rgba(255, 67, 198, .15), 0 0 34px rgba(255, 67, 198, .20), inset 0 0 30px rgba(255, 67, 198, .08);
+}
+@media (max-width: 600px) {
+  .hbg-vibra-pro .vibra-dj-deck-grid { grid-template-columns: minmax(0, 1fr); }
+  .hbg-vibra-pro .vibra-dj-header { align-items: flex-start; flex-direction: column; }
+  .hbg-vibra-pro .vibra-dj-mode-grid .vibra-dj-mode { min-height: 70px; padding: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbg-vibra-pro .vibra-dj-console::before { display: none; }
+}
