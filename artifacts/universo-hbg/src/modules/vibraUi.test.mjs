@@ -31,6 +31,13 @@ test("one Modo Fiesta control contains the single DJ console; Auto DJ is an inte
   assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
 });
 
+test("Auto DJ applies bounded tempo matching only after the next deck is prepared", () => {
+  assert.match(source, /engine\\.setIncomingTempoMatch\\(currentBpm, nextBpm\\)/);
+  assert.match(source, /bpmConfidence \\?\\? 0\\) >= 0\\.4/);
+  assert.match(source, /AJUSTE TEMPO/);
+  assert.match(source, /alineación de fase\\/beat-grid.*no están implementados/);
+});
+
 test("voice and HBG Core activation open the shared DJ console", () => {
   assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?setPartyMode\(enabled\)[\s\S]*?if \(enabled\) setView\("dj"\)/);
   assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
