@@ -90,7 +90,17 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <div className="hbg-home-content">
           <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
             <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
-            <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Emblema de marca HBG">HBG</span></div>
+            <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" role="img" aria-label="Emblema abstracto de la marca HBG">
+                <svg viewBox="0 0 170 52" aria-hidden="true" focusable="false">
+                  <defs><linearGradient id="hbg-signature-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff"/><stop offset=".48" stopColor="#c7a4ff"/><stop offset="1" stopColor="#61e5ff"/></linearGradient></defs>
+                  <g fill="none" stroke="url(#hbg-signature-metal)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 38 C14 26 18 9 24 8 C30 7 19 32 25 35 C30 38 38 13 44 10 C50 8 43 32 50 35 C56 37 62 18 69 13"/>
+                    <path d="M72 37 C76 24 81 8 87 9 C94 10 80 23 83 25 C101 14 106 25 93 32 C84 37 81 38 83 42 C90 49 105 38 111 28"/>
+                    <path d="M121 29 C126 13 141 8 151 15 C159 21 150 28 142 26 C133 24 128 36 134 42 C141 49 157 40 163 28 C166 21 160 14 153 14"/>
+                  </g>
+                  <path d="M8 45 C46 49 116 49 163 44" fill="none" stroke="#b991ff" strokeOpacity=".6" strokeWidth="1.2" strokeLinecap="round"/>
+                </svg>
+              </span></div>
             <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar">🐺</span><span><strong>Tu perfil HBG</strong><small>Identidad del universo</small></span></div><div className="hbg-home-xp-label"><span>Tu actividad</span><span>Se construye al explorar</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Conoce tu universo →</button></section>
           </section>
 
