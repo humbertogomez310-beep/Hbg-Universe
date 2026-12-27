@@ -433,7 +433,7 @@
 }
 
 /* HBG CORE — the conversation is a first-class workspace, not a small overlay. */
-.hbg-app-experience-core {
+.hbg-app-experience-core:has(.hbg-core-module-chat) {
   display: flex;
   flex-direction: column;
   min-height: 0;
