@@ -55,3 +55,8 @@ La secuencia de trabajo favoreció completar piezas de arquitectura y conectar m
 ## Actualización posterior — mezcla BPM
 
 Se añadió al motor de dos decks un ajuste de tempo de hasta ±6% cuando el BPM actual y el entrante superan el umbral de confianza. Se normalizan lecturas de mitad/doble tiempo y se solicita conservación de tono cuando la plataforma lo soporta. Se añadieron pruebas unitarias para la función de cálculo, el deck entrante y el reinicio del ajuste. Esto no acredita sincronización de fase real; esa capacidad continúa pendiente de una implementación basada en beat-grid/transitorios y de validación auditiva en el teléfono.
+
+
+## Preparación de candidata para validación del OWNER
+
+Se abrió el PR borrador #219 desde `work/isolated-improvements-2026-12-25` hacia `deploy/pwa-render`. El PR no está fusionado ni desplegado; su propósito es ejecutar CI y compilar el APK debug sobre el commit exacto. La validación final en el teléfono pertenece al OWNER y es condición previa a cualquier release.
