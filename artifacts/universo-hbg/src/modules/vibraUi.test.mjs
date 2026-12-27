@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
 const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
+const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", import.meta.url), "utf8");
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
@@ -28,7 +29,7 @@ test("one Modo Fiesta control contains the single DJ console; Auto DJ is an inte
   assert.match(modeGrid, /<strong>MODO FIESTA<\/strong>/);
   assert.doesNotMatch(modeGrid, /<strong>AUTO DJ<\/strong>/);
   assert.match(source, /AUTO DJ CONDUCE LA MEZCLA/);
-  assert.doesNotMatch(source, /FIESTA PRO/);
+  assert.match(source, /MODO FIESTA PRO/);
   assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
 });
 
@@ -177,4 +178,19 @@ test("Karaoke is controlled by its own persistent toggle inside the single party
   assert.match(source, /KARAOKE \{karaokeEnabled \? "ACTIVO" : "INACTIVO"\}/);
   assert.match(source, /writeStoredValue\("hbg_vibra_karaoke_enabled", String\(next\)\)/);
   assert.match(source, /\{partyMode && karaokeEnabled && \(/);
+});
+
+test("player exposes the single integrated Party Pro entry without creating a second DJ screen", () => {
+  assert.equal((source.match(/className="vibra-party-entry"/g) ?? []).length, 1);
+  assert.match(source, /dispatchAction\("music\.party", \{ enabled: true \}\)/);
+  assert.match(source, /<strong>MODO FIESTA PRO<\/strong>/);
+  assert.match(source, /Auto DJ · mezcla continua en una sola cabina/);
+  assert.equal((source.match(/aria-label="Cabina única DJ VIBRA · Modo Fiesta"/g) ?? []).length, 1);
+});
+
+test("all nine VIBRA sections stay visible in a mobile grid without horizontal swipe", () => {
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
+  assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
 });
