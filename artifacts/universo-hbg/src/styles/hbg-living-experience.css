@@ -431,3 +431,111 @@
   .hbg-nav-item,
   .hbg-app-experience-core .hbg-core-subnav button { transition: none; }
 }
+
+/* HBG CORE — the conversation is a first-class workspace, not a small overlay. */
+.hbg-app-experience-core {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.hbg-app-experience-core > .hbg-core-module-chat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.hbg-app-experience-core .hbg-core-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hbg-app-experience-core .hbg-core-chat-messages {
+  padding: 12px 10px;
+  border: 1px solid rgba(179,154,255,.16);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(179,154,255,.07), transparent 46%),
+    linear-gradient(160deg, rgba(7,13,32,.62), rgba(5,10,25,.8));
+}
+.hbg-app-experience-core .hbg-core-chat-input {
+  align-items: flex-end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(179,154,255,.25);
+  border-radius: 16px;
+  background: linear-gradient(110deg, rgba(18,17,45,.96), rgba(8,20,39,.98));
+  box-shadow: 0 8px 28px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.05);
+}
+.hbg-app-experience-core .hbg-core-composer-field {
+  min-height: 42px;
+  max-height: 116px;
+  padding: 10px 13px;
+  line-height: 1.4;
+  font-size: 14px;
+  color: #f2f3ff;
+  resize: none;
+  overflow-y: auto;
+}
+.hbg-app-experience-core .hbg-core-send {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.hbg-app-experience-core .hbg-core-quick-commands {
+  gap: 7px;
+  padding: 3px 0;
+}
+.hbg-app-experience-core .hbg-core-quick-commands button {
+  border: 1px solid rgba(179,154,255,.22);
+  border-radius: 999px;
+  background: rgba(25,22,53,.72);
+  color: #d9caff;
+}
+.hbg-app-experience-core .hbg-core-quick-commands button:hover {
+  border-color: rgba(75,217,231,.56);
+  color: #aef5ff;
+  box-shadow: 0 0 15px rgba(75,217,231,.12);
+}
+
+/* INSTINTO — creative studio surfaces share VIBRA's glass, depth and compact controls. */
+.hbg-app-experience-instinto .hbg-card {
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(75,217,231,.075), transparent 48%),
+    linear-gradient(150deg, rgba(20,18,48,.96), rgba(7,14,32,.98));
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 12px 30px rgba(0,0,0,.2);
+}
+.hbg-app-experience-instinto .hbg-list-item {
+  min-height: 54px;
+  border-radius: 13px;
+  border-color: rgba(181,138,255,.2);
+  background: linear-gradient(110deg, rgba(21,23,53,.9), rgba(7,14,32,.95));
+}
+.hbg-app-experience-instinto .hbg-input {
+  min-width: 0;
+  border-radius: 12px;
+  border-color: rgba(181,138,255,.26);
+  background: rgba(4,10,27,.78);
+  color: #f1edff;
+}
+.hbg-app-experience-instinto .hbg-textarea {
+  min-height: 120px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.hbg-app-experience-instinto .hbg-btn {
+  min-height: 38px;
+  border-radius: 11px;
+}
+.hbg-app-experience-instinto .hbg-badge {
+  border-radius: 999px;
+  background: rgba(181,138,255,.09);
+}
+@media (max-width: 800px) {
+  .hbg-app-experience-instinto .mod-header { min-height: 74px; }
+  .hbg-app-experience-instinto .hbg-textarea { min-height: 112px; }
+  .hbg-app-experience-core .hbg-core-chat-input { padding: 7px; }
+  .hbg-app-experience-core .hbg-core-composer-field { min-height: 44px; font-size: 16px; }
+}
+
