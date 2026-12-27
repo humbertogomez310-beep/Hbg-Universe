@@ -32,6 +32,22 @@ internal object SpeechLocaleSelector {
         return installed.first()
     }
 
+    /**
+     * Selects an installed offline voice only. If no offline voice matches the
+     * device language preferences, use another offline voice rather than
+     * silently sending speech to a network-backed TTS provider.
+     */
+    fun <T> selectOfflineVoice(
+        voices: List<T>,
+        preferredLocales: List<Locale>,
+        isOffline: (T) -> Boolean,
+        localeOf: (T) -> Locale,
+    ): T? {
+        val offlineVoices = voices.filter(isOffline)
+        return selectBestVoice(offlineVoices, preferredLocales, localeOf)
+            ?: offlineVoices.firstOrNull()
+    }
+
     fun <T> selectBestVoice(
         voices: List<T>,
         preferredLocale: Locale,
