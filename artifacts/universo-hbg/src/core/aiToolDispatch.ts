@@ -31,7 +31,8 @@ const MOOD_MODES = new Set([
   "party", "focus", "creative", "chill", "nostalgia", "sad",
   "happy", "romantic", "dance", "sing", "ambient", "normal",
 ]);
-const MODULE_IDS = new Set(["universo", "instinto", "vibra", "terminador"]);
+// Terminador IA is OWNER-only infrastructure and must never be opened by public AI navigation.
+const MODULE_IDS = new Set(["universo", "instinto", "vibra"]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
