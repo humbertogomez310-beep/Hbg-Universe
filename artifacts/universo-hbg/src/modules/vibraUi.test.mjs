@@ -104,8 +104,8 @@ test("device scans preserve short tracks and voice recordings regardless of dura
   const bridgeSource = readFileSync(new URL("./androidMediaStoreBridge.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /voiceNoteName|duration < 60|shortFiles|voiceNotes/);
   assert.doesNotMatch(bridgeSource, /VOICE_NOTE_NAME_PATTERN|duration < 60|shortAudio|voiceNotes|includeVoiceNotes/);
-  assert.match(source, /let duration = 0;[\\s\\S]*?duration = await getAudioDuration\\(file\\)/);
-  assert.match(bridgeSource, /const duration = Number\\.isFinite\\(rawDuration\\) \\? Math\\.max\\(0, rawDuration\\) : 0/);
+  assert.match(source, /let duration = 0;[\s\S]*?duration = await getAudioDuration\(file\)/);
+  assert.match(bridgeSource, /const duration = Number\.isFinite\(rawDuration\) \? Math\.max\(0, rawDuration\) : 0/);
 });
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
   assert.match(source, /for \(const file of Array\.from\(files\)\)/);
