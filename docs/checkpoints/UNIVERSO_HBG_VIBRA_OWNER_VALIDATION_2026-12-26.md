@@ -55,3 +55,15 @@ El diff del PR #219 no modifica `instinto.tsx` ni archivos del módulo INSTINTO.
 4. Recibir sus observaciones y corregir los defectos confirmados.
 5. Cerrar VIBRA después de pruebas y regresiones.
 6. Entonces iniciar la auditoría integral y el pulido global de Universo HBG, preservando los módulos funcionales existentes.
+
+
+## Resultado automatizado — candidato listo para instalar y probar
+
+- SHA final automatizado: `d87f32a260fe6d19b82f93bafee98f9ac8f316fc`.
+- HBG Universe CI: **success** — https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52052599110
+- Android APK debug: **success** — https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52052599126
+- Artefacto GitHub: `universo-hbg-android-debug-d87f32a260fe6d19b82f93bafee98f9ac8f316fc`, ID `17953595822`, retención hasta 10-01-2027.
+- SHA-256: `5fc720df359edac6f4e8370515dacf04c5b9f54577e97385b96fe6968bb93d0b`.
+- El paquete debug es `com.hbg.universe.debug` con etiqueta de prueba; puede instalarse al lado de la aplicación estable.
+- CI incluye pruebas API/Universo, typecheck, build producción y PWA. El workflow Android completó pruebas unitarias y empaquetado del APK.
+- La rama y PR siguen aislados, en borrador, sin merge ni despliegue. La siguiente acción es la validación del OWNER en el teléfono; después se corregirá lo que reporte y se repetirá CI/APK sobre cada nuevo SHA.
