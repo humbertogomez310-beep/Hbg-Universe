@@ -67,3 +67,10 @@ El diff del PR #219 no modifica `instinto.tsx` ni archivos del módulo INSTINTO.
 - El paquete debug es `com.hbg.universe.debug` con etiqueta de prueba; puede instalarse al lado de la aplicación estable.
 - CI incluye pruebas API/Universo, typecheck, build producción y PWA. El workflow Android completó pruebas unitarias y empaquetado del APK.
 - La rama y PR siguen aislados, en borrador, sin merge ni despliegue. La siguiente acción es la validación del OWNER en el teléfono; después se corregirá lo que reporte y se repetirá CI/APK sobre cada nuevo SHA.
+
+
+## Revisión de privacidad de voz — 27-12-2026
+
+Se detectó que TextToSpeech podía recurrir a voces de red si no encontraba una voz offline compatible con el idioma preferido. Se corrigió para seleccionar exclusivamente voces instaladas offline y desactivar la respuesta hablada cuando el dispositivo no tenga ninguna. Se añadieron pruebas de selección offline y rechazo del fallback de red. La revisión física debe confirmar el estado de voz disponible/no disponible según los paquetes del teléfono.
+
+El workflow Android ahora también se ejecuta al hacer push a la rama aislada de trabajo, de modo que cada corrección que se integre allí puede producir un APK debug del mismo SHA sin tener que marcar el PR como listo para revisión.
