@@ -96,7 +96,8 @@ Esta sección prevalece sobre los estados históricos anteriores de este documen
 - Se detectó y cerró una brecha en la navegación asistida por IA: Terminador IA ya no es un destino permitido para las herramientas públicas de HBG Core. Se añadieron pruebas que impiden despachar esa navegación. La opción [b] y Terminador siguen siendo exclusivos del OWNER.
 - El APK de depuración usa el identificador independiente `com.hbg.universe.debug` y la etiqueta `Universo HBG (Prueba)`, para instalarse al lado de la aplicación estable sin reemplazarla. No es APK de producción ni está firmado con la clave permanente.
 - La PWA precarga el shell y los recursos iniciales; los chunks de módulos cargados bajo demanda se guardan en caché cuando se usan por primera vez con conexión. Por tanto, para probar esos módulos sin conexión, hay que abrirlos al menos una vez mientras haya red. API, autenticación y funciones de servidor no se convierten en offline por este mecanismo.
-- La retrospectiva está guardada en `docs/RETROSPECTIVA_VIBRA_HBG_2026-12.md`. INSTINTO no ha sido modificado en sus archivos de módulo durante este bloque.
+- La retrospectiva está guardada en `docs/RETROSPECTIVA_VIBRA_HBG_2026-12.md`.
+- Revisión adicional de privacidad Android: se eliminó el fallback de TextToSpeech a voces de red. Solo se seleccionan voces instaladas que Android marca como offline; si no hay ninguna, la voz hablada se informa como no disponible. Hay pruebas unitarias para impedir regresiones. El reconocimiento continúa siendo on-device. INSTINTO no ha sido modificado en sus archivos de módulo durante este bloque.
 - El CI y el APK deben aprobar sobre el SHA final de PR #219. Los resultados de commits anteriores no sustituyen esa comprobación. La revisión visual y de audio real en el teléfono corresponde al OWNER.
 - PR #219 permanece en borrador, no fusionado y sin despliegue. No se ha cambiado la fuente de código a Replit ni se ha publicado a producción.
 
