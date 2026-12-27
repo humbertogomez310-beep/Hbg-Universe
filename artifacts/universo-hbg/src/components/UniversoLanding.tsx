@@ -90,7 +90,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <div className="hbg-home-content">
           <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
             <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
-            <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature">Humberto Gómez Pedro</span></div>
+            <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Emblema de marca HBG">HBG</span></div>
             <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar">🐺</span><span><strong>Tu perfil HBG</strong><small>Identidad del universo</small></span></div><div className="hbg-home-xp-label"><span>Tu actividad</span><span>Se construye al explorar</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Conoce tu universo →</button></section>
           </section>
 
@@ -109,7 +109,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
             <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADO DEL UNIVERSO</h2><div className="hbg-home-stat-row"><span>Módulos principales</span><b>{appCards.length} accesos</b></div><div className="hbg-home-stat-row"><span>Conectividad</span><b className={`hbg-home-connectivity-text status-${connectivity.status}`}>{connectivity.status === "online" ? "En línea" : connectivity.status === "offline" ? "Sin conexión" : connectivity.status === "local-only" ? "Modo local" : connectivity.status === "checking" ? "Comprobando" : "Servicio limitado"}</b></div><div className="hbg-home-stat-row"><span>Experiencia</span><b>Local-first</b></div><div className="hbg-home-stat-row"><span>Instalación</span><b>Aplicación PWA</b></div><button className="hbg-home-text-action" onClick={() => setShowUnifiedInstall(true)}>Instalar Universo HBG →</button></article>
           </section>
 
-          <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola. Soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={onVoiceToggle}>{voiceControlsVisible ? "Ocultar voz" : "◉ Hablar con HBG CORE"}</button></footer>
+          <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola. Soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat de HBG CORE">◈ Abrir chat HBG CORE</button></footer>
         </div>
       </section>
       {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
