@@ -23,10 +23,11 @@ test("one Modo Fiesta control contains the single DJ console; Auto DJ is an inte
   const modeGridStart = source.indexOf('<div className="vibra-dj-mode-grid">', panelIndex);
   const modeGridEnd = source.indexOf('</div>', source.indexOf('</button>', modeGridStart)) + '</div>'.length;
   const modeGrid = source.slice(modeGridStart, modeGridEnd);
-  assert.equal((modeGrid.match(/className=\{\x60vibra-dj-mode/g) ?? []).length, 1, "exactly one visible mode control exists");
+  assert.equal((modeGrid.match(/vibra-dj-mode vibra-dj-party/g) ?? []).length, 1, "exactly one visible mode control exists");
   assert.match(modeGrid, /<strong>MODO FIESTA<\/strong>/);
   assert.doesNotMatch(modeGrid, /<strong>AUTO DJ<\/strong>/);
   assert.match(source, /AUTO DJ CONDUCE LA MEZCLA/);
+  assert.doesNotMatch(source, /FIESTA PRO/);
   assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
 });
 
@@ -157,4 +158,12 @@ test("VIBRA profile adds time-based mood recommendation and real recent local tr
   assert.match(source, /Últimas escuchas/);
   assert.match(source, /profileAnalyzedTrackCount/);
   assert.match(source, /vibra-profile-insights/);
+});
+
+
+test("Karaoke is controlled by its own persistent toggle inside the single party booth", () => {
+  assert.match(source, /const \[karaokeEnabled, setKaraokeEnabled\] = useState\(\(\) => readStoredValue\("hbg_vibra_karaoke_enabled"\) === "true"\)/);
+  assert.match(source, /KARAOKE \{karaokeEnabled \? "ACTIVO" : "INACTIVO"\}/);
+  assert.match(source, /writeStoredValue\("hbg_vibra_karaoke_enabled", String\(next\)\)/);
+  assert.match(source, /\{partyMode && karaokeEnabled && \(/);
 });
