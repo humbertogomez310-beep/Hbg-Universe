@@ -883,7 +883,7 @@
 /* VIBRA PRO — compact music-first player and always-visible screen navigation. */
 .hbg-vibra-pro .vibra-subnav {
   display: grid !important;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px !important;
   overflow: visible !important;
   scrollbar-width: none !important;
@@ -896,9 +896,20 @@
   border-radius: 10px !important;
   font-size: 8px !important;
   line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.hbg-vibra-pro .vibra-subnav-icon {
+  flex: 0 0 auto;
+  color: #75dfff;
+  font-size: 13px;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(71,208,255,.48);
 }
 .hbg-vibra-pro .vibra-player-layout { max-width: 760px !important; }
 .hbg-vibra-pro .vibra-player-card {
