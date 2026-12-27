@@ -11,6 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.hbg.universe"
+        manifestPlaceholders["applicationLabel"] = "Universo HBG"
         minSdk = 26
         targetSdk = 35
         versionCode = 2
@@ -38,6 +39,11 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["applicationLabel"] = "Universo HBG (Prueba)"
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (releaseSigningReady) {
