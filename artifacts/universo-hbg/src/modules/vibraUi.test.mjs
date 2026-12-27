@@ -197,6 +197,8 @@ test("secondary VIBRA tools stay visible without duplicating the four primary bo
     assert.match(navItems, new RegExp("id: \"" + id + "\""));
   }
   assert.equal((navItems.match(/id: "/g) ?? []).length, 5);
+  assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
+  assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
