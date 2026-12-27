@@ -1507,7 +1507,7 @@ export function VibraModule() {
     setMusicDirection(checkpoint.direction);
     setRecentTrackIds(checkpoint.recentTrackIds.filter((id) => availableIds.has(id)));
     setAutoDjEnabled(true);
-    setPartyMode(false);
+    setPartyMode(true);
     activeSequenceRef.current = null;
     const restored = await loadTrackRef.current(
       checkpoint.currentTrackId,
@@ -2110,14 +2110,15 @@ export function VibraModule() {
         const enabled = payload.enabled;
         if (enabled && !autoDjQueueIdsRef.current) autoDjQueueIdsRef.current = tracks.map((track) => track.id);
         setAutoDjEnabled(enabled);
+        setPartyMode(enabled);
         if (enabled) setView("dj");
-        else setPartyMode(false);
+        else setView((current) => current === "dj" ? "player" : current);
         if (enabled && audioRef.current?.paused !== false && tracks.length > 0) {
           if (audioRef.current?.src) {
             await togglePlay();
             if (audioRef.current && !audioRef.current.paused) return result(true, { enabled, isPlaying: true });
           }
-          const next = selectNextAutoDjTrack(tracks, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
+          const next = selectNextAutoDjTrack(tracks, currentId, recentTrackIds, { ...musicDirection, mood: undefined });
           if (!next) return result(false, undefined, tracks.length <= 1
             ? "Auto DJ necesita al menos dos canciones en la biblioteca para evitar repetir la misma pista."
             : "No se pudo encontrar una pista alternativa reproducible en la biblioteca.");
@@ -2141,10 +2142,13 @@ export function VibraModule() {
           setMusicDirection((current) => ({ ...current, energy: "up" }));
           const autoDjResult = await hbgCore.dispatchAction("music.autoDj", { enabled: true });
           if (!autoDjResult.success) {
-            return result(false, undefined, autoDjResult.error ?? "No se pudo iniciar Auto DJ para Modo Fiesta PRO.");
+            return result(false, undefined, autoDjResult.error ?? "No se pudo iniciar el motor de mezcla de Modo Fiesta.");
           }
+        } else {
+          setAutoDjEnabled(false);
+          setView("player");
         }
-        return result(true, { enabled, autoDj: enabled || autoDjEnabled, view: enabled ? "dj" : undefined });
+        return result(true, { enabled, autoDj: enabled, view: enabled ? "dj" : "player" });
       }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
@@ -2937,7 +2941,7 @@ export function VibraModule() {
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "player", label: "REPRODUCTOR" },
-    { id: "dj", label: "DJ VIBRA" },
+    { id: "dj", label: "MODO FIESTA" },
     { id: "library", label: "BIBLIOTECA" },
     { id: "playlists", label: "PLAYLISTS" },
     { id: "modes", label: "MODOS" },
@@ -2964,7 +2968,15 @@ export function VibraModule() {
       {/* Sub-nav */}
       <div className="vibra-subnav" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
         {NAV_ITEMS.map((n) => (
-          <button className="vibra-subnav-button" key={n.id} onClick={() => setView(n.id)}
+          <button className="vibra-subnav-button" key={n.id} onClick={() => {
+            if (n.id === "dj" && !partyMode) {
+              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
+                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
+              });
+              return;
+            }
+            setView(n.id);
+          }}
             style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
             {n.label}
           </button>
@@ -2984,12 +2996,12 @@ export function VibraModule() {
       )}
 
       {view === "dj" && (
-        <section className={`hbg-card vibra-dj-console ${partyMode ? "is-party" : ""}`} aria-label="Consola DJ VIBRA">
+        <section className={`hbg-card vibra-dj-console ${partyMode ? "is-party" : ""}`} aria-label="Cabina única DJ VIBRA · Modo Fiesta">
           <header className="vibra-dj-header">
             <div>
-              <div className="vibra-dj-eyebrow">VIBRA PRO / LIVE SESSION</div>
-              <h2 className="vibra-dj-title">DJ CONSOLE</h2>
-              <p className="vibra-dj-subtitle">Una sola cabina. Auto DJ dirige la sesión; Fiesta PRO eleva su energía.</p>
+              <div className="vibra-dj-eyebrow">VIBRA PRO / MODO FIESTA</div>
+              <h2 className="vibra-dj-title">DJ VIBRA</h2>
+              <p className="vibra-dj-subtitle">Una sola cabina y un solo DJ. Auto DJ es el motor de mezcla que trabaja dentro de esta sesión.</p>
             </div>
             <div className={`vibra-dj-live ${isPlaying ? "is-live" : ""}`} aria-live="polite">
               <span className="vibra-dj-live-dot" />
@@ -3019,7 +3031,7 @@ export function VibraModule() {
 
           <div className="vibra-dj-stage">
             <div className="vibra-dj-stage-top">
-              <span>{partyMode ? "FIESTA PRO / HIGH ENERGY" : autoDjEnabled ? "AUTO DJ / SESSION CONTROL" : "MANUAL / SESSION READY"}</span>
+              <span>{partyMode ? "MODO FIESTA / ENERGÍA ALTA" : "MODO FIESTA / CONTROL MANUAL"}</span>
               <span>{tracks.length} PISTAS LOCALES</span>
             </div>
 
@@ -3130,39 +3142,21 @@ export function VibraModule() {
           <div className="vibra-dj-mode-grid">
             <button
               type="button"
-              className={`vibra-dj-mode ${autoDjEnabled ? "is-active" : ""}`}
-              aria-pressed={autoDjEnabled}
-              onClick={() => {
-                const enabled = !autoDjEnabled;
-                void hbgCore.dispatchAction("music.autoDj", { enabled }).then((actionResult) => {
-                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo cambiar Auto DJ.");
-                });
-              }}
-            >
-              <span className="vibra-dj-mode-icon">◉</span>
-              <span className="vibra-dj-mode-copy">
-                <strong>AUTO DJ</strong>
-                <small>{autoDjEnabled ? "CONDUCCIÓN AUTOMÁTICA ACTIVA" : "SELECCIÓN AUTOMÁTICA DESACTIVADA"}</small>
-              </span>
-              <span className="vibra-dj-mode-state">{autoDjEnabled ? "ON" : "OFF"}</span>
-            </button>
-            <button
-              type="button"
               className={`vibra-dj-mode vibra-dj-party ${partyMode ? "is-active" : ""}`}
               aria-pressed={partyMode}
               onClick={() => {
                 const enabled = !partyMode;
                 void hbgCore.dispatchAction("music.party", { enabled }).then((actionResult) => {
-                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo activar Modo Fiesta PRO.");
+                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo cambiar Modo Fiesta.");
                 });
               }}
             >
               <span className="vibra-dj-mode-icon">✦</span>
               <span className="vibra-dj-mode-copy">
-                <strong>FIESTA PRO</strong>
-                <small>{partyMode ? "PERFIL DE FIESTA ACTIVO" : "ACTIVA EL PERFIL DE FIESTA"}</small>
+                <strong>MODO FIESTA</strong>
+                <small>{partyMode ? "SESIÓN DJ ACTIVA · AUTO DJ CONDUCE LA MEZCLA" : "ACTIVA LA ÚNICA CABINA DJ VIBRA"}</small>
               </span>
-              <span className="vibra-dj-mode-state">{partyMode ? "ON" : "OFF"}</span>
+              <span className="vibra-dj-mode-state">{partyMode ? "ACTIVO" : "INICIAR"}</span>
             </button>
           </div>
 
