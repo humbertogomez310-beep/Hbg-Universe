@@ -141,3 +141,14 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
   assert.match(source, /\{ id: "perfil", label: "Perfil"/);
 });
+
+
+test("VIBRA profile adds time-based mood recommendation and real recent local tracks", () => {
+  assert.match(source, /profileTimeMoodSuggestion/);
+  assert.match(source, /REPRODUCIR SUGERENCIA/);
+  assert.match(source, /activateMood\(profileTimeMoodSuggestion\.mode\)/);
+  assert.match(source, /profileRecentTracks/);
+  assert.match(source, /Últimas escuchas/);
+  assert.match(source, /profileAnalyzedTrackCount/);
+  assert.match(source, /vibra-profile-insights/);
+});
