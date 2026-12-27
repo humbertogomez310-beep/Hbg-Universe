@@ -68,3 +68,8 @@ La implementación actual está en `humbertogomez310-beep/Hbg-Universe`, rama `w
 - El CI de la corrección debe terminar correctamente antes de marcar el cierre técnico automatizado.
 
 Esta sección es la referencia vigente y reemplaza el estado anterior que decía que MediaStore todavía no existía.
+
+## Revisión adicional de privacidad de voz — 27-12-2026
+
+La revisión del código nativo detectó que TextToSpeech prefería voces offline, pero podía recurrir a una voz de red cuando no encontraba una voz local coincidente. Eso contradecía el requisito de no enviar voz a terceros. Se corrigió: HBG selecciona exclusivamente voces instaladas que Android marca como offline; si no existe ninguna, informa que la voz hablada no está disponible y no usa una voz de red. Se añadieron pruebas para comprobar ambos casos. El reconocimiento de voz ya utilizaba el reconocedor on-device y mantiene ese comportamiento. La disponibilidad real depende de los paquetes de idioma instalados en el teléfono y debe verificarse en la prueba física.
+
