@@ -1051,3 +1051,10 @@
   .hbg-vibra-pro .vibra-party-entry:hover { transform: none; }
 }
 
+.hbg-vibra-pro .vibra-subnav-button:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 2px solid rgba(105, 228, 255, .92);
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(79, 212, 255, .28);
+}
