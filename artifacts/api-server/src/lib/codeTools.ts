@@ -201,15 +201,16 @@ async function safeAbsolutePath(
   return target;
 }
 
-async function assertWriteGrant(
+async function withWriteGrant<T>(
   context: HBGAuthContext | undefined,
   resourcePath: string,
-): Promise<void> {
+  operation: () => Promise<T>,
+): Promise<T> {
   if (!context) {
     throw new Error("Se requiere un contexto autenticado de HBG Authority.");
   }
-  const { assertPermissionGrant } = await import("./permissionGrants");
-  await assertPermissionGrant(context, resourcePath);
+  const { withPermissionGrant } = await import("./permissionGrants");
+  return withPermissionGrant(context, resourcePath, operation);
 }
 
 export async function inspectFile(relativePath: string) {
@@ -284,46 +285,47 @@ export async function writeFile(
     throw new Error("El contenido excede el límite de escritura.");
   }
 
-  await assertWriteGrant(context, normalized);
-  const target = await safeAbsolutePath(normalized, true);
-  const root = await fs.realpath(WORKSPACE_ROOT);
-  const directoryHandle = await openSafeDirectory(root, path.dirname(target));
-  const destination = pathFromDirectoryHandle(
-    directoryHandle,
-    path.basename(target),
-  );
-  let mode = 0o600;
-  try {
-    try {
-      const existing = await fs.lstat(destination);
-      if (existing.isSymbolicLink() || !existing.isFile()) {
-        throw new Error("Solo se pueden reemplazar archivos regulares.");
-      }
-      mode = existing.mode & 0o777;
-    } catch (error) {
-      if (!isNotFound(error)) throw error;
-    }
-
-    const temporary = pathFromDirectoryHandle(
+  return withWriteGrant(context, normalized, async () => {
+    const target = await safeAbsolutePath(normalized, true);
+    const root = await fs.realpath(WORKSPACE_ROOT);
+    const directoryHandle = await openSafeDirectory(root, path.dirname(target));
+    const destination = pathFromDirectoryHandle(
       directoryHandle,
-      `.hbg-write-${randomUUID()}.tmp`,
+      path.basename(target),
     );
-    const handle = await fs.open(temporary, "wx", mode);
+    let mode = 0o600;
     try {
-      await handle.writeFile(content, "utf8");
-      await handle.sync();
-      await handle.close();
-      await fs.rename(temporary, destination);
-    } catch (error) {
-      await handle.close().catch(() => undefined);
-      await fs.unlink(temporary).catch(() => undefined);
-      throw error;
-    }
-  } finally {
-    await directoryHandle.close();
-  }
+      try {
+        const existing = await fs.lstat(destination);
+        if (existing.isSymbolicLink() || !existing.isFile()) {
+          throw new Error("Solo se pueden reemplazar archivos regulares.");
+        }
+        mode = existing.mode & 0o777;
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
 
-  return { path: normalized, bytes };
+      const temporary = pathFromDirectoryHandle(
+        directoryHandle,
+        `.hbg-write-${randomUUID()}.tmp`,
+      );
+      const handle = await fs.open(temporary, "wx", mode);
+      try {
+        await handle.writeFile(content, "utf8");
+        await handle.sync();
+        await handle.close();
+        await fs.rename(temporary, destination);
+      } catch (error) {
+        await handle.close().catch(() => undefined);
+        await fs.unlink(temporary).catch(() => undefined);
+        throw error;
+      }
+    } finally {
+      await directoryHandle.close();
+    }
+
+    return { path: normalized, bytes };
+  });
 }
 
 export async function deleteFile(
@@ -331,24 +333,25 @@ export async function deleteFile(
   context?: HBGAuthContext,
 ): Promise<{ path: string }> {
   const normalized = normalizedRelativePath(relativePath);
-  await assertWriteGrant(context, normalized);
-  const target = await safeAbsolutePath(normalized);
-  const root = await fs.realpath(WORKSPACE_ROOT);
-  const directoryHandle = await openSafeDirectory(root, path.dirname(target));
-  try {
-    const destination = pathFromDirectoryHandle(
-      directoryHandle,
-      path.basename(target),
-    );
-    const stat = await fs.lstat(destination);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error("Solo se pueden eliminar archivos regulares.");
+  return withWriteGrant(context, normalized, async () => {
+    const target = await safeAbsolutePath(normalized);
+    const root = await fs.realpath(WORKSPACE_ROOT);
+    const directoryHandle = await openSafeDirectory(root, path.dirname(target));
+    try {
+      const destination = pathFromDirectoryHandle(
+        directoryHandle,
+        path.basename(target),
+      );
+      const stat = await fs.lstat(destination);
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error("Solo se pueden eliminar archivos regulares.");
+      }
+      await fs.unlink(destination);
+      return { path: normalized };
+    } finally {
+      await directoryHandle.close();
     }
-    await fs.unlink(destination);
-    return { path: normalized };
-  } finally {
-    await directoryHandle.close();
-  }
+  });
 }
 
 export async function runSafeWorkspaceScript(
