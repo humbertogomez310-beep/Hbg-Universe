@@ -92,9 +92,14 @@ Esta actualización sustituye cualquier estado anterior que describa como pendie
 - El importador Android copia secuencialmente audio autorizado a la biblioteca local de VIBRA. Los archivos originales no se mueven ni se borran.
 - Se corrigió una regresión: el escaneo Android y el escaneo local de carpetas ya no descartan audio por durar menos de 60 segundos ni por llamarse nota de voz/grabación. Si no se pueden leer metadatos de duración, el archivo autorizado se conserva y se registra con duración desconocida para limitar únicamente la comparación de duplicados.
 - Se añadió una prueba de regresión que exige conservar pistas cortas y grabaciones independientemente del nombre o duración.
-- El crossfade de dos decks existe como mezcla real con curvas de potencia constante. La sincronización automática de tempo/beatmatching entre canciones todavía no está implementada; no debe presentarse como terminada.
+- El crossfade de dos decks existe como mezcla real con curvas de potencia constante. Se añadió corrección automática de tempo BPM de hasta ±6% cuando ambos análisis tienen confianza suficiente, con conservación de tono cuando el navegador la soporta. La alineación de fase/transitorios (beat-grid) y el análisis ambiental siguen pendientes; no debe presentarse el beatmatching completo como terminado.
 - El visualizador de frecuencias utiliza el analizador de audio cuando está disponible. La comprobación visual y de comportamiento en el teléfono real sigue siendo del propietario.
 - El CI anterior del commit `3af392b59ecb46fbaa1c88fb1130474fdaa6ca45` pasó todas sus etapas. El CI del commit de esta corrección `3862758b2d5966a63b0161993524fa05a7dfddbc` debe terminar en verde antes de considerar cerrada la validación automatizada.
 - No se ha fusionado esta rama ni se ha desplegado a producción. No se debe declarar VIBRA cerrada para distribución hasta completar las pruebas físicas y resolver los defectos que reporte el propietario.
 
 **Gate físico del propietario:** instalar la candidata Android; probar importación con pistas cortas y grabaciones, biblioteca grande, permisos, reproducción, Auto DJ, continuidad, crossfade, ducking, Karaoke independiente, voz, pantalla apagada y estabilidad térmica/batería. Registrar los resultados y corregir cualquier regresión antes del release.
+
+
+### Actualización de mezcla — BPM sync
+
+La candidata incorpora ajuste de velocidad del deck entrante con un límite de ±6%, normalización de lecturas de medio/doble tiempo y activación solo cuando los dos BPM superan el umbral de confianza. El motor intenta conservar el tono mediante la capacidad del navegador/WebView. Esto mejora la compatibilidad de tempo, pero no alinea la fase exacta de los golpes ni sustituye un beat-grid basado en transitorios. La validación auditiva en el teléfono sigue pendiente.
