@@ -320,7 +320,7 @@ export function Shell() {
 
           <div className="hbg-topbar-voice">
             {!isLandingVisible && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
-            {showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
+            {!isLandingVisible && showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
           </div>
         </header>
 
