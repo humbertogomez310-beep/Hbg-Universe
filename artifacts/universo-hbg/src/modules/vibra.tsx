@@ -711,7 +711,7 @@ export function VibraModule() {
     return nextId ? tracks.find((track) => track.id === nextId) ?? null : null;
   }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, partyMode, activeMode, normalQueueIds, shuffleEnabled, repeatMode]);
   plannedNextTrackRef.current = plannedNextTrack;
-  // DJ transitions belong exclusively to DJ VIBRA / Fiesta PRO.
+  // DJ transitions belong exclusively to the single DJ VIBRA / Modo Fiesta console.
   // The ordinary player uses a single active deck and advances only on ended.
   djTransitionEnabledRef.current = shouldUseDjTransitions(autoDjEnabled, partyMode);
 
