@@ -1086,12 +1086,12 @@ body,
  
 /* CORE IA chat fills the usable viewport; the history scrolls inside its own flex region. */
 .hbg-panel:has(.hbg-core-module-chat) { display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden; }
-.hbg-core-module-chat { display:flex; flex:1; flex-direction:column; min-height:0; height:100%; }
+.hbg-core-module-chat { display:flex; flex:1 1 0%; flex-direction:column; min-height:0; height:auto; }
 .hbg-core-module-chat > .mod-header { flex:0 0 auto; gap:10px; margin-bottom:10px; padding-bottom:8px; }
 .hbg-core-module-chat .mod-icon { font-size:24px; }
 .hbg-core-module-chat .mod-subtitle { font-size:9px; line-height:1.35; }
 .hbg-core-subnav { flex:0 0 auto; }
-.hbg-core-chat { display:flex; flex:1; flex-direction:column; min-height:0; height:100%; }
+.hbg-core-chat { display:flex; flex:1 1 0%; flex-direction:column; min-height:0; height:auto; }
 .hbg-core-chat-status { min-width:0; font-size:10px; line-height:1.35; }
 .hbg-core-chat-messages { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--neon-purple) transparent; }
 .hbg-core-quick-commands, .hbg-core-chat-input { flex:0 0 auto; }
