@@ -486,6 +486,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       if (status === "temporarily-paused") {
         setHandsFreeEnabled(true);
+        setNativeVoiceUserPaused(false);
         setWakePending(false);
       }
       if (status === "user-resumed") {
