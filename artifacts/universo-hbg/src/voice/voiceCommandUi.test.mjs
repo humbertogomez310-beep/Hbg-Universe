@@ -103,3 +103,17 @@ test("Android hands-free exposes explicit standby state and user pause/resume co
   assert.match(source, /resumeVoiceWakeByUser/);
   assert.match(source, /DISABLE_VOICE_WAKE/);
 });
+
+
+test("Android listener offers lock-screen pause, resume, and explicit full shutdown", () => {
+  const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
+  assert.match(service, /ACTION_USER_PAUSE/);
+  assert.match(service, /ACTION_USER_RESUME/);
+  assert.match(service, /Pausar escucha/);
+  assert.match(service, /Reanudar escucha/);
+  assert.match(service, /VISIBILITY_PUBLIC/);
+  assert.match(activity, /POST_NOTIFICATIONS/);
+  assert.match(activity, /pauseVoiceWakeByUser/);
+  assert.match(activity, /resumeVoiceWakeByUser/);
+});
