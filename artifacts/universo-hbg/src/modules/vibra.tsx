@@ -54,7 +54,7 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history";
 
 interface Playlist {
   id: string;
@@ -214,14 +214,14 @@ const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12
 const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
 
 function formatDjAnalysis(track: TrackMeta | null): string {
-  if (!track) return "SIN DATOS DE ANÁLISIS";
+  if (!track) return "El análisis estará disponible al reproducir una canción";
   const facts: string[] = [];
   if (track.bpm && (track.bpmConfidence ?? 0) >= 0.25) facts.push(`${Math.round(track.bpm)} BPM`);
   if (track.musicalKey && (track.keyConfidence ?? 0) >= 0.25) facts.push(track.musicalKey.toUpperCase());
   if ((track.beatStrength ?? 0) >= 0.05) facts.push(`PULSO ${Math.round(track.beatStrength! * 100)}%`);
   if (track.energyLevel !== undefined) facts.push(`ENERGÍA ${Math.round(track.energyLevel * 100)}%`);
   if (track.impactStrength !== undefined) facts.push(`IMPACTO ${Math.round(track.impactStrength * 100)}%`);
-  return facts.length ? facts.join(" · ") : "ANÁLISIS EN PROCESO";
+  return facts.length ? facts.join(" · ") : "Estamos preparando el análisis musical";
 }
 
 function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
@@ -2965,6 +2965,8 @@ export function VibraModule() {
     { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
     { id: "focus", label: "FOCUS", icon: "◎" },
     { id: "relax", label: "RELAX", icon: "☾" },
+    { id: "queue", label: "COLA", icon: "≡" },
+    { id: "history", label: "FAVORITOS", icon: "♡" },
   ];
 
   return (
@@ -2972,8 +2974,8 @@ export function VibraModule() {
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
         <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>◉</span>
         <div className="mod-title-group">
-          <div className="mod-title">VIBRA PRO</div>
-          <div className="mod-subtitle">// motor de audio · {mood.label} · {mood.bpm[0]}–{mood.bpm[1]} BPM</div>
+          <div className="mod-title">VIBRA HBG</div>
+          <div className="mod-subtitle">Tu música, tu energía · {mood.label}</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
@@ -3107,7 +3109,7 @@ export function VibraModule() {
                 {djMixStatus === "mixing" ? "CROSSFADE EN CURSO" :
                   djMixStatus === "ready" ? "SIGUIENTE DECK LISTO" :
                     djMixStatus === "preloading" ? "PREPARANDO SIGUIENTE" :
-                      djMixEngineRef.current ? "MIXER 2 DECKS LISTO" : "MIXER SIMPLE"}
+                      djMixEngineRef.current ? "Mezcla inteligente preparada" : "Reproducción continua"}
               </span>
             </div>
           </div>
@@ -3569,6 +3571,47 @@ export function VibraModule() {
         </section>
         </>
       )}
+      {/* QUEUE — cola real de reproducción, reordenable */}
+      {view === "queue" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Cola de reproducción">
+          <div className="vibra-screen-kicker">TU SIGUIENTE SESIÓN</div>
+          <h2 className="vibra-screen-title">Cola de reproducción</h2>
+          <p className="vibra-screen-copy">{normalQueueIds.length} canciones en la cola. Puedes cambiar el orden o quitar pistas sin detener la reproducción actual.</p>
+          <div className="vibra-queue-list">
+            {normalQueueIds.map((id, index) => {
+              const track = tracks.find((candidate) => candidate.id === id);
+              if (!track) return null;
+              return <div className="vibra-queue-row" key={id}>
+                <span className="vibra-queue-grip" aria-hidden="true">⠿</span>
+                <button type="button" className="vibra-queue-track" onClick={() => { void loadTrack(id, true); setView("player"); }}>
+                  <span className="vibra-queue-art" aria-hidden="true">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span>
+                </button>
+                <button type="button" className="vibra-queue-icon" aria-label={`Mover ${track.title} arriba`} disabled={index===0} onClick={() => setNormalQueueIds((ids) => { const next=[...ids]; [next[index-1],next[index]]=[next[index],next[index-1]]; return next; })}>↑</button>
+                <button type="button" className="vibra-queue-icon" aria-label={`Quitar ${track.title} de la cola`} onClick={() => setNormalQueueIds((ids) => ids.filter((item) => item!==id))}>×</button>
+              </div>;
+            })}
+            {normalQueueIds.length===0 && <div className="vibra-profile-empty">Tu cola está vacía. Añade canciones desde Biblioteca para preparar tu próxima sesión.</div>}
+          </div>
+          <div className="vibra-queue-actions"><button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>Añadir música</button><button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setNormalQueueIds([])} disabled={!normalQueueIds.length}>Limpiar cola</button></div>
+        </section>
+      )}
+
+      {/* FAVORITES AND HISTORY — vistas dedicadas con datos reales */}
+      {view === "history" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Favoritos e historial">
+          <div className="vibra-screen-kicker">TU MÚSICA GUARDADA</div>
+          <h2 className="vibra-screen-title">Favoritos e historial</h2>
+          <div className="vibra-history-section"><h3>♡ Favoritos</h3>
+            {tracks.filter((track) => favorites.has(track.id)).map((track) => <button type="button" className="vibra-queue-row vibra-history-row" key={track.id} onClick={() => { void loadTrack(track.id,true); setView("player"); }}><span className="vibra-queue-art">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span><b>♥</b></button>)}
+            {!tracks.some((track) => favorites.has(track.id)) && <p className="vibra-profile-empty">Tus canciones favoritas aparecerán aquí. Marca el corazón en Biblioteca.</p>}
+          </div>
+          <div className="vibra-history-section"><h3>◷ Recientes</h3>
+            {recentTrackIds.slice(0,12).map((id) => tracks.find((track) => track.id===id)).filter((track): track is TrackMeta => Boolean(track)).map((track) => <button type="button" className="vibra-queue-row vibra-history-row" key={track.id} onClick={() => { void loadTrack(track.id,true); setView("player"); }}><span className="vibra-queue-art">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span><span>▶</span></button>)}
+            {recentTrackIds.length===0 && <p className="vibra-profile-empty">Las canciones que reproduzcas aparecerán aquí.</p>}
+          </div>
+        </section>
+      )}
+
       {/* LIBRARY */}
       {view === "library" && (
         <div>
@@ -3931,7 +3974,7 @@ export function VibraModule() {
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = view === item.id || (
-            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"].includes(view)
+            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"].includes(view)
           );
           return (
             <button
