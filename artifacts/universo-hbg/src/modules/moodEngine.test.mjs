@@ -37,3 +37,20 @@ test("classification is local and does not mutate source metadata", () => {
   classifyTrackMoods(input);
   assert.deepEqual(input, before);
 });
+
+import { inferExplicitUserMood, hasExplicitMusicIntent } from "../core/moodEngine.ts";
+
+test("HBG Core mood inference requires an explicit first-person statement", () => {
+  assert.deepEqual(inferExplicitUserMood("Hoy me siento triste"), {
+    mood: "triste",
+    confidence: 0.9,
+    evidence: "explicit-first-person-statement",
+  });
+  assert.equal(inferExplicitUserMood("No estoy triste"), null);
+  assert.equal(inferExplicitUserMood("La canción es triste"), null);
+});
+
+test("explicit musical direction stays separate from emotional state", () => {
+  assert.equal(hasExplicitMusicIntent("Estoy triste, pon música para bailar"), true);
+  assert.equal(hasExplicitMusicIntent("Estoy triste, pon música"), false);
+});
