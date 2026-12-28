@@ -409,6 +409,7 @@ class MainActivity : Activity() {
             true
         } catch (_: Exception) {
             voiceWakeRequested = false
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
@@ -567,8 +568,8 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
-        @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = pauseVoiceWakeForAmbient()
-        @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = resumeVoiceWakeAfterAmbient()
+        @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = this@MainActivity.pauseVoiceWakeForAmbient()
+        @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = this@MainActivity.resumeVoiceWakeAfterAmbient()
         @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
             if (!voiceWakeRequested) return
             val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE
