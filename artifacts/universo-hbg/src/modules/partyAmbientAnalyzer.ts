@@ -19,6 +19,15 @@ export function classifyAmbientLevel(rms: number): AmbientLevel {
   return "loud";
 }
 
+
+export function resolveAmbientEnergyDirection(
+  level: AmbientLevel,
+  explicitMusicDirection: boolean,
+): "up" | "steady" | null {
+  if (explicitMusicDirection) return null;
+  return level === "lively" || level === "loud" ? "up" : "steady";
+}
+
 export function normalizeAmbientEnergy(rms: number): number {
   if (!Number.isFinite(rms) || rms <= 0) return 0;
   const dbfs = 20 * Math.log10(Math.max(0.000001, rms));
