@@ -236,6 +236,70 @@ function formatDjAnalysis(track: TrackMeta | null): string {
   return facts.length ? facts.join(" · ") : "Estamos preparando el análisis musical";
 }
 
+async function acquireAmbientWakePause(): Promise<boolean> {
+  const bridge = getAndroidBridge();
+  if (!bridge?.pauseVoiceWakeForAmbient) return false;
+  const alreadyPaused = bridge.isVoiceWakeUserPaused?.() === true ||
+    bridge.isVoiceWakeTemporarilyPaused?.() === true;
+  if (alreadyPaused) return bridge.pauseVoiceWakeForAmbient();
+
+  return new Promise<boolean>((resolve, reject) => {
+    let held = false;
+    let acknowledged = false;
+    let settled = false;
+    let timeoutId: number | null = null;
+    const cleanup = () => {
+      window.removeEventListener("hbg:voice-status", onStatus as EventListener);
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    };
+    const finish = (success: boolean, cause?: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (success) resolve(held);
+      else {
+        if (held) bridge.resumeVoiceWakeAfterAmbient?.();
+        reject(cause ?? new Error("No se pudo liberar el micrófono de Manos Libres para analizar el ambiente."));
+      }
+    };
+    const onStatus = (event: Event) => {
+      const status = (event as CustomEvent<{ status?: string }>).detail?.status;
+      if (
+        status === "temporarily-paused" ||
+        status === "user-paused" ||
+        status === "stopped" ||
+        status === "offline-recognition-unavailable" ||
+        status === "offline-language-unavailable" ||
+        status === "microphone-permission-denied" ||
+        status === "start-failed" ||
+        status?.startsWith("recognition-failed")
+      ) {
+        acknowledged = true;
+        if (held) finish(true);
+      }
+    };
+
+    window.addEventListener("hbg:voice-status", onStatus as EventListener);
+    try {
+      held = bridge.pauseVoiceWakeForAmbient?.() ?? false;
+    } catch (cause) {
+      finish(false, cause instanceof Error ? cause : new Error("No se pudo pausar la escucha de HBG CORE."));
+      return;
+    }
+    if (!held) {
+      finish(true);
+      return;
+    }
+    if (acknowledged) {
+      finish(true);
+      return;
+    }
+    timeoutId = window.setTimeout(() => {
+      finish(false, new Error("HBG CORE no confirmó la liberación del micrófono. No inicié el análisis para evitar conflictos entre capturas."));
+    }, 3000);
+  });
+}
+
 function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
   const [heights, setHeights] = useState<number[]>(() => Array(24).fill(4));
   useEffect(() => {
@@ -567,8 +631,16 @@ export function VibraModule() {
     ambientAnalyzerRef.current = analyzer;
     setAmbientAnalysisStatus("starting");
     setError(null);
-    ambientVoiceWakePauseHeldRef.current = getAndroidBridge()?.pauseVoiceWakeForAmbient?.() ?? false;
     try {
+      ambientVoiceWakePauseHeldRef.current = await acquireAmbientWakePause();
+      if (ambientAnalyzerRef.current !== analyzer || !partyMode || view !== "dj") {
+        if (ambientVoiceWakePauseHeldRef.current) {
+          getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+          ambientVoiceWakePauseHeldRef.current = false;
+        }
+        setAmbientAnalysisStatus("idle");
+        return;
+      }
       await analyzer.start((snapshot) => {
         setAmbientSnapshot(snapshot);
         hbgCore.setAmbientContext(snapshot);
