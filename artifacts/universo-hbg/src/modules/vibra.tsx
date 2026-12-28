@@ -582,7 +582,7 @@ export function VibraModule() {
     } catch (cause) {
       ambientAnalyzerRef.current = null;
       if (ambientVoiceWakePauseHeldRef.current) {
-        getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
         ambientVoiceWakePauseHeldRef.current = false;
       }
       setAmbientAnalysisStatus("error");
@@ -600,7 +600,7 @@ export function VibraModule() {
       ambientAnalyzerRef.current = null;
       if (analyzer) void analyzer.stop();
       if (ambientVoiceWakePauseHeldRef.current) {
-        getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
         ambientVoiceWakePauseHeldRef.current = false;
       }
       hbgCore.clearAmbientContext();
