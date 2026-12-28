@@ -75,12 +75,14 @@ class VoiceWakeService : Service() {
             handler.removeCallbacks(restartListening)
             try { recognizer?.cancel() } catch (_: Exception) { }
             listening = false
+            releaseScreenOffWakeLock()
             sendStatus("user-paused")
             updateNotification()
             return START_STICKY
         }
         if (intent?.action == ACTION_USER_RESUME) {
             userPaused = false
+            acquireScreenOffWakeLock()
             sendStatus("user-resumed")
             updateNotification()
             if (!pausedForSpeech) {
@@ -149,6 +151,13 @@ class VoiceWakeService : Service() {
         } catch (_: Exception) {
             sendStatus("wake-lock-unavailable")
         }
+    }
+
+    private fun releaseScreenOffWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) { }
+        wakeLock = null
     }
 
     private fun initializeRecognizer() {
@@ -639,10 +648,7 @@ class VoiceWakeService : Service() {
         try { recognizer?.destroy() } catch (_: Exception) { }
         recognizer = null
         listening = false
-        try {
-            if (wakeLock?.isHeld == true) wakeLock?.release()
-        } catch (_: Exception) { }
-        wakeLock = null
+        releaseScreenOffWakeLock()
         sendStatus("stopped")
         super.onDestroy()
     }
