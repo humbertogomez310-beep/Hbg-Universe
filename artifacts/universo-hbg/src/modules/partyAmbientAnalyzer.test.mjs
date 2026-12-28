@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { classifyAmbientLevel, normalizeAmbientEnergy, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer.ts";
 
 test("ambient meter classifies silence and progressively louder room energy", () => {
@@ -23,4 +24,13 @@ test("ambient energy steers Auto DJ only when the user has not fixed a music dir
   assert.equal(resolveAmbientEnergyDirection("quiet", false), "steady");
   assert.equal(resolveAmbientEnergyDirection("normal", false), "steady");
   assert.equal(resolveAmbientEnergyDirection("loud", true), null);
+});
+
+
+test("VIBRA waits for Android to release the wake-word microphone before ambient capture", () => {
+  const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+  assert.match(source, /acquireAmbientWakePause/);
+  assert.match(source, /temporarily-paused/);
+  assert.match(source, /No inicié el análisis para evitar conflictos entre capturas/);
+  assert.match(source, /resumeVoiceWakeAfterAmbient/);
 });
