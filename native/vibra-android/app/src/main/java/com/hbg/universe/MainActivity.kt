@@ -449,12 +449,17 @@ class MainActivity : Activity() {
     }
 
     private fun acquireVoiceWakePause(reason: String): Boolean {
+        if (!voiceWakeRequested) return false
         val shouldPause = synchronized(voiceWakePauseReasons) {
             val wasEmpty = voiceWakePauseReasons.isEmpty()
             voiceWakePauseReasons.add(reason)
             wasEmpty
         }
-        if (shouldPause && voiceWakeRequested) {
+        if (shouldPause) {
+            if (!voiceWakeRequested) {
+                synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove(reason) }
+                return false
+            }
             try {
                 startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
             } catch (_: Exception) {
@@ -466,12 +471,11 @@ class MainActivity : Activity() {
     }
 
     private fun releaseVoiceWakePause(reason: String) {
-        if (!voiceWakeRequested) return
         val shouldResume = synchronized(voiceWakePauseReasons) {
             val removed = voiceWakePauseReasons.remove(reason)
             removed && voiceWakePauseReasons.isEmpty()
         }
-        if (shouldResume) {
+        if (shouldResume && voiceWakeRequested) {
             try {
                 startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
             } catch (_: Exception) { }
