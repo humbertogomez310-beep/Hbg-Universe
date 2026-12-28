@@ -585,7 +585,10 @@ class VoiceWakeService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Manos Libres HBG", NotificationManager.IMPORTANCE_LOW)
-                .apply { description = "Indica cuándo la activación por voz local está habilitada." },
+                .apply {
+                    description = "Indica cuándo la activación por voz local está habilitada."
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
         )
     }
 
