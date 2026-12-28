@@ -196,9 +196,14 @@ test("VIBRA reference screens exist for music upload, Focus and Relax with scope
   assert.match(source, /aria-label="Modo Focus"/);
   assert.match(source, /vibra-focus-duration/);
   assert.match(source, /activateMood\("focus"\)/);
+  assert.match(source, /setFocusSeconds\(\(remaining\) => Math\.max\(0, remaining - 1\)\)/);
+  assert.match(source, /focusRunning \? "Ⅱ PAUSAR FOCUS" :/);
+  assert.match(source, /REINICIAR · 25 MIN/);
   assert.match(source, /aria-label="Modo Relax"/);
   assert.match(source, /vibra-relax-landscape/);
   assert.match(source, /LLUVIA.*OCÉANO.*BOSQUE.*VIENTO/s);
+  assert.match(source, /aria-pressed=\{relaxScene === scene\}/);
+  assert.match(source, /setRelaxScene\(scene\)/);
   assert.match(source, /activateMood\("chill"\)/);
   for (const selector of ["vibra-screen-title", "vibra-library-upload", "vibra-focus-orb", "vibra-relax-landscape"]) {
     assert.match(vibraStyles, new RegExp("\\." + selector));
