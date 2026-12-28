@@ -54,6 +54,17 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
+
+const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
+  relajado: "chill",
+  feliz: "happy",
+  nostalgico: "nostalgia",
+  triste: "sad",
+  energia: "party",
+  enfocado: "focus",
+  creativo: "creative",
+  neutral: "normal",
+};
 type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history";
 
 interface Playlist {
@@ -276,31 +287,38 @@ export function VibraModule() {
 
   // HBG CORE owns the user's emotional context. VIBRA consumes it as a soft
   // selection signal, but never lets it replace an explicit musical request.
-  useEffect(() => hbgCore.subscribeEvent<{
-    mood?: unknown;
-    confidence?: number;
-    source?: string;
-    musicIntentExplicit?: boolean;
-    updatedAt?: number;
-  }>(HBG_CORE_EVENTS.MOOD_CHANGED, (event) => {
-    const payload = event.payload;
-    const moodMap: Record<string, MoodMode> = {
-      relajado: "chill",
-      feliz: "happy",
-      nostalgico: "nostalgia",
-      triste: "sad",
-      energia: "party",
-      enfocado: "focus",
-      creativo: "creative",
-      neutral: "normal",
+  useEffect(() => {
+    const applyCoreMood = (payload: {
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }) => {
+      const mode = typeof payload?.mood === "string" ? CORE_MOOD_TO_VIBRA_MODE[payload.mood] : undefined;
+      if (!mode) return;
+      hbgCore.setContext("vibra.userMoodContext", payload);
+      const isRecent = typeof payload.updatedAt === "number" && Date.now() - payload.updatedAt < 10 * 60 * 1000;
+      if (!isRecent || payload.musicIntentExplicit) return;
+      setMusicDirection((current) => current.goal.trim() ? current : { ...current, mood: mode });
+      setActiveMode((current) => current === "normal" ? mode : current);
     };
-    const mode = typeof payload?.mood === "string" ? moodMap[payload.mood] : undefined;
-    if (!mode) return;
-    hbgCore.setContext("vibra.userMoodContext", payload);
-    if (payload.musicIntentExplicit) return;
-    setMusicDirection((current) => current.goal.trim() ? current : { ...current, mood: mode });
-    setActiveMode((current) => current === "normal" ? mode : current);
-  }), []);
+    const savedMood = hbgCore.recall<{
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }>("core.moodContext");
+    if (savedMood) applyCoreMood(savedMood);
+    return hbgCore.subscribeEvent<{
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }>(HBG_CORE_EVENTS.MOOD_CHANGED, (event) => applyCoreMood(event.payload));
+  }, []);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
   const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
@@ -2058,6 +2076,27 @@ export function VibraModule() {
     const unregister = [
       registerCancellableAction("music.play", async () => {
         const alreadyPlaying = audioRef.current?.paused === false;
+        const moodContext = hbgCore.recall<{
+          mood?: unknown;
+          updatedAt?: number;
+          musicIntentExplicit?: boolean;
+        }>("core.moodContext");
+        const moodMode = typeof moodContext?.mood === "string"
+          ? CORE_MOOD_TO_VIBRA_MODE[moodContext.mood]
+          : undefined;
+        const moodIsRecent = typeof moodContext?.updatedAt === "number" &&
+          Date.now() - moodContext.updatedAt < 10 * 60 * 1000;
+        if (
+          moodMode && moodIsRecent && !moodContext?.musicIntentExplicit &&
+          !musicDirection.goal.trim()
+        ) {
+          const moodPlayback = await activateMood(moodMode);
+          if (moodPlayback.success) {
+            return result(true, { ...((moodPlayback.data && typeof moodPlayback.data === "object") ? moodPlayback.data : {}), selectedFromUserMood: true });
+          }
+          // If the library has not finished its local mood analysis, preserve
+          // the normal Play fallback instead of blocking music playback.
+        }
         let started = alreadyPlaying;
         if (!started) {
           const selectedTrackId = currentIdRef.current;
