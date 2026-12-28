@@ -354,8 +354,9 @@ body,
   .hbg-core-chat-messages > div > div { max-width:86% !important; padding:7px 9px !important; font-size:12px !important; line-height:1.45 !important; }
   .hbg-core-quick-commands button { padding:3px 6px !important; font-size:7px !important; }
   .hbg-core-chat-input { gap:5px !important; }
-  .hbg-core-chat-input .hbg-input { min-height:34px; padding:7px 9px; font-size:11px; }
-  .hbg-core-send { min-height:34px; padding:5px 7px; font-size:8px; }
+  .hbg-core-chat-input { align-items:stretch; }
+  .hbg-core-chat-input .hbg-input { min-height:44px; padding:9px 11px; font-size:16px; line-height:1.35; }
+  .hbg-core-send { min-height:44px; padding:8px 10px; font-size:9px; }
   .hbg-topbar-btn { padding:3px 6px; font-size:8px; }
   .hbg-topbar-status { gap:3px 6px; font-size:8px; }
   .hbg-local-ai-toast { right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); padding:8px 10px; font-size:9px; }
