@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     @Volatile private var ttsLanguageTag: String? = null
     @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
+    private val voiceWakePauseReasons = mutableSetOf<String>()
     @Volatile private var lastVoiceCommandAtMs = 0L
     @Volatile private var ttsStartedAtMs = 0L
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
@@ -68,6 +69,7 @@ class MainActivity : Activity() {
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
                         setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
@@ -142,6 +144,7 @@ class MainActivity : Activity() {
         pendingAmbientPermissionRequest?.deny()
         pendingAmbientPermissionRequest = null
         voiceWakeRequested = false
+        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
@@ -399,6 +402,7 @@ class MainActivity : Activity() {
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             voiceWakeRequested = true
             setVoicePlaybackEnabled(true)
             ContextCompat.startForegroundService(this, intent)
@@ -411,18 +415,50 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun pauseVoiceWakeForSpeech() {
+    private fun acquireVoiceWakePause(reason: String): Boolean {
+        if (!voiceWakeRequested) return false
+        val shouldPause = synchronized(voiceWakePauseReasons) {
+            val wasEmpty = voiceWakePauseReasons.isEmpty()
+            voiceWakePauseReasons.add(reason)
+            wasEmpty
+        }
+        if (shouldPause) {
+            try {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
+            } catch (_: Exception) {
+                synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove(reason) }
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun releaseVoiceWakePause(reason: String) {
         if (!voiceWakeRequested) return
-        try {
-            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
-        } catch (_: Exception) { }
+        val shouldResume = synchronized(voiceWakePauseReasons) {
+            val removed = voiceWakePauseReasons.remove(reason)
+            removed && voiceWakePauseReasons.isEmpty()
+        }
+        if (shouldResume) {
+            try {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
+            } catch (_: Exception) { }
+        }
+    }
+
+    private fun pauseVoiceWakeForSpeech() {
+        acquireVoiceWakePause("speech")
     }
 
     private fun resumeVoiceWakeAfterSpeech() {
-        if (!voiceWakeRequested) return
-        try {
-            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
-        } catch (_: Exception) { }
+        releaseVoiceWakePause("speech")
+    }
+
+    private fun pauseVoiceWakeForAmbient(): Boolean =
+        acquireVoiceWakePause("party-ambient")
+
+    private fun resumeVoiceWakeAfterAmbient() {
+        releaseVoiceWakePause("party-ambient")
     }
 
     /** Allow voice-triggered music only during an explicitly enabled hands-free session. */
@@ -525,11 +561,14 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
+        @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = pauseVoiceWakeForAmbient()
+        @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = resumeVoiceWakeAfterAmbient()
         @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
             if (!voiceWakeRequested) return
             val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE
