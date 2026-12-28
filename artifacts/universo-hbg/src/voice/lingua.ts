@@ -207,7 +207,7 @@ export function parseIntent(text: string): VoiceAction {
 
   // Fully disabling the wake listener is different from asking HBG to
   // finish the current exchange and return to wake-word standby.
-  if (/^(?:desactiva|desactivar|apaga|apagar|deten|detener) (?:el )?(?:asistente|microfono|manos libres|escucha)(?: por completo| completamente)?(?: por favor)?$/.test(n) ||
+  if (/^(?:desactiva|desactivar|apaga|apagar|deten|detener) (?:(?:el|la) )?(?:asistente|microfono|manos libres|escucha)(?: por completo| completamente)?(?: por favor)?$/.test(n) ||
       /^(?:deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas)(?: por favor)?$/.test(n)) {
     return { type: "DISABLE_VOICE_WAKE" };
   }
