@@ -442,6 +442,7 @@ export function VibraModule() {
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const ambientAnalyzerRef = useRef<PartyAmbientAnalyzer | null>(null);
+  const ambientVoiceWakePauseHeldRef = useRef(false);
   const musicDirectionRef = useRef(musicDirection);
   musicDirectionRef.current = musicDirection;
   const currentUrlRef = useRef<string | null>(null);
@@ -547,7 +548,10 @@ export function VibraModule() {
     const analyzer = ambientAnalyzerRef.current;
     ambientAnalyzerRef.current = null;
     if (analyzer) await analyzer.stop();
-    getAndroidBridge()?.resumeVoiceWake();
+    if (ambientVoiceWakePauseHeldRef.current) {
+      getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+      ambientVoiceWakePauseHeldRef.current = false;
+    }
     setAmbientAnalysisStatus("idle");
     setAmbientSnapshot(null);
     hbgCore.clearAmbientContext();
@@ -563,7 +567,7 @@ export function VibraModule() {
     ambientAnalyzerRef.current = analyzer;
     setAmbientAnalysisStatus("starting");
     setError(null);
-    getAndroidBridge()?.pauseVoiceWake();
+    ambientVoiceWakePauseHeldRef.current = getAndroidBridge()?.pauseVoiceWakeForAmbient() ?? false;
     try {
       await analyzer.start((snapshot) => {
         setAmbientSnapshot(snapshot);
@@ -577,7 +581,10 @@ export function VibraModule() {
       setAmbientAnalysisStatus("active");
     } catch (cause) {
       ambientAnalyzerRef.current = null;
-      getAndroidBridge()?.resumeVoiceWake();
+      if (ambientVoiceWakePauseHeldRef.current) {
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+        ambientVoiceWakePauseHeldRef.current = false;
+      }
       setAmbientAnalysisStatus("error");
       setError(cause instanceof Error ? cause.message : "No se pudo activar el micrófono para analizar el ambiente.");
     }
@@ -592,7 +599,10 @@ export function VibraModule() {
       const analyzer = ambientAnalyzerRef.current;
       ambientAnalyzerRef.current = null;
       if (analyzer) void analyzer.stop();
-      getAndroidBridge()?.resumeVoiceWake();
+      if (ambientVoiceWakePauseHeldRef.current) {
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+        ambientVoiceWakePauseHeldRef.current = false;
+      }
       hbgCore.clearAmbientContext();
     };
   }, []);
