@@ -93,3 +93,13 @@ test("Android offline speech model download reports progress and can be cancelle
   assert.match(source, /CANCELAR DESCARGA/);
   assert.match(source, /androidBridge\?\.stopVoiceWake\(\)/);
 });
+
+
+test("Android hands-free exposes explicit standby state and user pause/resume controls", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /ESCUCHA EN ESPERA/);
+  assert.match(source, /ESCUCHA PAUSADA/);
+  assert.match(source, /pauseVoiceWakeByUser/);
+  assert.match(source, /resumeVoiceWakeByUser/);
+  assert.match(source, /DISABLE_VOICE_WAKE/);
+});
