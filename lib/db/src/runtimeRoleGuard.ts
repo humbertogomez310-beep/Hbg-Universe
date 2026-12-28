@@ -164,6 +164,7 @@ export const RUNTIME_ROLE_READINESS_SQL = `
         AND d.defaclobjtype IN ('r','S')
         AND a.grantee = 'hbg_runtime'::regrole
     )
+    AS ready
   FROM pg_roles login_role
   CROSS JOIN pg_roles runtime_role
   WHERE login_role.rolname = session_user
