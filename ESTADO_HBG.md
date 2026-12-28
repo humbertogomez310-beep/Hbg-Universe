@@ -76,3 +76,25 @@ Opciones:
 - Subtarea completada: T1-A2 (proyecto Neon Free, base `hbg`, migraciones y verificaciones SQL).
 - Bloqueo/puerta: T1-A3 no se ejecuta hasta aprobación Nivel 2 de cambios de env vars Render.
 - Próxima acción: pedir aprobación específica para T1-A3; no hacer deploy de producción, merge, ni gastos.
+
+
+## T1-A3 — Toma de decisión OWNER y ajuste LOGIN de hbg_runtime (bloqueo de credenciales)
+
+**Fecha:** 2026-12-28. **Resultado:** LOGIN SQL habilitado por autorización explícita del OWNER; no se pudo completar autenticación de la conexión de aplicación. Render env vars no tocadas; no se creó Web Service ni se desplegó.
+
+### Acción autorizada y verificación
+- OWNER confirmó “Sí” a habilitar LOGIN en `hbg_runtime` manteniendo los privilegios mínimos actuales.
+- Ejecutado en Neon project `gentle-morning-45871787` / branch `br-square-bar-bnty94qq` / database `hbg`: `ALTER ROLE hbg_runtime LOGIN`.
+- Verificación en `pg_roles`: `rolcanlogin=true`; `rolsuper=false`, `rolcreatedb=false`, `rolcreaterole=false`, `rolbypassrls=false`.
+- Grants re-verificados: `public.USAGE=true`, `public.CREATE=false`; CRUD en `hbg_users`; auditoría SELECT/INSERT true y UPDATE/DELETE false.
+
+### Bloqueo técnico de autenticación
+- Neon Role API aún reporta `authentication_method=no_login` y sin password configurado, aunque PostgreSQL confirma `rolcanlogin=true`.
+- Intento de reset de password mediante Neon API falló con `cannot update password for role without password` (HTTP 422).
+- Prueba de conexión vía Neon SQL tool como `hbg_runtime` falló: `missing authentication credentials: required password`.
+- No se obtuvo una credencial válida para `DATABASE_URL`. No se revelaron secretos.
+
+### Acción Log
+- Modificado: PostgreSQL role attribute `LOGIN` en el rol runtime ya existente; sus grants no fueron ampliados.
+- No realizado: no se configuró `DATABASE_URL` ni ninguna variable de Render; no se creó servicio, deploy, merge o gasto.
+- Siguiente paso bloqueado: resolver discrepancia de Neon role auth (opciones posibles: recrear el rol con gestión de Neon usando `no_login=false` preservando y revalidando grants/dependencias, o OWNER autoriza una vía de credenciales alternativa). No recrear ni usar el rol owner sin autorización explícita.
