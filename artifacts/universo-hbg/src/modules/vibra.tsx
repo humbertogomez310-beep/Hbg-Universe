@@ -3430,6 +3430,11 @@ export function VibraModule() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
               <button
                 className="hbg-btn hbg-btn-ghost"
                 aria-pressed={shuffleEnabled}
