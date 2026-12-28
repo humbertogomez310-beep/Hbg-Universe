@@ -1,7 +1,6 @@
 import { hbgCore } from "../core/hbgCore.ts";
 import type { VoiceAction } from "./intentParser";
 import { clarifyUtterance } from "./lingua.ts";
-import { getAndroidBridge } from "../modules/androidMediaStoreBridge.ts";
 
 const MOOD_LABELS: Record<string, string> = {
   party: "fiesta",
@@ -152,14 +151,8 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "SHUTDOWN_VOICE":
       return "De acuerdo. Entro en espera. Cuando me necesites, di «Oye HBG» para volver a activarme.";
 
-    case "DISABLE_VOICE_WAKE": {
-      const bridge = getAndroidBridge();
-      if (bridge) {
-        bridge.stopVoiceWake();
-        return "Manos Libres quedó desactivado. Para volver a escuchar, activa el botón de Manos Libres cuando tengas el teléfono a mano.";
-      }
-      return "La escucha permanente no está activa en el navegador. El micrófono solo se usa cuando lo activas manualmente.";
-    }
+    case "DISABLE_VOICE_WAKE":
+      return "Manos Libres quedó desactivado. Para volver a escuchar, activa el botón de Manos Libres cuando tengas el teléfono a mano.";
 
     case "CANCEL":
       return "No hay una orden activa que cancelar.";
