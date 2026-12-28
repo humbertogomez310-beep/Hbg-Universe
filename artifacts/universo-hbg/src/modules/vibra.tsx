@@ -592,6 +592,7 @@ export function VibraModule() {
       const analyzer = ambientAnalyzerRef.current;
       ambientAnalyzerRef.current = null;
       if (analyzer) void analyzer.stop();
+      getAndroidBridge()?.resumeVoiceWake();
       hbgCore.clearAmbientContext();
     };
   }, []);
