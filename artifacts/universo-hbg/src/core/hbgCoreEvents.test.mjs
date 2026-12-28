@@ -146,3 +146,23 @@ test("HBG Core exposes INSTINTO capabilities without mounting them prematurely",
   assert.equal(core.getModule(), "universo");
   assert.deepEqual(core.getRegisteredActions(), []);
 });
+
+test("HBG Core publishes structured mood context without losing explicit music intent", async () => {
+  const core = new HBGCore();
+  const received = [];
+  core.subscribeEvent(HBG_CORE_EVENTS.MOOD_CHANGED, (event) => received.push(event.payload));
+
+  core.setMoodContext({
+    mood: "triste",
+    confidence: 0.9,
+    source: "conversation",
+    musicIntentExplicit: true,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(received.length, 1);
+  assert.equal(received[0].mood, "triste");
+  assert.equal(received[0].musicIntentExplicit, true);
+  assert.equal(core.recall("core.mood"), "triste");
+  assert.equal(core.recall("core.moodContext").source, "conversation");
+});
