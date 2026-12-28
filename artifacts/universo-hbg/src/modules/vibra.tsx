@@ -575,6 +575,10 @@ export function VibraModule() {
       });
       if (!analyzer.active) {
         ambientAnalyzerRef.current = null;
+        if (ambientVoiceWakePauseHeldRef.current) {
+          getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+          ambientVoiceWakePauseHeldRef.current = false;
+        }
         setAmbientAnalysisStatus("idle");
         return;
       }
