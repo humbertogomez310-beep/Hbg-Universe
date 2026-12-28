@@ -63,7 +63,8 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   });
   const [commandsOpen, setCommandsOpen] = useState(false);
-  const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
+  const [handsFreeEnabled, setHandsFreeEnabled] = useState(() => getAndroidBridge()?.isVoiceWakeRequested?.() ?? false);
+  const [nativeVoiceUserPaused, setNativeVoiceUserPaused] = useState(() => getAndroidBridge()?.isVoiceWakeUserPaused?.() ?? false);
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
@@ -257,6 +258,13 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
+        if (interpretation.action.type === "DISABLE_VOICE_WAKE" && !nativeBridge) {
+          commandQueueRef.current.length = 0;
+          setWakePending(false);
+          setBrowserWakeArmed(false);
+          setHandsFreeEnabled(false);
+          browserCancelRef.current();
+        }
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
           commandQueueRef.current.length = 0;
           setWakePending(false);
@@ -468,12 +476,23 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setHandsFreeEnabled(false);
         setPersistentError("Android no pudo descargar el modelo de voz sin conexión. Revisa la conexión y los servicios de voz del sistema; HBG no enviará tu audio a servicios externos.");
       }
+      if (status === "user-paused") {
+        setHandsFreeEnabled(true);
+        setNativeVoiceUserPaused(true);
+        setWakePending(false);
+      }
+      if (status === "user-resumed") {
+        setHandsFreeEnabled(true);
+        setNativeVoiceUserPaused(false);
+      }
       if (status === "listening-wake-word" || status === "listening-command") {
         setHandsFreeEnabled(true);
+        setNativeVoiceUserPaused(false);
         setPersistentError((current) => current?.startsWith("El motor local Android reportó: recognition-error") ? null : current);
       }
       if (status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status.startsWith("offline-language-check-failed") || status.startsWith("recognition-failed") || status === "microphone-permission-denied" || status === "permission-denied" || status === "start-failed") {
         setHandsFreeEnabled(false);
+        setNativeVoiceUserPaused(false);
         setWakePending(false);
       }
       if (status === "wake-command-heard") setWakePending(true);
@@ -667,6 +686,28 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
         </button>
       </div>
+      {isAndroidApp && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
+          <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: nativeVoiceUserPaused ? "var(--text-muted)" : handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
+            {handsFreeEnabled ? nativeVoiceUserPaused ? "ESCUCHA PAUSADA" : "ESCUCHA EN ESPERA" : "ESCUCHA DESACTIVADA"}
+          </span>
+          {handsFreeEnabled && (
+            <button
+              type="button"
+              onClick={() => {
+                const changed = nativeVoiceUserPaused
+                  ? androidBridge?.resumeVoiceWakeByUser?.()
+                  : androidBridge?.pauseVoiceWakeByUser?.();
+                if (!changed) setLastResponseText("No se pudo cambiar el estado de escucha. Abre HBG CORE y vuelve a intentarlo.");
+              }}
+              style={{ border: "1px solid var(--border-dim)", borderRadius: 20, padding: "6px 10px", background: "var(--bg-card)", color: "var(--text-primary)", cursor: "pointer", fontSize: 9 }}
+              aria-label={nativeVoiceUserPaused ? "Reanudar escucha de HBG CORE" : "Pausar escucha de HBG CORE"}
+            >
+              {nativeVoiceUserPaused ? "▶ Reanudar escucha" : "Ⅱ Pausar escucha"}
+            </button>
+          )}
+        </div>
+      )}
       {!isAndroidApp && <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text-muted)" }}>
         MODO DE VOZ
         <select aria-label="Modo de voz" value={voiceMode} onChange={(event) => setVoiceMode(event.target.value as VoiceMode)}
