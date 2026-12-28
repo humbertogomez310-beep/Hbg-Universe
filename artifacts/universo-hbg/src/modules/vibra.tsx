@@ -2059,9 +2059,11 @@ export function VibraModule() {
       : { success: false, error: "La playlist fue encontrada, pero no se pudo iniciar el audio." };
   };
 
-  const activateMood = async (mode: MoodMode) => {
-    musicDirectionExplicitRef.current = true;
-    writeStoredValue("hbg_vibra_music_direction_explicit", "true");
+  const activateMood = async (mode: MoodMode, explicit = true) => {
+    if (explicit) {
+      musicDirectionExplicitRef.current = true;
+      writeStoredValue("hbg_vibra_music_direction_explicit", "true");
+    }
     setActiveMode(mode);
     setMusicDirection((previous) => ({ ...previous, mood: mode }));
     if (mode === "normal") return { success: true, data: { mode, trackCount: tracksRef.current.length } };
@@ -2164,7 +2166,7 @@ export function VibraModule() {
           moodMode && moodIsRecent && !moodContext?.musicIntentExplicit &&
           !musicDirection.goal.trim()
         ) {
-          const moodPlayback = await activateMood(moodMode);
+          const moodPlayback = await activateMood(moodMode, false);
           if (moodPlayback.success) {
             return result(true, { ...((moodPlayback.data && typeof moodPlayback.data === "object") ? moodPlayback.data : {}), selectedFromUserMood: true });
           }
