@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
 // VIBRA visual styles are loaded by App.tsx so lazy module CSS is present in the initial bundle.
-import { hbgCore, HBG_CORE_EVENTS, type HBGActionResult } from "../core/hbgCore";
+import { hbgCore, HBG_CORE_EVENTS, type HBGActionResult, type HBGPartyAmbientContext } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
 import {
@@ -375,7 +375,7 @@ export function VibraModule() {
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
   const [ambientAnalysisStatus, setAmbientAnalysisStatus] = useState<"idle" | "starting" | "active" | "error">("idle");
-  const [ambientSnapshot, setAmbientSnapshot] = useState<PartyAmbientSnapshot | null>(null);
+  const [ambientSnapshot, setAmbientSnapshot] = useState<HBGPartyAmbientContext | null>(null);
   const [karaokeEnabled, setKaraokeEnabled] = useState(() => readStoredValue("hbg_vibra_karaoke_enabled") === "true");
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [analysisRevision, setAnalysisRevision] = useState(0);
@@ -592,7 +592,7 @@ export function VibraModule() {
     };
   }, []);
 
-  useEffect(() => hbgCore.subscribeEvent<PartyAmbientSnapshot>(
+  useEffect(() => hbgCore.subscribeEvent<HBGPartyAmbientContext>(
     HBG_CORE_EVENTS.AMBIENT_CHANGED,
     (event) => {
       if (!partyMode || view !== "dj") return;
