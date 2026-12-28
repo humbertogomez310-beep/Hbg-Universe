@@ -98,3 +98,14 @@ Opciones:
 - Modificado: PostgreSQL role attribute `LOGIN` en el rol runtime ya existente; sus grants no fueron ampliados.
 - No realizado: no se configuró `DATABASE_URL` ni ninguna variable de Render; no se creó servicio, deploy, merge o gasto.
 - Siguiente paso bloqueado: resolver discrepancia de Neon role auth (opciones posibles: recrear el rol con gestión de Neon usando `no_login=false` preservando y revalidando grants/dependencias, o OWNER autoriza una vía de credenciales alternativa). No recrear ni usar el rol owner sin autorización explícita.
+
+
+## T1-A3/T2 — Corrección del runtime readiness guard
+
+- Fecha: 2026-12-28.
+- Diagnóstico confirmado por lectura del código: la consulta de `RUNTIME_ROLE_READINESS_SQL` producía la expresión booleana sin alias `ready`, mientras `assertLeastPrivilegeRuntimeRole()` leía `result.rows[0].ready`. El driver PostgreSQL no expone esa expresión bajo la clave `ready`; por ello el guard rechazaba una conexión que cumplía las verificaciones de roles/ACL.
+- Corrección generada en esta subtarea: alias explícito `AS ready` en la consulta; test de contrato que exige el alias; retirada del parser de diagnóstico defectuoso del test de integración. No se debilitan las comprobaciones de identidad, membresías, ACL, propiedad, triggers, TEMP, defaults ni search_path.
+- Evidencia previa: CI run #2495 (ID `52408051744`) completó satisfactoriamente los pasos de bootstrap, migración 0005, ACL, membership, TEMP/shadowing y tests offline; falló en el paso 17, prueba del guard PostgreSQL real. [Run #2495](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52408051744).
+- Estado al registrar: corrección pendiente de CI; no declarar validada hasta que el workflow termine verde.
+- Límites: cambios únicamente en `hbg/t1-t2-arch-test`; PostgreSQL 16 de CI aislado. No se modifica Neon, producción ni se fusiona ninguna rama.
+- Próximo paso: ejecutar el workflow por sincronización del PR temporal #228 y leer todos los resultados, incluidos warnings.
