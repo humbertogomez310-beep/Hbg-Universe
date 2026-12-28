@@ -145,5 +145,3 @@ BEGIN
   END IF;
 END
 $$;
-
-ALTER ROLE hbg_app_login SET search_path = pg_catalog, public, pg_temp;
