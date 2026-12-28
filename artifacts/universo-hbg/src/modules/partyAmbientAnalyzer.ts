@@ -60,24 +60,28 @@ export class PartyAmbientAnalyzer {
     }
 
     this.stopped = false;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: false,
-        channelCount: 1,
-      },
-      video: false,
-    });
-    if (this.stopped) {
-      stream.getTracks().forEach((track) => track.stop());
-      return;
-    }
-
     let context: AudioContext | null = null;
+    let stream: MediaStream | null = null;
     try {
+      // Resume Web Audio immediately inside the user's tap, before the
+      // microphone permission prompt can consume the transient activation.
       context = new AudioContext({ latencyHint: "interactive" });
       await context.resume();
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false,
+          channelCount: 1,
+        },
+        video: false,
+      });
+      if (this.stopped) {
+        stream.getTracks().forEach((track) => track.stop());
+        if (context.state !== "closed") await context.close().catch(() => undefined);
+        return;
+      }
+
       const source = context.createMediaStreamSource(stream);
       const analyser = context.createAnalyser();
       analyser.fftSize = 2048;
@@ -94,11 +98,9 @@ export class PartyAmbientAnalyzer {
         if (this.stopped || !this.analyser) return;
         this.analyser.getFloatTimeDomainData(samples);
         let squareSum = 0;
-        let peak = 0;
         for (let index = 0; index < samples.length; index += 1) {
           const value = samples[index];
           squareSum += value * value;
-          peak = Math.max(peak, Math.abs(value));
         }
         const rms = Math.sqrt(squareSum / samples.length);
         const dbfs = 20 * Math.log10(Math.max(0.000001, rms));
@@ -119,7 +121,7 @@ export class PartyAmbientAnalyzer {
         this.lastLevel = level;
         this.lastEmitAt = now;
         const energy = normalizeAmbientEnergy(rms);
-        const confidence = Math.max(0.25, Math.min(0.95, 0.35 + Math.min(peak, 1) * 0.6));
+        const confidence = Math.min(0.95, 0.65 + Math.min(this.candidateCount - 3, 3) * 0.1);
         onSnapshot({
           level,
           energy,
@@ -131,7 +133,7 @@ export class PartyAmbientAnalyzer {
         });
       }, 1000);
     } catch (cause) {
-      stream.getTracks().forEach((track) => track.stop());
+      stream?.getTracks().forEach((track) => track.stop());
       if (context && context.state !== "closed") await context.close().catch(() => undefined);
       throw cause instanceof Error ? cause : new Error("No se pudo iniciar el análisis ambiental.");
     }
