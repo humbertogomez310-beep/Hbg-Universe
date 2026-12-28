@@ -285,7 +285,7 @@ export function VibraModule() {
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
   const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
-  const musicDirectionExplicitRef = useRef(Boolean(musicDirection.goal.trim() || musicDirection.vocalFocus));
+  const musicDirectionExplicitRef = useRef(readStoredValue("hbg_vibra_music_direction_explicit") === "true" || Boolean(musicDirection.goal.trim() || musicDirection.vocalFocus));
 
   // HBG CORE owns the user's emotional context. VIBRA consumes it as a soft
   // selection signal, but never lets it replace an explicit musical request.
@@ -1808,6 +1808,7 @@ export function VibraModule() {
       return;
     }
     musicDirectionExplicitRef.current = true;
+    writeStoredValue("hbg_vibra_music_direction_explicit", "true");
     setMusicDirection(nextDirection);
     void learnFromModuleInteraction("vibra", directionInput).catch(() => undefined);
     setError(null);
@@ -2062,6 +2063,7 @@ export function VibraModule() {
 
   const activateMood = async (mode: MoodMode) => {
     musicDirectionExplicitRef.current = true;
+    writeStoredValue("hbg_vibra_music_direction_explicit", "true");
     setActiveMode(mode);
     setMusicDirection((previous) => ({ ...previous, mood: mode }));
     if (mode === "normal") return { success: true, data: { mode, trackCount: tracksRef.current.length } };
@@ -2254,6 +2256,7 @@ export function VibraModule() {
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
         musicDirectionExplicitRef.current = true;
+        writeStoredValue("hbg_vibra_music_direction_explicit", "true");
         setMusicDirection(nextDirection);
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
         const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
