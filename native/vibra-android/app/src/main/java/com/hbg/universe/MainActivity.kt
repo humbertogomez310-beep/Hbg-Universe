@@ -66,7 +66,7 @@ class MainActivity : Activity() {
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
                     if (status == "user-paused") voiceWakeUserPaused = true
-                    if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
+                    if (status == "user-resumed" || status == "temporarily-paused" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
                         status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
