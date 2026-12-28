@@ -30,6 +30,10 @@ export interface HBGAndroidBridge {
   getTtsStatus?(): string;
   startVoiceWake(): boolean;
   stopVoiceWake(): void;
+  isVoiceWakeRequested?(): boolean;
+  isVoiceWakeUserPaused?(): boolean;
+  pauseVoiceWakeByUser?(): boolean;
+  resumeVoiceWakeByUser?(): boolean;
   pauseVoiceWake(): void;
   resumeVoiceWake(): void;
   pauseVoiceWakeForAmbient?(): boolean;
