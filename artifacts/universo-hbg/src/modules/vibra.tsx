@@ -36,6 +36,7 @@ import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanne
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
+import { PartyAmbientAnalyzer, type PartyAmbientSnapshot } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
@@ -373,6 +374,8 @@ export function VibraModule() {
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
+  const [ambientAnalysisStatus, setAmbientAnalysisStatus] = useState<"idle" | "starting" | "active" | "error">("idle");
+  const [ambientSnapshot, setAmbientSnapshot] = useState<PartyAmbientSnapshot | null>(null);
   const [karaokeEnabled, setKaraokeEnabled] = useState(() => readStoredValue("hbg_vibra_karaoke_enabled") === "true");
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [analysisRevision, setAnalysisRevision] = useState(0);
@@ -437,6 +440,9 @@ export function VibraModule() {
   const autoDjQueueIdsRef = useRef<string[] | null>(null);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
+  const ambientAnalyzerRef = useRef<PartyAmbientAnalyzer | null>(null);
+  const musicDirectionRef = useRef(musicDirection);
+  musicDirectionRef.current = musicDirection;
   const currentUrlRef = useRef<string | null>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
   const pendingAndroidScanRef = useRef(false);
@@ -536,6 +542,71 @@ export function VibraModule() {
   };
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
+  const stopPartyAmbientAnalysis = useCallback(async () => {
+    const analyzer = ambientAnalyzerRef.current;
+    ambientAnalyzerRef.current = null;
+    if (analyzer) await analyzer.stop();
+    setAmbientAnalysisStatus("idle");
+    setAmbientSnapshot(null);
+    hbgCore.clearAmbientContext();
+  }, []);
+
+  const startPartyAmbientAnalysis = useCallback(async () => {
+    if (!partyMode || view !== "dj") {
+      setError("Activa Modo Fiesta para iniciar el análisis del ambiente.");
+      return;
+    }
+    if (ambientAnalyzerRef.current?.active || ambientAnalysisStatus === "starting") return;
+    const analyzer = new PartyAmbientAnalyzer();
+    ambientAnalyzerRef.current = analyzer;
+    setAmbientAnalysisStatus("starting");
+    setError(null);
+    try {
+      await analyzer.start((snapshot) => {
+        setAmbientSnapshot(snapshot);
+        hbgCore.setAmbientContext(snapshot);
+      });
+      if (!analyzer.active) {
+        ambientAnalyzerRef.current = null;
+        setAmbientAnalysisStatus("idle");
+        return;
+      }
+      setAmbientAnalysisStatus("active");
+    } catch (cause) {
+      ambientAnalyzerRef.current = null;
+      setAmbientAnalysisStatus("error");
+      setError(cause instanceof Error ? cause.message : "No se pudo activar el micrófono para analizar el ambiente.");
+    }
+  }, [partyMode, view, ambientAnalysisStatus]);
+
+  useEffect(() => {
+    if (!partyMode || view !== "dj") void stopPartyAmbientAnalysis();
+  }, [partyMode, view, stopPartyAmbientAnalysis]);
+
+  useEffect(() => {
+    return () => {
+      const analyzer = ambientAnalyzerRef.current;
+      ambientAnalyzerRef.current = null;
+      if (analyzer) void analyzer.stop();
+      hbgCore.clearAmbientContext();
+    };
+  }, []);
+
+  useEffect(() => hbgCore.subscribeEvent<PartyAmbientSnapshot>(
+    HBG_CORE_EVENTS.AMBIENT_CHANGED,
+    (event) => {
+      if (!partyMode || view !== "dj") return;
+      const snapshot = event.payload;
+      setAmbientSnapshot(snapshot);
+      // Room energy may steer the DJ only while no explicit musical direction is fixed.
+      if (musicDirectionRef.current.goal.trim()) return;
+      setMusicDirection((current) => current.goal.trim() ? current : {
+        ...current,
+        energy: snapshot.level === "lively" || snapshot.level === "loud" ? "up" : "steady",
+      });
+    },
+  ), [partyMode, view]);
+
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
 
   useEffect(() => {
@@ -3113,6 +3184,40 @@ export function VibraModule() {
             </div>
           )}
 
+          <div className="hbg-card" style={{ margin: "12px 0", padding: 12, border: `1px solid ${ambientAnalysisStatus === "active" ? "var(--neon-pink)" : "var(--border-dim)"}` }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <div>
+                <div className="vibra-dj-section-label">LECTURA DEL AMBIENTE</div>
+                <strong style={{ display: "block", marginTop: 4, fontSize: 12 }}>
+                  {ambientAnalysisStatus === "active"
+                    ? ({ quiet: "AMBIENTE TRANQUILO", normal: "AMBIENTE MODERADO", lively: "AMBIENTE ACTIVO", loud: "AMBIENTE MUY ACTIVO" }[ambientSnapshot?.level ?? "normal"])
+                    : ambientAnalysisStatus === "starting" ? "SOLICITANDO MICRÓFONO…" : "ANÁLISIS AMBIENTAL DESACTIVADO"}
+                </strong>
+                <small style={{ display: "block", marginTop: 4, color: "var(--text-muted)", fontSize: 10 }}>
+                  {ambientAnalysisStatus === "active"
+                    ? "Medición local de intensidad sonora; Auto DJ adapta la energía si no fijaste otra dirección musical."
+                    : "Actívalo cuando quieras. El audio no se graba ni se envía."}
+                </small>
+              </div>
+              <button
+                type="button"
+                className={ambientAnalysisStatus === "active" ? "hbg-btn hbg-btn-ghost" : "hbg-btn hbg-btn-primary"}
+                aria-pressed={ambientAnalysisStatus === "active"}
+                disabled={ambientAnalysisStatus === "starting" || !partyMode}
+                onClick={() => ambientAnalysisStatus === "active"
+                  ? void stopPartyAmbientAnalysis()
+                  : void startPartyAmbientAnalysis()}
+              >
+                {ambientAnalysisStatus === "starting" ? "CONECTANDO…" : ambientAnalysisStatus === "active" ? "DETENER ESCUCHA" : "ANALIZAR AMBIENTE"}
+              </button>
+            </div>
+            {ambientAnalysisStatus === "active" && ambientSnapshot && (
+              <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+                NIVEL {Math.round(ambientSnapshot.energy * 100)}% · ACTUALIZADO {new Date(ambientSnapshot.sampledAt).toLocaleTimeString()}
+              </div>
+            )}
+          </div>
+
           <div className="vibra-dj-stage">
             <div className="vibra-dj-stage-top">
               <span>{partyMode ? "MODO FIESTA / ENERGÍA ALTA" : "MODO FIESTA / CONTROL MANUAL"}</span>
@@ -3365,7 +3470,7 @@ export function VibraModule() {
           </div>
 
           <p className="vibra-dj-footnote">
-            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid y el análisis ambiental aún no están implementados.
+            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid sigue pendiente. El análisis ambiental opcional mide intensidad sonora local con permiso del micrófono; no graba ni interpreta conversaciones.
           </p>
         </section>
       )}
