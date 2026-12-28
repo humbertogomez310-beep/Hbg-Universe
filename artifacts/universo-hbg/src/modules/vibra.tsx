@@ -36,7 +36,7 @@ import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanne
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
-import { PartyAmbientAnalyzer, type PartyAmbientSnapshot } from "./partyAmbientAnalyzer";
+import { PartyAmbientAnalyzer } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
@@ -285,6 +285,7 @@ export function VibraModule() {
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
   const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
+  const musicDirectionExplicitRef = useRef(Boolean(musicDirection.goal.trim() || musicDirection.vocalFocus));
 
   // HBG CORE owns the user's emotional context. VIBRA consumes it as a soft
   // selection signal, but never lets it replace an explicit musical request.
@@ -300,7 +301,7 @@ export function VibraModule() {
       if (!mode) return;
       hbgCore.setContext("vibra.userMoodContext", payload);
       const isRecent = typeof payload.updatedAt === "number" && Date.now() - payload.updatedAt < 10 * 60 * 1000;
-      if (!isRecent || payload.musicIntentExplicit) return;
+      if (!isRecent || payload.musicIntentExplicit || musicDirectionExplicitRef.current) return;
       setMusicDirection((current) => current.goal.trim() ? current : { ...current, mood: mode });
       setActiveMode((current) => current === "normal" ? mode : current);
     };
@@ -599,7 +600,7 @@ export function VibraModule() {
       const snapshot = event.payload;
       setAmbientSnapshot(snapshot);
       // Room energy may steer the DJ only while no explicit musical direction is fixed.
-      if (musicDirectionRef.current.goal.trim()) return;
+      if (musicDirectionExplicitRef.current) return;
       setMusicDirection((current) => current.goal.trim() ? current : {
         ...current,
         energy: snapshot.level === "lively" || snapshot.level === "loud" ? "up" : "steady",
@@ -1806,6 +1807,7 @@ export function VibraModule() {
       setError("Indica un objetivo musical para la sesión.");
       return;
     }
+    musicDirectionExplicitRef.current = true;
     setMusicDirection(nextDirection);
     void learnFromModuleInteraction("vibra", directionInput).catch(() => undefined);
     setError(null);
@@ -2059,6 +2061,7 @@ export function VibraModule() {
   };
 
   const activateMood = async (mode: MoodMode) => {
+    musicDirectionExplicitRef.current = true;
     setActiveMode(mode);
     setMusicDirection((previous) => ({ ...previous, mood: mode }));
     if (mode === "normal") return { success: true, data: { mode, trackCount: tracksRef.current.length } };
@@ -2250,6 +2253,7 @@ export function VibraModule() {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
+        musicDirectionExplicitRef.current = true;
         setMusicDirection(nextDirection);
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
         const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
