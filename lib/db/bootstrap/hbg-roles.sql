@@ -28,8 +28,11 @@ ALTER ROLE hbg_app_login LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREP
 
 REVOKE hbg_object_owner FROM hbg_migrator;
 GRANT hbg_object_owner TO hbg_migrator WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
+GRANT hbg_object_owner TO hbg_owner WITH INHERIT FALSE, SET TRUE, ADMIN TRUE;
 REVOKE hbg_runtime FROM hbg_app_login;
 GRANT hbg_runtime TO hbg_app_login WITH INHERIT TRUE, SET FALSE, ADMIN FALSE;
+
+DO $ BEGIN EXECUTE format('ALTER DATABASE %I OWNER TO hbg_owner', current_database()); END $;
 
 GRANT USAGE, CREATE ON SCHEMA public TO hbg_object_owner;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, hbg_runtime, hbg_app_login;
