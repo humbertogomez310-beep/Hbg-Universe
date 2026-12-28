@@ -188,15 +188,32 @@ test("player exposes the single integrated Party Pro entry without creating a se
   assert.equal((source.match(/aria-label="Cabina única DJ VIBRA · Modo Fiesta"/g) ?? []).length, 1);
 });
 
+test("VIBRA reference screens exist for music upload, Focus and Relax with scoped responsive styling", () => {
+  assert.match(source, /type ViewMode = [^;]*"upload"[^;]*"focus"[^;]*"relax"/);
+  assert.match(source, /aria-label="Subir música a VIBRA"/);
+  assert.match(source, /vibra-upload-orbit/);
+  assert.match(source, /onClick=\{importFromLibrary\}/);
+  assert.match(source, /aria-label="Modo Focus"/);
+  assert.match(source, /vibra-focus-duration/);
+  assert.match(source, /activateMood\("focus"\)/);
+  assert.match(source, /aria-label="Modo Relax"/);
+  assert.match(source, /vibra-relax-landscape/);
+  assert.match(source, /LLUVIA.*OCÉANO.*BOSQUE.*VIENTO/s);
+  assert.match(source, /activateMood\("chill"\)/);
+  for (const selector of ["vibra-screen-title", "vibra-library-upload", "vibra-focus-orb", "vibra-relax-landscape"]) {
+    assert.match(vibraStyles, new RegExp("\\." + selector));
+  }
+});
+
 test("secondary VIBRA tools stay visible without duplicating the four primary bottom tabs", () => {
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
   const navItemsStart = source.indexOf("const NAV_ITEMS:");
   const navItemsEnd = source.indexOf("];", navItemsStart);
   const navItems = source.slice(navItemsStart, navItemsEnd);
-  for (const id of ["dj", "modes", "eq", "universo", "scan"]) {
+  for (const id of ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"]) {
     assert.match(navItems, new RegExp("id: \"" + id + "\""));
   }
-  assert.equal((navItems.match(/id: "/g) ?? []).length, 5);
+  assert.equal((navItems.match(/id: "/g) ?? []).length, 8);
   assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
   assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
