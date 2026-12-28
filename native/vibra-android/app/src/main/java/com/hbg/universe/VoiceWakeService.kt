@@ -511,7 +511,7 @@ class VoiceWakeService : Service() {
         // Cancellation is a global interrupt: it remains available even after
         // the conversational wake target expires, but only for explicit phrases.
         if (VoiceCommandPolicy.isCancellationAllowed(normalized, taskActive)) {
-            sendCommand("HBG $normalized")
+            sendCommand("Oye HBG $normalized")
             return
         }
         // In hands-free wake mode, allow a direct shutdown phrase without
@@ -520,7 +520,7 @@ class VoiceWakeService : Service() {
             // Clear the conversational target before returning to wake-only standby.
             target = null
             handler.removeCallbacks(clearTarget)
-            sendCommand("HBG $normalized")
+            sendCommand("Oye HBG $normalized")
             return
         }
         // A fresh explicit wake phrase takes precedence over the previous
