@@ -484,6 +484,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setNativeVoiceUserPaused(true);
         setWakePending(false);
       }
+      if (status === "temporarily-paused") {
+        setHandsFreeEnabled(true);
+        setWakePending(false);
+      }
       if (status === "user-resumed") {
         setHandsFreeEnabled(true);
         setNativeVoiceUserPaused(false);
@@ -700,7 +704,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       {isAndroidApp && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
           <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: nativeVoiceUserPaused ? "var(--text-muted)" : handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
-            {handsFreeEnabled ? nativeVoiceUserPaused ? "ESCUCHA PAUSADA" : "ESCUCHA EN ESPERA" : "ESCUCHA DESACTIVADA"}
+            {handsFreeEnabled ? nativeVoiceUserPaused ? "ESCUCHA PAUSADA" : nativeVoiceStatus === "temporarily-paused" ? "ESCUCHA TEMPORALMENTE PAUSADA" : "ESCUCHA EN ESPERA" : "ESCUCHA DESACTIVADA"}
           </span>
           {handsFreeEnabled && (
             <button
