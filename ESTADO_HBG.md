@@ -1,5 +1,3 @@
-
-
 ## T1-A1 — Evaluación de despliegue API Render (bloqueada por sostenibilidad del stack gratuito)
 
 **Resultado:** NO desplegado. No se creó servicio ni se inició un deploy.
@@ -42,3 +40,39 @@ Opciones:
 - Autorizaciones activas: Nivel 1 permanente; Nivel 2 usado para crear este documento. No hay autorización de gasto ni de crear servicio facturable.
 - Bloqueos: falta decisión de arquitectura/costo para API + PostgreSQL persistentes.
 - Próxima acción: esperar decisión OWNER antes de provisionar recursos o continuar con T1-A2.
+
+
+## T1-A2 — PostgreSQL Neon Free provisionado y migraciones 0001–0004 aplicadas
+
+**Resultado:** base de datos creada en Neon Free; esquema base, append-only de auditoría y rol runtime preparados. No se generó costo ni se configuró Render.
+
+### Recursos y evidencia de proveedor
+- Proyecto Neon: `universo-hbg` — project ID `gentle-morning-45871787`.
+- Organización: `org-green-pond-74669231` (plan observado: `free_v3`).
+- Región: `aws-us-east-2`; PostgreSQL 16; base `hbg`; branch `main`.
+- Endpoint autoscaling mínimo/máximo: 0.25 CU; proyecto con límite lógico de almacenamiento de 1 GiB (1073741824 bytes), según descripción del proyecto.
+- Proyecto creado: 2026-12-28T07:55:32Z. Consumo reportado en el momento de la inspección: compute 0 segundos, almacenamiento 0 bytes-hour, transferencia 0 bytes, escrito 0 bytes.
+- No se expuso la cadena de conexión ni contraseña en este documento.
+
+### Migraciones y comprobaciones SQL
+- `0001_hbg_core.sql`: tablas core y su índice creados; checksum SHA-256 registrado `0ef70d60b9e06a00aed00ff87da9b85d40d252cc74cc8d1a31198450c5dcc0bb`.
+- `0002_hbg_audit_append_only.sql`: trigger de rechazo UPDATE/DELETE/TRUNCATE y revocaciones aplicadas; checksum registrado `de73a49b806b43c524c78d0056eb21538a9da5b28f6339c9cf6a7ef12ba8e937`.
+- `0003_hbg_audit_always_triggers.sql`: ambos triggers de auditoría verificados con `pg_trigger.tgenabled = 'A'` (ALWAYS); checksum registrado `340fe655e2639cc176cde15da8186072c627af7f712e235bfb47918238b9726f`.
+- `0004_hbg_runtime_role.sql`: rol capability `hbg_runtime` creado mediante API de Neon como NOLOGIN, y set de privilegios SQL aplicado; checksum registrado `4b32eb8a0dc2ac6e8ac176f448b06d9e511a4756e78250eba2862569660d8057`. Se usó la gestión de roles de Neon para crear el rol, ya que la operación SQL `CREATE/ALTER ROLE` de la migración no es aceptada por la conexión Neon en este contexto; las capacidades restrictivas y grants se configuraron/verificaron por SQL. No se configuró rol login para la API en esta subtarea.
+- Tabla `hbg_schema_migrations` consultada y las cuatro versiones/checksums presentes.
+- Tablas públicas verificadas: `hbg_users`, `hbg_sessions`, `hbg_development_sessions`, `hbg_audit_events`, `hbg_terminador_authorizations`, `hbg_permission_grants`, `hbg_applications`, `hbg_schema_migrations`.
+- Privilegios del runtime comprobados: rol no superusuario, sin CREATEDB/CREATEROLE/BYPASSRLS ni login; auditoría SELECT/INSERT sí, UPDATE/DELETE no; migraciones SELECT sí, INSERT no.
+
+### ACTION LOG T1-A2
+- Acciones ejecutadas: creación proyecto/base en Neon; creación de la tabla de tracking; aplicación SQL de migraciones 0001–0003; creación del rol runtime via Neon Role API y grants equivalentes de 0004; consultas de verificación de tablas, migraciones, privilegios y triggers.
+- Resultado: esquema validado en Neon Free; no se creó un rol login de aplicación ni se generó/expuso DATABASE_URL.
+- No realizado deliberadamente: T1-A3; no se cambiaron variables en Render; no se desplegó API; no se modificaron PRs ni se hizo merge.
+- Próximo paso: T1-A3 requiere aprobación Nivel 2 explícita para configurar `DATABASE_URL` en Render; después continuar T1-A4…A9 según el plan.
+
+## Estado HBG — actualización T1-A2
+- Fecha: 2026-12-28.
+- Tareas cerradas: ninguna (T1 aún en ejecución).
+- En curso: T1.
+- Subtarea completada: T1-A2 (proyecto Neon Free, base `hbg`, migraciones y verificaciones SQL).
+- Bloqueo/puerta: T1-A3 no se ejecuta hasta aprobación Nivel 2 de cambios de env vars Render.
+- Próxima acción: pedir aprobación específica para T1-A3; no hacer deploy de producción, merge, ni gastos.
