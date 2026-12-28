@@ -6,9 +6,10 @@ CREATE SEQUENCE public.ci_default_acl_owner_sequence;
 CREATE FUNCTION public.ci_default_acl_owner_function() RETURNS integer
 LANGUAGE sql AS $$ SELECT 1 $$;
 DO $$
-DECLARE table_oid regclass := 'public.ci_default_acl_owner_table'::regclass;
-DECLARE sequence_oid regclass := 'public.ci_default_acl_owner_sequence'::regclass;
-DECLARE function_oid regprocedure := 'public.ci_default_acl_owner_function()'::regprocedure;
+DECLARE
+  table_oid regclass := 'public.ci_default_acl_owner_table'::regclass;
+  sequence_oid regclass := 'public.ci_default_acl_owner_sequence'::regclass;
+  function_oid regprocedure := 'public.ci_default_acl_owner_function()'::regprocedure;
 BEGIN
   IF has_table_privilege('hbg_runtime', table_oid, 'SELECT')
      OR has_table_privilege('hbg_runtime', table_oid, 'INSERT')
@@ -39,9 +40,10 @@ CREATE SEQUENCE public.ci_default_acl_object_owner_sequence;
 CREATE FUNCTION public.ci_default_acl_object_owner_function() RETURNS integer
 LANGUAGE sql AS $$ SELECT 1 $$;
 DO $$
-DECLARE table_oid regclass := 'public.ci_default_acl_object_owner_table'::regclass;
-DECLARE sequence_oid regclass := 'public.ci_default_acl_object_owner_sequence'::regclass;
-DECLARE function_oid regprocedure := 'public.ci_default_acl_object_owner_function()'::regprocedure;
+DECLARE
+  table_oid regclass := 'public.ci_default_acl_object_owner_table'::regclass;
+  sequence_oid regclass := 'public.ci_default_acl_object_owner_sequence'::regclass;
+  function_oid regprocedure := 'public.ci_default_acl_object_owner_function()'::regprocedure;
 BEGIN
   IF has_table_privilege('hbg_runtime', table_oid, 'SELECT')
      OR has_table_privilege('hbg_runtime', table_oid, 'INSERT')
