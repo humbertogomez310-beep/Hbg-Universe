@@ -498,6 +498,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         setNativeVoiceUserPaused(false);
         setWakePending(false);
       }
+      if (status === "notification-permission-denied") {
+        setDismissedError(false);
+        setPersistentError("Manos Libres puede seguir activo, pero Android no mostrará sus controles en la pantalla bloqueada hasta que permitas las notificaciones de HBG.");
+      }
       if (status === "wake-command-heard") setWakePending(true);
       if (status.startsWith("wake-ack-")) {
         setWakePending(true);
@@ -773,6 +777,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             <div style={{ color: visibleError ? "var(--neon-pink)" : "var(--text-primary)" }}>
               {statusText}
             </div>
+            {isAndroidApp && visibleError?.includes("controles en la pantalla bloqueada") && (
+              <button
+                type="button"
+                onClick={() => androidBridge?.openAppNotificationSettings?.()}
+                style={{ marginTop: 8, border: `1px solid ${accentColor}`, borderRadius: 6, padding: "7px 10px", background: "var(--bg-card)", color: accentColor, fontFamily: "var(--font-mono)", fontSize: 10, cursor: "pointer" }}
+              >
+                ABRIR AJUSTES DE NOTIFICACIONES
+              </button>
+            )}
             {isAndroidApp && visibleError && (
               <button
                 type="button"
