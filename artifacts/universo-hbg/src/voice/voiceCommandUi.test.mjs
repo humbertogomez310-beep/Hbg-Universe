@@ -116,4 +116,5 @@ test("Android listener offers lock-screen pause, resume, and explicit full shutd
   assert.match(activity, /POST_NOTIFICATIONS/);
   assert.match(activity, /pauseVoiceWakeByUser/);
   assert.match(activity, /resumeVoiceWakeByUser/);
+  assert.match(activity, /isVoiceWakeTemporarilyPaused/);
 });
