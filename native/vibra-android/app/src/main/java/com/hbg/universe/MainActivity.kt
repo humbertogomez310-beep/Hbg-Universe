@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     @Volatile private var ttsLanguageTag: String? = null
     @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
+    @Volatile private var voiceWakeUserPaused = false
     private val voiceWakePauseReasons = mutableSetOf<String>()
     @Volatile private var lastVoiceCommandAtMs = 0L
     @Volatile private var ttsStartedAtMs = 0L
@@ -64,11 +65,14 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
+                    if (status == "user-paused") voiceWakeUserPaused = true
+                    if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
                         status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        voiceWakeUserPaused = false
                         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
                         setVoicePlaybackEnabled(false)
                     }
@@ -144,6 +148,7 @@ class MainActivity : Activity() {
         pendingAmbientPermissionRequest?.deny()
         pendingAmbientPermissionRequest = null
         voiceWakeRequested = false
+        voiceWakeUserPaused = false
         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
@@ -402,6 +407,7 @@ class MainActivity : Activity() {
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
+            voiceWakeUserPaused = false
             voiceWakeRequested = true
             setVoicePlaybackEnabled(true)
             ContextCompat.startForegroundService(this, intent)
@@ -412,6 +418,7 @@ class MainActivity : Activity() {
             true
         } catch (_: Exception) {
             voiceWakeRequested = false
+            voiceWakeUserPaused = false
             synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
@@ -555,6 +562,22 @@ class MainActivity : Activity() {
             .put("language", ttsLanguageTag ?: JSONObject.NULL)
             .put("offline", ttsOffline ?: JSONObject.NULL)
             .toString()
+        @JavascriptInterface fun isVoiceWakeRequested(): Boolean = voiceWakeRequested
+        @JavascriptInterface fun isVoiceWakeUserPaused(): Boolean = voiceWakeUserPaused
+        @JavascriptInterface fun pauseVoiceWakeByUser(): Boolean {
+            if (!voiceWakeRequested) return false
+            return try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_USER_PAUSE))
+                true
+            } catch (_: Exception) { false }
+        }
+        @JavascriptInterface fun resumeVoiceWakeByUser(): Boolean {
+            if (!voiceWakeRequested) return false
+            return try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_USER_RESUME))
+                true
+            } catch (_: Exception) { false }
+        }
         @JavascriptInterface fun startVoiceWake(): Boolean {
             if (!hasMicrophonePermission()) {
                 requestMicrophonePermission()
@@ -564,6 +587,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
+            voiceWakeUserPaused = false
             synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
