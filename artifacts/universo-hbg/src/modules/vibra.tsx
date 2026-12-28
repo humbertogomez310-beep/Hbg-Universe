@@ -547,6 +547,7 @@ export function VibraModule() {
     const analyzer = ambientAnalyzerRef.current;
     ambientAnalyzerRef.current = null;
     if (analyzer) await analyzer.stop();
+    getAndroidBridge()?.resumeVoiceWake();
     setAmbientAnalysisStatus("idle");
     setAmbientSnapshot(null);
     hbgCore.clearAmbientContext();
@@ -562,6 +563,7 @@ export function VibraModule() {
     ambientAnalyzerRef.current = analyzer;
     setAmbientAnalysisStatus("starting");
     setError(null);
+    getAndroidBridge()?.pauseVoiceWake();
     try {
       await analyzer.start((snapshot) => {
         setAmbientSnapshot(snapshot);
@@ -575,6 +577,7 @@ export function VibraModule() {
       setAmbientAnalysisStatus("active");
     } catch (cause) {
       ambientAnalyzerRef.current = null;
+      getAndroidBridge()?.resumeVoiceWake();
       setAmbientAnalysisStatus("error");
       setError(cause instanceof Error ? cause.message : "No se pudo activar el micrófono para analizar el ambiente.");
     }
