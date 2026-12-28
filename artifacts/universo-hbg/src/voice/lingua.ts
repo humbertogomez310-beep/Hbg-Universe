@@ -212,7 +212,7 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "DISABLE_VOICE_WAKE" };
   }
   // Standby keeps the local wake-word service enabled, ready for "Oye HBG".
-  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
+  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|entra en espera|ponte en espera|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
     return { type: "SHUTDOWN_VOICE" };
   }
 
