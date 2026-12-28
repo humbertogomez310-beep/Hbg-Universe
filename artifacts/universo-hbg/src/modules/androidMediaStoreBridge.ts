@@ -33,6 +33,7 @@ export interface HBGAndroidBridge {
   stopVoiceWake(): void;
   isVoiceWakeRequested?(): boolean;
   isVoiceWakeUserPaused?(): boolean;
+  isVoiceWakeTemporarilyPaused?(): boolean;
   pauseVoiceWakeByUser?(): boolean;
   resumeVoiceWakeByUser?(): boolean;
   pauseVoiceWake(): void;
