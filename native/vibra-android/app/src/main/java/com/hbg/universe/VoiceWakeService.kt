@@ -524,7 +524,7 @@ class VoiceWakeService : Service() {
         VoiceWakeModuleRegistry.match(normalize(value))?.remainder?.isNotBlank() == true
 
     private fun isShutdownPhrase(value: String): Boolean =
-        Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
+        Regex("^(?:apagate|apagame|apaga el asistente|apaga hbg|entra en espera|ponte en espera|(?:desactiva|deten|apaga) (?:(?:el|la) )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$")
             .matches(value)
 
     private fun isCancelPhrase(value: String): Boolean =
