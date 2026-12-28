@@ -2965,8 +2965,6 @@ export function VibraModule() {
     { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
     { id: "focus", label: "FOCUS", icon: "◎" },
     { id: "relax", label: "RELAX", icon: "☾" },
-    { id: "queue", label: "COLA", icon: "≡" },
-    { id: "history", label: "FAVORITOS", icon: "♡" },
   ];
 
   return (
