@@ -258,12 +258,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
         const wakeOnlyActivation = interpretation.wakePhrasePresent && !interpretation.normalizedText;
         setBrowserWakeArmed(wakeOnlyActivation);
-        if (interpretation.action.type === "DISABLE_VOICE_WAKE" && !nativeBridge) {
+        if (interpretation.action.type === "DISABLE_VOICE_WAKE") {
           commandQueueRef.current.length = 0;
           setWakePending(false);
           setBrowserWakeArmed(false);
           setHandsFreeEnabled(false);
-          browserCancelRef.current();
+          setNativeVoiceUserPaused(false);
+          if (nativeBridge) nativeBridge.stopVoiceWake();
+          else browserCancelRef.current();
         }
         if (interpretation.action.type === "SHUTDOWN_VOICE") {
           commandQueueRef.current.length = 0;
