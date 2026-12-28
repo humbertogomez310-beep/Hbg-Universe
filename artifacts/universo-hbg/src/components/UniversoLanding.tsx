@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
-import { MODULES, type ModuleId } from "../core/hbgCore";
+import { type ModuleId } from "../core/hbgCore";
 
 const LazyUniversoModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
@@ -12,16 +12,79 @@ interface UniversoLandingProps {
 }
 
 function WolfArtwork() {
-  return <svg viewBox="0 0 240 170" role="img" aria-label="Ilustración de lobo cósmico"><defs><linearGradient id="wolf-fur" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e8d8ff"/><stop offset=".48" stopColor="#7650b9"/><stop offset="1" stopColor="#101a3b"/></linearGradient><radialGradient id="wolf-eye"><stop stopColor="#fff"/><stop offset=".35" stopColor="#e5aaff"/><stop offset="1" stopColor="#8a35ff"/></radialGradient><filter id="wolf-glow"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="120" cy="145" rx="82" ry="12" fill="#8b36ff" opacity=".35" filter="url(#wolf-glow)"/><path d="M48 70 32 12 83 42 120 29 157 42 208 12 192 70 199 113 165 151 120 164 75 151 41 113Z" fill="url(#wolf-fur)" stroke="#b77bff" strokeWidth="2"/><path d="m48 70 35-28 37 15 37-15 35 28-24 19-16-14-32 9-32-9-16 14Z" fill="#172044"/><path d="m76 93 29-10 15 13 15-13 29 10-16 30-28 17-28-17Z" fill="#080d22" stroke="#a36bff" strokeWidth="2"/><path d="m80 87 25 7-17 8Z M160 87l-25 7 17 8Z" fill="url(#wolf-eye)"/><path d="m111 125 9-7 9 7-9 8Z" fill="#e5c8ff"/><path d="m56 70-18-43 37 24 M184 51l37-24-18 43" fill="none" stroke="#57d8ff" strokeWidth="3" opacity=".8"/></svg>;
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Lobo místico violeta" className="hbg-wolf-art">
+    <defs>
+      <linearGradient id="wolf-main" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f4eaff"/><stop offset=".25" stopColor="#b78cff"/><stop offset=".62" stopColor="#6938b5"/><stop offset="1" stopColor="#111a3d"/></linearGradient>
+      <linearGradient id="wolf-side" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8beaff"/><stop offset=".45" stopColor="#7545d7"/><stop offset="1" stopColor="#17102f"/></linearGradient>
+      <radialGradient id="wolf-eye"><stop stopColor="#fff"/><stop offset=".25" stopColor="#d9fbff"/><stop offset=".58" stopColor="#72dfff"/><stop offset="1" stopColor="#9b36ff"/></radialGradient>
+      <filter id="wolf-bloom"><feGaussianBlur stdDeviation="8"/></filter>
+      <filter id="wolf-soft"><feGaussianBlur stdDeviation="2.2"/></filter>
+    </defs>
+    <ellipse cx="120" cy="158" rx="88" ry="18" fill="#8b35ff" opacity=".65" filter="url(#wolf-bloom)"/>
+    <path d="M43 91 22 13 83 49 120 32 157 49 218 13 197 91 205 126 168 169 120 181 72 169 35 126Z" fill="#4e25a5" opacity=".65" filter="url(#wolf-bloom)"/>
+    <path d="M43 91 22 13 83 49 120 32 157 49 218 13 197 91 205 126 168 169 120 181 72 169 35 126Z" fill="url(#wolf-main)" stroke="#d6a8ff" strokeWidth="2.5"/>
+    <path d="m43 91 36-39 41 18 41-18 36 39-30 24-18-16-29 10-29-10-18 16Z" fill="#171638" stroke="#8e63ec" strokeWidth="2"/>
+    <path d="m34 37 44 27-27 43ZM206 37l-44 27 27 43Z" fill="url(#wolf-side)" opacity=".9"/>
+    <path d="m65 113 34-16 21 17 21-17 34 16-20 40-35 20-35-20Z" fill="#0a1029" stroke="#a879ff" strokeWidth="2"/>
+    <path d="m75 105 34 7-22 13ZM165 105l-34 7 22 13Z" fill="url(#wolf-eye)"/>
+    <path d="m110 151 10-9 10 9-10 12Z" fill="#f4eaff"/>
+    <path d="m89 153 31 21 31-21" fill="none" stroke="#7de8ff" strokeWidth="2" opacity=".85"/>
+    <path d="M52 76 35 38m153 38 17-38M78 56l42 15 42-15" fill="none" stroke="#e2c4ff" strokeWidth="2" opacity=".8"/>
+    <path d="M76 128 57 146m107-18 19 18" stroke="#55dfff" strokeWidth="2" opacity=".8"/>
+  </svg>;
 }
+
 function HeadphonesArtwork() {
-  return <svg viewBox="0 0 240 170" role="img" aria-label="Auriculares luminosos"><defs><linearGradient id="hp-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e7f8ff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#9b3fff"/></linearGradient><filter id="hp-glow"><feGaussianBlur stdDeviation="7"/></filter></defs><ellipse cx="120" cy="145" rx="90" ry="13" fill="#00cfff" opacity=".3" filter="url(#hp-glow)"/><path d="M52 100V78a68 68 0 0 1 136 0v22" fill="none" stroke="#1b9eff" strokeWidth="17" opacity=".25" filter="url(#hp-glow)"/><path d="M52 100V78a68 68 0 0 1 136 0v22" fill="none" stroke="url(#hp-metal)" strokeWidth="13" strokeLinecap="round"/><rect x="34" y="86" width="43" height="66" rx="17" fill="#101b38" stroke="#39dfff" strokeWidth="4"/><rect x="163" y="86" width="43" height="66" rx="17" fill="#25123f" stroke="#d04dff" strokeWidth="4"/><rect x="43" y="98" width="24" height="43" rx="11" fill="#1dcfff" opacity=".8"/><rect x="173" y="98" width="24" height="43" rx="11" fill="#b63dff" opacity=".8"/><path d="M80 33q40-22 80 0" fill="none" stroke="#e5f8ff" strokeWidth="3" opacity=".7"/></svg>;
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Audífonos neón azul y violeta"><defs>
+    <linearGradient id="hp-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e7fbff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#c044ff"/></linearGradient>
+    <filter id="hp-glow"><feGaussianBlur stdDeviation="8"/></filter></defs>
+    <ellipse cx="120" cy="158" rx="86" ry="14" fill="#00cfff" opacity=".45" filter="url(#hp-glow)"/>
+    <path d="M48 110V82a72 72 0 0 1 144 0v28" fill="none" stroke="#168dff" strokeWidth="23" opacity=".5" filter="url(#hp-glow)"/>
+    <path d="M48 110V82a72 72 0 0 1 144 0v28" fill="none" stroke="url(#hp-metal)" strokeWidth="15" strokeLinecap="round"/>
+    <path d="M60 57q60-58 120 0" fill="none" stroke="#e5fbff" strokeWidth="2" opacity=".8"/>
+    <rect x="29" y="99" width="49" height="72" rx="19" fill="#101b38" stroke="#39dfff" strokeWidth="5"/>
+    <rect x="162" y="99" width="49" height="72" rx="19" fill="#25123f" stroke="#d04dff" strokeWidth="5"/>
+    <rect x="40" y="111" width="27" height="48" rx="12" fill="#1dcfff" opacity=".75"/><rect x="173" y="111" width="27" height="48" rx="12" fill="#b63dff" opacity=".75"/>
+    <path d="M48 120h12m-12 10h12m108-10h12m-12 10h12" stroke="#e8fcff" strokeWidth="2" opacity=".7"/>
+  </svg>;
 }
+
 function RocketArtwork() {
-  return <svg viewBox="0 0 240 170" role="img" aria-label="Cohete despegando"><defs><linearGradient id="rocket-shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".55" stopColor="#9dbbe9"/><stop offset="1" stopColor="#405a91"/></linearGradient><linearGradient id="rocket-fire" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#9cfbff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#9d3cff" stopOpacity="0"/></linearGradient><filter id="rocket-glow"><feGaussianBlur stdDeviation="7"/></filter></defs><path d="M120 105q-34 22-20 65l20-18 20 18q14-43-20-65Z" fill="url(#rocket-fire)" filter="url(#rocket-glow)"/><path d="M120 22c-31 22-38 60-31 94l31 25 31-25c7-34 0-72-31-94Z" fill="url(#rocket-shell)" stroke="#d5f6ff" strokeWidth="2"/><circle cx="120" cy="76" r="15" fill="#10234d" stroke="#48dfff" strokeWidth="5"/><path d="m90 103-26 32 29-5 M150 103l26 32-29-5" fill="#556fa7" stroke="#9fdfff" strokeWidth="2"/><path d="M110 134q-7 30 10 37 17-7 10-37" fill="#45dfff" opacity=".85"/><path d="M56 54l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z M184 30l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#d5faff"/></svg>;
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Cohete despegando entre nubes"><defs>
+    <linearGradient id="rocket-shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".55" stopColor="#9dbbe9"/><stop offset="1" stopColor="#405a91"/></linearGradient>
+    <linearGradient id="rocket-fire" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d9ffff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#9d3cff" stopOpacity="0"/></linearGradient>
+    <filter id="rocket-glow"><feGaussianBlur stdDeviation="8"/></filter></defs>
+    <path d="M20 138q18-29 44-9 20-37 52-5 31-32 57 1 29-18 48 13v30H20Z" fill="#18265a" opacity=".9"/>
+    <path d="M91 116q-27 45-5 70l34-25 34 25q22-25-5-70Z" fill="url(#rocket-fire)" filter="url(#rocket-glow)"/>
+    <path d="M120 17c-35 27-42 68-31 108l31 25 31-25c11-40 4-81-31-108Z" fill="url(#rocket-shell)" stroke="#e3fbff" strokeWidth="2"/>
+    <circle cx="120" cy="75" r="17" fill="#10234d" stroke="#48dfff" strokeWidth="5"/>
+    <path d="m91 105-31 38 34-8m55-30 31 38-34-8" fill="#596fa7" stroke="#9fdfff" strokeWidth="2"/>
+    <path d="M110 145q-9 34 10 43 19-9 10-43" fill="#45dfff" opacity=".9"/>
+    <path d="m49 42 6 15 15 6-15 6-6 15-6-15-15-6 15-6Z M188 28l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#d5faff"/>
+  </svg>;
 }
+
 function CoreArtwork() {
-  return <svg viewBox="0 0 240 170" role="img" aria-label="Núcleo energético HBG"><defs><radialGradient id="core-plasma"><stop stopColor="#fff"/><stop offset=".18" stopColor="#a5f7ff"/><stop offset=".48" stopColor="#21cfff"/><stop offset="1" stopColor="#4a28c9" stopOpacity="0"/></radialGradient><filter id="core-glow"><feGaussianBlur stdDeviation="9"/></filter></defs><circle cx="120" cy="84" r="67" fill="none" stroke="#278dff" strokeWidth="2" opacity=".35"/><ellipse cx="120" cy="84" rx="94" ry="34" fill="none" stroke="#b65aff" strokeWidth="3" transform="rotate(-24 120 84)"/><ellipse cx="120" cy="84" rx="94" ry="34" fill="none" stroke="#3ceaff" strokeWidth="2" transform="rotate(54 120 84)"/><circle cx="120" cy="84" r="47" fill="#1acfff" opacity=".5" filter="url(#core-glow)"/><circle cx="120" cy="84" r="37" fill="url(#core-plasma)"/><circle cx="120" cy="84" r="17" fill="#eaffff"/><path d="M120 27v18m0 78v18M63 84h18m78 0h18" stroke="#a7edff" strokeWidth="3" strokeLinecap="round"/></svg>;
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Núcleo HUD HBG"><defs>
+    <radialGradient id="core-plasma"><stop stopColor="#fff"/><stop offset=".18" stopColor="#a5f7ff"/><stop offset=".48" stopColor="#21cfff"/><stop offset="1" stopColor="#4a28c9" stopOpacity="0"/></radialGradient>
+    <filter id="core-glow"><feGaussianBlur stdDeviation="10"/></filter></defs>
+    <circle cx="120" cy="91" r="73" fill="none" stroke="#278dff" strokeWidth="2" opacity=".35"/>
+    <circle cx="120" cy="91" r="58" fill="none" stroke="#7a48ff" strokeWidth="1.5" strokeDasharray="4 7"/>
+    <ellipse cx="120" cy="91" rx="99" ry="38" fill="none" stroke="#b65aff" strokeWidth="3" transform="rotate(-24 120 91)"/>
+    <ellipse cx="120" cy="91" rx="99" ry="38" fill="none" stroke="#3ceaff" strokeWidth="2" transform="rotate(54 120 91)"/>
+    <circle cx="120" cy="91" r="49" fill="#1acfff" opacity=".55" filter="url(#core-glow)"/>
+    <circle cx="120" cy="91" r="39" fill="url(#core-plasma)"/><circle cx="120" cy="91" r="18" fill="#eaffff"/>
+    <path d="M120 22v22m0 94v22M51 91h22m94 0h22" stroke="#a7edff" strokeWidth="3" strokeLinecap="round"/>
+    <path d="m74 43 10 10m72 76 10 10m0-96-10 10M84 129l-10 10" stroke="#a77cff" strokeWidth="3"/>
+  </svg>;
+}
+
+function DnaArtwork() {
+  return <svg viewBox="0 0 90 160" role="img" aria-label="Hélice de ADN neón"><defs><linearGradient id="dna-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f34dff"/><stop offset=".5" stopColor="#9c65ff"/><stop offset="1" stopColor="#27dfff"/></linearGradient><filter id="dna-glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="#a44cff" strokeWidth="9" opacity=".55" filter="url(#dna-glow)"/>
+    <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="url(#dna-gradient)" strokeWidth="4" strokeLinecap="round"/>
+    {Array.from({length:8},(_,i)=><path key={i} d={`M${18+i*1.8} ${17+i*18}L${72-i*1.8} ${17+i*18}`} stroke="#c7a4ff" strokeWidth="2.5" opacity=".9"/>)}
+  </svg>;
 }
 
 export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
@@ -29,100 +92,70 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
   const [showCore, setShowCore] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
   const [search, setSearch] = useState("");
-  const connectionLabel = {
-    offline: "SIN CONEXIÓN · FUNCIONES LOCALES",
-    "local-only": "MODO LOCAL · DISPONIBLE",
-    checking: "COMPROBANDO SERVICIOS",
-    online: "SERVICIOS REMOTOS DISPONIBLES",
-    degraded: "SERVICIO REMOTO NO DISPONIBLE",
-  }[connectivity.status];
+  const connectionLabel = { offline: "SIN CONEXIÓN · FUNCIONES LOCALES", "local-only": "MODO LOCAL · DISPONIBLE", checking: "COMPROBANDO SERVICIOS", online: "SERVICIOS REMOTOS DISPONIBLES", degraded: "SERVICIO REMOTO NO DISPONIBLE" }[connectivity.status];
 
-  if (showCore) return (
-    <section className="hbg-landing-core">
-      <button className="hbg-landing-back" onClick={() => setShowCore(false)}>← VOLVER A UNIVERSO HBG</button>
-      <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
-        <div className="hbg-app-experience-core"><LazyUniversoModule /></div>
-      </Suspense>
-    </section>
-  );
+  if (showCore) return <section className="hbg-landing-core"><button className="hbg-landing-back" onClick={() => setShowCore(false)}>← VOLVER A UNIVERSO HBG</button><Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}><div className="hbg-app-experience-core"><LazyUniversoModule /></div></Suspense></section>;
 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", art: <WolfArtwork />, onClick: () => onSelect("instinto" as ModuleId) },
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <HeadphonesArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
-    { id: "music", title: "UNIVERSO MUSICAL", description: "Tu espacio para escuchar música y descubrir nuevos sonidos.", action: "Abrir VIBRA", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
+    { id: "music", title: "UNIVERSO MUSICAL", description: "Escucha mis canciones y nuevos lanzamientos.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  return (
-    <main className="hbg-universe-landing hbg-home-dashboard">
-      <aside className="hbg-home-sidebar">
-        <a className="hbg-home-brand" href="#hbg-home-top" aria-label="Universo HBG, inicio"><img src="/icons/hbg.svg" alt=""/><span><strong>HBG</strong><small>UNIVERSO HBG</small></span></a>
-        <nav aria-label="Navegación principal">
-          <button className="is-active" onClick={() => jump("hbg-home-top")}><span>⌂</span><span>Inicio</span></button>
-          <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
-          <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
-          <button onClick={() => onSelect("vibra")}><span>✦</span><span>UNIVERSO MUSICAL<small>Canciones y lanzamientos</small></span></button>
-          <button onClick={() => setShowCore(true)}><span>◎</span><span>HBG CORE<small>Tu guía inteligente</small></span></button>
-        </nav>
-        <div className="hbg-home-sidebar-section">
-          <small>MI UNIVERSO</small>
-          <button onClick={() => jump("hbg-profile")}><span>◉</span><span>Perfil HBG</span></button>
-          <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
-          <button onClick={() => jump("hbg-achievements")}><span>✧</span><span>Logros</span></button>
-          <button onClick={() => jump("hbg-news")}><span>◈</span><span>Novedades</span></button>
-          <button onClick={() => jump("hbg-community")}><span>♧</span><span>Comunidad</span></button>
+  return <main className="hbg-universe-landing hbg-home-dashboard">
+    <aside className="hbg-home-sidebar">
+      <a className="hbg-home-brand" href="#hbg-home-top" aria-label="Universo HBG, inicio"><span className="hbg-home-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m24 9 12 7v16l-12 7-12-7V16Zm0 7 6 4v8l-6 4-6-4v-8Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg></span><span><strong>HBG</strong><small>UNIVERSO HBG</small></span></a>
+      <nav aria-label="Navegación principal">
+        <button className="is-active" onClick={() => jump("hbg-home-top")}><span>⌂</span><span>Inicio</span></button>
+        <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
+        <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
+        <button onClick={() => onSelect("vibra")}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
+        <button onClick={() => jump("hbg-profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
+        <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
+        <button onClick={() => jump("hbg-news")}><span>⌁</span><span>Logs HBG<small>Laboratorio HBG</small></span></button>
+        <button onClick={() => jump("hbg-community")}><span>♧</span><span>Comunidad</span></button>
+        <button onClick={() => jump("hbg-news")}><span>✧</span><span>Novedades</span></button>
+        <a href="https://twitter.com/" target="_blank" rel="noreferrer"><span>𝕏</span><span>Twitter</span></a>
+        <a href="https://tiktok.com/" target="_blank" rel="noreferrer"><span>♪</span><span>TikTok</span></a>
+      </nav>
+      <div className="hbg-home-sidebar-bottom">
+        <div className="hbg-home-socials" aria-label="Accesos rápidos">
+          <button title="Instalar aplicación" onClick={() => setShowUnifiedInstall(true)}>⚙</button><button title="VIBRA" onClick={() => onSelect("vibra")}>♫</button><button title="Explorar módulos" onClick={() => jump("hbg-apps")}>▷</button><button title="Voz HBG" onClick={onVoiceToggle}>✉</button><button title="HBG CORE" onClick={() => setShowCore(true)}>◎</button>
         </div>
-        <div className="hbg-home-sidebar-bottom">
-          <button title="Instalar Universo HBG" onClick={() => setShowUnifiedInstall(true)}>＋ <span>Instalar Universo</span></button>
-          <button title="Controles de voz HBG" onClick={onVoiceToggle} aria-expanded={voiceControlsVisible}>◉ <span>{voiceControlsVisible ? "Ocultar voz" : "Voz HBG"}</span></button>
-          <div className="hbg-home-socials" aria-label="Accesos del sistema"><span title="Configuración">⚙</span><span title="VIBRA">♫</span><span title="Explorar">✧</span><span title="Comunidad">◎</span><span title="HBG">∞</span></div>
-        </div>
-      </aside>
+      </div>
+    </aside>
 
-      <section className="hbg-home-workspace" id="hbg-home-top">
-        <header className="hbg-home-topbar">
-          <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar en el universo HBG…" aria-label="Buscar en Universo HBG"/></label>
-          <div className="hbg-home-top-actions"><span className={`hbg-home-status-dot hbg-home-status-${connectivity.status}`} title={connectionLabel}/><span className="hbg-home-top-label">{connectionLabel}</span><button aria-label="Instalar aplicación" title="Instalar aplicación" onClick={() => setShowUnifiedInstall(true)}>⇩</button><div className="hbg-home-user"><span className="hbg-home-avatar">∞</span><span><strong>PERFIL HBG</strong><small>Explora tu universo</small></span></div></div>
-        </header>
+    <section className="hbg-home-workspace" id="hbg-home-top">
+      <header className="hbg-home-topbar">
+        <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar en el universo HBG..." aria-label="Buscar en Universo HBG"/></label>
+        <div className="hbg-home-top-actions"><button aria-label="Notificaciones" title="Notificaciones">♧<i className="hbg-home-notification-dot"/></button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+      </header>
 
-        <div className="hbg-home-content">
-          <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
-            <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
-            <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" role="img" aria-label="Emblema abstracto de la marca HBG">
-                <svg viewBox="0 0 170 52" aria-hidden="true" focusable="false">
-                  <defs><linearGradient id="hbg-signature-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff"/><stop offset=".48" stopColor="#c7a4ff"/><stop offset="1" stopColor="#61e5ff"/></linearGradient></defs>
-                  <g fill="none" stroke="url(#hbg-signature-metal)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M8 38 C14 26 18 9 24 8 C30 7 19 32 25 35 C30 38 38 13 44 10 C50 8 43 32 50 35 C56 37 62 18 69 13"/>
-                    <path d="M72 37 C76 24 81 8 87 9 C94 10 80 23 83 25 C101 14 106 25 93 32 C84 37 81 38 83 42 C90 49 105 38 111 28"/>
-                    <path d="M121 29 C126 13 141 8 151 15 C159 21 150 28 142 26 C133 24 128 36 134 42 C141 49 157 40 163 28 C166 21 160 14 153 14"/>
-                  </g>
-                  <path d="M8 45 C46 49 116 49 163 44" fill="none" stroke="#b991ff" strokeOpacity=".6" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-              </span></div>
-            <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar">🐺</span><span><strong>Tu perfil HBG</strong><small>Identidad del universo</small></span></div><div className="hbg-home-xp-label"><span>Tu actividad</span><span>Se construye al explorar</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Conoce tu universo →</button></section>
-          </section>
+      <div className="hbg-home-content">
+        <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
+          <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-nebula"/><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
+          <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="HBG"><b>HBG</b></span></div>
+          <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12 - Explorador</small></span></div><div className="hbg-home-xp-label"><span>1,250 / 2,000 XP</span><span>62%</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Ver mi perfil →</button></section>
+        </section>
 
-          <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
-            {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-art">{item.art}</span><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
-            {appCards.length === 0 && <p role="status" className="hbg-home-empty-search">No encontramos módulos para «{search}».</p>}
-          </section>
+        <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
+          {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-art">{item.art}</span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
+          {appCards.length === 0 && <p role="status" className="hbg-home-empty-search">No encontramos módulos para «{search}».</p>}
+        </section>
 
-          <section className="hbg-home-info-grid">
-            <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>⌘</span> ADN DIGITAL</h2><div className="hbg-home-adn-visual"><svg viewBox="0 0 90 150" role="img" aria-label="Hélice de ADN"><defs><linearGradient id="dna-a"><stop stopColor="#ed4dff"/><stop offset="1" stopColor="#27dfff"/></linearGradient></defs><path d="M15 8C78 35 12 112 75 142M75 8C12 35 78 112 15 142" fill="none" stroke="url(#dna-a)" strokeWidth="5" strokeLinecap="round"/>{Array.from({length:7},(_,i)=><path key={i} d={`M${22+i*2} ${18+i*19}L${68-i*2} ${18+i*19}`} stroke="#bd8cff" strokeWidth="2" opacity=".9"/>)}</svg></div><div className="hbg-home-dna-rows"><p><i>◈</i><span>Instinto dominante<small>Creatividad e identidad</small></span></p><p><i>♫</i><span>Vibra principal<small>Música y energía</small></span></p><p><i>✦</i><span>Creador<small>Ideas en evolución</small></span></p><p><i>★</i><span>Universo HBG<small>Exploración continua</small></span></p></div></article>
+        <section className="hbg-home-info-grid">
+          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>⌘</span> ADN DIGITAL</h2><div className="hbg-home-adn-visual"><DnaArtwork/></div><div className="hbg-home-dna-rows"><p><i>◈</i><span>Instinto Dominante<small>Lobo Nocturno</small></span></p><p><i>♫</i><span>Vibra Principal<small>Motivado</small></span></p><p><i>✦</i><span>Creador de Ideas<small>Constructor</small></span></p><p><i>★</i><span>Nivel Actual<small>Explorador</small></span></p></div></article>
+          <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><div className="hbg-home-achievement"><i>◉</i><span><b>Primer Instinto</b><small>Desbloqueaste tu primer instinto</small></span><em>+50 XP</em></div><div className="hbg-home-achievement"><i>♫</i><span><b>Explorador Musical</b><small>Escuchaste 50 canciones</small></span><em>+100 XP</em></div><div className="hbg-home-achievement"><i>✧</i><span><b>Creador de Ideas</b><small>Creaste tu primer proyecto en IA</small></span><em>+150 XP</em></div><div className="hbg-home-achievement"><i>♫</i><span><b>Vibra Activa</b><small>Usaste VIBRA por 7 días seguidos</small></span><em>+200 XP</em></div><button className="hbg-home-text-action" onClick={() => jump("hbg-achievements")}>Ver todos los logros →</button></article>
+          <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><div className="hbg-home-news-item"><i className="hbg-home-news-art news-purple">✦</i><span><b>Nuevo en HBG</b><small>Mejoras en HBG Core. Más potencia y control.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-blue">♫</i><span><b>Actualización de VIBRA</b><small>Nuevo modo Fiesta PRO con Auto DJ Inteligente.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-cyan">◉</i><span><b>Laboratorio HBG</b><small>Experimenta las nuevas funciones antes que todos.</small></span></div><button className="hbg-home-text-action" onClick={() => jump("hbg-news")}>Ver todas las novedades →</button></article>
+          <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><div className="hbg-home-stat-row"><span>▦　Apps usadas</span><b>4 / 5</b></div><div className="hbg-home-stat-row"><span>♫　Canciones escuchadas</span><b>342</b></div><div className="hbg-home-stat-row"><span>▣　Proyectos creados</span><b>12</b></div><div className="hbg-home-stat-row"><span>◇　Días en el universo</span><b>28</b></div><button className="hbg-home-text-action" onClick={() => jump("hbg-community")}>Ver estadísticas completas →</button></article>
+        </section>
 
-            <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> TUS PRÓXIMOS LOGROS</h2><div className="hbg-home-achievement"><i>♧</i><span><b>Descubre INSTINTO</b><small>Explora tu espacio creativo</small></span><em>POR HACER</em></div><div className="hbg-home-achievement"><i>♫</i><span><b>Activa tu VIBRA</b><small>Entra en tu experiencia musical</small></span><em>POR HACER</em></div><div className="hbg-home-achievement"><i>◎</i><span><b>Conoce HBG CORE</b><small>Habla con tu guía inteligente</small></span><em>POR HACER</em></div><div className="hbg-home-achievement"><i>✦</i><span><b>Explora el Universo</b><small>Conecta todos tus espacios</small></span><em>POR HACER</em></div></article>
-
-            <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><div className="hbg-home-news-item"><i className="hbg-home-news-art news-purple">◎</i><span><b>HBG CORE</b><small>Inteligencia y contexto compartido para el ecosistema.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-blue">♫</i><span><b>VIBRA PRO</b><small>Una experiencia musical diseñada para acompañarte.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-cyan">✧</i><span><b>INSTINTO</b><small>Tu espacio de ideas, notas y creatividad.</small></span></div><button className="hbg-home-text-action" onClick={() => jump("hbg-apps")}>Explorar módulos →</button></article>
-
-            <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADO DEL UNIVERSO</h2><div className="hbg-home-stat-row"><span>Módulos principales</span><b>{appCards.length} accesos</b></div><div className="hbg-home-stat-row"><span>Conectividad</span><b className={`hbg-home-connectivity-text status-${connectivity.status}`}>{connectivity.status === "online" ? "En línea" : connectivity.status === "offline" ? "Sin conexión" : connectivity.status === "local-only" ? "Modo local" : connectivity.status === "checking" ? "Comprobando" : "Servicio limitado"}</b></div><div className="hbg-home-stat-row"><span>Experiencia</span><b>Local-first</b></div><div className="hbg-home-stat-row"><span>Instalación</span><b>Aplicación PWA</b></div><button className="hbg-home-text-action" onClick={() => setShowUnifiedInstall(true)}>Instalar Universo HBG →</button></article>
-          </section>
-
-          <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola. Soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat de HBG CORE">◈ Abrir chat HBG CORE</button></footer>
-        </div>
-      </section>
-      {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
-    </main>
-  );
+        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat de HBG CORE">◖)))　Habla con HBG CORE</button></footer>
+      </div>
+    </section>
+    {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
+  </main>;
 }
