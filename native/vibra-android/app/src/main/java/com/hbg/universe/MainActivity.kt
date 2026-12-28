@@ -402,10 +402,13 @@ class MainActivity : Activity() {
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
-            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
             voiceWakeRequested = true
             setVoicePlaybackEnabled(true)
             ContextCompat.startForegroundService(this, intent)
+            val hasPendingPause = synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.isNotEmpty() }
+            if (hasPendingPause) {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
+            }
             true
         } catch (_: Exception) {
             voiceWakeRequested = false
@@ -417,13 +420,12 @@ class MainActivity : Activity() {
     }
 
     private fun acquireVoiceWakePause(reason: String): Boolean {
-        if (!voiceWakeRequested) return false
         val shouldPause = synchronized(voiceWakePauseReasons) {
             val wasEmpty = voiceWakePauseReasons.isEmpty()
             voiceWakePauseReasons.add(reason)
             wasEmpty
         }
-        if (shouldPause) {
+        if (shouldPause && voiceWakeRequested) {
             try {
                 startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
             } catch (_: Exception) {
