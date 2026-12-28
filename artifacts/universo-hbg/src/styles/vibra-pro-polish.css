@@ -1126,3 +1126,21 @@
   .hbg-vibra-pro .vibra-relax-landscape { height: 145px; }
 }
 
+.hbg-vibra-pro .vibra-focus-actions {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; width: 100%; margin-top: 8px;
+}
+.hbg-vibra-pro .vibra-focus-actions .vibra-screen-action { flex: 1 1 220px; }
+.hbg-vibra-pro .vibra-relax-soundscapes button {
+  padding: 8px 10px; border: 1px solid rgba(113,142,255,.25); border-radius: 999px;
+  color: #c3d5f8; background: rgba(10,18,42,.72); font: 8px/1.2 var(--font-mono); letter-spacing: .08em;
+  cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.hbg-vibra-pro .vibra-relax-soundscapes button[aria-pressed="true"] {
+  border-color: rgba(110,230,255,.85); color: #effcff; background: rgba(45,150,255,.18);
+  box-shadow: 0 0 18px rgba(75,210,255,.16);
+}
+@media (max-width: 600px) {
+  .hbg-vibra-pro .vibra-focus-actions { flex-direction: column; }
+  .hbg-vibra-pro .vibra-focus-actions .vibra-screen-action { flex-basis: auto; width: 100%; }
+}
+
