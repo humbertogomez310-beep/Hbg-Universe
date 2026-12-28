@@ -1,2 +1,2 @@
-export { classifyTrackMoods } from "../core/moodEngine";
-export type { MoodCategory } from "../core/moodEngine";
+export { classifyTrackMoods } from "../core/moodEngine.ts";
+export type { MoodCategory } from "../core/moodEngine.ts";
