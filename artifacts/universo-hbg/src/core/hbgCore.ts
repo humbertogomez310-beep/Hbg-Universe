@@ -84,6 +84,14 @@ export interface HBGCoreMoodContext {
   updatedAt?: number;
 }
 
+export interface HBGPartyAmbientContext {
+  level: "quiet" | "normal" | "lively" | "loud";
+  energy: number;
+  confidence: number;
+  source: "local-microphone";
+  sampledAt: number;
+}
+
 export const HBG_CORE_EVENTS = {
   ACTION_REQUESTED: "hbg_core.action_requested",
   ACTION_SUCCEEDED: "hbg_core.action_succeeded",
@@ -92,6 +100,7 @@ export const HBG_CORE_EVENTS = {
   WORKFLOW_SUCCEEDED: "hbg_core.workflow_succeeded",
   WORKFLOW_FAILED: "hbg_core.workflow_failed",
   MOOD_CHANGED: "hbg_core.mood_changed",
+  AMBIENT_CHANGED: "hbg_core.ambient_changed",
 } as const;
 
 export interface HBGActionLifecycleEvent {
@@ -461,6 +470,26 @@ export class HBGCore implements HBGActionRouter {
 
   subscribeContext(subscriber: HBGContextSubscriber): () => void {
     return this.context.subscribe(subscriber);
+  }
+
+  setAmbientContext(context: HBGPartyAmbientContext): void {
+    const levels = new Set(["quiet", "normal", "lively", "loud"]);
+    if (!context || !levels.has(context.level) || context.source !== "local-microphone") {
+      throw new HBGError("INVALID_AMBIENT_CONTEXT", "La medición ambiental recibida no es válida.");
+    }
+    const safeContext: HBGPartyAmbientContext = {
+      level: context.level,
+      energy: Number.isFinite(context.energy) ? Math.max(0, Math.min(1, context.energy)) : 0,
+      confidence: Number.isFinite(context.confidence) ? Math.max(0, Math.min(1, context.confidence)) : 0,
+      source: "local-microphone",
+      sampledAt: Number.isFinite(context.sampledAt) ? context.sampledAt : Date.now(),
+    };
+    this.context.set("vibra.partyAmbient", safeContext);
+    this.events.publish(HBG_CORE_EVENTS.AMBIENT_CHANGED, safeContext);
+  }
+
+  clearAmbientContext(): void {
+    this.context.delete("vibra.partyAmbient");
   }
 
   setMoodContext(context: HBGCoreMoodContext): void {
