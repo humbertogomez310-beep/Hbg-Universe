@@ -73,7 +73,7 @@ class MainActivity : Activity() {
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
                         voiceWakeUserPaused = false
-                        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
+                        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
                         setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
@@ -441,7 +441,7 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             voiceWakeRequested = false
             voiceWakeUserPaused = false
-            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
             setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
@@ -629,7 +629,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
             voiceWakeUserPaused = false
-            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
             setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
