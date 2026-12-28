@@ -684,7 +684,7 @@ class VoiceWakeService : Service() {
         const val EXTRA_TEXT = "transcript"
         const val EXTRA_STATUS = "status"
         private const val TAG = "HBGVoiceWake"
-        private const val CHANNEL_ID = "hbg_hands_free"
+        private const val CHANNEL_ID = "hbg_hands_free_controls_v2"
         private const val KEY_USER_PAUSED = "user_paused"
         private const val NOTIFICATION_ID = 8102
         private const val COMMAND_WINDOW_MS = 12_000L
