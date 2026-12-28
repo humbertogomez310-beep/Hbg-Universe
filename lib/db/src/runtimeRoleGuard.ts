@@ -1,133 +1,144 @@
-interface RuntimeRoleQueryResult {
-  rows?: Array<{ ready?: boolean }>;
-}
+interface RuntimeRoleQueryResult { rows?: Array<{ ready?: boolean }> }
+interface RuntimeRoleQueryable { query(sql: string): Promise<RuntimeRoleQueryResult> }
 
-interface RuntimeRoleQueryable {
-  query(sql: string): Promise<RuntimeRoleQueryResult>;
-}
-
-const RUNTIME_ROLE_READINESS_SQL = `
+export const RUNTIME_ROLE_READINESS_SQL = `
   SELECT
-    role_info.rolcanlogin
-    AND role_info.rolinherit
-    AND NOT role_info.rolsuper
-    AND NOT role_info.rolcreatedb
-    AND NOT role_info.rolcreaterole
-    AND NOT role_info.rolreplication
-    AND NOT role_info.rolbypassrls
+    session_user = 'hbg_app_login'
+    AND current_user = 'hbg_app_login'
+    AND login_role.rolcanlogin
+    AND login_role.rolinherit
+    AND NOT login_role.rolsuper
+    AND NOT login_role.rolcreatedb
+    AND NOT login_role.rolcreaterole
+    AND NOT login_role.rolreplication
+    AND NOT login_role.rolbypassrls
+    AND NOT runtime_role.rolcanlogin
+    AND NOT runtime_role.rolsuper
+    AND NOT runtime_role.rolcreatedb
+    AND NOT runtime_role.rolcreaterole
+    AND NOT runtime_role.rolreplication
+    AND NOT runtime_role.rolbypassrls
+    AND pg_has_role(session_user, runtime_role.oid, 'MEMBER')
+    AND pg_has_role(session_user, runtime_role.oid, 'USAGE')
+    AND NOT pg_has_role(session_user, runtime_role.oid, 'SET')
     AND EXISTS (
-      SELECT 1
-      FROM pg_roles AS runtime_role
-      WHERE runtime_role.rolname = 'hbg_runtime'
-        AND NOT runtime_role.rolcanlogin
-        AND NOT runtime_role.rolsuper
-        AND NOT runtime_role.rolcreatedb
-        AND NOT runtime_role.rolcreaterole
-        AND NOT runtime_role.rolreplication
-        AND NOT runtime_role.rolbypassrls
-        AND NOT EXISTS (
-          SELECT 1 FROM pg_class AS owned_object
-          WHERE owned_object.relowner = runtime_role.oid
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM pg_namespace AS owned_schema
-          WHERE owned_schema.nspowner = runtime_role.oid
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM pg_database AS owned_database
-          WHERE owned_database.datname = current_database()
-            AND owned_database.datdba = runtime_role.oid
-        )
-    )
-    AND EXISTS (
-      SELECT 1
-      FROM pg_roles AS runtime_membership
-      WHERE runtime_membership.rolname = 'hbg_runtime'
-        AND pg_has_role(current_user, runtime_membership.oid, 'MEMBER')
-    )
-    AND pg_get_userbyid(audit_table.relowner) <> current_user
-    AND NOT pg_has_role(current_user, pg_get_userbyid(audit_table.relowner), 'MEMBER')
-    AND NOT EXISTS (
-      SELECT 1 FROM pg_class AS owned_object
-      WHERE owned_object.relowner = role_info.oid
+      SELECT 1 FROM pg_auth_members m
+      WHERE m.roleid = runtime_role.oid
+        AND m.member = login_role.oid
+        AND m.inherit_option
+        AND NOT m.set_option
+        AND NOT m.admin_option
     )
     AND NOT EXISTS (
-      SELECT 1 FROM pg_namespace AS owned_schema
-      WHERE owned_schema.nspowner = role_info.oid
+      SELECT 1 FROM pg_auth_members m
+      WHERE m.member = login_role.oid AND m.roleid <> runtime_role.oid
     )
     AND NOT EXISTS (
-      SELECT 1 FROM pg_database AS owned_database
-      WHERE owned_database.datname = current_database()
-        AND owned_database.datdba = role_info.oid
-    )
-    AND has_table_privilege(current_user, audit_table.oid, 'SELECT')
-    AND has_table_privilege(current_user, audit_table.oid, 'INSERT')
-    AND NOT has_table_privilege(current_user, audit_table.oid, 'UPDATE')
-    AND NOT has_table_privilege(current_user, audit_table.oid, 'DELETE')
-    AND NOT has_table_privilege(current_user, audit_table.oid, 'TRUNCATE')
-    AND NOT has_table_privilege(current_user, audit_table.oid, 'TRIGGER')
-    AND NOT EXISTS (
-      SELECT 1
-      FROM aclexplode(COALESCE(
-        audit_table.relacl,
-        acldefault('r', audit_table.relowner)
-      )) AS audit_acl
-      WHERE audit_acl.grantee = 0
-    )
-    AND EXISTS (
-      SELECT 1
-      FROM pg_class AS migration_table
-      WHERE migration_table.oid = to_regclass('public.hbg_schema_migrations')
-        AND has_table_privilege(current_user, migration_table.oid, 'SELECT')
-        AND NOT has_table_privilege(current_user, migration_table.oid, 'INSERT')
-        AND NOT has_table_privilege(current_user, migration_table.oid, 'UPDATE')
-        AND NOT has_table_privilege(current_user, migration_table.oid, 'DELETE')
-        AND NOT EXISTS (
-          SELECT 1
-          FROM aclexplode(COALESCE(
-            migration_table.relacl,
-            acldefault('r', migration_table.relowner)
-          )) AS migration_acl
-          WHERE migration_acl.grantee = 0
-        )
-    )
-    AND NOT has_schema_privilege(current_user, 'public', 'CREATE')
-    AND NOT EXISTS (
-      SELECT 1
-      FROM pg_roles AS privileged_role
-      WHERE (
-        privileged_role.rolsuper
-        OR privileged_role.rolcreatedb
-        OR privileged_role.rolcreaterole
-        OR privileged_role.rolreplication
-        OR privileged_role.rolbypassrls
-      )
-        AND pg_has_role(current_user, privileged_role.oid, 'MEMBER')
+      SELECT 1 FROM pg_roles privileged
+      WHERE (privileged.rolsuper OR privileged.rolcreatedb OR privileged.rolcreaterole
+        OR privileged.rolreplication OR privileged.rolbypassrls)
+        AND pg_has_role(session_user, privileged.oid, 'MEMBER')
     )
     AND NOT EXISTS (
-      SELECT 1
-      FROM pg_roles AS inherited_role
-      WHERE inherited_role.rolname NOT IN (current_user, 'hbg_runtime')
-        AND pg_has_role(current_user, inherited_role.oid, 'MEMBER')
-    ) AS ready
-  FROM pg_roles AS role_info
-  JOIN pg_class AS audit_table
-    ON audit_table.oid = to_regclass('public.hbg_audit_events')
-  WHERE role_info.rolname = current_user
+      SELECT 1 FROM pg_class c
+      WHERE c.relowner IN (login_role.oid, runtime_role.oid)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_namespace n
+      WHERE n.nspowner IN (login_role.oid, runtime_role.oid)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_database d
+      WHERE d.datname = current_database()
+        AND d.datdba IN (login_role.oid, runtime_role.oid)
+    )
+    AND has_schema_privilege(session_user, 'public', 'USAGE')
+    AND NOT has_schema_privilege(session_user, 'public', 'CREATE')
+    AND has_table_privilege(session_user, 'public.hbg_users', 'SELECT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_users', 'UPDATE')
+    AND NOT has_table_privilege(session_user, 'public.hbg_users', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_users', 'DELETE')
+    AND has_column_privilege(session_user, 'public.hbg_users', 'active', 'UPDATE')
+    AND has_column_privilege(session_user, 'public.hbg_users', 'updated_at', 'UPDATE')
+    AND NOT has_column_privilege(session_user, 'public.hbg_users', 'role', 'UPDATE')
+    AND NOT has_column_privilege(session_user, 'public.hbg_users', 'credential_hash', 'UPDATE')
+    AND has_table_privilege(session_user, 'public.hbg_sessions', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_sessions', 'INSERT')
+    AND has_table_privilege(session_user, 'public.hbg_sessions', 'DELETE')
+    AND has_table_privilege(session_user, 'public.hbg_development_sessions', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_development_sessions', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_development_sessions', 'DELETE')
+    AND has_column_privilege(session_user, 'public.hbg_development_sessions', 'ended_at', 'UPDATE')
+    AND has_table_privilege(session_user, 'public.hbg_terminador_authorizations', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_terminador_authorizations', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_terminador_authorizations', 'UPDATE')
+    AND has_column_privilege(session_user, 'public.hbg_terminador_authorizations', 'state', 'UPDATE')
+    AND NOT has_column_privilege(session_user, 'public.hbg_terminador_authorizations', 'proposal_hash', 'UPDATE')
+    AND has_table_privilege(session_user, 'public.hbg_permission_grants', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_permission_grants', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_permission_grants', 'UPDATE')
+    AND has_column_privilege(session_user, 'public.hbg_permission_grants', 'revoked_at', 'UPDATE')
+    AND NOT has_column_privilege(session_user, 'public.hbg_permission_grants', 'permission', 'UPDATE')
+    AND has_table_privilege(session_user, 'public.hbg_applications', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_applications', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_applications', 'UPDATE')
+    AND has_column_privilege(session_user, 'public.hbg_applications', 'status', 'UPDATE')
+    AND has_column_privilege(session_user, 'public.hbg_applications', 'updated_at', 'UPDATE')
+    AND has_table_privilege(session_user, 'public.hbg_audit_events', 'SELECT')
+    AND has_table_privilege(session_user, 'public.hbg_audit_events', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_audit_events', 'UPDATE')
+    AND NOT has_table_privilege(session_user, 'public.hbg_audit_events', 'DELETE')
+    AND NOT has_table_privilege(session_user, 'public.hbg_audit_events', 'TRUNCATE')
+    AND NOT has_table_privilege(session_user, 'public.hbg_audit_events', 'TRIGGER')
+    AND has_table_privilege(session_user, 'public.hbg_schema_migrations', 'SELECT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'INSERT')
+    AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'UPDATE')
+    AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'DELETE')
+    AND NOT EXISTS (
+      SELECT 1 FROM aclexplode(COALESCE(
+        (SELECT relacl FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass),
+        acldefault('r', (SELECT relowner FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass))
+      )) acl
+      WHERE acl.grantee = 0
+        AND acl.privilege_type IN ('UPDATE','DELETE','TRUNCATE','TRIGGER')
+    )
+    AND NOT has_database_privilege(session_user, current_database(), 'TEMP')
+    AND current_setting('search_path') = 'pg_catalog, public, pg_temp'
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_default_acl d
+      CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+      WHERE d.defaclrole IN ('hbg_object_owner'::regrole, 'hbg_owner'::regrole)
+        AND a.grantee = 'hbg_runtime'::regrole
+        AND a.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE','USAGE')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_default_acl d
+      CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+      WHERE d.defaclrole IN ('hbg_object_owner'::regrole, 'hbg_owner'::regrole)
+        AND d.defaclobjtype = 'f'
+        AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_default_acl d
+      CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+      WHERE d.defaclrole = 'hbg_object_owner'::regrole
+        AND d.defaclobjtype IN ('r','S')
+        AND a.grantee = 'hbg_runtime'::regrole
+    )
+  FROM pg_roles login_role
+  CROSS JOIN pg_roles runtime_role
+  WHERE login_role.rolname = session_user
+    AND runtime_role.rolname = 'hbg_runtime'
 `;
 
 export class RuntimeRoleViolationError extends Error {
   constructor() {
-    super(
-      "HBG API startup blocked: PostgreSQL login must be a non-owner, non-privileged member of hbg_runtime with append-only audit access.",
-    );
+    super("HBG API startup blocked: PostgreSQL identity, memberships, effective ACLs, default ACLs, TEMP, or search_path violate the runtime security policy.");
     this.name = "RuntimeRoleViolationError";
   }
 }
 
 export async function assertLeastPrivilegeRuntimeRole(database: RuntimeRoleQueryable): Promise<void> {
   const result = await database.query(RUNTIME_ROLE_READINESS_SQL);
-  if (result.rows?.[0]?.ready !== true) {
-    throw new RuntimeRoleViolationError();
-  }
+  if (result.rows?.[0]?.ready !== true) throw new RuntimeRoleViolationError();
 }
