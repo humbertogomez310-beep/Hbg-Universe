@@ -54,7 +54,7 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax";
 
 interface Playlist {
   id: string;
@@ -2946,6 +2946,9 @@ export function VibraModule() {
     { id: "eq", label: "EQ PRO", icon: "≋" },
     { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
     { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
+    { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
+    { id: "focus", label: "FOCUS", icon: "◎" },
+    { id: "relax", label: "RELAX", icon: "☾" },
   ];
 
   return (
@@ -3295,6 +3298,52 @@ export function VibraModule() {
         onChange={(event) => { void handleDeviceScan(event.target.files); }}
         onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
       />
+      {/* SUBIR MÚSICA — pantalla dedicada de importación local */}
+      {view === "upload" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Subir música a VIBRA">
+          <div className="vibra-screen-kicker">VIBRA PRO / BIBLIOTECA LOCAL</div>
+          <div className="vibra-upload-orbit" aria-hidden="true">↑</div>
+          <h2 className="vibra-screen-title">SUBIR MÚSICA</h2>
+          <p className="vibra-screen-copy">Añade audio desde tu dispositivo. VIBRA lo organiza en tu biblioteca local; tus archivos originales no se modifican.</p>
+          <div className="vibra-upload-formats" aria-label="Formatos compatibles">
+            {["MP3","WAV","OGG","FLAC","AAC","M4A"].map((format) => <span key={format}>{format}</span>)}
+          </div>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")}>
+            {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ SELECCIONAR MÚSICA"}
+          </button>
+          <button type="button" className="hbg-btn hbg-btn-ghost vibra-screen-action" onClick={() => setView("library")}>ABRIR BIBLIOTECA · {tracks.length} PISTAS</button>
+          {(deviceScanStatus || importMsg) && <div role="status" aria-live="polite" className="vibra-screen-status">{deviceScanStatus || importMsg}</div>}
+        </section>
+      )}
+
+      {/* FOCUS — pantalla dedicada, intención aplicada a la reproducción existente */}
+      {view === "focus" && (
+        <section className="hbg-card vibra-mode-screen vibra-focus-screen" aria-label="Modo Focus">
+          <div className="vibra-screen-kicker">VIBRA PRO / CONCENTRACIÓN</div>
+          <div className="vibra-focus-orb" aria-hidden="true"><span>◎</span></div>
+          <h2 className="vibra-screen-title">FOCUS</h2>
+          <div className="vibra-focus-duration">25:00 <span>SESIÓN SUGERIDA</span></div>
+          <p className="vibra-screen-copy">Un entorno sonoro estable para trabajar, estudiar o crear. Activa la intención Focus y continúa desde el reproductor compacto.</p>
+          <div className="vibra-mode-chips"><span>AMBIENTE CONTROLADO</span><span>BAJA DISTRACCIÓN</span><span>SESIÓN 25 MIN</span></div>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("focus").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>▶ ACTIVAR FOCUS</button>
+        </section>
+      )}
+
+      {/* RELAX — paisaje lunar y soundscapes para la intención chill */}
+      {view === "relax" && (
+        <section className="hbg-card vibra-mode-screen vibra-relax-screen" aria-label="Modo Relax">
+          <div className="vibra-screen-kicker">VIBRA PRO / PAUSA Y RECUPERACIÓN</div>
+          <div className="vibra-relax-landscape" aria-hidden="true"><div className="vibra-relax-moon" /><div className="vibra-relax-horizon" /></div>
+          <h2 className="vibra-screen-title">RELAX</h2>
+          <p className="vibra-screen-copy">Baja la intensidad y deja espacio para respirar. Selecciona una atmósfera y VIBRA conserva el control musical dentro del reproductor.</p>
+          <div className="vibra-relax-soundscapes" aria-label="Paisajes sonoros sugeridos">
+            {["LLUVIA","OCÉANO","BOSQUE","VIENTO"].map((scene,index) => <span key={scene} data-scene={index}>{scene}</span>)}
+          </div>
+          <div className="vibra-mode-chips"><span>ATMÓSFERA SUAVE</span><span>ENERGÍA BAJA</span><span>PAUSA CONSCIENTE</span></div>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("chill").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>☾ ACTIVAR RELAX</button>
+        </section>
+      )}
+
       {/* PLAYER */}
       {view === "player" && (
         <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
@@ -3866,7 +3915,7 @@ export function VibraModule() {
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = view === item.id || (
-            item.id === "player" && ["dj", "modes", "eq", "universo", "scan"].includes(view)
+            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"].includes(view)
           );
           return (
             <button
