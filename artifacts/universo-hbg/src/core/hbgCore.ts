@@ -5,6 +5,7 @@ import { getHBGCoreIdentity } from "./identity.ts";
 import { HBGMemoryStore } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 import { HBGCapabilityRegistry } from "./capabilities.ts";
+import type { HBGUserMood } from "./moodEngine";
 import type {
   HBGActionContext,
   HBGActionHandler,
@@ -74,6 +75,14 @@ export const MODULES: ModuleConfig[] = [
     color: "#69FF47",
   },
 ];
+
+export interface HBGCoreMoodContext {
+  mood: HBGUserMood;
+  confidence: number;
+  source: "manual" | "conversation" | "ambient";
+  musicIntentExplicit: boolean;
+  updatedAt?: number;
+}
 
 export const HBG_CORE_EVENTS = {
   ACTION_REQUESTED: "hbg_core.action_requested",
@@ -452,6 +461,25 @@ export class HBGCore implements HBGActionRouter {
 
   subscribeContext(subscriber: HBGContextSubscriber): () => void {
     return this.context.subscribe(subscriber);
+  }
+
+  setMoodContext(context: HBGCoreMoodContext): void {
+    if (!context || !VALID_CORE_MOODS.has(context.mood)) {
+      throw new HBGError("INVALID_MOOD_CONTEXT", "El estado de ánimo recibido no es válido.");
+    }
+    const confidence = Number.isFinite(context.confidence)
+      ? Math.max(0, Math.min(1, context.confidence))
+      : 0;
+    const safeContext: HBGCoreMoodContext = {
+      mood: context.mood,
+      confidence,
+      source: context.source,
+      musicIntentExplicit: context.musicIntentExplicit === true,
+      updatedAt: Number.isFinite(context.updatedAt) ? context.updatedAt : Date.now(),
+    };
+    this.memory.remember("core.mood", safeContext.mood);
+    this.memory.remember("core.moodContext", safeContext);
+    this.events.publish(HBG_CORE_EVENTS.MOOD_CHANGED, safeContext);
   }
 
   remember(key: string, value: unknown): void {
