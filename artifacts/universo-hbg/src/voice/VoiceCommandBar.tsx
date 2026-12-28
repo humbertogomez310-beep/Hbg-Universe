@@ -471,6 +471,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("offline-language-download-scheduled-")) {
         setNativeVoiceDownloadProgress(null);
         setHandsFreeEnabled(false);
+        setNativeVoiceUserPaused(false);
         setLastResponseText("Android programó la descarga del modelo de voz. Cuando termine, vuelve a activar MANOS LIBRES.");
       }
       if (status.startsWith("offline-language-download-failed")) {
@@ -617,11 +618,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (handsFreeEnabled) {
         androidBridge.stopVoiceWake();
         setHandsFreeEnabled(false);
+        setNativeVoiceUserPaused(false);
         setWakePending(false);
       } else {
         const started = androidBridge.startVoiceWake();
         if (!started) setLastResponseText("Solicité el permiso de micrófono. Cuando lo concedas, Manos Libres se activará.");
-        else setHandsFreeEnabled(true);
+        else {
+          setHandsFreeEnabled(true);
+          setNativeVoiceUserPaused(false);
+        }
       }
       return;
     }
