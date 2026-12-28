@@ -321,6 +321,9 @@ export function VibraModule() {
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
   const [libraryFilter, setLibraryFilter] = useState<"all" | "favorites" | "history">("all");
   const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
+  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
+  const [relaxScene, setRelaxScene] = useState("OCÉANO");
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
@@ -337,6 +340,19 @@ export function VibraModule() {
   const libraryScanCheckpointRef = useRef<LibraryScanCheckpoint | null>(null);
   const libraryScanWorkerRef = useRef(false);
   const libraryScanPauseRequestedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const timer = window.setInterval(() => {
+      setFocusSeconds((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [focusRunning]);
+
+  useEffect(() => {
+    if (focusSeconds === 0) setFocusRunning(false);
+  }, [focusSeconds]);
+
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -3322,10 +3338,10 @@ export function VibraModule() {
           <div className="vibra-screen-kicker">VIBRA PRO / CONCENTRACIÓN</div>
           <div className="vibra-focus-orb" aria-hidden="true"><span>◎</span></div>
           <h2 className="vibra-screen-title">FOCUS</h2>
-          <div className="vibra-focus-duration">25:00 <span>SESIÓN SUGERIDA</span></div>
+          <div className="vibra-focus-duration">{String(Math.floor(focusSeconds / 60)).padStart(2, "0") + ":" + String(focusSeconds % 60).padStart(2, "0")} <span>{focusRunning ? "SESIÓN EN CURSO" : focusSeconds === 0 ? "SESIÓN COMPLETADA" : "SESIÓN · 25 MIN"}</span></div>
           <p className="vibra-screen-copy">Un entorno sonoro estable para trabajar, estudiar o crear. Activa la intención Focus y continúa desde el reproductor compacto.</p>
           <div className="vibra-mode-chips"><span>AMBIENTE CONTROLADO</span><span>BAJA DISTRACCIÓN</span><span>SESIÓN 25 MIN</span></div>
-          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("focus").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>▶ ACTIVAR FOCUS</button>
+          <div className="vibra-focus-actions"><button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" disabled={focusSeconds === 0} onClick={() => { if (!focusRunning) { void activateMood("focus").then((result) => { if (!result.success && result.error) setError(result.error); else setFocusRunning(true); }); } else setFocusRunning(false); }}>{focusRunning ? "Ⅱ PAUSAR FOCUS" : "▶ " + (focusSeconds === 0 ? "SESIÓN FINALIZADA" : "INICIAR FOCUS")}</button><button type="button" className="hbg-btn hbg-btn-ghost vibra-screen-action" onClick={() => { setFocusRunning(false); setFocusSeconds(25 * 60); }}>↻ REINICIAR · 25 MIN</button></div>
         </section>
       )}
 
@@ -3335,12 +3351,12 @@ export function VibraModule() {
           <div className="vibra-screen-kicker">VIBRA PRO / PAUSA Y RECUPERACIÓN</div>
           <div className="vibra-relax-landscape" aria-hidden="true"><div className="vibra-relax-moon" /><div className="vibra-relax-horizon" /></div>
           <h2 className="vibra-screen-title">RELAX</h2>
-          <p className="vibra-screen-copy">Baja la intensidad y deja espacio para respirar. Selecciona una atmósfera y VIBRA conserva el control musical dentro del reproductor.</p>
+          <p className="vibra-screen-copy">Baja la intensidad y deja espacio para respirar. Elige una atmósfera visual y activa la intención Chill; el audio continúa bajo el control del reproductor.</p>
           <div className="vibra-relax-soundscapes" aria-label="Paisajes sonoros sugeridos">
-            {["LLUVIA","OCÉANO","BOSQUE","VIENTO"].map((scene,index) => <span key={scene} data-scene={index}>{scene}</span>)}
+            {["LLUVIA","OCÉANO","BOSQUE","VIENTO"].map((scene,index) => <button type="button" key={scene} data-scene={index} aria-pressed={relaxScene === scene} onClick={() => setRelaxScene(scene)}>{scene}</button>)}
           </div>
           <div className="vibra-mode-chips"><span>ATMÓSFERA SUAVE</span><span>ENERGÍA BAJA</span><span>PAUSA CONSCIENTE</span></div>
-          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("chill").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>☾ ACTIVAR RELAX</button>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("chill").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>☾ ACTIVAR RELAX · {relaxScene}</button>
         </section>
       )}
 
