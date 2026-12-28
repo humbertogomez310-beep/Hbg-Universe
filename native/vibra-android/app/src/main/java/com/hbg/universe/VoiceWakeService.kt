@@ -89,7 +89,7 @@ class VoiceWakeService : Service() {
             userPaused = false
             voicePreferences.edit().putBoolean(KEY_USER_PAUSED, false).apply()
             acquireScreenOffWakeLock()
-            sendStatus("user-resumed")
+            sendStatus(if (pausedForSpeech) "temporarily-paused" else "user-resumed")
             updateNotification()
             if (!pausedForSpeech) {
                 if (recognizer == null) initializeRecognizer() else scheduleRestart()
@@ -109,6 +109,8 @@ class VoiceWakeService : Service() {
             handler.removeCallbacks(restartListening)
             try { recognizer?.cancel() } catch (_: Exception) { }
             listening = false
+            sendStatus("temporarily-paused")
+            updateNotification()
             return START_STICKY
         }
         if (intent?.action == ACTION_RESUME_AFTER_SPEECH) {
@@ -196,6 +198,7 @@ class VoiceWakeService : Service() {
                     partialWakeActivated = false
                     partialCommandAnnounced = false
                     sendStatus(if (target == null) "listening-wake-word" else "listening-command")
+                    updateNotification()
                 }
                 override fun onBeginningOfSpeech() {
                     speechStartedAtMs = SystemClock.elapsedRealtime()
@@ -630,14 +633,20 @@ class VoiceWakeService : Service() {
             this, 2, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val content = if (userPaused) {
-            "Escucha pausada. Puedes reanudarla desde esta notificación."
-        } else {
-            "Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}»."
+        val temporarilyPaused = pausedForSpeech && !userPaused
+        val content = when {
+            userPaused -> "Escucha pausada. Puedes reanudarla desde esta notificación."
+            temporarilyPaused -> "La palabra de activación está pausada mientras HBG responde o VIBRA analiza el ambiente."
+            else -> "Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}»."
+        }
+        val title = when {
+            userPaused -> "Manos Libres HBG en pausa"
+            temporarilyPaused -> "Manos Libres HBG temporalmente pausado"
+            else -> "Manos Libres HBG activo"
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle(if (userPaused) "Manos Libres HBG en pausa" else "Manos Libres HBG activo")
+            .setContentTitle(title)
             .setContentText(content)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
