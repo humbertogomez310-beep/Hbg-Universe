@@ -566,6 +566,21 @@ class MainActivity : Activity() {
         @JavascriptInterface fun listAudioFiles(): String = this@MainActivity.listAudioFiles()
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun openAppNotificationSettings() {
+            runOnUiThread {
+                try {
+                    val intent = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+                    catch (_: Exception) { dispatchEvent("hbg:voice-status", JSONObject().put("status", "notification-settings-unavailable")) }
+                }
+            }
+        }
         @JavascriptInterface fun openVoiceInputSettings() {
             runOnUiThread {
                 try {
