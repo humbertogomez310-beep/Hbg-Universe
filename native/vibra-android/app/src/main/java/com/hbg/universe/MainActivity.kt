@@ -66,6 +66,7 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
+                    if (status == "user-paused" || status == "temporarily-paused" || status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeRequested = true
                     if (status == "user-paused" || status == "temporarily-paused") voiceWakeServiceMicPaused = true
                     if (status == "user-paused") voiceWakeUserPaused = true
                     if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
