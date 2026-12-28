@@ -91,6 +91,8 @@ jobs:
       - name: Provision isolated identities, transfer object ownership, and harden defaults
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/bootstrap/hbg-roles.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER DATABASE hbg_universe_test OWNER TO hbg_owner"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "REVOKE TEMP ON DATABASE hbg_universe_test FROM PUBLIC; REVOKE TEMP ON DATABASE hbg_universe_test FROM hbg_runtime; REVOKE TEMP ON DATABASE hbg_universe_test FROM hbg_app_login;"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE hbg_migrator PASSWORD 'hbg-migrator-ci-only'; ALTER ROLE hbg_app_login PASSWORD 'hbg-app-ci-only';"
 
       - name: Apply 0005 and later migrations as hbg_migrator SET ROLE hbg_object_owner
