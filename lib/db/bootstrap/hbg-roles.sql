@@ -86,14 +86,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE hbg_object_owner REVOKE ALL ON TABLES FROM hbg
 ALTER DEFAULT PRIVILEGES FOR ROLE hbg_object_owner REVOKE ALL ON SEQUENCES FROM hbg_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE hbg_object_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 
-DO $$
-BEGIN
-  EXECUTE format('REVOKE TEMP ON DATABASE %I FROM PUBLIC', current_database());
-  EXECUTE format('REVOKE TEMP ON DATABASE %I FROM hbg_runtime', current_database());
-  EXECUTE format('REVOKE TEMP ON DATABASE %I FROM hbg_app_login', current_database());
-END
-$$;
-
 ALTER ROLE hbg_app_login SET search_path = pg_catalog, public, pg_temp;
 ALTER ROLE hbg_migrator SET search_path = pg_catalog, public;
 ALTER ROLE hbg_object_owner SET search_path = pg_catalog, public;
