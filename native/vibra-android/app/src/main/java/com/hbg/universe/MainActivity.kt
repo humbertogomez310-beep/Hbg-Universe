@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
+import android.webkit.PermissionRequest
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -48,6 +49,8 @@ class MainActivity : Activity() {
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
     private val microphonePermissionRequest = 4102
+    private val ambientMicrophonePermissionRequest = 4103
+    private var pendingAmbientPermissionRequest: PermissionRequest? = null
 
     private val voiceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -82,7 +85,17 @@ class MainActivity : Activity() {
             settings.mediaPlaybackRequiresUserGesture = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread { handleWebViewMicrophonePermission(request) }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingAmbientPermissionRequest === request) {
+                        pendingAmbientPermissionRequest = null
+                    }
+                }
+            }
             webViewClient = LocalOnlyWebViewClient()
             addJavascriptInterface(NativeBridge(), "HBGAndroidBridge")
         }
@@ -126,6 +139,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
         // Do not leave microphone capture running after the application activity is closed.
+        pendingAmbientPermissionRequest?.deny()
+        pendingAmbientPermissionRequest = null
         voiceWakeRequested = false
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
@@ -282,6 +297,48 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun handleWebViewMicrophonePermission(request: PermissionRequest) {
+        val requestedResources = request.resources.toSet()
+        val allowedOrigin = request.origin.scheme == "https" &&
+            request.origin.host == "appassets.androidplatform.net"
+        val allowedResources = requestedResources.size == 1 &&
+            requestedResources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        if (!allowedOrigin || !allowedResources) {
+            request.deny()
+            return
+        }
+        if (hasMicrophonePermission()) {
+            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            return
+        }
+
+        pendingAmbientPermissionRequest?.deny()
+        pendingAmbientPermissionRequest = request
+        AlertDialog.Builder(this)
+            .setTitle("Análisis ambiental de DJ VIBRA")
+            .setMessage("Permite el micrófono para medir localmente la intensidad sonora durante Modo Fiesta. No se graba ni se envía audio. Puedes detener la medición desde la cabina DJ.")
+            .setNegativeButton("Ahora no") { _, _ ->
+                if (pendingAmbientPermissionRequest === request) {
+                    pendingAmbientPermissionRequest = null
+                    request.deny()
+                }
+            }
+            .setPositiveButton("Permitir") { _, _ ->
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.RECORD_AUDIO),
+                    ambientMicrophonePermissionRequest,
+                )
+            }
+            .setOnCancelListener {
+                if (pendingAmbientPermissionRequest === request) {
+                    pendingAmbientPermissionRequest = null
+                    request.deny()
+                }
+            }
+            .show()
+    }
+
     private fun requestMicrophonePermission() {
         if (hasMicrophonePermission()) {
             startVoiceWakeService()
@@ -320,6 +377,17 @@ class MainActivity : Activity() {
             microphonePermissionRequest -> {
                 if (hasMicrophonePermission()) startVoiceWakeService()
                 else dispatchEvent("hbg:voice-status", JSONObject().put("status", "microphone-permission-denied"))
+            }
+            ambientMicrophonePermissionRequest -> {
+                val request = pendingAmbientPermissionRequest
+                pendingAmbientPermissionRequest = null
+                if (hasMicrophonePermission() && request != null) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    dispatchEvent("hbg:ambient-mic-permission", JSONObject().put("granted", true))
+                } else {
+                    request?.deny()
+                    dispatchEvent("hbg:ambient-mic-permission", JSONObject().put("granted", false))
+                }
             }
         }
     }
