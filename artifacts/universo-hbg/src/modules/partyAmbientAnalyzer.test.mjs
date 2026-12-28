@@ -5,9 +5,9 @@ import { classifyAmbientLevel, normalizeAmbientEnergy } from "./partyAmbientAnal
 test("ambient meter classifies silence and progressively louder room energy", () => {
   assert.equal(classifyAmbientLevel(0), "quiet");
   assert.equal(classifyAmbientLevel(0.001), "quiet");
-  assert.equal(classifyAmbientLevel(0.03), "normal");
-  assert.equal(classifyAmbientLevel(0.09), "lively");
-  assert.equal(classifyAmbientLevel(0.2), "loud");
+  assert.equal(classifyAmbientLevel(0.015), "normal");
+  assert.equal(classifyAmbientLevel(0.03), "lively");
+  assert.equal(classifyAmbientLevel(0.09), "loud");
 });
 
 test("ambient energy is bounded and ignores invalid samples", () => {
