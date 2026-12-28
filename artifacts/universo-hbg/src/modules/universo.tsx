@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { hbgCore, MODULES, type ModuleId } from "../core/hbgCore";
+import { inferExplicitUserMood, hasExplicitMusicIntent } from "../core/moodEngine";
 import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig";
 import { UniversoScreen } from "../components/UniversoScreen";
 import { interpretUtterance } from "../voice/lingua";
@@ -386,6 +387,15 @@ export function UniversoModule() {
     if (!input || processing) return;
     const time = new Date().toLocaleTimeString("es-ES", { hour12: false, hour: "2-digit", minute: "2-digit" });
     const userMessage: ChatMessage = { from: "user", text: input, time };
+    const moodSignal = inferExplicitUserMood(input);
+    if (moodSignal) {
+      hbgCore.setMoodContext({
+        mood: moodSignal.mood,
+        confidence: moodSignal.confidence,
+        source: "conversation",
+        musicIntentExplicit: hasExplicitMusicIntent(input),
+      });
+    }
     setMessages((prev) => [...prev, userMessage]);
     setChatInput("");
     if (inputRef.current) inputRef.current.style.height = "44px";
@@ -576,7 +586,7 @@ export function UniversoModule() {
 
   const applyMood = async (nextMood: MoodState) => {
     setMood(nextMood);
-    hbgCore.remember("core.mood", nextMood);
+    hbgCore.setMoodContext({ mood: nextMood, confidence: 1, source: "manual", musicIntentExplicit: false });
     const result = await hbgCore.dispatchAction(
       "music.mood",
       { mode: MOOD_TO_MUSIC[nextMood] },
