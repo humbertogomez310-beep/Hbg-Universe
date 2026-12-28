@@ -107,7 +107,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
   return <main className="hbg-universe-landing hbg-home-dashboard">
     <aside className="hbg-home-sidebar">
-      <a className="hbg-home-brand" href="#hbg-home-top" aria-label="Universo HBG, inicio"><span className="hbg-home-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m24 9 12 7v16l-12 7-12-7V16Zm0 7 6 4v8l-6 4-6-4v-8Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg></span><span><strong>HBG</strong><small>UNIVERSO HBG</small></span></a>
+      <a className="hbg-home-brand" href="#hbg-home-top" aria-label="Universo HBG, inicio"><span className="hbg-home-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="Emblema abstracto de la marca HBG"><path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" strokeWidth="2"/><path d="m24 9 12 7v16l-12 7-12-7V16Zm0 7 6 4v8l-6 4-6-4v-8Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg></span><span><strong>HBG</strong><small>UNIVERSO HBG</small></span></a>
       <nav aria-label="Navegación principal">
         <button className="is-active" onClick={() => jump("hbg-home-top")}><span>⌂</span><span>Inicio</span></button>
         <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
@@ -131,7 +131,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
     <section className="hbg-home-workspace" id="hbg-home-top">
       <header className="hbg-home-topbar">
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar en el universo HBG..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button aria-label="Notificaciones" title="Notificaciones">♧<i className="hbg-home-notification-dot"/></button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-install-action" onClick={() => setShowUnifiedInstall(true)} aria-label="Instalar Universo HBG" title="Instalar Universo HBG">↓ Instalar Universo</button><button aria-label="Notificaciones" title="Notificaciones">♧<i className="hbg-home-notification-dot"/></button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
       </header>
 
       <div className="hbg-home-content">
