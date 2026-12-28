@@ -166,3 +166,37 @@ test("HBG Core publishes structured mood context without losing explicit music i
   assert.equal(core.recall("core.mood"), "triste");
   assert.equal(core.recall("core.moodContext").source, "conversation");
 });
+
+test("HBG Core publishes validated aggregate party ambient context", async () => {
+  const core = new HBGCore();
+  const received = [];
+  core.subscribeEvent(HBG_CORE_EVENTS.AMBIENT_CHANGED, (event) => received.push(event.payload));
+
+  core.setAmbientContext({
+    level: "lively",
+    energy: 1.4,
+    confidence: 0.8,
+    source: "local-microphone",
+    sampledAt: 123,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(received.length, 1);
+  assert.deepEqual(received[0], {
+    level: "lively",
+    energy: 1,
+    confidence: 0.8,
+    source: "local-microphone",
+    sampledAt: 123,
+  });
+  assert.deepEqual(core.getContext("vibra.partyAmbient"), received[0]);
+  assert.throws(() => core.setAmbientContext({
+    level: "conversation",
+    energy: 0.5,
+    confidence: 0.5,
+    source: "local-microphone",
+    sampledAt: 123,
+  }));
+  core.clearAmbientContext();
+  assert.equal(core.getContext("vibra.partyAmbient"), undefined);
+});
