@@ -238,16 +238,18 @@ test("HBG LINGUA recognizes global cancellation separately from pause and shutdo
   assert.equal(interpretUtterance("Apágate").action.type, "SHUTDOWN_VOICE");
 });
 
-test("HBG LINGUA recognizes voice shutdown independently from music stop", () => {
+test("HBG LINGUA distinguishes wake-word standby from fully disabling the microphone", () => {
+  for (const phrase of ["Apágate", "Oye HBG, apágate", "Duerme", "Entra en espera"]) {
+    assert.equal(interpretUtterance(phrase).action.type, "SHUTDOWN_VOICE", phrase);
+  }
   for (const phrase of [
-    "Apágate",
-    "Oye HBG, apágate",
     "Deja de escuchar",
     "Desactiva Manos Libres",
-    "Duerme",
+    "Desactiva la escucha",
     "Ya no escuches",
+    "Apaga el micrófono",
   ]) {
-    assert.equal(interpretUtterance(phrase).action.type, "SHUTDOWN_VOICE", phrase);
+    assert.equal(interpretUtterance(phrase).action.type, "DISABLE_VOICE_WAKE", phrase);
   }
   assert.equal(interpretUtterance("Detén la música").action.type, "PAUSE");
 });
