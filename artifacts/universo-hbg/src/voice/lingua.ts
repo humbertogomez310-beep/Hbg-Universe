@@ -83,6 +83,7 @@ export type VoiceAction =
   | { type: "PREVIOUS" }
   | { type: "STOP" }
   | { type: "SHUTDOWN_VOICE" }
+  | { type: "DISABLE_VOICE_WAKE" }
   | { type: "CANCEL" }
   | { type: "SET_SHUFFLE"; value: boolean }
   | { type: "SET_REPEAT"; value: boolean }
@@ -204,9 +205,14 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "CANCEL" };
   }
 
-  // Global voice shutdown is distinct from stopping music. This intent is
-  // handled by the always-mounted voice controller in every application.
-  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
+  // Fully disabling the wake listener is different from asking HBG to
+  // finish the current exchange and return to wake-word standby.
+  if (/^(?:desactiva|desactivar|apaga|apagar|deten|detener) (?:el )?(?:asistente|microfono|manos libres|escucha)(?: por completo| completamente)?(?: por favor)?$/.test(n) ||
+      /^(?:deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas)(?: por favor)?$/.test(n)) {
+    return { type: "DISABLE_VOICE_WAKE" };
+  }
+  // Standby keeps the local wake-word service enabled, ready for "Oye HBG".
+  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
     return { type: "SHUTDOWN_VOICE" };
   }
 
