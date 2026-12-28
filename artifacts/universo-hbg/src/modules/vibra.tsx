@@ -273,6 +273,34 @@ export function VibraModule() {
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
   const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
+
+  // HBG CORE owns the user's emotional context. VIBRA consumes it as a soft
+  // selection signal, but never lets it replace an explicit musical request.
+  useEffect(() => hbgCore.subscribeEvent<{
+    mood?: unknown;
+    confidence?: number;
+    source?: string;
+    musicIntentExplicit?: boolean;
+    updatedAt?: number;
+  }>(HBG_CORE_EVENTS.MOOD_CHANGED, (event) => {
+    const payload = event.payload;
+    const moodMap: Record<string, MoodMode> = {
+      relajado: "chill",
+      feliz: "happy",
+      nostalgico: "nostalgia",
+      triste: "sad",
+      energia: "party",
+      enfocado: "focus",
+      creativo: "creative",
+      neutral: "normal",
+    };
+    const mode = typeof payload?.mood === "string" ? moodMap[payload.mood] : undefined;
+    if (!mode) return;
+    hbgCore.setContext("vibra.userMoodContext", payload);
+    if (payload.musicIntentExplicit) return;
+    setMusicDirection((current) => current.goal.trim() ? current : { ...current, mood: mode });
+    setActiveMode((current) => current === "normal" ? mode : current);
+  }), []);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
   const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
