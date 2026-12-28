@@ -18,6 +18,16 @@ export const RUNTIME_ROLE_READINESS_SQL = `
     AND NOT runtime_role.rolcreaterole
     AND NOT runtime_role.rolreplication
     AND NOT runtime_role.rolbypassrls
+    AND EXISTS (
+      SELECT 1 FROM pg_roles object_owner
+      WHERE object_owner.rolname = 'hbg_object_owner'
+        AND NOT object_owner.rolcanlogin
+        AND NOT object_owner.rolsuper
+        AND NOT object_owner.rolcreatedb
+        AND NOT object_owner.rolcreaterole
+        AND NOT object_owner.rolreplication
+        AND NOT object_owner.rolbypassrls
+    )
     AND pg_has_role(session_user, runtime_role.oid, 'MEMBER')
     AND pg_has_role(session_user, runtime_role.oid, 'USAGE')
     AND NOT pg_has_role(session_user, runtime_role.oid, 'SET')
@@ -51,6 +61,14 @@ export const RUNTIME_ROLE_READINESS_SQL = `
       SELECT 1 FROM pg_database d
       WHERE d.datname = current_database()
         AND d.datdba IN (login_role.oid, runtime_role.oid)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_class c
+      WHERE c.relnamespace = 'public'::regnamespace
+        AND c.relname IN ('hbg_users','hbg_sessions','hbg_development_sessions',
+          'hbg_terminador_authorizations','hbg_permission_grants','hbg_applications',
+          'hbg_audit_events','hbg_schema_migrations')
+        AND (c.relowner <> 'hbg_object_owner'::regrole OR c.relrowsecurity OR c.relforcerowsecurity)
     )
     AND NOT EXISTS (
       SELECT 1 FROM pg_database d
@@ -99,6 +117,16 @@ export const RUNTIME_ROLE_READINESS_SQL = `
     AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'INSERT')
     AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'UPDATE')
     AND NOT has_table_privilege(session_user, 'public.hbg_schema_migrations', 'DELETE')
+    AND EXISTS (
+      SELECT 1 FROM pg_trigger t
+      WHERE t.tgrelid = 'public.hbg_audit_events'::regclass
+        AND t.tgname = 'hbg_audit_events_reject_update_delete' AND t.tgenabled = 'A'
+    )
+    AND EXISTS (
+      SELECT 1 FROM pg_trigger t
+      WHERE t.tgrelid = 'public.hbg_audit_events'::regclass
+        AND t.tgname = 'hbg_audit_events_reject_truncate' AND t.tgenabled = 'A'
+    )
     AND NOT EXISTS (
       SELECT 1 FROM aclexplode(COALESCE(
         (SELECT relacl FROM pg_class WHERE oid = 'public.hbg_audit_events'::regclass),
@@ -106,6 +134,12 @@ export const RUNTIME_ROLE_READINESS_SQL = `
       )) acl
       WHERE acl.grantee = 0
         AND acl.privilege_type IN ('UPDATE','DELETE','TRUNCATE','TRIGGER')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM aclexplode(COALESCE(
+        (SELECT relacl FROM pg_class WHERE oid = 'public.hbg_schema_migrations'::regclass),
+        acldefault('r', (SELECT relowner FROM pg_class WHERE oid = 'public.hbg_schema_migrations'::regclass))
+      )) acl WHERE acl.grantee = 0
     )
     AND NOT has_database_privilege(session_user, current_database(), 'TEMP')
     AND current_setting('search_path') = 'pg_catalog, public, pg_temp'
