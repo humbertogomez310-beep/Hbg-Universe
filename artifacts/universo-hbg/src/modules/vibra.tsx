@@ -549,7 +549,7 @@ export function VibraModule() {
     ambientAnalyzerRef.current = null;
     if (analyzer) await analyzer.stop();
     if (ambientVoiceWakePauseHeldRef.current) {
-      getAndroidBridge()?.resumeVoiceWakeAfterAmbient();
+      getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
       ambientVoiceWakePauseHeldRef.current = false;
     }
     setAmbientAnalysisStatus("idle");
@@ -567,7 +567,7 @@ export function VibraModule() {
     ambientAnalyzerRef.current = analyzer;
     setAmbientAnalysisStatus("starting");
     setError(null);
-    ambientVoiceWakePauseHeldRef.current = getAndroidBridge()?.pauseVoiceWakeForAmbient() ?? false;
+    ambientVoiceWakePauseHeldRef.current = getAndroidBridge()?.pauseVoiceWakeForAmbient?.() ?? false;
     try {
       await analyzer.start((snapshot) => {
         setAmbientSnapshot(snapshot);
