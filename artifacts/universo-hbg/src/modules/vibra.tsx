@@ -36,7 +36,7 @@ import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanne
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
-import { PartyAmbientAnalyzer } from "./partyAmbientAnalyzer";
+import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
@@ -600,11 +600,9 @@ export function VibraModule() {
       const snapshot = event.payload;
       setAmbientSnapshot(snapshot);
       // Room energy may steer the DJ only while no explicit musical direction is fixed.
-      if (musicDirectionExplicitRef.current) return;
-      setMusicDirection((current) => current.goal.trim() ? current : {
-        ...current,
-        energy: snapshot.level === "lively" || snapshot.level === "loud" ? "up" : "steady",
-      });
+      const energy = resolveAmbientEnergyDirection(snapshot.level, musicDirectionExplicitRef.current);
+      if (!energy) return;
+      setMusicDirection((current) => musicDirectionExplicitRef.current ? current : { ...current, energy });
     },
   ), [partyMode, view]);
 
