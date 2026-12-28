@@ -37,6 +37,7 @@ class VoiceWakeService : Service() {
     private var listening = false
     private var stopping = false
     private var pausedForSpeech = false
+    private var userPaused = false
     private var taskActive = false
     private var consecutiveErrors = 0
     private var target: String? = null
@@ -69,6 +70,24 @@ class VoiceWakeService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_USER_PAUSE) {
+            userPaused = true
+            handler.removeCallbacks(restartListening)
+            try { recognizer?.cancel() } catch (_: Exception) { }
+            listening = false
+            sendStatus("user-paused")
+            updateNotification()
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_USER_RESUME) {
+            userPaused = false
+            sendStatus("user-resumed")
+            updateNotification()
+            if (!pausedForSpeech) {
+                if (recognizer == null) initializeRecognizer() else scheduleRestart()
+            }
+            return START_STICKY
+        }
         if (intent?.action == ACTION_TASK_ACTIVE) {
             taskActive = true
             return START_STICKY
@@ -86,6 +105,10 @@ class VoiceWakeService : Service() {
         }
         if (intent?.action == ACTION_RESUME_AFTER_SPEECH) {
             pausedForSpeech = false
+            if (userPaused) {
+                updateNotification()
+                return START_STICKY
+            }
             if (recognizer == null) {
                 stopping = false
                 startForeground(NOTIFICATION_ID, buildNotification())
@@ -101,6 +124,7 @@ class VoiceWakeService : Service() {
             return START_STICKY
         }
         stopping = false
+        userPaused = false
         taskActive = false
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireScreenOffWakeLock()
@@ -163,7 +187,7 @@ class VoiceWakeService : Service() {
                 override fun onError(error: Int) {
                     listening = false
                     partialWakeActivated = false
-                    if (pausedForSpeech || stopping) {
+                    if (pausedForSpeech || userPaused || stopping) {
                         Log.d(TAG, "recognition_cancelled_for_speech_or_shutdown code=$error")
                         return
                     }
@@ -255,7 +279,7 @@ class VoiceWakeService : Service() {
                     scheduleRestart()
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
-                    if (pausedForSpeech || stopping) return
+                    if (pausedForSpeech || userPaused || stopping) return
                     val candidates = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         .orEmpty()
@@ -439,7 +463,7 @@ class VoiceWakeService : Service() {
         }
 
     private fun startListening() {
-        if (stopping || pausedForSpeech || recognizer == null || listening) return
+        if (stopping || pausedForSpeech || userPaused || recognizer == null || listening) return
         try {
             listenRequestedAtMs = SystemClock.elapsedRealtime()
             speechStartedAtMs = 0L
@@ -566,19 +590,43 @@ class VoiceWakeService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val stopIntent = Intent(this, VoiceWakeService::class.java).setAction(ACTION_STOP)
-        val stopPendingIntent = PendingIntent.getService(
-            this, 0, stopIntent,
+        val toggleAction = if (userPaused) ACTION_USER_RESUME else ACTION_USER_PAUSE
+        val toggleTitle = if (userPaused) "Reanudar escucha" else "Pausar escucha"
+        val toggleIcon = if (userPaused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
+        val toggleIntent = Intent(this, VoiceWakeService::class.java).setAction(toggleAction)
+        val togglePendingIntent = PendingIntent.getService(
+            this, 1, toggleIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val stopIntent = Intent(this, VoiceWakeService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            this, 2, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val content = if (userPaused) {
+            "Escucha pausada. Puedes reanudarla desde esta notificación."
+        } else {
+            "Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}»."
+        }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Manos Libres HBG activo")
-            .setContentText("Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}».")
+            .setContentTitle(if (userPaused) "Manos Libres HBG en pausa" else "Manos Libres HBG activo")
+            .setContentText(content)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .addAction(android.R.drawable.ic_media_pause, "Detener", stopPendingIntent)
+            .addAction(toggleIcon, toggleTitle, togglePendingIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Desactivar", stopPendingIntent)
             .build()
+    }
+
+    private fun updateNotification() {
+        try {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+        } catch (_: Exception) {
+            Log.w(TAG, "voice_notification_update_failed")
+        }
     }
 
     override fun onDestroy() {
@@ -601,6 +649,8 @@ class VoiceWakeService : Service() {
     companion object {
         const val ACTION_START = "com.hbg.universe.voice.START"
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
+        const val ACTION_USER_PAUSE = "com.hbg.universe.voice.USER_PAUSE"
+        const val ACTION_USER_RESUME = "com.hbg.universe.voice.USER_RESUME"
         const val ACTION_PAUSE_FOR_SPEECH = "com.hbg.universe.voice.PAUSE_FOR_SPEECH"
         const val ACTION_RESUME_AFTER_SPEECH = "com.hbg.universe.voice.RESUME_AFTER_SPEECH"
         const val ACTION_TASK_ACTIVE = "com.hbg.universe.voice.TASK_ACTIVE"
