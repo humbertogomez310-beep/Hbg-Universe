@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
 // VIBRA visual styles are loaded by App.tsx so lazy module CSS is present in the initial bundle.
-import { hbgCore, type HBGActionResult } from "../core/hbgCore";
+import { hbgCore, HBG_CORE_EVENTS, type HBGActionResult } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
 import {
@@ -2373,7 +2373,7 @@ export function VibraModule() {
       // Audio analysis is a secondary workflow: keep its DSP code out of the player chunk.
       const [audioAnalysisModule, moodModule] = await Promise.all([
         import("./djAudioAnalysis"),
-        import("./moodEngine"),
+        import("../core/moodEngine"),
       ]);
       const waitForIdleWindow = () => new Promise<void>((resolve) => {
         const idleWindow = window as Window & {
