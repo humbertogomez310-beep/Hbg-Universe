@@ -88,6 +88,7 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_USER_RESUME) {
             userPaused = false
             voicePreferences.edit().putBoolean(KEY_USER_PAUSED, false).apply()
+            startForeground(NOTIFICATION_ID, buildNotification())
             if (pausedForSpeech) releaseScreenOffWakeLock() else acquireScreenOffWakeLock()
             sendStatus(if (pausedForSpeech) "temporarily-paused" else "user-resumed")
             updateNotification()
