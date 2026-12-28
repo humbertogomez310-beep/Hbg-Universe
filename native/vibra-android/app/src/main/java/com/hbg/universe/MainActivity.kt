@@ -349,7 +349,26 @@ class MainActivity : Activity() {
 
     private fun requestMicrophonePermission() {
         if (hasMicrophonePermission()) {
-            startVoiceWakeService()
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                runOnUiThread {
+                    AlertDialog.Builder(this)
+                        .setTitle("Controles de Manos Libres")
+                        .setMessage("Permite las notificaciones para ver el estado de escucha y pausar, reanudar o desactivar HBG CORE desde la pantalla bloqueada. Si prefieres no permitirlas, Manos Libres podrá funcionar dentro de la aplicación, pero no tendrás esos controles en la pantalla bloqueada.")
+                        .setNegativeButton("Continuar sin notificaciones") { _, _ -> startVoiceWakeService() }
+                        .setPositiveButton("Permitir controles") { _, _ ->
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                microphonePermissionRequest,
+                            )
+                        }
+                        .show()
+                }
+            } else {
+                startVoiceWakeService()
+            }
             return
         }
         runOnUiThread {
@@ -401,6 +420,9 @@ class MainActivity : Activity() {
     }
 
     private fun startVoiceWakeService(): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            dispatchEvent("hbg:voice-status", JSONObject().put("status", "notification-permission-denied"))
+        }
         if (Build.VERSION.SDK_INT < 31 || !VoiceWakeService.isOnDeviceRecognitionAvailable(this)) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "offline-recognition-unavailable"))
             return false
