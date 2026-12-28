@@ -153,7 +153,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><div className="hbg-home-stat-row"><span>▦　Apps usadas</span><b>4 / 5</b></div><div className="hbg-home-stat-row"><span>♫　Canciones escuchadas</span><b>342</b></div><div className="hbg-home-stat-row"><span>▣　Proyectos creados</span><b>12</b></div><div className="hbg-home-stat-row"><span>◇　Días en el universo</span><b>28</b></div><button className="hbg-home-text-action" onClick={() => jump("hbg-community")}>Ver estadísticas completas →</button></article>
         </section>
 
-        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat de HBG CORE">◖)))　Habla con HBG CORE</button></footer>
+        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat HBG CORE">◖)))　Habla con HBG CORE</button></footer>
       </div>
     </section>
     {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
