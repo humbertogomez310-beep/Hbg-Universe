@@ -38,6 +38,7 @@ class VoiceWakeService : Service() {
     private var stopping = false
     private var pausedForSpeech = false
     private var userPaused = false
+    private val voicePreferences by lazy { getSharedPreferences("hbg_voice_wake", Context.MODE_PRIVATE) }
     private var taskActive = false
     private var consecutiveErrors = 0
     private var target: String? = null
@@ -62,16 +63,20 @@ class VoiceWakeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        userPaused = voicePreferences.getBoolean(KEY_USER_PAUSED, false)
         createNotificationChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            voicePreferences.edit().putBoolean(KEY_USER_PAUSED, false).apply()
+            userPaused = false
             stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_USER_PAUSE) {
             userPaused = true
+            voicePreferences.edit().putBoolean(KEY_USER_PAUSED, true).apply()
             handler.removeCallbacks(restartListening)
             try { recognizer?.cancel() } catch (_: Exception) { }
             listening = false
@@ -82,6 +87,7 @@ class VoiceWakeService : Service() {
         }
         if (intent?.action == ACTION_USER_RESUME) {
             userPaused = false
+            voicePreferences.edit().putBoolean(KEY_USER_PAUSED, false).apply()
             acquireScreenOffWakeLock()
             sendStatus("user-resumed")
             updateNotification()
@@ -126,9 +132,18 @@ class VoiceWakeService : Service() {
             return START_STICKY
         }
         stopping = false
-        userPaused = false
+        if (intent?.action == ACTION_START) {
+            userPaused = false
+            voicePreferences.edit().putBoolean(KEY_USER_PAUSED, false).apply()
+        }
         taskActive = false
         startForeground(NOTIFICATION_ID, buildNotification())
+        if (userPaused) {
+            releaseScreenOffWakeLock()
+            sendStatus("user-paused")
+            updateNotification()
+            return START_STICKY
+        }
         acquireScreenOffWakeLock()
         if (!isOnDeviceRecognitionAvailable(this)) {
             sendStatus("offline-recognition-unavailable")
@@ -670,6 +685,7 @@ class VoiceWakeService : Service() {
         const val EXTRA_STATUS = "status"
         private const val TAG = "HBGVoiceWake"
         private const val CHANNEL_ID = "hbg_hands_free"
+        private const val KEY_USER_PAUSED = "user_paused"
         private const val NOTIFICATION_ID = 8102
         private const val COMMAND_WINDOW_MS = 12_000L
         private const val CONVERSATION_IDLE_TIMEOUT_MS = 30_000L
