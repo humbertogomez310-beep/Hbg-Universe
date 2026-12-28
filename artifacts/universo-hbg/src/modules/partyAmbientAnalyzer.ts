@@ -33,6 +33,7 @@ export class PartyAmbientAnalyzer {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
   private timer: number | null = null;
   private lastLevel: AmbientLevel | null = null;
   private candidateLevel: AmbientLevel | null = null;
@@ -77,6 +78,7 @@ export class PartyAmbientAnalyzer {
       this.stream = stream;
       this.context = context;
       this.analyser = analyser;
+      this.source = source;
       const samples = new Float32Array(analyser.fftSize);
 
       this.timer = window.setInterval(() => {
@@ -131,6 +133,8 @@ export class PartyAmbientAnalyzer {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
     this.analyser = null;
+    this.source?.disconnect();
+    this.source = null;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     const context = this.context;
