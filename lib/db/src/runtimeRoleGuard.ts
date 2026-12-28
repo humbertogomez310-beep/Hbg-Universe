@@ -52,6 +52,11 @@ export const RUNTIME_ROLE_READINESS_SQL = `
       WHERE d.datname = current_database()
         AND d.datdba IN (login_role.oid, runtime_role.oid)
     )
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_database d
+      WHERE d.datname = current_database()
+        AND d.datdba IN (login_role.oid, runtime_role.oid)
+    )
     AND has_schema_privilege(session_user, 'public', 'USAGE')
     AND NOT has_schema_privilege(session_user, 'public', 'CREATE')
     AND has_table_privilege(session_user, 'public.hbg_users', 'SELECT')
