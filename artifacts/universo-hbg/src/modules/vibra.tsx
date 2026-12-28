@@ -3491,7 +3491,7 @@ export function VibraModule() {
           </div>
 
           <p className="vibra-dj-footnote">
-            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid sigue pendiente. El análisis ambiental opcional mide intensidad sonora local con permiso del micrófono; no graba ni interpreta conversaciones.
+            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid y la separación inteligente de señales del ambiente no están implementados. El análisis ambiental básico mide intensidad sonora local con permiso del micrófono; no graba ni interpreta conversaciones.
           </p>
         </section>
       )}
