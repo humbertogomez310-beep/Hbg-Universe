@@ -110,7 +110,7 @@ class VoiceWakeService : Service() {
             handler.removeCallbacks(restartListening)
             try { recognizer?.cancel() } catch (_: Exception) { }
             listening = false
-            sendStatus("temporarily-paused")
+            sendStatus(if (userPaused) "user-paused" else "temporarily-paused")
             updateNotification()
             return START_STICKY
         }
