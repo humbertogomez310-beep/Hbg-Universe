@@ -66,7 +66,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(() => getAndroidBridge()?.isVoiceWakeRequested?.() ?? false);
   const [nativeVoiceUserPaused, setNativeVoiceUserPaused] = useState(() => getAndroidBridge()?.isVoiceWakeUserPaused?.() ?? false);
   const [wakePending, setWakePending] = useState(false);
-  const [nativeVoiceStatus, setNativeVoiceStatus] = useState("idle");
+  const [nativeVoiceStatus, setNativeVoiceStatus] = useState(() => getAndroidBridge()?.isVoiceWakeTemporarilyPaused?.() ? "temporarily-paused" : "idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
   const [nativeVoiceDownloadProgress, setNativeVoiceDownloadProgress] = useState<number | null>(null);
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
