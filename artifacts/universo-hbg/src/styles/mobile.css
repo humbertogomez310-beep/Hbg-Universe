@@ -494,3 +494,56 @@ body,
     touch-action: manipulation;
   }
 }
+
+
+/* HBG CORE mobile composer hardening: keep chat input in the visible viewport. */
+@media (max-width: 800px) {
+  .hbg-main:has(.hbg-core-module-chat) {
+    display: flex;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hbg-panel:has(.hbg-core-module-chat) {
+    display: flex;
+    flex: 1 1 0%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hbg-landing-core {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hbg-landing-core > .hbg-landing-back {
+    flex: 0 0 auto;
+  }
+  .hbg-landing-core > .hbg-app-experience-core,
+  .hbg-app-experience-core > .hbg-core-module-chat {
+    flex: 1 1 0%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hbg-core-module-chat > .mod-header,
+  .hbg-core-module-chat > .hbg-core-subnav {
+    flex: 0 0 auto;
+  }
+  .hbg-core-chat {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .hbg-core-chat-input {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, rgba(9,13,31,.98), rgba(5,9,23,1));
+  }
+}
