@@ -24,6 +24,11 @@ export interface HBGDeviceSyncState {
   lastSyncedAt: number | null;
 }
 export type HBGDeviceSyncSubscriber = (state: HBGDeviceSyncState) => void;
+export interface HBGMemoryStoreOptions {
+  isDeviceSyncBuildEnabled?: () => boolean;
+  fetcher?: typeof fetch;
+  apiUrl?: (path: string) => string;
+}
 interface StorageEventLike { key: string | null; newValue: string | null; }
 interface WindowLike {
   localStorage: StorageLike;
@@ -84,6 +89,12 @@ function parseEnvelope(serialized: string): { envelope: MemoryEnvelope; migrated
 }
 
 export class HBGMemoryStore {
+  constructor(private readonly remoteSyncOptions: HBGMemoryStoreOptions = {}) {}
+
+  private remoteSyncBuildEnabled(): boolean {
+    return this.remoteSyncOptions.isDeviceSyncBuildEnabled?.() ?? deviceSyncBuildEnabled();
+  }
+
   private readonly values = new Map<string, unknown>();
   private readonly records = new Map<string, EntryRecord>();
   private readonly subscribers = new Set<HBGMemorySubscriber>();
@@ -166,7 +177,7 @@ export class HBGMemoryStore {
   isPersistenceAvailable(): boolean { return this.persistenceAvailable; }
 
   getDeviceSyncState(): HBGDeviceSyncState {
-    const available = deviceSyncBuildEnabled();
+    const available = this.remoteSyncBuildEnabled();
     let consent = false;
     try { consent = browserStorage()?.getItem(DEVICE_SYNC_CONSENT_KEY) === "enabled"; } catch { consent = false; }
     const enabled = available && consent;
@@ -183,7 +194,7 @@ export class HBGMemoryStore {
   }
 
   setDeviceSyncEnabled(enabled: boolean): { ok: boolean; reason?: "not-configured" | "storage-unavailable" } {
-    if (!deviceSyncBuildEnabled()) return { ok: false, reason: "not-configured" };
+    if (!this.remoteSyncBuildEnabled()) return { ok: false, reason: "not-configured" };
     const storage = browserStorage();
     if (!storage) return { ok: false, reason: "storage-unavailable" };
     try {
@@ -219,7 +230,8 @@ export class HBGMemoryStore {
       this.remoteSyncPending = true;
       return { ok: true, status: "syncing" };
     }
-    if (typeof fetch === "undefined") {
+    const fetcher = this.remoteSyncOptions.fetcher ?? (typeof fetch === "undefined" ? undefined : fetch);
+    if (!fetcher) {
       this.setRemoteSyncStatus("error");
       return { ok: false, status: "error" };
     }
@@ -237,13 +249,16 @@ export class HBGMemoryStore {
         return { ok: false, status: "blocked-sensitive-data" };
       }
 
-      const response = await fetch(hbgApiUrl("/api/sync/core-memory"), {
+      const response = await fetcher(
+        this.remoteSyncOptions.apiUrl?.("/api/sync/core-memory") ?? hbgApiUrl("/api/sync/core-memory"),
+        {
         method: "PUT",
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ payload: parsed.envelope }),
         signal: controller.signal,
-      });
+        },
+      );
       if (response.status === 401 || response.status === 403) {
         this.setRemoteSyncStatus("authentication-required");
         return { ok: false, status: "authentication-required" };
