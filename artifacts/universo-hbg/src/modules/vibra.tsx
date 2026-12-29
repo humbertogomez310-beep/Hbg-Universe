@@ -3738,6 +3738,69 @@ export function VibraModule() {
         </section>
       )}
 
+      {view === "sources" && (
+        <section className="hbg-card vibra-source-screen" aria-label="Fuentes musicales legales">
+          <header className="vibra-screen-header"><div><small>CATÁLOGOS Y REPRODUCCIÓN LOCAL</small><h2>Fuentes musicales</h2><p>Local, Audius, Jamendo y enlaces oficiales. VIBRA no simula audio: muestra resultados reales o explica la disponibilidad.</p></div></header>
+          <div className="vibra-source-tabs" role="group" aria-label="Seleccionar fuente musical">
+            {(["local","audius","jamendo","soundcloud","streaming"] as const).map((provider) => <button type="button" key={provider} aria-pressed={sourceProvider===provider} className={sourceProvider===provider?"is-active":""} onClick={() => {setSourceProvider(provider);setSourceResults([]);setSourceStatus(provider==="local"?"La música local está en Biblioteca.":"Fuente seleccionada.");}}>
+              {provider==="local"?"LOCAL":provider==="audius"?"AUDIUS":provider==="jamendo"?"JAMENDO":provider==="soundcloud"?"SOUNDCLOUD":"STREAMING"}
+            </button>)}
+          </div>
+          {sourceProvider === "jamendo" && <label className="vibra-source-client-id">Jamendo client_id (público de lectura)
+            <input className="hbg-input" value={jamendoClientId} onChange={(event) => {setJamendoClientId(event.target.value);writeStoredValue("hbg_vibra_jamendo_client_id",event.target.value);}} placeholder="Configura tu client_id de Jamendo" aria-label="Jamendo client ID"/>
+            <small>Jamendo requiere un client_id obtenido por el desarrollador; se guarda localmente en este dispositivo. No se crea cuenta ni se envía a HBG.</small>
+          </label>}
+          {sourceProvider==="local" ? <div className="vibra-source-empty"><strong>Biblioteca local</strong><p>Los archivos del usuario se reproducen desde IndexedDB, con cola, Auto DJ, análisis local y letras asociadas.</p><button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setView("library")}>ABRIR BIBLIOTECA</button></div> :
+          sourceProvider==="soundcloud" ? <div className="vibra-source-empty"><strong>SoundCloud · enlace externo</strong><p>La API oficial necesita aprobación de la aplicación. VIBRA no usa API no autorizada ni extrae audio.</p><a className="hbg-btn hbg-btn-primary" href={"https://soundcloud.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR BÚSQUEDA OFICIAL</a></div> :
+          sourceProvider==="streaming" ? <div className="vibra-source-empty"><strong>Streaming · deep links oficiales</strong><p>Se abre en la app oficial; no se reproduce dentro de VIBRA.</p><div className="vibra-source-deep-links"><a className="hbg-btn hbg-btn-primary" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN SPOTIFY</a><a className="hbg-btn hbg-btn-ghost" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN YOUTUBE MUSIC</a></div></div> :
+          <div className="vibra-source-search">
+            <label>Buscar canciones o artistas<input className="hbg-input" value={sourceQuery} onChange={(event)=>setSourceQuery(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter")void searchMusicSource();}} placeholder="Canción, artista, mood…" aria-label="Buscar catálogo musical"/></label>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void searchMusicSource()} disabled={sourceLoading||!sourceQuery.trim()}>{sourceLoading?"BUSCANDO…":"BUSCAR CATÁLOGO"}</button>
+          </div>}
+          <p className="vibra-source-status" role="status" aria-live="polite">{sourceStatus}</p>
+          {sourceResults.length>0 && <div className="vibra-source-results">{sourceResults.map((track)=><article className="vibra-source-result" key={track.source+":"+track.id}>
+            {track.artworkUrl?<img src={track.artworkUrl} alt={"Portada de "+track.title} loading="lazy"/>:<span className="vibra-source-cover" aria-hidden="true">♫</span>}
+            <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)} · {track.source.toUpperCase()}</small>{track.licenseUrl&&<a href={track.licenseUrl} target="_blank" rel="noreferrer">Ver licencia CC</a>}</div>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void addAndPlaySourceTrack(track)}>AÑADIR Y REPRODUCIR</button>
+          </article>)}</div>}
+        </section>
+      )}
+
+      {view === "karaoke" && (
+        <section className="hbg-card vibra-karaoke-screen" aria-label="Karaoke local">
+          <header className="vibra-screen-header"><div><small>KARAOKE · LETRA LOCAL SIN SUBIDA</small><h2>{currentTrack?.title ?? "Karaoke"}</h2><p>{currentTrack?.artist ?? "Selecciona una pista en Biblioteca"} · {lyricsStatus}</p></div></header>
+          <VibraEnergyCore active={isPlaying} color={mood.color}/>
+          <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser}/>
+          <div className={"vibra-karaoke-lyrics "+(karaokeDuet?"is-duet":"")} aria-live="polite">
+            {lyricLines.length ? (()=>{const active=findActiveLyricIndex(lyricLines,currentTime);const start=active<0?0:Math.max(0,active-1);return lyricLines.slice(start,start+5).map((line,index)=><p key={line.timeMs+"-"+index} className={start+index===active?"is-current":""} style={{"--karaoke-line-color":start+index===active?mood.color:(karaokeDuet&&index%2===1?"#e879ff":"#77eaff")} as React.CSSProperties}>{line.text}</p>);})() :
+            <div className="vibra-karaoke-empty"><strong>Letra no disponible</strong><p>Sube una letra local (.lrc, .txt o .srt) o créala manualmente. Se guarda solo en este dispositivo.</p></div>}
+          </div>
+          <input ref={lyricsInputRef} type="file" accept=".lrc,.txt,.srt,text/plain,application/x-subrip" hidden aria-label="Seleccionar archivo de letra local" onChange={(event)=>{const file=event.target.files?.[0];if(file)void handleLyricsImport(file);event.currentTarget.value="";}}/>
+          <div className="vibra-karaoke-controls">
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>lyricsInputRef.current?.click()} disabled={!currentTrack}>SUBIR LETRA</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>void prevTrack()} disabled={!currentTrack||tracks.length<2} aria-label="Pista anterior">⏮</button>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={togglePlay} disabled={!currentTrack||loading} aria-label={isPlaying?"Pausar karaoke":"Reproducir karaoke"}>{isPlaying?"⏸ PAUSAR":"▶ REPRODUCIR"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>void nextTrack()} disabled={!currentTrack||tracks.length<2} aria-label="Pista siguiente">⏭</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeRepeatEnabled} onClick={()=>setKaraokeRepeatEnabled((enabled)=>!enabled)}>REPETIR SECCIÓN {karaokeRepeatEnabled?"ON":"OFF"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeDuet} onClick={()=>setKaraokeDuet((enabled)=>!enabled)}>DUETO {karaokeDuet?"ON":"OFF"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>setKaraokeCountdown((value)=>value===null?3:null)}>{karaokeCountdown===null?"GUÍA DE VOZ · 3, 2, 1":"ENTRA EN "+karaokeCountdown}</button>
+            <label className="vibra-karaoke-rate">Tempo / tono básico<input type="range" min={0.75} max={1.25} step={0.05} value={karaokePlaybackRate} onChange={(event)=>applyKaraokePlaybackRate(Number(event.target.value))} aria-label="Ajuste básico de tempo y tono"/></label>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>setView("lyrics")}>LETRA / DETALLES</button>
+          </div>
+          <p className="vibra-source-status">La velocidad y tono básicos están acoplados en el control nativo del navegador; no se promete separación vocal/instrumental sin stems disponibles.</p>
+        </section>
+      )}
+
+      {view === "lyrics" && (
+        <section className="hbg-card vibra-lyrics-details" aria-label="Letra y detalles de pista">
+          <header className="vibra-screen-header"><div><small>DETALLES DE PISTA</small><h2>{currentTrack?.title ?? "Sin pista seleccionada"}</h2><p>{currentTrack?.artist ?? "Elige una canción en Biblioteca"} · {formatDuration(currentTime)} / {formatDuration(duration||currentTrack?.duration||0)}</p></div></header>
+          <VibraEnergyCore active={isPlaying} color={mood.color}/>
+          <dl className="vibra-track-detail-list"><div><dt>Fuente</dt><dd>{currentTrack?.source?.toUpperCase() ?? "LOCAL"}</dd></div><div><dt>Álbum</dt><dd>{currentTrack?.album||"No disponible"}</dd></div><div><dt>BPM</dt><dd>{currentTrack?.bpm?Math.round(currentTrack.bpm):"Análisis local disponible"}</dd></div><div><dt>Mood</dt><dd>{mood.label}</dd></div><div><dt>Duración</dt><dd>{formatDuration(currentTrack?.duration??0)}</dd></div></dl>
+          <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>setView("karaoke")}>ABRIR KARAOKE / SUBIR LETRA</button>
+          <div className="vibra-karaoke-lyrics">{lyricLines.length?lyricLines.map((line,index)=><p key={line.timeMs+"-"+index}>{line.text}</p>):<p>Letra no disponible. Sube .lrc/.txt/.srt en Karaoke para guardarla localmente.</p>}</div>
+        </section>
+      )}
+
       {/* PLAYER */}
       {view === "player" && (
         <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
