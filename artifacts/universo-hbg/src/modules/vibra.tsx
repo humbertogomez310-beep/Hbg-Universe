@@ -3268,22 +3268,26 @@ export function VibraModule() {
   ).length;
 
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "player", label: "Inicio", icon: "⌂" },
+    { id: "player", label: "Reproductor", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
     { id: "playlists", label: "Playlists", icon: "▤" },
-    { id: "perfil", label: "Perfil", icon: "◉" },
+    { id: "modes", label: "Moods", icon: "✦" },
+    { id: "dj", label: "Fiesta / Auto DJ", icon: "♛" },
   ];
 
-  // Secondary tools stay in a compact visible grid; the four primary screens live in the bottom navigation.
+  // Secondary screens remain reachable without displacing the five primary destinations.
   const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "dj", label: "MODO FIESTA", icon: "♛" },
-    { id: "modes", label: "MOOD", icon: "✦" },
+    { id: "karaoke", label: "KARAOKE", icon: "♫" },
+    { id: "lyrics", label: "LETRA / DETALLES", icon: "▤" },
+    { id: "sources", label: "FUENTES MUSICALES", icon: "↗" },
     { id: "eq", label: "EQ PRO", icon: "≋" },
     { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
     { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
     { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
     { id: "focus", label: "FOCUS", icon: "◎" },
     { id: "relax", label: "RELAX", icon: "☾" },
+    { id: "queue", label: "COLA", icon: "≡" },
+    { id: "history", label: "FAVORITOS / HISTORIAL", icon: "♡" },
   ];
 
   return (
@@ -3402,7 +3406,7 @@ export function VibraModule() {
           <div className="vibra-dj-stage">
             <div className="vibra-dj-stage-top">
               <span>{partyMode ? "MODO FIESTA / ENERGÍA ALTA" : "MODO FIESTA / CONTROL MANUAL"}</span>
-              <span>{tracks.length} PISTAS LOCALES</span>
+              <span>{tracks.length} PISTAS EN BIBLIOTECA</span>
             </div>
 
             {autoDjEnabled && (
@@ -3484,7 +3488,7 @@ export function VibraModule() {
                           djMixStatus === "preloading" ? "◌ CARGANDO" : "◌ EN ESPERA"}
                   </span>
                 </div>
-                <strong title={deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}>
+                <strong title={deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}>
                   {deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}
                 </strong>
                 <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "—")}</small>
@@ -4316,7 +4320,7 @@ export function VibraModule() {
         aria-label="Navegación principal de VIBRA"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
           gap: 6,
           position: "sticky",
           bottom: 0,
@@ -4330,7 +4334,7 @@ export function VibraModule() {
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = view === item.id || (
-            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"].includes(view)
+            item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
           );
           return (
             <button
