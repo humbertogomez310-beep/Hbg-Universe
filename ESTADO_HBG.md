@@ -511,3 +511,34 @@ Opciones:
 - Incluye docs/T7-QR-RESTAURANT-MOBILE.md con MVP funcional mínimo QR Restaurant local-first (menú, mesas, pedidos, estados, export/import y límites sin pago), y test artifacts/universo-hbg/src/styles/mobileResponsive.test.mjs incluido en package test.
 - Estado honesto: QR Restaurant sigue en especificación; no existe aún UI/módulo operativo de menús/pedidos. El refuerzo móvil agrega cobertura estática del CSS responsive existente; no sustituye aceptación física en dispositivos.
 - Sin pagos, trial, paywall, APIs hosted, Neon compartido, Render, Production ni costo nuevo. PR #194/#210 intactos; ramas hbg/* preservadas.
+
+
+# GOBERNANZA OWNER — VETO VISUAL Y CONGELAMIENTO (2026-12-29)
+
+## Puerta de aprobación visual obligatoria
+- Desde este checkpoint, CI verde no autoriza merge. Ningún PR de UI/diseño/features visibles T5/T6/T7/T8/T9 o equivalentes se fusiona sin aprobación visual explícita del OWNER con la frase exacta `APRUEBO UI VISUAL: [SHA]`.
+- Rechazo válido: `RECHAZO UI VISUAL`. En ese caso se corrige el Preview y se vuelve a presentar; no se fusiona.
+- Se elimina la práctica de auto-merge. Draft o ready-for-review no implica autorización de merge.
+- No generar APK debug hasta que la reconstrucción visual sea aceptada.
+
+## Estado de tareas bajo veto
+- **T5, T6 y T9: UI RECHAZADA POR OWNER — requiere reconstrucción visual.** Se consideran trabajo fallido visualmente; preservar y revisar lógica funcional, rehacer presentación y layout móvil.
+- **T7: solo especificación, implementación congelada.** QR Restaurant no está implementado como módulo operativo.
+- **T8: solo contrato/documentación, validación E2E/STT/TTS y sincronización con consentimiento congeladas.** No declarar T8 completo.
+- **T10/T11/T12: congeladas.** No iniciar ni abrir PRs de features mientras la UI siga sin aprobación.
+- No tocar PR #194 ni #210; no tocar Neon compartido, Render ni Producción; no eliminar ramas; presupuesto de trabajo $0; no trials, paywalls ni servicios de pago.
+
+## Diagnóstico visual inicial — main
+- SHA base inspeccionado: `ed3a417ab646a21e38f0ee8dc310f7500cc42230`.
+- `artifacts/universo-hbg/src/modules/vibra.tsx` blob `74fcbc280d533becedd1b60a121f780b8f570772`: conserva etiquetas y estados tipo consola, moods con etiquetas inglesas y navegación inferior sticky.
+- `artifacts/universo-hbg/src/modules/instinto.tsx` blob `91a2ee78a91e9adb8efb867610527e4fa1e1140f`: conserva rótulos tipo `//` y composición de secciones con grids.
+- `artifacts/universo-hbg/src/ui/Shell.tsx` blob `de157c077024a10c70816a2587f8428f11bb6614`: la cabecera separa SISTEMA, volver y voz, con riesgo de apilamiento en móvil.
+- `artifacts/universo-hbg/src/styles/vibra-pro-polish.css` blob `7af5e3253a2185f933f9d81b7bdcaac8dfda089d`: hay glass/cosmos parcial, pero el arte CSS contiene una referencia explícita a headphone/helmet.
+- `artifacts/universo-hbg/public/sw.js` blob `a9068bd0974453d28e041d700355d052916891c9`: versión `hbg-pwa-v18`; navegación network-first, assets estáticos cache-first. La caché puede conservar assets viejos offline; no explica por sí sola los elementos viejos que siguen presentes en main.
+- El deployment exacto que vio el OWNER no está identificado aún porque no se proporcionó URL/ID del Preview revisado. Historial Vercel consultado: Preview de rama work con SHA `ed3a417ab646a21e38f0ee8dc310f7500cc42230` (deployment URL `https://hbg-universe-1b2zasen4-humbertogomez310-2898.vercel.app`); Previews de T5/T6 también aparecen en historial. No atribuir captura a una URL concreta sin confirmación.
+
+## Rama de reconstrucción
+- Creada `hbg/ui-rebuild-real` desde el SHA base exacto `ed3a417ab646a21e38f0ee8dc310f7500cc42230`.
+- Alcance: reconstrucción visual mobile-first Home, VIBRA e INSTINTO; preservar funcionalidad actual, costo $0, sin servicios compartidos/Producción.
+- No crear ni fusionar PR hasta completar diagnóstico, implementación y evidencia. Cualquier PR visual se mantendrá abierto sin merge hasta frase explícita de aprobación OWNER.
+- Pruebas funcionales requeridas antes de aceptación: playback local, fuente Audius/Jamendo, Auto DJ/crossfade y Karaoke con carga de letra. No declarar evidencias hasta ejecución real dentro del Preview.
