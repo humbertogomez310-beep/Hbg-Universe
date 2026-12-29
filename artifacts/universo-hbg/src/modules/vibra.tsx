@@ -37,7 +37,7 @@ import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
 import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
-import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
+import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";\nimport { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
@@ -66,7 +66,7 @@ const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   creativo: "creative",
   neutral: "normal",
 };
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history" | "karaoke" | "lyrics" | "sources";
 
 interface Playlist {
   id: string;
@@ -438,6 +438,16 @@ export function VibraModule() {
   const [relaxScene, setRelaxScene] = useState("OCÉANO");
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
+  const [sourceProvider, setSourceProvider] = useState<"local" | "audius" | "jamendo" | "soundcloud" | "streaming">("local");
+  const [sourceQuery, setSourceQuery] = useState("");
+  const [sourceResults, setSourceResults] = useState<VIBRASourceTrack[]>([]);
+  const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourceStatus, setSourceStatus] = useState("Elige una fuente legal para buscar música.");
+  const [jamendoClientId, setJamendoClientId] = useState(() => readStoredValue("hbg_vibra_jamendo_client_id") ?? "");
+  const [karaokePlaybackRate, setKaraokePlaybackRate] = useState(1);
+  const [karaokeRepeatEnabled, setKaraokeRepeatEnabled] = useState(false);
+  const [karaokeDuet, setKaraokeDuet] = useState(false);
+  const [karaokeCountdown, setKaraokeCountdown] = useState<number | null>(null);
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
   const [ambientAnalysisStatus, setAmbientAnalysisStatus] = useState<"idle" | "starting" | "active" | "error">("idle");
   const [ambientSnapshot, setAmbientSnapshot] = useState<HBGPartyAmbientContext | null>(null);
