@@ -213,3 +213,24 @@ test("cancelling a pending active-deck load settles it without starting playback
     globalThis.Audio = previousAudio;
   }
 });
+
+test("DJ mixer accepts public remote stream URLs for both active and incoming decks", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const active = await engine.loadActive("https://api.audius.co/v1/tracks/remote-a/stream", 0, true);
+    assert.ok(active);
+    assert.equal(active.src, "https://api.audius.co/v1/tracks/remote-a/stream");
+    assert.equal(active.crossOrigin, "anonymous");
+    assert.equal(engine.activeDeck, "A");
+    assert.equal(await engine.prepareNext("https://audio.jamendo.com/remote-b.mp3"), true);
+    assert.equal(engine.incomingAudio.src, "https://audio.jamendo.com/remote-b.mp3");
+    assert.equal(engine.incomingAudio.crossOrigin, "anonymous");
+    assert.equal(engine.incomingAudio.paused, true);
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
