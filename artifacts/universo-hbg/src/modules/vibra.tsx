@@ -342,6 +342,27 @@ function VisualizerBars({ active, color, analyser }: { active: boolean; color: s
   );
 }
 
+function VibraEnergyCore({ active, color }: { active: boolean; color: string }) {
+  return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label={active ? "Núcleo de Energía VIBRA activo" : "Núcleo de Energía VIBRA en pausa"}>
+    <svg viewBox="0 0 260 220" aria-hidden="true">
+      <defs>
+        <radialGradient id="vibra-energy-plasma"><stop stopColor="#ffffff"/><stop offset=".16" stopColor="#b9ffff"/><stop offset=".38" stopColor="#27dcff"/><stop offset=".68" stopColor="#a343ff"/><stop offset="1" stopColor="#ff37df" stopOpacity="0"/></radialGradient>
+        <filter id="vibra-energy-bloom"><feGaussianBlur stdDeviation="10"/></filter>
+      </defs>
+      <circle className="vibra-energy-halo" cx="130" cy="104" r="78" fill="url(#vibra-energy-plasma)" opacity=".72"/>
+      <ellipse className="vibra-energy-ring ring-cyan" cx="130" cy="104" rx="112" ry="42" fill="none" stroke="#42eaff" strokeWidth="3" transform="rotate(-27 130 104)"/>
+      <ellipse className="vibra-energy-ring ring-magenta" cx="130" cy="104" rx="104" ry="37" fill="none" stroke="#e14fff" strokeWidth="2.5" transform="rotate(53 130 104)"/>
+      <circle cx="130" cy="104" r="58" fill="none" stroke="#a777ff" strokeWidth="2" strokeDasharray="4 8"/>
+      <circle className="vibra-energy-core-pulse" cx="130" cy="104" r="42" fill="url(#vibra-energy-plasma)"/>
+      <circle cx="130" cy="104" r="16" fill="#efffff" filter="url(#vibra-energy-bloom)"/>
+      <circle cx="130" cy="104" r="11" fill="#f4ffff"/>
+      <path d="M130 17v26m0 122v26M43 104h27m120 0h27M68 42l18 18m88 88 18 18m0-124-18 18M86 148l-18 18" fill="none" stroke="#b8faff" strokeWidth="2.5" strokeLinecap="round"/>
+      <path className="vibra-energy-wave" d="M15 180q12-28 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0" fill="none" stroke="#42eaff" strokeWidth="2.5"/>
+    </svg>
+    <span className="vibra-energy-label">{active ? "ENERGÍA ACTIVA" : "EN PAUSA"}</span>
+  </div>;
+}
+
 export function VibraModule() {
   // Restore persisted values without allowing blocked/corrupt browser storage to crash VIBRA.
   const [activeMode, setActiveMode] = useState<MoodMode>(readStoredMode);
@@ -3722,7 +3743,8 @@ export function VibraModule() {
         <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="hbg-card hbg-card-accent vibra-player-card" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
             {/* Visualizer */}
-            <div className="vibra-visualizer-stage" style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
+            <div className="vibra-visualizer-stage vibra-energy-stage" style={{ background: "var(--bg-deep)", borderRadius: 12, marginBottom: 14, overflow: "hidden" }}>
+              <VibraEnergyCore active={isPlaying} color={mood.color} />
               <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
             </div>
 
