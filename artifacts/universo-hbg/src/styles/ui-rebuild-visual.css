@@ -180,3 +180,41 @@
 .hbg-vibra-pro .vibra-dj-tools button:hover,.hbg-vibra-pro .vibra-library-source-chips button:hover { border-color:rgba(77,225,255,.6);box-shadow:0 0 16px rgba(58,203,255,.12); }
 .hbg-vibra-pro .vibra-playlist-create { border-radius:16px!important;background:rgba(10,18,40,.48)!important; }
 @media(max-width:600px){.hbg-vibra-pro .vibra-dj-tools{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Real DJ mixer surface: deck art, BPM readout, crossfader, pitch, Cue and Sync. */
+.hbg-vibra-pro .vibra-dj-deck-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.hbg-vibra-pro .vibra-dj-deck { min-width:0;padding:15px;border:1px solid rgba(91,219,255,.32);border-radius:20px;background:linear-gradient(145deg,rgba(9,31,66,.82),rgba(9,13,33,.86));box-shadow:inset 0 1px rgba(255,255,255,.05),0 14px 28px rgba(0,0,0,.22); }
+.hbg-vibra-pro .vibra-dj-deck.is-next { border-color:rgba(239,91,255,.42);background:linear-gradient(145deg,rgba(48,17,70,.78),rgba(13,12,36,.88)); }
+.hbg-vibra-pro .vibra-dj-deck-art { display:grid;place-items:center;aspect-ratio:1/1;max-height:190px;margin-bottom:12px;overflow:hidden;border-radius:17px;border:1px solid rgba(119,162,255,.24);background:radial-gradient(ellipse at 50% 45%,rgba(85,90,255,.3),transparent 58%),linear-gradient(145deg,#08162e,#1b0d35); }
+.hbg-vibra-pro .vibra-dj-deck.is-next .vibra-dj-deck-art { background:radial-gradient(ellipse at 50% 45%,rgba(237,68,255,.26),transparent 58%),linear-gradient(145deg,#1c0b32,#0b1530); }
+.hbg-vibra-pro .vibra-dj-deck-art img { width:100%;height:100%;object-fit:cover; }
+.hbg-vibra-pro .vibra-dj-deck-art span { font-size:clamp(44px,10vw,76px);color:#70eaff;text-shadow:0 0 24px rgba(80,219,255,.5); }
+.hbg-vibra-pro .vibra-dj-deck.is-next .vibra-dj-deck-art span { color:#f28bff;text-shadow:0 0 24px rgba(235,77,255,.5); }
+.hbg-vibra-pro .vibra-dj-deck-bpm { color:#8feaff!important;font-size:12px!important;font-weight:750; }
+.hbg-vibra-pro .vibra-dj-mixer-panel { margin:14px 0;padding:clamp(14px,3vw,22px);border:1px solid rgba(112,143,255,.32);border-radius:22px;background:linear-gradient(145deg,rgba(14,27,60,.78),rgba(25,10,43,.78));backdrop-filter:blur(18px);box-shadow:inset 0 1px rgba(255,255,255,.06),0 16px 36px rgba(0,0,0,.22); }
+.hbg-vibra-pro .vibra-dj-mixer-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px; }
+.hbg-vibra-pro .vibra-dj-mixer-heading h3 { margin:0;font-size:20px;font-weight:800;color:#f4f1ff; }
+.hbg-vibra-pro .vibra-dj-mixer-heading span { color:#b6c8ec;font-size:12px; }
+.hbg-vibra-pro .vibra-dj-bpm-readout { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:15px; }
+.hbg-vibra-pro .vibra-dj-bpm-readout>div { padding:12px;border:1px solid rgba(98,191,255,.24);border-radius:14px;background:rgba(8,15,36,.62); }
+.hbg-vibra-pro .vibra-dj-bpm-readout>div:last-child { border-color:rgba(235,90,255,.28); }
+.hbg-vibra-pro .vibra-dj-bpm-readout small { display:block;color:#afc1e6;font-size:11px; }
+.hbg-vibra-pro .vibra-dj-bpm-readout strong { display:block;margin-top:3px;color:#73eaff;font-size:24px;font-weight:800; }
+.hbg-vibra-pro .vibra-dj-bpm-readout>div:last-child strong { color:#f28bff; }
+.hbg-vibra-pro .vibra-dj-crossfader,.hbg-vibra-pro .vibra-dj-pitch { display:flex;flex-direction:column;gap:8px;margin:14px 0;color:#e7e6ff;font-size:13px;font-weight:700; }
+.hbg-vibra-pro .vibra-dj-crossfader input,.hbg-vibra-pro .vibra-dj-pitch input { width:100%;min-height:34px;accent-color:#6beaff;touch-action:manipulation; }
+.hbg-vibra-pro .vibra-dj-crossfader small { display:flex;justify-content:space-between;color:#aebfe0;font-size:11px;font-weight:500; }
+.hbg-vibra-pro .vibra-dj-transport { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px; }
+.hbg-vibra-pro .vibra-dj-transport button { min-width:0;min-height:48px;padding:8px 10px;border:1px solid rgba(115,150,255,.3);border-radius:14px;background:linear-gradient(145deg,rgba(19,33,70,.8),rgba(28,13,48,.78));color:#eff3ff;font-size:12px;font-weight:750;cursor:pointer; }
+.hbg-vibra-pro .vibra-dj-transport button:first-child { border-color:rgba(74,223,255,.38); }
+.hbg-vibra-pro .vibra-dj-transport button:last-child { border-color:rgba(239,96,255,.38); }
+.hbg-vibra-pro .vibra-dj-transport button:disabled { opacity:.45;cursor:not-allowed; }
+@media(max-width:600px){
+  .hbg-vibra-pro .vibra-dj-deck-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+  .hbg-vibra-pro .vibra-dj-deck { padding:10px;border-radius:16px; }
+  .hbg-vibra-pro .vibra-dj-deck-art { max-height:140px;border-radius:13px; }
+  .hbg-vibra-pro .vibra-dj-deck-top { flex-wrap:wrap;gap:5px; }
+  .hbg-vibra-pro .vibra-dj-deck strong { display:block;font-size:14px;overflow-wrap:anywhere; }
+  .hbg-vibra-pro .vibra-dj-mixer-heading { align-items:flex-start;flex-direction:column; }
+  .hbg-vibra-pro .vibra-dj-transport { grid-template-columns:minmax(0,1fr); }
+}
