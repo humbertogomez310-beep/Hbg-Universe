@@ -30,5 +30,5 @@ test("active lyric lookup handles before, exact, between and after timestamps", 
   assert.equal(findActiveLyricIndex(lines, Number.NaN), -1);
 });
 
-test("TXT lyrics receive estimated local timestamps",()=>{assert.deepEqual(parsePlainTextLyrics("Line one\\n\\nLine two\\nLine three",60),[{timeMs:0,text:"Line one"},{timeMs:20000,text:"Line two"},{timeMs:40000,text:"Line three"}]);assert.equal(parseLyricsFile("one\\ntwo","lyrics.txt",10).length,2);});
-test("SRT cues convert into local synchronized lines",()=>{assert.deepEqual(parseSrtLyrics("1\\n00:00:02,500 --> 00:00:04,000\\nHello\\n\\n2\\n00:00:05,000 --> 00:00:06,000\\nWorld"),[{timeMs:2500,text:"Hello"},{timeMs:5000,text:"World"}]);});
+test("TXT lyrics receive estimated local timestamps",()=>{assert.deepEqual(parsePlainTextLyrics("Line one\n\nLine two\nLine three",60),[{timeMs:0,text:"Line one"},{timeMs:20000,text:"Line two"},{timeMs:40000,text:"Line three"}]);assert.equal(parseLyricsFile("one\ntwo","lyrics.txt",10).length,2);});
+test("SRT cues convert into local synchronized lines",()=>{assert.deepEqual(parseSrtLyrics("1\n00:00:02,500 --> 00:00:04,000\nHello\n\n2\n00:00:05,000 --> 00:00:06,000\nWorld"),[{timeMs:2500,text:"Hello"},{timeMs:5000,text:"World"}]);});
