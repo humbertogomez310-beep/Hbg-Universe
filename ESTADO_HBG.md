@@ -162,3 +162,17 @@ Opciones:
 - No se cambiaron roles, grants, ACL, migraciones, workflow, ni Neon. El cambio es en la validación de configuración del pool de runtime; no amplía privilegios ni altera datos.
 - CI de la iteración 5: pendiente. Este es el último ciclo autorizado; si queda rojo, detener y entregar logs e hipótesis sin más cambios.
 - PR #228 permanece abierto y Draft; no merge, cierre ni PR final a main.
+
+
+## T1-A3/T2 — CI final aprobado, cierre PR temporal y mapa de ramas
+
+- Fecha: 2026-12-29.
+- **CI #2519 aprobado:** run ID `52423652339`, job ID `162165653462`, HEAD validado `c2e629c4370e6bb589e8d4b4d1dc97d812b874a8bd`. Resultado final `completed / success`; los 23 pasos principales terminaron en `success`, incluidos typecheck (21), build workspace (22) y build PWA Local-first (23). [Ejecución CI #2519](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52423652339).
+- **PR temporal #228 cerrado por autorización Nivel 3 del OWNER:** comentario de cierre ID `8170286638`; estado final `closed`, `merged=false`, `closed_at=2026-12-29T01:20:04Z`. [PR #228](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/228). La rama `hbg/t1-t2-arch-test` se conserva; no se fusionó ni eliminó.
+- **Mapa de referencias observado al cierre:** `main` = `7db5db0e53f1fed3d988d6405607ead2da27d8a6`; `deploy/pwa-render` = `f9bda3171afd6ccffbae0d19f6402a3fe0f81a8c`; `work/isolated-improvements-2026-12-25` = `796f8951817ace2d03694caab8fe17504cfb98e1`; `hbg/t1-t2-arch-test` = `c2e629c4370e6bb589e8d4b4d1dc97d812b874a8`.
+- Comparaciones GitHub: main→work = 306 commits ahead / 0 behind; main→deploy = 4 ahead / 0 behind; work→hbg = 42 ahead / 0 behind; main→hbg = 348 ahead / 0 behind; work→deploy = 0 ahead / 302 behind. Los merge-bases confirman una cadena ancestral lineal: main → deploy → work → hbg. [Compare main/work](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/main...work/isolated-improvements-2026-12-25) · [Compare main/deploy](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/main...deploy/pwa-render) · [Compare work/hbg](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/work/isolated-improvements-2026-12-25...hbg/t1-t2-arch-test).
+- El diff main→work reporta 101 archivos; main→deploy 24 archivos; main→hbg 115 archivos. Los 24 archivos modificados por deploy también aparecen en el diff acumulado main→work; no hay archivos exclusivos de deploy ausentes en work. deploy aporta cuatro commits que work ya contiene en su historia.
+- El delta incremental work→hbg es de 42 commits y 16 archivos: `.env.example`, `.github/workflows/hbg-universe-ci.yml`, `ESTADO_HBG.md`, pruebas/API health y los archivos de arquitectura PostgreSQL en `lib/db`. El diff reportado es evidencia de archivos cambiados, no afirmación de que todos los 42 commits sean cambios de código productivo.
+- PR #219 continúa abierto y Draft, base `deploy/pwa-render`, head `work/isolated-improvements-2026-12-25`, `mergeable=true`; no se modificó. [PR #219](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219).
+- No se abrió PR final, no se fusionó ninguna rama, no se eliminó ninguna rama y no se tocó Neon ni producción. El siguiente paso queda sujeto a la decisión del OWNER sobre el flujo de consolidación.
+- Nota de trazabilidad: esta actualización documental se agrega después de CI #2519; el SHA de código validado sigue siendo el indicado arriba. El commit documental posterior no cambia el código probado. El PR final deberá ejecutar CI nuevamente sobre su HEAD definitivo.
