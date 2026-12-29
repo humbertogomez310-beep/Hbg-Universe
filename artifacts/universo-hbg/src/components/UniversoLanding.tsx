@@ -34,18 +34,22 @@ function WolfArtwork() {
   </svg>;
 }
 
-function HeadphonesArtwork() {
-  return <svg viewBox="0 0 240 190" role="img" aria-label="Audífonos neón azul y violeta"><defs>
-    <linearGradient id="hp-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e7fbff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#c044ff"/></linearGradient>
-    <filter id="hp-glow"><feGaussianBlur stdDeviation="8"/></filter></defs>
-    <ellipse cx="120" cy="158" rx="86" ry="14" fill="#00cfff" opacity=".45" filter="url(#hp-glow)"/>
-    <path d="M48 110V82a72 72 0 0 1 144 0v28" fill="none" stroke="#168dff" strokeWidth="23" opacity=".5" filter="url(#hp-glow)"/>
-    <path d="M48 110V82a72 72 0 0 1 144 0v28" fill="none" stroke="url(#hp-metal)" strokeWidth="15" strokeLinecap="round"/>
-    <path d="M60 57q60-58 120 0" fill="none" stroke="#e5fbff" strokeWidth="2" opacity=".8"/>
-    <rect x="29" y="99" width="49" height="72" rx="19" fill="#101b38" stroke="#39dfff" strokeWidth="5"/>
-    <rect x="162" y="99" width="49" height="72" rx="19" fill="#25123f" stroke="#d04dff" strokeWidth="5"/>
-    <rect x="40" y="111" width="27" height="48" rx="12" fill="#1dcfff" opacity=".75"/><rect x="173" y="111" width="27" height="48" rx="12" fill="#b63dff" opacity=".75"/>
-    <path d="M48 120h12m-12 10h12m108-10h12m-12 10h12" stroke="#e8fcff" strokeWidth="2" opacity=".7"/>
+function EnergyCoreArtwork() {
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Núcleo de Energía VIBRA cósmico"><defs>
+    <radialGradient id="vibra-home-plasma"><stop stopColor="#f4ffff"/><stop offset=".18" stopColor="#9afaff"/><stop offset=".42" stopColor="#20d9ff"/><stop offset=".72" stopColor="#9b42ff"/><stop offset="1" stopColor="#f02fff" stopOpacity="0"/></radialGradient>
+    <linearGradient id="vibra-home-ring" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#5df7ff"/><stop offset=".5" stopColor="#9b5cff"/><stop offset="1" stopColor="#ff4fe1"/></linearGradient>
+    <filter id="vibra-home-glow"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+    <ellipse cx="120" cy="151" rx="83" ry="17" fill="#7d35ff" opacity=".48" filter="url(#vibra-home-glow)"/>
+    <circle cx="120" cy="88" r="69" fill="url(#vibra-home-plasma)" opacity=".75"/>
+    <ellipse cx="120" cy="88" rx="91" ry="34" fill="none" stroke="url(#vibra-home-ring)" strokeWidth="3" transform="rotate(-28 120 88)"/>
+    <ellipse cx="120" cy="88" rx="83" ry="29" fill="none" stroke="#48eaff" strokeWidth="2" opacity=".8" transform="rotate(52 120 88)"/>
+    <circle cx="120" cy="88" r="53" fill="none" stroke="#a45cff" strokeWidth="2" strokeDasharray="3 7"/>
+    <circle cx="120" cy="88" r="38" fill="url(#vibra-home-plasma)"/>
+    <circle cx="120" cy="88" r="16" fill="#f3ffff"/>
+    <path d="M120 20v22m0 92v22M52 88h22m92 0h22M72 39l15 15m66 66 15 15m0-96-15 15M87 122 72 137" stroke="#b9faff" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M28 112q13-20 26 0t26 0 26 0 26 0 26 0 26 0 26 0 26 0" fill="none" stroke="#47eaff" strokeWidth="2" opacity=".65"/>
+    <path d="M43 128q11-14 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0" fill="none" stroke="#d95aff" strokeWidth="2" opacity=".6"/>
   </svg>;
 }
 
@@ -98,7 +102,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", art: <WolfArtwork />, onClick: () => onSelect("instinto" as ModuleId) },
-    { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <HeadphonesArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
+    { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <EnergyCoreArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "music", title: "UNIVERSO MUSICAL", description: "Escucha mis canciones y nuevos lanzamientos.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -112,7 +116,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button className="is-active" onClick={() => jump("hbg-home-top")}><span>⌂</span><span>Inicio</span></button>
         <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
         <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
-        <button onClick={() => onSelect("vibra")}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
+        <button type="button" onClick={() => setShowCore(true)}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
         <button onClick={() => jump("hbg-profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
         <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
         <button onClick={() => jump("hbg-news")}><span>⌁</span><span>Logs HBG<small>Laboratorio HBG</small></span></button>
@@ -137,7 +141,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       <div className="hbg-home-content">
         <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
           <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-nebula"/><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
-          <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="HBG"><b>HBG</b></span></div>
+          <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Marca abstracta HBG"><svg viewBox="0 0 180 48" role="img" aria-label="Trazo manuscrito abstracto"><path d="M12 34C19 11 24 8 30 11S25 38 31 37 43 17 50 18 45 37 53 35 66 13 72 15 68 37 77 35 88 18 94 20 91 36 99 34 111 12 119 15 113 36 123 35 137 16 144 20 140 34 151 32 161 17 168 20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 39C47 31 75 41 101 31S145 24 164 11" fill="none" stroke="#52eaff" strokeWidth="1.4" strokeLinecap="round" opacity=".78"/></svg></span></div>
           <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12 - Explorador</small></span></div><div className="hbg-home-xp-label"><span>1,250 / 2,000 XP</span><span>62%</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Ver mi perfil →</button></section>
         </section>
 

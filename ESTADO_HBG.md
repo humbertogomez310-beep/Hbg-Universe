@@ -398,3 +398,11 @@ Opciones:
 - Command Engine continúa deny-by-default porque no se verificó aislamiento de procesos. T4 no habilitó ejecución arbitraria.
 - Rama hbg/t4-terminador-code-tools-hardening preservada. CI post-merge push para SHA merge no aparece en consulta; no se declara post-merge CI validado.
 - Coste $0; sin Neon compartido, Render, Production, credenciales/secretos; PR #194/#210 intactos.
+
+
+## T9 — Home Universo HBG: actualización cósmica en rama
+
+- Fecha: 2026-12-29.
+- Rama hbg/t9-universe-home-cosmic creada desde main.
+- Ajustes de navegación HBG CORE, identidad del icono VIBRA y trazo abstracto en el hero; documentación en docs/HBG-HOME-T9.md.
+- Responsive mobile CSS preexistente preservado. CI/Preview pendientes; merge condicionado a CI verde y no Production deployment.
