@@ -285,3 +285,13 @@ Opciones:
 - Rama única de consolidación: `work/isolated-improvements-2026-12-25`. Base de integración: `main` en `0f8745f922367802bc3ff4551326f92ec7e65163` (merge PR #219).
 - No se fusiona T1 a main en este paso. A9 consiste en abrir el PR T1→main con el diff final y detenerse para solicitar autorización Nivel 2 del OWNER.
 - Límites: $0 USD mensual adicional; no Neon/Render/producción; no cambios de credenciales/secretos; no eliminación de ramas; sin acciones destructivas.
+
+
+## T1-A9 — PR de T1 abierto; merge bloqueado por OWNER
+
+- PR #231: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/231
+- Base `main`; head `work/isolated-improvements-2026-12-25`.
+- Estado al abrir: OPEN, ready for review (no Draft), `merged=false`, `mergeable=true`; comparación `main...work`: 17 commits ahead, 0 behind, 30 archivos, +1,645/-7.
+- CI de PR #2553 aprobado sobre HEAD `c30710ea0d230f31f0e1415231e22e9084158ac6`: run ID `52436791016`, 29/29 pasos success. [CI #2553](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52436791016).
+- Vercel check del PR: Preview `success/READY`. La consulta de Production sigue mostrando como último SHA `7db5db0e53f1fed3d988d6405607ead2da27d8a6`; no aparece deployment Production para el head de T1 ni para el merge de #219.
+- PR #231 no se ha fusionado. No se ha autorizado ni iniciado merge a `main`. Se detiene aquí hasta recibir autorización expresa Nivel 2 del OWNER.
