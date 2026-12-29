@@ -134,3 +134,16 @@ Opciones:
 - No se modificaron roles, grants, ACL, migraciones ni workflow. No se tocaron Neon ni producción.
 - CI #2503: pasos 1–18 pasaron, incluido guard runtime y API functional regressions. Paso 19 falló por el loader ausente. Pasos 20–23 (tests HBG, typecheck, build workspace y PWA) quedaron skipped. Log exacto: `ERR_UNSUPPORTED_DIR_IMPORT` en `artifacts/api-server/src/app.ts`, Node.js v24.24.0.
 - Commit del fix health loader: `ff8781543fbe816d11860c21e3778755d03bdd43`. Resultado del CI posterior: pendiente.
+
+
+## T1-A3/T2 — Iteración 4/5: alinear runtime Node del health test standalone
+
+- Fecha: 2026-12-29.
+- Diagnóstico: CI #2507/#2508 llegó al paso 19 y falló al ejecutar el health test standalone con Node 24 sin transformar sintaxis TypeScript no erasable (incluidas parameter properties). El script oficial `@workspace/api-server test` ya usa `--experimental-transform-types` y `--experimental-loader=./test-loader.mjs`; el comando independiente no replicaba esas opciones.
+- Verificación de versión: la documentación oficial de Node.js v24 confirma que `--experimental-transform-types` está disponible desde v22.7.0 y transforma sintaxis TypeScript-only. Referencia: https://nodejs.org/download/release/v24.24.0/docs/api/cli.html#--experimental-transform-types. No fue renombrada en Node 24.
+- Fix aplicado exclusivamente en el paso 19 de `.github/workflows/hbg-universe-ci.yml`: `node --experimental-transform-types --experimental-loader=./artifacts/api-server/test-loader.mjs --test artifacts/api-server/src/routes/health.test.mjs`. Se añadió también el loader del script oficial, ajustando su ruta relativa al directorio raíz del repositorio. No se modificaron otros pasos del workflow.
+- No se modificaron código de producción, roles, grants, ACL, migraciones, script oficial de tests, Neon ni producción.
+- Commit del workflow: `d5db526a187696f21cf29b9d77b9c01bd797532a`.
+- Resultado CI: pendiente de las ejecuciones push y pull_request disparadas por el push; validar los 23 pasos antes de declarar éxito.
+- Contador: iteración 4 de 5 autorizadas; queda una iteración después de esta.
+- PR #228 permanece abierto y Draft. No merge, cierre ni PR final a main.
