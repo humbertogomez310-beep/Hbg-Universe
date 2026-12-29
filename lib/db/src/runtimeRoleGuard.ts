@@ -142,7 +142,7 @@ export const RUNTIME_ROLE_READINESS_SQL = `
       )) acl WHERE acl.grantee = 0
     )
     AND NOT has_database_privilege(session_user, current_database(), 'TEMP')
-    AND current_setting('search_path') = 'pg_catalog, public, pg_temp'
+    AND regexp_replace(current_setting('search_path'), '[[:space:]]+', '', 'g') = 'pg_catalog,public,pg_temp'
     AND NOT EXISTS (
       SELECT 1 FROM pg_default_acl d
       CROSS JOIN LATERAL aclexplode(d.defaclacl) a
