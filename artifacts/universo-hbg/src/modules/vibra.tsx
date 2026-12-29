@@ -1084,13 +1084,14 @@ export function VibraModule() {
       void (async () => {
         try {
           const blob = await getAudioBlob(candidate.id);
+          const source = blob ?? candidate.streamUrl;
           if (
-            !blob ||
+            !source ||
             !djTransitionEnabledRef.current ||
             plannedNextTrackRef.current?.id !== candidate.id ||
             currentIdRef.current === candidate.id
           ) return;
-          const ready = await engine.prepareNext(blob);
+          const ready = await engine.prepareNext(source);
           if (ready) {
             const currentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
               ? currentTrack.bpm * (engine.activeAudio.playbackRate || 1)
@@ -1287,8 +1288,10 @@ export function VibraModule() {
 
     try {
       const blob = await getAudioBlob(id);
+      const trackMeta = tracksRef.current.find((track) => track.id === id);
+      const remoteUrl = !blob ? trackMeta?.streamUrl : undefined;
       if (requestId !== loadGenerationRef.current) return false;
-      if (!blob) throw new Error("Archivo no encontrado en la biblioteca");
+      if (!blob && !remoteUrl) throw new Error("Archivo no encontrado en la biblioteca");
 
       const engine = djMixEngineRef.current;
       let audio = audioRef.current;
@@ -1299,7 +1302,7 @@ export function VibraModule() {
         djPreparedTrackIdRef.current = null;
         djPreparingTrackIdRef.current = null;
         djCrossfadeStartedRef.current = false;
-        const loadedAudio = await engine.loadActive(blob, startTime, autoPlay);
+        const loadedAudio = await engine.loadActive(blob ?? remoteUrl!, startTime, autoPlay);
         if (requestId !== loadGenerationRef.current) return false;
         if (!loadedAudio) throw new Error("No se pudo preparar la canción en el deck activo");
         audio = loadedAudio;
@@ -1307,9 +1310,16 @@ export function VibraModule() {
         currentUrlRef.current = null;
       } else {
         if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
-        const url = URL.createObjectURL(blob);
-        currentUrlRef.current = url;
-        audio.src = url;
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          currentUrlRef.current = url;
+          audio.crossOrigin = "anonymous";
+          audio.src = url;
+        } else {
+          currentUrlRef.current = null;
+          audio.crossOrigin = "anonymous";
+          audio.src = remoteUrl!;
+        }
         applyVibraVolume(getCurrentAudioDuckingFactor());
 
         await new Promise<void>((resolve, reject) => {
