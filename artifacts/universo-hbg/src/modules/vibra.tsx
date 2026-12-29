@@ -946,6 +946,56 @@ export function VibraModule() {
       setLyricsStatus(cause instanceof Error ? cause.message : "No se pudo importar la letra.");
     }
   };
+  const searchMusicSource = async () => {
+    const query = sourceQuery.trim();
+    if (!query) { setSourceStatus("Escribe canción o artista para buscar."); return; }
+    if (sourceProvider !== "audius" && sourceProvider !== "jamendo") {
+      setSourceStatus(sourceProvider === "soundcloud"
+        ? "SoundCloud permanece como enlace externo; la API oficial requiere aprobación de la aplicación."
+        : sourceProvider === "streaming"
+          ? "Spotify y YouTube Music se abren en sus aplicaciones oficiales; no reproducen dentro de VIBRA."
+          : "La biblioteca local se gestiona desde Biblioteca.");
+      setSourceResults([]);
+      return;
+    }
+    setSourceLoading(true);
+    setSourceStatus("Buscando catálogo…");
+    try {
+      const results = sourceProvider === "audius" ? await searchAudiusTracks(query) : await searchJamendoTracks(query, jamendoClientId);
+      setSourceResults(results);
+      setSourceStatus(results.length ? String(results.length) + " resultados disponibles · selecciona añadir y reproducir." : "No hay resultados para esa búsqueda.");
+    } catch (cause) {
+      setSourceResults([]);
+      setSourceStatus(cause instanceof Error ? cause.message : "La fuente no respondió.");
+    } finally { setSourceLoading(false); }
+  };
+
+  const addAndPlaySourceTrack = async (result: VIBRASourceTrack) => {
+    const id = "source:" + result.source + ":" + result.id;
+    const meta: TrackMeta = {
+      id, title: result.title, artist: result.artist, album: result.source === "audius" ? "Audius" : "Jamendo",
+      duration: result.duration, size: 0, type: "audio/mpeg", importedAt: Date.now(),
+      source: result.source, streamUrl: result.streamUrl, externalUrl: result.externalUrl,
+      licenseUrl: result.licenseUrl, artworkUrl: result.artworkUrl,
+    };
+    try {
+      await saveTrackMeta(meta);
+      const next = [...tracksRef.current.filter((track) => track.id !== id), meta];
+      tracksRef.current = next; setTracks(next);
+      setSourceStatus("Añadida a Biblioteca · " + meta.title + ". Preparando reproducción real.");
+      const started = await playTrack(id);
+      if (!started) setSourceStatus("La fuente respondió, pero el navegador no pudo iniciar el audio. Revisa CORS/conexión y vuelve a intentar.");
+    } catch (cause) { setSourceStatus(cause instanceof Error ? cause.message : "No se pudo añadir la pista a Biblioteca."); }
+  };
+
+  const applyKaraokePlaybackRate = (rate: number) => {
+    const safeRate = Math.max(0.75, Math.min(1.25, Number.isFinite(rate) ? rate : 1));
+    setKaraokePlaybackRate(safeRate);
+    const engine = djMixEngineRef.current;
+    const audios = engine ? [...engine.allAudios] : audioRef.current ? [audioRef.current] : [];
+    for (const audio of audios) { audio.playbackRate = safeRate; try { audio.preservesPitch = false; } catch { /* browser-specific pitch control */ } }
+  };
+
   const plannedNextTrack = useMemo(() => {
     if (autoDjEnabled || partyMode) {
       const sessionIds = autoDjQueueIdsRef.current;
