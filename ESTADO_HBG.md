@@ -271,3 +271,17 @@ Opciones:
 - Android APK #1032 aprobado: run ID `52435721580`, 20/20 pasos success; APK debug publicado como artifact. [Android APK #1032](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52435721580).
 - T1-A7 queda completada en código y CI. Las pruebas son simulaciones controladas; no equivalen a un game day apagando servicios reales.
 - Límites respetados: coste adicional $0; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
+
+
+## T1-A8 — Cierre técnico de T1 y estado para revisión OWNER
+
+- Fecha: 2026-12-29.
+- T1-A4 (backup/restore PostgreSQL): scripts y guía implementados; validación automatizada aprobada. No se ejecutó un backup/restore real contra Neon, Render ni producción. La restauración de ensayo local desechable queda como validación operativa posterior.
+- T1-A5 (monitoreo): health ampliado, logs estructurados/redactados y alertas locales por fallos consecutivos con cooldown/recuperación. No hay proveedor externo de alertas ni costo recurrente.
+- T1-A6 (sincronización): backend/API y cliente opt-in para memoria HBG CORE, con fusión por clave y tombstones. Flags deshabilitados por defecto; no se aplicó la migración 0006 en Neon ni se desplegó el backend; no hay prueba real multi-dispositivo. INSTINTO, audio VIBRA y modelos locales permanecen locales.
+- T1-A7 (resiliencia): pruebas simuladas de API inaccesible y PostgreSQL no disponible; se valida conservación local y health HTTP 503 sin filtrar detalles. No se apagaron servicios reales.
+- CI final del estado A7: #2551, run ID `52436123290`, HEAD validado `8ca3200f2ea43b282854f1409a44f85944f7815d`, `completed / success`, 29/29 pasos principales PASS. [CI #2551](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52436123290).
+- Criterios de T1: A4–A7 implementados y validados en código/CI; A8 registra el cierre. Los límites operativos anteriores se mantienen explícitamente como pendientes de despliegue/ensayo, no se declaran realizados.
+- Rama única de consolidación: `work/isolated-improvements-2026-12-25`. Base de integración: `main` en `0f8745f922367802bc3ff4551326f92ec7e65163` (merge PR #219).
+- No se fusiona T1 a main en este paso. A9 consiste en abrir el PR T1→main con el diff final y detenerse para solicitar autorización Nivel 2 del OWNER.
+- Límites: $0 USD mensual adicional; no Neon/Render/producción; no cambios de credenciales/secretos; no eliminación de ramas; sin acciones destructivas.
