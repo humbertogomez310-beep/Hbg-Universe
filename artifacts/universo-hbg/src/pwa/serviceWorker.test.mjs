@@ -61,7 +61,7 @@ function createWorkerHarness(fetchImpl) {
 }
 
 test("offline cache version advances when the precache contract changes", () => {
-  assert.match(workerSource, /const SW_VERSION = "hbg-pwa-v18";/);
+  assert.match(workerSource, /const SW_VERSION = "hbg-pwa-v19";/);
 });
 
 test("PWA installation precaches the shell and initial chunks without downloading lazy modules", async () => {

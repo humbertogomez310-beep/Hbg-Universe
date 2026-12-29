@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const styles = await readFile(new URL("./ui-rebuild-visual.css", import.meta.url), "utf8");
+const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+const instinto = await readFile(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
+const instintoStyles = await readFile(new URL("./instinto-cosmic.css", import.meta.url), "utf8");
+
+test("visual rebuild provides mobile-first sans typography, glass surfaces and compact fixed primary navigation", () => {
+  assert.match(styles, /Inter, ui-sans-serif, system-ui/);
+  assert.match(styles, /backdrop-filter:\s*blur/);
+  assert.match(styles, /@media\s*\(max-width:\s*600px\)/);
+  assert.match(styles, /position:fixed!important/);
+  assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\]/);
+  assert.match(styles, /vibra-subscreen-header/);
+});
+
+test("VIBRA keeps the five primary tabs only on primary screens and uses a return header on sub-screens", () => {
+  assert.match(vibra, /\["player", "library", "playlists", "modes", "dj"\] as ViewMode\[\]/);
+  assert.match(vibra, /className="vibra-back-button" onClick=\{\(\) => setView\("player"\)\}/);
+  assert.doesNotMatch(vibra, /className="vibra-subnav"/);
+});
+
+test("VIBRA moods are localized and library source chips are visible in their owning screen", () => {
+  for (const label of ["Fiesta", "Enfocado", "Relax", "Nostalgia", "Triste", "Feliz", "Romántico", "Energía", "Dormir", "Workout"]) {
+    assert.match(vibra, new RegExp(label));
+  }
+  assert.match(vibra, /vibra-library-source-chips/);
+  assert.match(vibra, /Auto DJ y mezcla están disponibles en Local, Audius y Jamendo/);
+  assert.match(vibra, /Spotify y YouTube Music abren sus servicios oficiales/);
+});
+
+test("DJ-only tool launchers and player quick links are not a repeated global menu", () => {
+  assert.match(vibra, /className="vibra-dj-tools"/);
+  assert.match(vibra, /className="vibra-player-quick-links"/);
+});
+
+test("INSTINTO keeps all eight sections reachable from a collapsible Home picker and subpages return Home", () => {
+  assert.match(instinto, /className="instinto-section-picker-toggle"/);
+  assert.match(instinto, /className="instinto-section-picker-list"/);
+  assert.match(instinto, /className="instinto-back-button" onClick=\{\(\) => setView\("inicio"\)\}/);
+  assert.doesNotMatch(instinto, /className="instinto-cosmic-nav"/);
+  for (const label of ["Inicio", "Notas", "Creativo", "Inteligencia", "Ideas", "Proyectos", "Exportar", "Universo HBG"]) {
+    assert.match(instinto, new RegExp(label));
+  }
+});
+
+test("DJ VIBRA exposes connected dual-deck controls and Instinto Home summary cards", () => {
+  assert.match(vibra, /className="vibra-dj-mixer-panel"/);
+  assert.match(vibra, /setManualCrossfader\(next \/ 100\)/);
+  assert.match(vibra, /aria-label="Pitch del deck activo"/);
+  assert.match(vibra, /Marcar punto Cue/);
+  assert.match(vibra, /Sincronizar BPM del deck entrante/);
+  assert.match(instinto, /className="instinto-home-summary"/);
+  assert.match(instinto, /Notas recientes/);
+  assert.match(instinto, /Idea del día/);
+  assert.match(instinto, /Nuevo proyecto/);
+  assert.match(styles, /vibra-dj-mixer-panel/);
+  assert.match(instintoStyles, /instinto-home-summary/);
+});
+
+test("manual DJ blend has explicit start and deck-promotion actions", () => {
+  assert.match(vibra, /startIncomingForManualBlend\(\)/);
+  assert.match(vibra, /promoteIncomingDeck\(\)/);
+  assert.match(vibra, /Cambiar a Deck B/);
+  assert.match(styles, /vibra-dj-manual-blend/);
+});

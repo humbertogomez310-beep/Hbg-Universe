@@ -152,7 +152,7 @@ test("HBG Core composer is multiline and mobile layout keeps it in the visible f
 test("INSTINTO keeps its creative purpose inside the same cosmic visual system as VIBRA", () => {
   const instinto = readFileSync(new URL("./instinto.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../styles/hbg-living-experience.css", import.meta.url), "utf8");
-  assert.match(instinto, /estudio creativo · inteligencia · notas · letras · ideas/);
+  assert.match(instinto, /Tu espacio creativo · notas, ideas y proyectos/);
   assert.match(styles, /\.hbg-app-experience-instinto\s*\{[^}]*--app-accent: #4bdcff/s);
   assert.match(styles, /\.hbg-app-experience-instinto \.mod-header \+ div\s*\{[^}]*grid-template-columns: repeat\(8, minmax\(0, 1fr\)\)/s);
   assert.match(styles, /\.hbg-app-experience-instinto \.hbg-card\s*\{[^}]*border-radius: 17px/s);

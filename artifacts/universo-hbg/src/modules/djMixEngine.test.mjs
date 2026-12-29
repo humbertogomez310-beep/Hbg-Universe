@@ -234,3 +234,56 @@ test("DJ mixer accepts public remote stream URLs for both active and incoming de
     globalThis.Audio = previousAudio;
   }
 });
+
+test("manual crossfader applies equal-power gains to active and incoming decks", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const decks = engine["decks"];
+    assert.equal(engine.setManualCrossfader(0), true);
+    assert.equal(decks[0].gain.gain.value, 1);
+    assert.equal(decks[1].gain.gain.value, 0);
+
+    assert.equal(engine.setManualCrossfader(0.5), true);
+    assert.ok(Math.abs(decks[0].gain.gain.value - Math.SQRT1_2) < 0.00001);
+    assert.ok(Math.abs(decks[1].gain.gain.value - Math.SQRT1_2) < 0.00001);
+
+    assert.equal(engine.setManualCrossfader(1), true);
+    assert.ok(Math.abs(decks[0].gain.gain.value) < 0.00001);
+    assert.equal(decks[1].gain.gain.value, 1);
+    assert.equal(engine.setManualCrossfader(Number.NaN), true);
+    assert.equal(decks[0].gain.gain.value, 1);
+    assert.equal(decks[1].gain.gain.value, 0);
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
+
+test("manual two-deck blend starts incoming audio and promotes it safely", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const active = await engine.loadActive(new Blob(["track A"]), 0, true);
+    assert.ok(active);
+    assert.equal(await engine.prepareNext(new Blob(["track B"])), true);
+    const incoming = engine.incomingAudio;
+    assert.equal(incoming.paused, true);
+    assert.equal(await engine.startIncomingForManualBlend(), true);
+    assert.equal(incoming.paused, false);
+    assert.equal(engine.setManualCrossfader(0.5), true);
+
+    assert.equal(engine.promoteIncomingDeck(), true);
+    assert.equal(engine.activeDeck, "B");
+    assert.equal(engine.activeAudio.paused, false);
+    assert.equal(engine.incomingAudio.paused, true);
+    assert.equal(engine.incomingAudio.src, "");
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});

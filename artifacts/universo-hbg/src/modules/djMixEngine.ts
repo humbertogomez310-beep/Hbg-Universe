@@ -122,6 +122,46 @@ export class VibraDjMixEngine {
     return this.decks[1 - this.activeIndex].audio;
   }
 
+  /** Start the prepared incoming deck without scheduling an automatic transition. */
+  async startIncomingForManualBlend(): Promise<boolean> {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const incoming = this.decks[1 - this.activeIndex].audio;
+    if (!incoming.src) return false;
+    try {
+      await this.context.resume();
+      await incoming.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Promote the playing incoming deck after the owner-controlled manual blend. */
+  promoteIncomingDeck(): boolean {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const incoming = this.decks[1 - this.activeIndex].audio;
+    if (!incoming.src || incoming.paused) return false;
+    this.activeIndex = 1 - this.activeIndex;
+    this.settleTransitionOnActiveDeck();
+    return true;
+  }
+
+  /** Set a manual equal-power blend between the active and prepared decks. */
+  setManualCrossfader(position: number): boolean {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const normalized = Number.isFinite(position) ? Math.max(0, Math.min(1, position)) : 0;
+    const outgoing = this.decks[this.activeIndex];
+    const incoming = this.decks[1 - this.activeIndex];
+    const now = this.context.currentTime;
+    const outgoingGain = Math.cos(normalized * Math.PI * 0.5);
+    const incomingGain = Math.sin(normalized * Math.PI * 0.5);
+    outgoing.gain.gain.cancelScheduledValues(now);
+    outgoing.gain.gain.setTargetAtTime(outgoingGain, now, 0.025);
+    incoming.gain.gain.cancelScheduledValues(now);
+    incoming.gain.gain.setTargetAtTime(incomingGain, now, 0.025);
+    return true;
+  }
+
   /** Apply a small, confidence-gated BPM correction to the prepared incoming deck. */
   setIncomingTempoMatch(currentBpm: number | null | undefined, nextBpm: number | null | undefined): number | null {
     const incoming = this.decks[1 - this.activeIndex].audio;

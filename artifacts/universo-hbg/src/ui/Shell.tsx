@@ -261,7 +261,7 @@ export function Shell() {
       <div className="hbg-scanlines" />
 
       <div className="hbg-shell">
-        <header className="hbg-topbar">
+        <header className="hbg-topbar" data-active-module={activeModule}>
           <img
             className="hbg-logo"
             src="/icons/hbg.svg"
@@ -277,7 +277,7 @@ export function Shell() {
             {config.icon} {config.label}
           </span>
 
-          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "SISTEMA"}</button>
+          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)} aria-label="Menú de sistema" title="Menú de sistema">{showHeaderTools ? "×" : "⚙"}</button>
           <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
             <PWAInstallButton />
             <Suspense fallback={null}>

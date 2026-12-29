@@ -55,14 +55,14 @@ import {
   type RepeatMode,
 } from "./vibraPlayback";
 
-type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
+type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal" | "sleep" | "workout";
 
 const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   relajado: "chill",
   feliz: "happy",
   nostalgico: "nostalgia",
   triste: "sad",
-  energia: "party",
+  energia: "dance",
   enfocado: "focus",
   creativo: "creative",
   neutral: "normal",
@@ -209,18 +209,20 @@ function readStoredTrackId(): string | null {
 }
 
 const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, number]; icon: string }[] = [
-  { mode: "party", label: "PARTY", color: "var(--neon-pink)", bpm: [120, 160], icon: "⚡" },
-  { mode: "focus", label: "FOCUS", color: "var(--neon-cyan)", bpm: [60, 90], icon: "◎" },
-  { mode: "creative", label: "CREATIVE", color: "#ff9100", bpm: [80, 110], icon: "◈" },
-  { mode: "chill", label: "CHILL", color: "var(--neon-green)", bpm: [50, 75], icon: "◉" },
-  { mode: "nostalgia", label: "NOSTALGIA", color: "#b388ff", bpm: [70, 100], icon: "◇" },
-  { mode: "sad", label: "SAD", color: "#42a5f5", bpm: [45, 70], icon: "◑" },
-  { mode: "happy", label: "HAPPY", color: "#ffd740", bpm: [100, 140], icon: "◐" },
-  { mode: "romantic", label: "ROMANTIC", color: "#f06292", bpm: [65, 110], icon: "♡" },
-  { mode: "dance", label: "DANCE", color: "#ff4081", bpm: [110, 165], icon: "♫" },
-  { mode: "sing", label: "SING", color: "#ffc107", bpm: [70, 140], icon: "♪" },
-  { mode: "ambient", label: "AMBIENT", color: "#80cbc4", bpm: [40, 100], icon: "◌" },
-  { mode: "normal", label: "NORMAL", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
+  { mode: "party", label: "Fiesta", color: "var(--neon-pink)", bpm: [120, 160], icon: "⚡" },
+  { mode: "focus", label: "Enfocado", color: "var(--neon-cyan)", bpm: [60, 90], icon: "◎" },
+  { mode: "creative", label: "Creativo", color: "#ff9100", bpm: [80, 110], icon: "◈" },
+  { mode: "chill", label: "Relax", color: "var(--neon-green)", bpm: [50, 75], icon: "◉" },
+  { mode: "nostalgia", label: "Nostalgia", color: "#b388ff", bpm: [70, 100], icon: "◇" },
+  { mode: "sad", label: "Triste", color: "#42a5f5", bpm: [45, 70], icon: "◑" },
+  { mode: "happy", label: "Feliz", color: "#ffd740", bpm: [100, 140], icon: "◐" },
+  { mode: "romantic", label: "Romántico", color: "#f06292", bpm: [65, 110], icon: "♡" },
+  { mode: "dance", label: "Energía", color: "#ff4081", bpm: [110, 165], icon: "♫" },
+  { mode: "sing", label: "Cantar", color: "#ffc107", bpm: [70, 140], icon: "♪" },
+  { mode: "ambient", label: "Ambiente", color: "#80cbc4", bpm: [40, 100], icon: "◌" },
+  { mode: "normal", label: "Normal", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
+  { mode: "sleep", label: "Dormir", color: "#8298ff", bpm: [35, 60], icon: "☾" },
+  { mode: "workout", label: "Workout", color: "#ff6b35", bpm: [120, 170], icon: "🏃" },
 ];
 
 const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
@@ -409,6 +411,10 @@ export function VibraModule() {
   }, []);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
   const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
+  const [djCrossfaderPosition, setDjCrossfaderPosition] = useState(0);
+  const [djPitchPercent, setDjPitchPercent] = useState(0);
+  const [djCueTime, setDjCueTime] = useState<number | null>(null);
+  const [manualBlendStarted, setManualBlendStarted] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -3320,7 +3326,14 @@ export function VibraModule() {
   const profileAnalyzedTrackCount = tracks.filter(
     (track) => (track.bpmConfidence ?? 0) >= 0.25 || (track.keyConfidence ?? 0) >= 0.25,
   ).length;
+  const djCurrentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
+    ? Math.round(currentTrack.bpm * (djMixEngineRef.current?.activeAudio.playbackRate || 1))
+    : null;
+  const djIncomingBpm = (plannedNextTrack?.bpmConfidence ?? 0) >= 0.4 && plannedNextTrack?.bpm
+    ? Math.round(plannedNextTrack.bpm)
+    : null;
 
+  useEffect(() => { setDjCueTime(null); setDjPitchPercent(0); setManualBlendStarted(false); setDjCrossfaderPosition(0); }, [currentId]);
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
     { id: "player", label: "Reproductor", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
@@ -3329,64 +3342,27 @@ export function VibraModule() {
     { id: "dj", label: "Fiesta / Auto DJ", icon: "♛" },
   ];
 
-  // Secondary screens remain reachable without displacing the five primary destinations.
-  const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "karaoke", label: "KARAOKE", icon: "♫" },
-    { id: "lyrics", label: "LETRA / DETALLES", icon: "▤" },
-    { id: "sources", label: "FUENTES MUSICALES", icon: "↗" },
-    { id: "eq", label: "EQ PRO", icon: "≋" },
-    { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
-    { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
-    { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
-    { id: "focus", label: "FOCUS", icon: "◎" },
-    { id: "relax", label: "RELAX", icon: "☾" },
-    { id: "queue", label: "COLA", icon: "≡" },
-    { id: "history", label: "FAVORITOS / HISTORIAL", icon: "♡" },
-  ];
-
   return (
     <div className="hbg-vibra-pro">
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
-        <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>◉</span>
+        <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>≋</span>
         <div className="mod-title-group">
           <div className="mod-title">VIBRA HBG</div>
           <div className="mod-subtitle">Tu música, tu energía · {mood.label}</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
-          <span className="hbg-badge" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
+          <span className="hbg-badge vibra-current-mood" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
+          <button type="button" className="vibra-header-icon" aria-label="Abrir controles de voz de HBG Core" title="Voz HBG Core" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉</button>
+          <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes" onClick={() => setView("perfil")}>⚙</button>
         </div>
       </div>
 
-      {/* Sub-nav */}
-      <div className="vibra-subnav" role="group" aria-label="Herramientas secundarias de VIBRA" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
-        {NAV_ITEMS.map((n) => (
-          <button type="button" className="vibra-subnav-button" key={n.id} aria-current={view === n.id ? "page" : undefined} onClick={() => {
-            if (n.id === "dj" && !partyMode) {
-              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
-                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
-              });
-              return;
-            }
-            setView(n.id);
-          }}
-            style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
-            <span className="vibra-subnav-icon" aria-hidden="true">{n.icon}</span>
-            <span>{n.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {view !== "player" && currentTrack && (
-        <div className="hbg-card" aria-label="Reproductor compacto" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, padding: "9px 12px" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: mood.color, letterSpacing: "0.08em" }}>REPRODUCIENDO</div>
-            <div title={currentTrack.title} style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentTrack.title}</div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentTrack.artist || "Artista desconocido"}</div>
-          </div>
-          <button className="hbg-btn hbg-btn-ghost" onClick={togglePlay} disabled={loading} aria-label={isPlaying ? "Pausar música" : "Reanudar música"} style={{ minWidth: 38 }}>{isPlaying ? "⏸" : "▶"}</button>
-          <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("player")} style={{ fontSize: 9 }}>ABRIR</button>
-        </div>
+      {!(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+        <header className="vibra-subscreen-header">
+          <button type="button" className="vibra-back-button" onClick={() => setView("player")}>← Volver</button>
+          <h1>{({ karaoke: "Karaoke", lyrics: "Letra y detalles", queue: "Cola", history: "Favoritos e historial", eq: "EQ Pro", scan: "Análisis DJ", upload: "Subir música", sources: "Fuentes musicales", focus: "Focus", relax: "Relax", perfil: "Ajustes", universo: "Universo HBG" } as Record<ViewMode, string>)[view]}</h1>
+        </header>
       )}
 
       {view === "dj" && (
@@ -3402,6 +3378,16 @@ export function VibraModule() {
               {isPlaying ? "EN VIVO" : "EN ESPERA"}
             </div>
           </header>
+
+          <div className="vibra-dj-tools" aria-label="Herramientas de DJ VIBRA">
+            <button type="button" onClick={() => setView("eq")}>≋ EQ Pro</button>
+            <button type="button" onClick={() => setView("scan")}>◌ Análisis DJ</button>
+            <button type="button" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉ Voz DJ</button>
+            <button type="button" onClick={() => setView("sources")}>♫ Fuentes</button>
+            <button type="button" onClick={() => setView("upload")}>↑ Música local</button>
+            <button type="button" onClick={() => setView("focus")}>◎ Focus</button>
+            <button type="button" onClick={() => setView("relax")}>☾ Relax</button>
+          </div>
 
           {savedAutoDjSession && (
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
@@ -3509,8 +3495,8 @@ export function VibraModule() {
               <VisualizerBars active={isPlaying} color={partyMode ? "var(--neon-pink)" : "var(--neon-cyan)"} analyser={audioAnalyser} />
             </div>
             <div className="vibra-dj-stage-foot">
-              <span>{isPlaying ? "AUDIO ACTIVO" : "REPRODUCCIÓN DETENIDA"}</span>
-              <span>{audioAnalyser ? "ESPECTRO REAL" : "ESPECTRO NO DISPONIBLE"}</span>
+              <span>{isPlaying ? "Audio en reproducción" : "Audio pausado"}</span>
+              <span>{audioAnalyser ? "Visualizador activo" : "Visualizador no disponible"}</span>
               <span>{djMixEngineRef.current && Math.abs(djMixEngineRef.current.incomingAudio.playbackRate - 1) > 0.001
                 ? `AJUSTE TEMPO ${Math.round((djMixEngineRef.current.incomingAudio.playbackRate - 1) * 100)}%`
                 : "TEMPO BASE"}</span>
@@ -3533,6 +3519,11 @@ export function VibraModule() {
                 className={`vibra-dj-deck ${deck.active ? "is-active" : "is-next"} ${!deck.active && (djMixStatus === "ready" || djMixStatus === "mixing") ? "is-prepared" : ""}`}
                 aria-label={`Deck ${deck.deck} ${deck.role}`}
               >
+                <div className="vibra-dj-deck-art">
+                  {deck.track?.artworkUrl
+                    ? <img src={deck.track.artworkUrl} alt={`Portada de ${deck.track.title}`} loading="lazy" />
+                    : <span aria-hidden="true">{deck.deck === "A" ? "◉" : "✦"}</span>}
+                </div>
                 <div className="vibra-dj-deck-top">
                   <span>DECK {deck.deck}</span>
                   <span className="vibra-dj-deck-state">
@@ -3547,13 +3538,103 @@ export function VibraModule() {
                 </strong>
                 <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "Carga música desde Biblioteca o Fuentes")}</small>
                 <small>{formatDjAnalysis(deck.track)}</small>
+                <small className="vibra-dj-deck-bpm">BPM {deck.track?.bpm && (deck.track.bpmConfidence ?? 0) >= 0.4 ? Math.round(deck.track.bpm) : "—"}</small>
               </article>
             ))}
           </div>
 
+          <section className="vibra-dj-mixer-panel" aria-label="Mezclador de dos decks">
+            <div className="vibra-dj-mixer-heading"><h3>Mezclador dual</h3><span>Deck A · Deck B</span></div>
+            <div className="vibra-dj-bpm-readout">
+              <div><small>Deck A · BPM</small><strong>{djCurrentBpm ?? "—"}</strong></div>
+              <div><small>Deck B · BPM</small><strong>{djIncomingBpm ?? "—"}</strong></div>
+            </div>
+            <label className="vibra-dj-crossfader">
+              <span>Crossfader</span>
+              <input type="range" min={0} max={100} step={1} value={djCrossfaderPosition}
+                disabled={!djMixEngineRef.current || !djMixEngineRef.current.incomingAudio.src || djMixEngineRef.current.incomingAudio.paused || djMixEngineRef.current.isTransitioning}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const applied = djMixEngineRef.current?.setManualCrossfader(next / 100) ?? false;
+                  if (applied) setDjCrossfaderPosition(next);
+                  else setError("El crossfader manual necesita la cabina activa y no puede cambiar durante un crossfade automático.");
+                }}
+                aria-label="Crossfader entre Deck A y Deck B" />
+              <small><span>Deck A</span><span>Centro</span><span>Deck B</span></small>
+            </label>
+            <label className="vibra-dj-pitch">
+              <span>Pitch · {djPitchPercent > 0 ? "+" : ""}{djPitchPercent}%</span>
+              <input type="range" min={-6} max={6} step={0.5} value={djPitchPercent}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const audio = djMixEngineRef.current?.activeAudio ?? audioRef.current;
+                  if (audio) {
+                    audio.playbackRate = 1 + next / 100;
+                    try { audio.preservesPitch = true; } catch { /* WebView-dependent support. */ }
+                    setDjPitchPercent(next);
+                  }
+                }}
+                aria-label="Pitch del deck activo" />
+            </label>
+            <div className="vibra-dj-manual-blend">
+              <button type="button" onClick={() => {
+                const engine = djMixEngineRef.current;
+                void engine?.startIncomingForManualBlend().then((started) => {
+                  if (started) { setManualBlendStarted(true); setError(null); }
+                  else setError("Deck B necesita una pista preparada por Auto DJ antes de iniciar la mezcla manual.");
+                });
+              }} disabled={!plannedNextTrack || !djMixEngineRef.current?.incomingAudio.src || manualBlendStarted || djMixEngineRef.current?.isTransitioning}>
+                ▶ Iniciar Deck B
+              </button>
+              <button type="button" onClick={() => {
+                const engine = djMixEngineRef.current;
+                const nextTrack = plannedNextTrack;
+                if (!engine || !nextTrack || !engine.promoteIncomingDeck()) {
+                  setError("No se puede cambiar a Deck B: inicia la pista entrante y termina el crossfader.");
+                  return;
+                }
+                audioRef.current = engine.activeAudio;
+                currentIdRef.current = nextTrack.id;
+                playbackPositionRef.current = engine.activeAudio.currentTime;
+                setCurrentId(nextTrack.id);
+                setCurrentTime(engine.activeAudio.currentTime);
+                setDuration(engine.activeAudio.duration || nextTrack.duration);
+                setProgress(engine.activeAudio.duration > 0 ? engine.activeAudio.currentTime / engine.activeAudio.duration : 0);
+                setIsPlaying(!engine.activeAudio.paused);
+                djPreparedTrackIdRef.current = null;
+                djPreparingTrackIdRef.current = null;
+                plannedNextTrackRef.current = null;
+                setDjMixStatus("standby");
+                setManualBlendStarted(false);
+                setDjCrossfaderPosition(0);
+                setError(null);
+              }} disabled={!manualBlendStarted || djCrossfaderPosition < 95 || !plannedNextTrack || djMixEngineRef.current?.isTransitioning}>
+                Cambiar a Deck B
+              </button>
+            </div>
+            <div className="vibra-dj-transport">
+              <button type="button" aria-label={isPlaying ? "Pausar deck activo" : "Reproducir deck activo"} onClick={togglePlay} disabled={!currentTrack || loading}>{isPlaying ? "Ⅱ Pausa" : "▶ Play"}</button>
+              <button type="button" aria-label={djCueTime === null ? "Marcar punto Cue" : "Volver al punto Cue"} onClick={() => {
+                const audio = djMixEngineRef.current?.activeAudio ?? audioRef.current;
+                if (!audio) return;
+                if (djCueTime === null) setDjCueTime(audio.currentTime);
+                else {
+                  audio.currentTime = Math.max(0, Math.min(audio.duration || duration, djCueTime));
+                  setCurrentTime(audio.currentTime);
+                  setProgress(audio.duration > 0 ? audio.currentTime / audio.duration : 0);
+                }
+              }} disabled={!currentTrack}>{djCueTime === null ? "● Marcar Cue" : "↩ Volver a Cue"}</button>
+              <button type="button" aria-label="Sincronizar BPM del deck entrante" onClick={() => {
+                const rate = djMixEngineRef.current?.setIncomingTempoMatch(djCurrentBpm, djIncomingBpm) ?? null;
+                if (rate === null) setError("Sync BPM no disponible: analiza ambas pistas y prepara el Deck B.");
+                else setError(`Sync BPM aplicado al Deck B: ${Math.round(rate * 1000) / 10}%`);
+              }} disabled={!djCurrentBpm || !djIncomingBpm || !plannedNextTrack}>{ "↔ Sync" }</button>
+            </div>
+          </section>
+
           <div className="vibra-dj-energy" aria-label="Energía estimada de la pista actual">
             <div className="vibra-dj-energy-top">
-              <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
+              <span>Energía de la pista · análisis local</span>
               <strong>{currentTrack?.energyLevel !== undefined
                 ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
                 : "Disponible tras análisis local"}</strong>
@@ -3593,7 +3674,7 @@ export function VibraModule() {
 
           <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div>
-              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · VOZ Y KARAOKE</div>
+              <div className="section-title" style={{ marginBottom: 4 }}>DJ VIBRA · Voz y Karaoke</div>
               <small style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>Anuncios hablados locales durante Modo Fiesta. La música baja temporalmente y continúa sonando.</small>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -3640,7 +3721,7 @@ export function VibraModule() {
 
           {partyMode && karaokeEnabled && (
             <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
-              <div className="section-title">// KARAOKE · MODO FIESTA</div>
+              <div className="section-title">Karaoke · Modo Fiesta</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
                 <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!currentTrack}>IMPORTAR LETRA .LRC</button>
                 <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => {
@@ -3960,6 +4041,12 @@ export function VibraModule() {
             )}
           </div>
 
+          <div className="vibra-player-quick-links" aria-label="Accesos del reproductor">
+            <button type="button" onClick={() => setView("karaoke")}>♫ Karaoke</button>
+            <button type="button" onClick={() => setView("lyrics")}>▤ Letra / Detalles</button>
+            <button type="button" onClick={() => setView("queue")}>≡ Cola</button>
+            <button type="button" onClick={() => setView("history")}>♡ Favoritos / Historial</button>
+          </div>
           <div className="vibra-player-shortcuts">
             <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>
               ♫ BIBLIOTECA <span>{tracks.length} pistas</span>
@@ -4008,7 +4095,7 @@ export function VibraModule() {
             </div>
           </div>
           <section className="hbg-card" aria-label="Revisión independiente de duplicados">
-          <div className="section-title">// REVISIÓN DE DUPLICADOS</div>
+          <div className="section-title">Revisión de duplicados</div>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", lineHeight: 1.6 }}>
             Esta revisión es independiente de Auto DJ. Compara canciones de la biblioteca local y nunca elimina archivos sin tu confirmación.
           </p>
@@ -4094,10 +4181,18 @@ export function VibraModule() {
       {/* LIBRARY */}
       {view === "library" && (
         <div>
+          <div className="vibra-library-source-chips" aria-label="Fuentes de la biblioteca">
+            <button type="button" className="is-active" onClick={() => setView("library")}>Local</button>
+            <button type="button" onClick={() => { setSourceProvider("audius"); setView("sources"); }}>Audius</button>
+            <button type="button" onClick={() => { setSourceProvider("jamendo"); setView("sources"); }}>Jamendo</button>
+            <button type="button" onClick={() => { setSourceProvider("soundcloud"); setView("sources"); }}>SoundCloud</button>
+            <button type="button" onClick={() => { setSourceProvider("streaming"); setView("sources"); }}>Streaming</button>
+          </div>
+          <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Spotify y YouTube Music abren sus servicios oficiales; no reproducen dentro de VIBRA.</p>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-            <input className="hbg-input" style={{ flex: 1 }} placeholder="// buscar en biblioteca..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
+            <input className="hbg-input" style={{ flex: 1 }} placeholder="Buscar canciones, artistas, playlists…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
-              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ IMPORTAR MÚSICA"}
+              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "Preparando…" : "↑ Subir música local"}
             </button>
           </div>
           {(deviceScanStatus || importMsg) && (
@@ -4161,16 +4256,31 @@ export function VibraModule() {
       {/* PLAYLISTS */}
       {view === "playlists" && (
         <div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-            <input className="hbg-input" style={{ flex: "1 1 180px" }} aria-label="Nombre de la playlist" placeholder="Nombre de la playlist..." value={newPlaylistName} onChange={(e) => setNewPlaylistName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
-            <input className="hbg-input" style={{ flex: "1 1 180px" }} aria-label="Estilo o intención musical de la playlist" placeholder="Estilo o intención (opcional)..." value={newPlaylistQuery} onChange={(e) => setNewPlaylistQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
-            <button className="hbg-btn hbg-btn-primary" onClick={addPlaylist} disabled={!newPlaylistName.trim()}>+ CREAR</button>
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginBottom: 10 }}>
-            Si indicas un estilo, época o intención, VIBRA selecciona hasta 50 canciones disponibles de tu biblioteca local.
-          </div>
+          <section className="vibra-playlists-banner">
+            <strong>Tus playlists, tu mundo musical</strong>
+            <span>Organiza tus canciones en colecciones que reflejan tu energía.</span>
+          </section>
           {playlists.length === 0 ? (
-            <div className="hbg-card" style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", textAlign: "center", padding: "20px" }}>// crea tu primera playlist</div>
+            <section className="vibra-playlist-starters" aria-label="Ideas para tus playlists">
+              {[
+                { name: "Mi Mix", note: "Tu selección personal", icon: "✦" },
+                { name: "Fiesta PRO", note: "Ritmos para celebrar", icon: "♛" },
+                { name: "Relax Time", note: "Pausa y calma", icon: "☾" },
+                { name: "Workout", note: "Energía en movimiento", icon: "⚡" },
+              ].map((preset) => (
+                <button type="button" key={preset.name} className="vibra-playlist-starter" onClick={() => {
+                    if (playlists.some((playlist) => playlist.name.toLocaleLowerCase() === preset.name.toLocaleLowerCase())) {
+                      setError(`La playlist "${preset.name}" ya existe.`);
+                      return;
+                    }
+                    const colors = ["var(--neon-pink)", "var(--neon-cyan)", "var(--neon-green)", "#ff9100", "var(--neon-purple)"];
+                    setPlaylists((prev) => [...prev, { id: `playlist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: preset.name, trackIds: [], color: colors[prev.length % colors.length] }]);
+                    setError(null);
+                  }}>
+                  <span aria-hidden="true">{preset.icon}</span><strong>{preset.name}</strong><small>{preset.note}</small><em>0 canciones · Crear</em>
+                </button>
+              ))}
+            </section>
           ) : (
             <div className="hbg-grid hbg-grid-2" style={{ gap: 10 }}>
               {playlists.map((pl) => (
@@ -4264,15 +4374,24 @@ export function VibraModule() {
               ))}
             </div>
           )}
+          <details className="vibra-playlist-create">
+            <summary>+ Crear playlist personalizada</summary>
+            <div className="vibra-playlist-create-form">
+              <input className="hbg-input" aria-label="Nombre de la playlist" placeholder="Nombre de la playlist…" value={newPlaylistName} onChange={(e) => setNewPlaylistName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
+              <input className="hbg-input" aria-label="Estilo o intención musical de la playlist" placeholder="Estilo o intención (opcional)…" value={newPlaylistQuery} onChange={(e) => setNewPlaylistQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
+              <button className="hbg-btn hbg-btn-primary" onClick={addPlaylist} disabled={!newPlaylistName.trim()}>Crear playlist</button>
+            </div>
+            <small>Si indicas un estilo, VIBRA selecciona hasta 50 canciones de tu biblioteca local.</small>
+          </details>
         </div>
       )}
 
       {/* MODES */}
       {view === "modes" && (
         <div>
-          <div className="section-title">// seleccionar modo de ánimo</div>
+          <div className="section-title">Elige cómo quieres sentir la música</div>
           <div className="hbg-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-            {MOODS.map((m) => (
+            {MOODS.filter((m) => ["party", "focus", "chill", "nostalgia", "sad", "happy", "romantic", "dance", "sleep", "workout"].includes(m.mode)).map((m) => (
               <button
                 key={m.mode}
                 className={`hbg-card vibra-mood-card ${activeMode === m.mode ? "is-selected" : ""}`}
@@ -4307,7 +4426,7 @@ export function VibraModule() {
       {view === "eq" && (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>// ecualizador de audio — 10 bandas</div>
+            <div className="section-title" style={{ marginBottom: 0 }}>Ecualizador de audio · 10 bandas</div>
             <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => setEqValues(Object.fromEntries(EQ_BANDS.map((b) => [b, 50])))}>RESET</button>
           </div>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
@@ -4355,13 +4474,13 @@ export function VibraModule() {
 
           <div className="hbg-grid hbg-grid-2" style={{ gap: 10 }}>
             <div className="hbg-card">
-              <div className="section-title">// modo activo</div>
+              <div className="section-title">Modo activo</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: mood.color, textShadow: `0 0 14px ${mood.color}`, marginBottom: 8 }}>{mood.label}</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>BPM sugerido: {mood.bpm[0]}–{mood.bpm[1]}</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 4 }}>Playlists: {playlists.length}</div>
             </div>
             <div className="hbg-card">
-              <div className="section-title">// reproductores compatibles</div>
+              <div className="section-title">Formatos compatibles</div>
               {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A"].map((fmt) => (
                 <div key={fmt} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--neon-green)", display: "inline-block" }} />
@@ -4435,57 +4554,59 @@ export function VibraModule() {
         <UniversoScreen currentApp="vibra" appColor={mood.color} mood={activeMode} />
       )}
 
-      <nav
-        aria-label="Navegación principal de VIBRA"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-          gap: 6,
-          position: "sticky",
-          bottom: 0,
-          zIndex: 20,
-          marginTop: 24,
-          padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
-          background: "var(--bg-deep)",
-          borderTop: "1px solid var(--border-dim)",
-          boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
-        }}
-      >
-        {PRIMARY_NAV_ITEMS.map((item) => {
-          const active = view === item.id || (
-            item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
-          );
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-vibra-tab={item.id}
-              aria-current={active ? "page" : undefined}
-              onClick={() => setView(item.id)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 3,
-                minWidth: 0,
-                minHeight: 48,
-                padding: "6px 4px",
-                border: `1px solid ${active ? mood.color : "transparent"}`,
-                borderRadius: 6,
-                background: active ? `${mood.color}18` : "transparent",
-                color: active ? mood.color : "var(--text-muted)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                cursor: "pointer",
-              }}
-            >
-              <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+        <nav
+          aria-label="Navegación principal de VIBRA"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            gap: 6,
+            position: "sticky",
+            bottom: 0,
+            zIndex: 20,
+            marginTop: 24,
+            padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
+            background: "var(--bg-deep)",
+            borderTop: "1px solid var(--border-dim)",
+            boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
+          }}
+        >
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const active = view === item.id || (
+              item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
+            );
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-vibra-tab={item.id}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setView(item.id)}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 3,
+                  minWidth: 0,
+                  minHeight: 48,
+                  padding: "6px 4px",
+                  border: `1px solid ${active ? mood.color : "transparent"}`,
+                  borderRadius: 6,
+                  background: active ? `${mood.color}18` : "transparent",
+                  color: active ? mood.color : "var(--text-muted)",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 10,
+                  cursor: "pointer",
+                }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
