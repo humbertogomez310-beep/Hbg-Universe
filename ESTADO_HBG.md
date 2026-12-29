@@ -443,3 +443,15 @@ Opciones:
 - Límite de verificación: no se ejecutó playback manual en dispositivo/browser real desde esta sesión. Jamendo client_id no configurado (requiere OWNER); SoundCloud API no aprobada, permanece enlace externo; Spotify/YouTube Music son deep links. Karaoke aún carece de grabación local, word-level sync, stems y pitch-shifting independiente.
 - CI post-merge push para SHA merge consultado: no hay workflow run retornado; no se declara CI post-merge.
 - Coste $0 USD/mes; sin Neon compartido, Render ni Production; PR #194/#210 intactos; rama T5 preservada.
+
+
+## T6 — INSTINTO cosmic UI/UX en rama
+
+- Fecha: 2026-12-29.
+- Rama hbg/t6-instinto-cosmic desde main tras merge T5 (32cbf98986c0920dae197668ba45d3fdc18b3c3b) y actualizaciones documentales.
+- Rediseño cósmico scopeado a INSTINTO: marca SVG lobo neón, glassmorphism, contraste, controles grandes, focus-visible y media queries responsive.
+- Se conservan las ocho pantallas y sus flujos de persistencia/respaldo existentes.
+- Nuevo acceso “Hablar con HBG Core” en inicio emite evento UI hbg.ui.core.open; Shell revela controles de voz. No es una acción de privilegio ni cambia permisos.
+- Evidencia de detalle en docs/HBG-INSTINTO-T6.md; prueba estática UI agregada al script del paquete.
+- CI push pendiente; no abrir PR ni fusionar hasta CI verde y Preview READY sin Production deployment.
+- $0 USD/mes, no Neon/Render/Production; PR #194/#210 no tocados.
