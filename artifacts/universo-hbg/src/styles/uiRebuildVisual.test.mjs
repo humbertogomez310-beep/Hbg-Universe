@@ -58,3 +58,10 @@ test("DJ VIBRA exposes connected dual-deck controls and Instinto Home summary ca
   assert.match(styles, /vibra-dj-mixer-panel/);
   assert.match(styles, /instinto-home-summary/);
 });
+
+test("manual DJ blend has explicit start and deck-promotion actions", () => {
+  assert.match(vibra, /startIncomingForManualBlend\(\)/);
+  assert.match(vibra, /promoteIncomingDeck\(\)/);
+  assert.match(vibra, /Cambiar a Deck B/);
+  assert.match(styles, /vibra-dj-manual-blend/);
+});
