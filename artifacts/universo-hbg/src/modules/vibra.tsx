@@ -3344,7 +3344,7 @@ export function VibraModule() {
   return (
     <div className="hbg-vibra-pro">
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
-        <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>◉</span>
+        <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>≋</span>
         <div className="mod-title-group">
           <div className="mod-title">VIBRA HBG</div>
           <div className="mod-subtitle">Tu música, tu energía · {mood.label}</div>
