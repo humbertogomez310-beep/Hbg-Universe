@@ -251,7 +251,7 @@ test("manual crossfader applies equal-power gains to active and incoming decks",
     assert.ok(Math.abs(decks[1].gain.gain.value - Math.SQRT1_2) < 0.00001);
 
     assert.equal(engine.setManualCrossfader(1), true);
-    assert.equal(decks[0].gain.gain.value, 0);
+    assert.ok(Math.abs(decks[0].gain.gain.value) < 0.00001);
     assert.equal(decks[1].gain.gain.value, 1);
     assert.equal(engine.setManualCrossfader(Number.NaN), true);
     assert.equal(decks[0].gain.gain.value, 1);
