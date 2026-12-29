@@ -44,3 +44,17 @@ test("INSTINTO keeps all eight sections reachable from a collapsible Home picker
     assert.match(instinto, new RegExp(label));
   }
 });
+
+test("DJ VIBRA exposes connected dual-deck controls and Instinto Home summary cards", () => {
+  assert.match(vibra, /className="vibra-dj-mixer-panel"/);
+  assert.match(vibra, /setManualCrossfader\(next \/ 100\)/);
+  assert.match(vibra, /aria-label="Pitch del deck activo"/);
+  assert.match(vibra, /Marcar punto Cue/);
+  assert.match(vibra, /Sincronizar BPM del deck entrante/);
+  assert.match(instinto, /className="instinto-home-summary"/);
+  assert.match(instinto, /Notas recientes/);
+  assert.match(instinto, /Idea del día/);
+  assert.match(instinto, /Nuevo proyecto/);
+  assert.match(styles, /vibra-dj-mixer-panel/);
+  assert.match(styles, /instinto-home-summary/);
+});
