@@ -122,6 +122,30 @@ export class VibraDjMixEngine {
     return this.decks[1 - this.activeIndex].audio;
   }
 
+  /** Start the prepared incoming deck without scheduling an automatic transition. */
+  async startIncomingForManualBlend(): Promise<boolean> {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const incoming = this.decks[1 - this.activeIndex].audio;
+    if (!incoming.src) return false;
+    try {
+      await this.context.resume();
+      await incoming.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Promote the playing incoming deck after the owner-controlled manual blend. */
+  promoteIncomingDeck(): boolean {
+    if (this.destroyed || this.transitionTimer !== null) return false;
+    const incoming = this.decks[1 - this.activeIndex].audio;
+    if (!incoming.src || incoming.paused) return false;
+    this.activeIndex = 1 - this.activeIndex;
+    this.settleTransitionOnActiveDeck();
+    return true;
+  }
+
   /** Set a manual equal-power blend between the active and prepared decks. */
   setManualCrossfader(position: number): boolean {
     if (this.destroyed || this.transitionTimer !== null) return false;
