@@ -13,7 +13,7 @@ export interface NormalizedUtterance {
   wakeTarget: "hbg" | "vibra" | "instinto" | null;
 }
 
-const WAKE_PREFIX = /^(?:(?:oye|hey|hola|okey|okay|ok)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
+const WAKE_PREFIX = /^(?:(?:oye|hey|hola|ola|ei|ey|okey|okay|ok)\s+)(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b\s*/;
 
 function normalizeText(input: string): string {
   return input
@@ -26,12 +26,24 @@ function normalizeText(input: string): string {
 }
 
 function normalizeBase(input: string): string {
-  return normalizeText(input)
+  // Collapse elongation only in the first wake token. Do not collapse repeated
+  // letters globally: that would corrupt ordinary Spanish words such as "llévame".
+  const normalized = normalizeText(input)
+    .replace(/^h+o+l+a+(?=\s)/, "hola")
+    .replace(/^h+e+y+(?=\s)/, "hey")
+    .replace(/^o+k+(?=\s)/, "ok")
+    .replace(/^o+k+a+y+(?=\s)/, "okay")
+    .replace(/^o+k+e+y+(?=\s)/, "okey");
+  return normalized
     // Speech engines may transcribe the spoken acronym phonetically.
     .replace(/\b(?:hache|ache)\s+(?:be|ve)\s+(?:ge|g|k)\b/g, "hbg")
     .replace(/\b[ha]\s+[bv]\s+(?:g|k)\b/g, "hbg")
     .replace(/\b[ha][bv][gk]\b/g, "hbg")
-    .replace(/\bhvg\b/g, "hbg");
+    .replace(/\bhvg\b/g, "hbg")
+    .replace(/\bho+la+\b/g, "hola")
+    .replace(/\b(?:ei|ey)\b/g, "hey")
+    .replace(/\bbi+bra\b/g, "vibra")
+    .replace(/\binstinto+\b/g, "instinto");
 }
 
 export function normalizeUtterance(input: string): string {
@@ -40,11 +52,8 @@ export function normalizeUtterance(input: string): string {
 
 export function inspectUtterance(input: string): NormalizedUtterance {
   const normalized = normalizeBase(input);
-  const invocationMatch = /^(?:(?:oye|hey|hola|okey|okay|ok)\s+)?(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
-  const prefixedWakeMatch = /^(?:oye|hey|hola|okey|okay|ok)\s+(hbg)\b/.exec(normalized);
-  // Bare literal "HBG" is a wake word; phonetic acronym corrections still require a prefix to avoid false wakes.
-  const literalBareWakeMatch = /^hbg\b/.exec(normalizeText(input));
-  const wakeMatch = prefixedWakeMatch ?? literalBareWakeMatch;
+  const invocationMatch = /^(?:oye|hey|hola|ola|ei|ey|okey|okay|ok)\s+(?:(?:por|para)\s+)?(hbg|vibra|instinto)\b/.exec(normalized);
+  const wakeMatch = invocationMatch;
   return {
     raw: input,
     text: normalized.replace(WAKE_PREFIX, "").trim(),
@@ -74,6 +83,7 @@ export type VoiceAction =
   | { type: "PREVIOUS" }
   | { type: "STOP" }
   | { type: "SHUTDOWN_VOICE" }
+  | { type: "DISABLE_VOICE_WAKE" }
   | { type: "CANCEL" }
   | { type: "SET_SHUFFLE"; value: boolean }
   | { type: "SET_REPEAT"; value: boolean }
@@ -195,9 +205,14 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "CANCEL" };
   }
 
-  // Global voice shutdown is distinct from stopping music. This intent is
-  // handled by the always-mounted voice controller in every application.
-  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|desactiva (?:el )?(?:asistente|microfono|manos libres|escucha)|deten (?:el )?(?:asistente|microfono|manos libres|escucha)|deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas|desconectate|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
+  // Fully disabling the wake listener is different from asking HBG to
+  // finish the current exchange and return to wake-word standby.
+  if (/^(?:desactiva|desactivar|apaga|apagar|deten|detener) (?:(?:el|la) )?(?:asistente|microfono|manos libres|escucha)(?: por completo| completamente)?(?: por favor)?$/.test(n) ||
+      /^(?:deja de escuchar(?:me)?|para de escuchar|ya no escuches|no escuches mas)(?: por favor)?$/.test(n)) {
+    return { type: "DISABLE_VOICE_WAKE" };
+  }
+  // Standby keeps the local wake-word service enabled, ready for "Oye HBG".
+  if (/^(?:apagate|apagame|apaga el asistente|apaga hbg|entra en espera|ponte en espera|duerme|callate|silencio|termina la sesion|finaliza la sesion)(?: por favor)?$/.test(n)) {
     return { type: "SHUTDOWN_VOICE" };
   }
 

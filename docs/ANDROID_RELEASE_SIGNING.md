@@ -80,7 +80,7 @@ Do not paste the Base64 value or either password into this repository, a pull re
 
 ## One-time migration warning
 
-The currently installed debug APK is not signed with this new permanent release key. Android will not accept the first release APK as an in-place update over that debug-signed install. Back up app-local data before the one-time migration and install the first signed release over a clean install. After that migration, future releases must keep using this exact keystore, alias, and applicationId. Never rotate or regenerate the key for routine releases.
+The debug test APK now uses the separate application ID `com.hbg.universe.debug` and the launcher label `Universo HBG (Prueba)`, so it can be installed alongside the stable package `com.hbg.universe` without replacing it. Older debug APKs built before this separation may still use `com.hbg.universe`; Android will not accept a differently signed release APK as an in-place update over such an older debug install. Back up app-local data before any package migration. After installing the signed release under `com.hbg.universe`, future releases must keep using the same permanent keystore, alias, and applicationId. Never rotate or regenerate the key for routine releases.
 
 ## Current status
 

@@ -89,11 +89,15 @@ function ModulePanel({
   isOwner,
   checking,
   onSelect,
+  onVoiceToggle,
+  voiceControlsVisible,
 }: {
   module: ModuleId;
   isOwner: boolean;
   checking: boolean;
   onSelect: (id: ModuleId) => void;
+  onVoiceToggle: () => void;
+  voiceControlsVisible: boolean;
 }) {
   const [key, setKey] = useState(0);
   const [displayModule, setDisplayModule] = useState(module);
@@ -105,11 +109,11 @@ function ModulePanel({
 
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
   if (displayModule === "terminador" && (!isOwner || checking)) {
-    return <UniversoLanding onSelect={onSelect} />;
+    return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />;
   }
 
   const panels: Record<ModuleId, ReactNode> = {
-    universo: <UniversoLanding onSelect={onSelect} />,
+    universo: <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />,
     instinto: (
       <Suspense fallback={<div className="hbg-card">CARGANDO INSTINTO…</div>}>
         <div className="hbg-app-experience hbg-app-experience-instinto"><LazyInstintoModule /></div>
@@ -122,10 +126,10 @@ function ModulePanel({
     ),
     terminador: (
       <Suspense fallback={<div className="hbg-card">CARGANDO TERMINADOR…</div>}>
-        <>
+        <div className="hbg-app-experience hbg-app-experience-terminador">
           <LazyTerminadorAppsSection />
           <LazyTerminadorModule />
-        </>
+        </div>
       </Suspense>
     ),
   };
@@ -235,11 +239,18 @@ export function Shell() {
 
   const logoGesture = useLogoGesture(handleLogoUnlock);
 
+  // En móvil, al volver al catálogo se muestra UNIVERSO aunque el módulo
+  // anterior siga seleccionado internamente. El encabezado debe reflejar la vista real.
   const config = hbgCore.getModuleConfig(
-    activeModule === "terminador" && (!isOwner || checking)
+    ((isMobile && showMenu) || (activeModule === "terminador" && (!isOwner || checking)))
       ? "universo"
       : activeModule
   );
+
+  const isLandingVisible =
+    (isMobile && showMenu) ||
+    activeModule === "universo" ||
+    (activeModule === "terminador" && (!isOwner || checking));
 
 
 
@@ -249,9 +260,14 @@ export function Shell() {
 
       <div className="hbg-shell">
         <header className="hbg-topbar">
-          <span className="hbg-logo" {...logoGesture}>
-            UNIVERSO HBG
-          </span>
+          <img
+            className="hbg-logo"
+            src="/icons/hbg.svg"
+            alt="Universo HBG"
+            title="Universo HBG · acceso del OWNER"
+            draggable={false}
+            {...logoGesture}
+          />
 
           <div className="hbg-topbar-divider" />
 
@@ -259,7 +275,7 @@ export function Shell() {
             {config.icon} {config.label}
           </span>
 
-          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "MÁS"}</button>
+          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)}>{showHeaderTools ? "CERRAR" : "SISTEMA"}</button>
           <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
             <PWAInstallButton />
             <Suspense fallback={null}>
@@ -303,8 +319,8 @@ export function Shell() {
           )}
 
           <div className="hbg-topbar-voice">
-            <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>
-            {showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
+            {!isLandingVisible && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
+            {!isLandingVisible && showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
           </div>
         </header>
 
@@ -339,13 +355,15 @@ export function Shell() {
             )}
 
             {isMobile && showMenu ? (
-              <UniversoLanding onSelect={selectModule} />
+              <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} voiceControlsVisible={showVoiceControls} />
             ) : activeModule !== "vibra" ? (
               <ModulePanel
                 module={activeModule}
                 isOwner={isOwner}
                 checking={checking}
                 onSelect={selectModule}
+                onVoiceToggle={() => setShowVoiceControls((open) => !open)}
+                voiceControlsVisible={showVoiceControls}
               />
             ) : null}
 

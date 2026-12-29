@@ -1,26 +1,33 @@
 export type ModuleId = "universo" | "instinto" | "vibra" | "terminador";
 
-export type HBGActionName =
-  | "music.play"
-  | "music.pause"
-  | "music.next"
-  | "music.previous"
-  | "music.shuffle"
-  | "music.repeat"
-  | "music.search"
-  | "music.mood"
-  | "music.playTrack"
-  | "music.volume"
-  | "music.direct"
-  | "music.autoDj"
-  | "music.party"
-  | "music.favorite"
-  | "music.playlist"
-  | "universe.navigate"
-  | "instinto.createLyricDraft"
-  | "instinto.createSong"
-  | "instinto.generateIdea"
-  | "instinto.generateHook";
+export const HBG_ACTION_NAMES = [
+  "music.play",
+  "music.pause",
+  "music.next",
+  "music.previous",
+  "music.shuffle",
+  "music.repeat",
+  "music.search",
+  "music.mood",
+  "music.playTrack",
+  "music.volume",
+  "music.direct",
+  "music.autoDj",
+  "music.party",
+  "music.favorite",
+  "music.playlist",
+  "universe.navigate",
+  "instinto.createLyricDraft",
+  "instinto.createSong",
+  "instinto.generateIdea",
+  "instinto.generateHook",
+] as const;
+
+export type HBGActionName = (typeof HBG_ACTION_NAMES)[number];
+
+export function isHBGActionName(value: unknown): value is HBGActionName {
+  return typeof value === "string" && HBG_ACTION_NAMES.includes(value as HBGActionName);
+}
 
 export type HBGPermissionScope = "USE" | "DEVELOP" | "SENSITIVE";
 
@@ -128,3 +135,29 @@ export type HBGMemorySubscriber = (
   key: string,
   value: unknown | undefined,
 ) => void;
+
+/** A deterministic step in a cross-engine workflow. Each step still goes through the normal HBG Core action dispatch pipeline. */
+export interface HBGWorkflowContext {
+  workflowId: string;
+  results: Readonly<Record<string, HBGActionResult>>;
+  sharedContext: Readonly<Record<string, unknown>>;
+  previous?: HBGActionResult;
+}
+
+export interface HBGWorkflowStep {
+  id: string;
+  action: HBGActionName;
+  payload?: Record<string, unknown> | ((context: HBGWorkflowContext) => Record<string, unknown> | undefined);
+  /** Exact shared-context keys this step is allowed to read; defaults to none. */
+  contextKeys?: string[];
+  options?: HBGDispatchOptions;
+}
+
+export interface HBGWorkflowResult {
+  success: boolean;
+  workflowId: string;
+  results: Record<string, HBGActionResult>;
+  failedStep?: string;
+  error?: string;
+  code?: string;
+}

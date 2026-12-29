@@ -161,3 +161,505 @@
   .hbg-app-experience .hbg-btn { transition: none; }
   .hbg-app-experience .hbg-btn:hover { transform: none; }
 }
+
+/* TERMINADOR — premium systems-control presentation, scoped to its protected module. */
+.hbg-app-experience-terminador {
+  --app-accent: #69ff47;
+  --app-accent-rgb: 105,255,71;
+  --app-secondary: #ff4d8d;
+}
+.hbg-app-experience-terminador .mod-header::before {
+  content: "TERMINADOR  /  SOVEREIGN SYSTEMS CONTROL";
+}
+.hbg-app-experience-terminador .mod-icon {
+  color: #a4ff83;
+  text-shadow: 0 0 14px rgba(105,255,71,.68);
+}
+.hbg-app-experience-terminador .mod-header {
+  background:
+    radial-gradient(ellipse at 82% 110%, rgba(255,77,141,.18), transparent 42%),
+    linear-gradient(105deg, rgba(105,255,71,.12), transparent 55%),
+    linear-gradient(145deg, #10251d, #090d25);
+}
+.hbg-app-experience-terminador .hbg-card {
+  border-color: rgba(105,255,71,.17);
+}
+.hbg-app-experience-terminador .hbg-card:hover {
+  border-color: rgba(105,255,71,.40);
+  box-shadow: 0 0 24px rgba(105,255,71,.08), inset 0 1px rgba(255,255,255,.05);
+}
+
+
+/* HBG PREMIUM SYSTEM CHROME — one coherent interface across the ecosystem. */
+.hbg-topbar {
+  min-height: 62px;
+  padding: 9px clamp(14px, 2.2vw, 28px);
+  gap: 12px 18px;
+  background: linear-gradient(110deg, rgba(5,13,28,.96), rgba(8,18,36,.9));
+  border-bottom: 1px solid rgba(105,163,207,.17);
+  box-shadow: 0 8px 28px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.035);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+.hbg-topbar::after {
+  height: 1px;
+  opacity: .68;
+  background: linear-gradient(90deg, transparent, rgba(63,209,231,.62) 34%, rgba(153,119,241,.52) 72%, transparent);
+}
+.hbg-logo {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  filter: drop-shadow(0 0 12px rgba(50,197,233,.28));
+}
+.hbg-topbar-divider {
+  height: 25px;
+  background: rgba(134,169,204,.24);
+}
+.hbg-topbar-module {
+  color: #e4efff;
+  font-size: 12px;
+  letter-spacing: .15em;
+}
+.hbg-topbar-back {
+  width: 38px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(16,40,67,.94), rgba(9,22,42,.96));
+  box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+.hbg-sidebar {
+  padding: 20px 9px 14px;
+  background:
+    radial-gradient(ellipse at 0 0, rgba(30,111,164,.10), transparent 48%),
+    linear-gradient(180deg, rgba(7,17,34,.98), rgba(5,12,25,.99));
+  border-right-color: rgba(104,158,205,.15);
+}
+.hbg-sidebar::after {
+  width: 1px;
+  opacity: .36;
+}
+.hbg-sidebar-section {
+  padding-inline: 7px;
+  margin-bottom: 13px;
+}
+.hbg-sidebar-label {
+  padding: 0 10px 10px;
+  color: #7e98b7;
+  font-size: 8px;
+  letter-spacing: .2em;
+}
+.hbg-nav-item {
+  min-height: 46px;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: rgba(255,255,255,.012);
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.hbg-nav-item:hover {
+  background: linear-gradient(100deg, rgba(39,117,161,.16), rgba(24,47,82,.3));
+  border-color: rgba(81,176,220,.22);
+  transform: translateX(2px);
+}
+.hbg-nav-item.active {
+  background: linear-gradient(105deg, rgba(24,111,151,.2), rgba(102,73,155,.13));
+  border-color: rgba(83,189,222,.3);
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 8px 18px rgba(0,0,0,.12);
+}
+.hbg-nav-item.active::after {
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+}
+.hbg-nav-name {
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+.hbg-nav-desc {
+  margin-top: 3px;
+  color: #8099b7;
+  font-size: 8px;
+}
+.hbg-sidebar-footer {
+  margin-inline: 7px;
+  padding: 14px 12px;
+  border-top-color: rgba(105,163,207,.14);
+}
+.hbg-main {
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(25,108,157,.075), transparent 46%),
+    radial-gradient(ellipse at 90% 82%, rgba(114,78,186,.07), transparent 42%),
+    #050b17;
+}
+.hbg-panel {
+  padding: clamp(14px, 2.2vw, 34px);
+}
+.hbg-card {
+  border-radius: 13px;
+  border-color: rgba(112,158,199,.18);
+  background:
+    linear-gradient(145deg, rgba(17,34,57,.94), rgba(8,17,32,.97));
+  box-shadow: inset 0 1px rgba(255,255,255,.04), 0 12px 28px rgba(0,0,0,.16);
+}
+.hbg-card:hover {
+  border-color: rgba(88,180,216,.35);
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 14px 32px rgba(0,0,0,.22);
+}
+.hbg-btn {
+  min-height: 36px;
+  padding: 9px 14px;
+  border-radius: 9px;
+}
+.hbg-input {
+  min-height: 40px;
+  border-radius: 9px;
+}
+.hbg-list-item {
+  border-radius: 10px;
+  background: rgba(14,29,49,.72);
+}
+.hbg-list-item:hover {
+  background: rgba(22,47,74,.86);
+}
+.hbg-app-experience-core {
+  --app-accent: #b39aff;
+  --app-accent-rgb: 179,154,255;
+  --app-secondary: #4bd9e7;
+  position: relative;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.hbg-app-experience-core .mod-header {
+  position: relative;
+  min-height: 74px;
+  margin: 0 0 14px;
+  padding: 24px 16px 13px;
+  align-items: center;
+  border: 1px solid rgba(179,154,255,.24);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 92% 110%, rgba(75,217,231,.14), transparent 42%),
+    linear-gradient(110deg, rgba(143,112,221,.13), transparent 55%),
+    linear-gradient(145deg, #171634, #0b132b);
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 10px 26px rgba(0,0,0,.15);
+}
+.hbg-app-experience-core .mod-header::before {
+  content: "HBG CORE  /  CROSS-UNIVERSE INTELLIGENCE";
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  color: rgba(193,174,255,.82);
+  font: 8px var(--font-mono);
+  letter-spacing: .16em;
+}
+.hbg-app-experience-core .mod-header::after {
+  left: 16px;
+  width: 130px;
+  height: 2px;
+  background: linear-gradient(90deg, #b39aff, #4bd9e7, transparent);
+}
+.hbg-app-experience-core .mod-icon {
+  color: #c5b4ff;
+  filter: drop-shadow(0 0 9px rgba(179,154,255,.52));
+}
+.hbg-app-experience-core .mod-title {
+  font-size: clamp(17px, 2vw, 24px);
+  letter-spacing: .12em;
+}
+.hbg-app-experience-core .mod-subtitle { color: #aeb2d1; }
+.hbg-app-experience-core .hbg-core-subnav {
+  padding: 6px !important;
+  gap: 5px !important;
+  border: 1px solid rgba(179,154,255,.2) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(145deg, rgba(21,25,51,.94), rgba(9,17,34,.96)) !important;
+}
+.hbg-app-experience-core .hbg-core-subnav button {
+  min-height: 34px;
+  border-radius: 8px !important;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.hbg-app-experience-core .hbg-card {
+  border-color: rgba(179,154,255,.17);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(22,25,52,.94), rgba(9,16,34,.97));
+}
+.hbg-app-experience-core .hbg-btn {
+  border-radius: 9px;
+}
+.hbg-app-experience-core .hbg-input {
+  border-color: rgba(179,154,255,.22);
+  border-radius: 9px;
+}
+.hbg-app-experience-core :focus-visible,
+.hbg-app-experience :focus-visible {
+  outline: 2px solid rgba(130,221,244,.9);
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .hbg-topbar {
+    min-height: 54px;
+    padding: 7px 11px;
+    gap: 7px 9px;
+  }
+  .hbg-logo {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+  .hbg-topbar-module {
+    font-size: 10px;
+    letter-spacing: .1em;
+  }
+  .hbg-sidebar { padding: 12px 6px; }
+  .hbg-panel { padding: 12px; }
+  .hbg-app-experience-core .mod-header {
+    min-height: 64px;
+    margin-bottom: 8px;
+    padding: 24px 10px 10px;
+    border-radius: 10px;
+  }
+  .hbg-app-experience-core .mod-header::before {
+    left: 10px;
+    font-size: 7px;
+    letter-spacing: .1em;
+  }
+  .hbg-app-experience-core .mod-header::after { left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbg-nav-item,
+  .hbg-app-experience-core .hbg-core-subnav button { transition: none; }
+}
+
+/* HBG CORE — the conversation is a first-class workspace, not a small overlay. */
+.hbg-app-experience-core:has(.hbg-core-module-chat) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.hbg-app-experience-core > .hbg-core-module-chat {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.hbg-app-experience-core .hbg-core-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hbg-app-experience-core .hbg-core-chat-messages {
+  padding: 12px 10px;
+  border: 1px solid rgba(179,154,255,.16);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(179,154,255,.07), transparent 46%),
+    linear-gradient(160deg, rgba(7,13,32,.62), rgba(5,10,25,.8));
+}
+.hbg-app-experience-core .hbg-core-chat-input {
+  align-items: flex-end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(179,154,255,.25);
+  border-radius: 16px;
+  background: linear-gradient(110deg, rgba(18,17,45,.96), rgba(8,20,39,.98));
+  box-shadow: 0 8px 28px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.05);
+}
+.hbg-app-experience-core .hbg-core-composer-field {
+  min-height: 42px;
+  max-height: 116px;
+  padding: 10px 13px;
+  line-height: 1.4;
+  font-size: 14px;
+  color: #f2f3ff;
+  resize: none;
+  overflow-y: auto;
+}
+.hbg-app-experience-core .hbg-core-send {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.hbg-app-experience-core .hbg-core-quick-commands {
+  gap: 7px;
+  padding: 3px 0;
+}
+.hbg-app-experience-core .hbg-core-quick-commands button {
+  border: 1px solid rgba(179,154,255,.22);
+  border-radius: 999px;
+  background: rgba(25,22,53,.72);
+  color: #d9caff;
+}
+.hbg-app-experience-core .hbg-core-quick-commands button:hover {
+  border-color: rgba(75,217,231,.56);
+  color: #aef5ff;
+  box-shadow: 0 0 15px rgba(75,217,231,.12);
+}
+
+/* INSTINTO — creative studio surfaces share VIBRA's glass, depth and compact controls. */
+.hbg-app-experience-instinto .hbg-card {
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(75,217,231,.075), transparent 48%),
+    linear-gradient(150deg, rgba(20,18,48,.96), rgba(7,14,32,.98));
+  box-shadow: inset 0 1px rgba(255,255,255,.045), 0 12px 30px rgba(0,0,0,.2);
+}
+.hbg-app-experience-instinto .hbg-list-item {
+  min-height: 54px;
+  border-radius: 13px;
+  border-color: rgba(181,138,255,.2);
+  background: linear-gradient(110deg, rgba(21,23,53,.9), rgba(7,14,32,.95));
+}
+.hbg-app-experience-instinto .hbg-input {
+  min-width: 0;
+  border-radius: 12px;
+  border-color: rgba(181,138,255,.26);
+  background: rgba(4,10,27,.78);
+  color: #f1edff;
+}
+.hbg-app-experience-instinto .hbg-textarea {
+  min-height: 120px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.hbg-app-experience-instinto .hbg-btn {
+  min-height: 38px;
+  border-radius: 11px;
+}
+.hbg-app-experience-instinto .hbg-badge {
+  border-radius: 999px;
+  background: rgba(181,138,255,.09);
+}
+@media (max-width: 800px) {
+  .hbg-app-experience-instinto .mod-header { min-height: 74px; }
+  .hbg-app-experience-instinto .hbg-textarea { min-height: 112px; }
+  .hbg-app-experience-core .hbg-core-chat-input { padding: 7px; }
+  .hbg-app-experience-core .hbg-core-composer-field { min-height: 44px; font-size: 16px; }
+}
+
+/* Shared interaction language: HBG Core conversation and INSTINTO studio. */
+.hbg-app-experience-core .hbg-core-chat-messages > div {
+  align-items: flex-start !important;
+}
+.hbg-app-experience-core .hbg-core-chat-messages > div > div:last-child {
+  max-width: min(78%, 740px) !important;
+  padding: 12px 16px !important;
+  border-radius: 17px !important;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.055);
+}
+.hbg-app-experience-core .hbg-core-chat-messages > div[style*="row-reverse"] > div:last-child {
+  border-color: rgba(75,217,231,.34) !important;
+  box-shadow: 0 8px 24px rgba(0,185,225,.06), inset 0 1px rgba(255,255,255,.06);
+}
+.hbg-app-experience-core .hbg-core-subnav button {
+  min-height: 38px;
+  border-radius: 999px !important;
+  letter-spacing: .08em;
+}
+.hbg-app-experience-core .hbg-core-chat-status {
+  color: #d9caff;
+  text-shadow: 0 0 14px rgba(179,154,255,.2);
+}
+
+/* INSTINTO stays unmistakably its creative studio while sharing VIBRA's cosmos. */
+.hbg-app-experience-instinto {
+  --app-accent: #4bdcff;
+  --app-accent-rgb: 75,220,255;
+  --app-secondary: #a56aff;
+}
+.hbg-app-experience-instinto .mod-header {
+  background:
+    radial-gradient(ellipse at 82% 110%, rgba(165,106,255,.22), transparent 42%),
+    linear-gradient(105deg, rgba(75,220,255,.15), transparent 55%),
+    linear-gradient(145deg, #0b2142, #0b102a);
+}
+.hbg-app-experience-instinto .mod-icon {
+  color: #75e9ff;
+  filter: drop-shadow(0 0 10px rgba(75,220,255,.72));
+}
+.hbg-app-experience-instinto .mod-title {
+  text-shadow: 0 0 20px rgba(75,220,255,.28), 0 0 30px rgba(165,106,255,.15);
+}
+.hbg-app-experience-instinto .hbg-card {
+  border-color: rgba(75,220,255,.20);
+}
+.hbg-app-experience-instinto .hbg-input {
+  border-color: rgba(75,220,255,.27);
+}
+.hbg-app-experience-instinto .mod-header + div {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px !important;
+  background: linear-gradient(120deg, rgba(4,12,31,.96), rgba(21,15,49,.9)) !important;
+  border: 1px solid rgba(75,220,255,.18) !important;
+  border-radius: 16px !important;
+}
+.hbg-app-experience-instinto .mod-header + div button {
+  min-width: 0 !important;
+  min-height: 38px;
+  padding: 6px 4px !important;
+  border-radius: 10px !important;
+  font-size: 8px !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .hbg-app-experience-instinto .mod-header + div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hbg-app-experience-core .hbg-core-chat-messages > div > div:last-child {
+    max-width: 88% !important;
+    padding: 10px 12px !important;
+  }
+}
+@media (max-width: 390px) {
+  .hbg-app-experience-instinto .mod-header + div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* Core chat viewport: pass the available height through the Shell's module wrapper. */
+.hbg-main:has(.hbg-core-module-chat) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter > .hbg-landing-core {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.hbg-panel:has(.hbg-core-module-chat) > .module-enter > .hbg-landing-core > .hbg-app-experience-core {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+@media (max-width: 800px) {
+  .hbg-panel:has(.hbg-core-module-chat) {
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { UniversoScreen } from "../components/UniversoScreen";
-import { hbgCore, type HBGActionResult } from "../core/hbgCore";
+// VIBRA visual styles are loaded by App.tsx so lazy module CSS is present in the initial bundle.
+import { hbgCore, HBG_CORE_EVENTS, type HBGActionResult, type HBGPartyAmbientContext } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
 import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
 import {
@@ -31,14 +32,16 @@ import {
   explainAutoDjSelection,
   type MusicDirection,
 } from "./musicDirector";
-import { analyzeAudioBlob } from "./djAudioAnalysis";
 import { hasAudioDirectoryPicker, pickAudioDirectory } from "./deviceAudioScanner";
 import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
-import { classifyTrackMoods } from "./moodEngine";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
+import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
-import { canStartDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
+import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
+// Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
+import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
   selectNextPlaybackId,
   selectPreviousPlaybackId,
@@ -52,7 +55,18 @@ import {
 } from "./vibraPlayback";
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan";
+
+const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
+  relajado: "chill",
+  feliz: "happy",
+  nostalgico: "nostalgia",
+  triste: "sad",
+  energia: "party",
+  enfocado: "focus",
+  creativo: "creative",
+  neutral: "normal",
+};
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history";
 
 interface Playlist {
   id: string;
@@ -212,14 +226,78 @@ const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12
 const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
 
 function formatDjAnalysis(track: TrackMeta | null): string {
-  if (!track) return "SIN DATOS DE ANÁLISIS";
+  if (!track) return "El análisis estará disponible al reproducir una canción";
   const facts: string[] = [];
   if (track.bpm && (track.bpmConfidence ?? 0) >= 0.25) facts.push(`${Math.round(track.bpm)} BPM`);
   if (track.musicalKey && (track.keyConfidence ?? 0) >= 0.25) facts.push(track.musicalKey.toUpperCase());
   if ((track.beatStrength ?? 0) >= 0.05) facts.push(`PULSO ${Math.round(track.beatStrength! * 100)}%`);
   if (track.energyLevel !== undefined) facts.push(`ENERGÍA ${Math.round(track.energyLevel * 100)}%`);
   if (track.impactStrength !== undefined) facts.push(`IMPACTO ${Math.round(track.impactStrength * 100)}%`);
-  return facts.length ? facts.join(" · ") : "ANÁLISIS EN PROCESO";
+  return facts.length ? facts.join(" · ") : "Estamos preparando el análisis musical";
+}
+
+async function acquireAmbientWakePause(): Promise<boolean> {
+  const bridge = getAndroidBridge();
+  if (!bridge?.pauseVoiceWakeForAmbient) return false;
+  const alreadyPaused = bridge.isVoiceWakeUserPaused?.() === true ||
+    bridge.isVoiceWakeTemporarilyPaused?.() === true;
+  if (alreadyPaused) return bridge.pauseVoiceWakeForAmbient();
+
+  return new Promise<boolean>((resolve, reject) => {
+    let held = false;
+    let acknowledged = false;
+    let settled = false;
+    let timeoutId: number | null = null;
+    const cleanup = () => {
+      window.removeEventListener("hbg:voice-status", onStatus as EventListener);
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    };
+    const finish = (success: boolean, cause?: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (success) resolve(held);
+      else {
+        if (held) bridge.resumeVoiceWakeAfterAmbient?.();
+        reject(cause ?? new Error("No se pudo liberar el micrófono de Manos Libres para analizar el ambiente."));
+      }
+    };
+    const onStatus = (event: Event) => {
+      const status = (event as CustomEvent<{ status?: string }>).detail?.status;
+      if (
+        status === "temporarily-paused" ||
+        status === "user-paused" ||
+        status === "stopped" ||
+        status === "offline-recognition-unavailable" ||
+        status === "offline-language-unavailable" ||
+        status === "microphone-permission-denied" ||
+        status === "start-failed" ||
+        status?.startsWith("recognition-failed")
+      ) {
+        acknowledged = true;
+        if (held) finish(true);
+      }
+    };
+
+    window.addEventListener("hbg:voice-status", onStatus as EventListener);
+    try {
+      held = bridge.pauseVoiceWakeForAmbient?.() ?? false;
+    } catch (cause) {
+      finish(false, cause instanceof Error ? cause : new Error("No se pudo pausar la escucha de HBG CORE."));
+      return;
+    }
+    if (!held) {
+      finish(true);
+      return;
+    }
+    if (acknowledged) {
+      finish(true);
+      return;
+    }
+    timeoutId = window.setTimeout(() => {
+      finish(false, new Error("HBG CORE no confirmó la liberación del micrófono. No inicié el análisis para evitar conflictos entre capturas."));
+    }, 3000);
+  });
 }
 
 function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
@@ -271,6 +349,42 @@ export function VibraModule() {
   const [favorites, setFavorites] = useState<Set<string>>(readStoredFavorites);
   const [playlists, setPlaylists] = useState<Playlist[]>(readStoredPlaylists);
   const [musicDirection, setMusicDirection] = useState<MusicDirection>(readStoredDirection);
+  const musicDirectionExplicitRef = useRef(readStoredValue("hbg_vibra_music_direction_explicit") === "true" || Boolean(musicDirection.goal.trim() || musicDirection.vocalFocus));
+
+  // HBG CORE owns the user's emotional context. VIBRA consumes it as a soft
+  // selection signal, but never lets it replace an explicit musical request.
+  useEffect(() => {
+    const applyCoreMood = (payload: {
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }) => {
+      const mode = typeof payload?.mood === "string" ? CORE_MOOD_TO_VIBRA_MODE[payload.mood] : undefined;
+      if (!mode) return;
+      hbgCore.setContext("vibra.userMoodContext", payload);
+      const isRecent = typeof payload.updatedAt === "number" && Date.now() - payload.updatedAt < 10 * 60 * 1000;
+      if (!isRecent || payload.musicIntentExplicit || musicDirectionExplicitRef.current) return;
+      setMusicDirection((current) => current.goal.trim() ? current : { ...current, mood: mode });
+      setActiveMode((current) => current === "normal" ? mode : current);
+    };
+    const savedMood = hbgCore.recall<{
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }>("core.moodContext");
+    if (savedMood) applyCoreMood(savedMood);
+    return hbgCore.subscribeEvent<{
+      mood?: unknown;
+      confidence?: number;
+      source?: string;
+      musicIntentExplicit?: boolean;
+      updatedAt?: number;
+    }>(HBG_CORE_EVENTS.MOOD_CHANGED, (event) => applyCoreMood(event.payload));
+  }, []);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
   const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
@@ -298,7 +412,6 @@ export function VibraModule() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQ, setSearchQ] = useState("");
@@ -318,17 +431,21 @@ export function VibraModule() {
   });
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
-  const [filterFavs, setFilterFavs] = useState(false);
+  const [libraryFilter, setLibraryFilter] = useState<"all" | "favorites" | "history">("all");
   const [directionInput, setDirectionInput] = useState(() => musicDirection.goal);
+  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
+  const [relaxScene, setRelaxScene] = useState("OCÉANO");
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
+  const [ambientAnalysisStatus, setAmbientAnalysisStatus] = useState<"idle" | "starting" | "active" | "error">("idle");
+  const [ambientSnapshot, setAmbientSnapshot] = useState<HBGPartyAmbientContext | null>(null);
+  const [karaokeEnabled, setKaraokeEnabled] = useState(() => readStoredValue("hbg_vibra_karaoke_enabled") === "true");
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const [libraryScanStatus, setLibraryScanStatus] = useState<"idle" | "running" | "pausing" | "paused" | "completed">("idle");
   const [deviceScanStatus, setDeviceScanStatus] = useState<string | null>(null);
-  const [includeShortDeviceAudio, setIncludeShortDeviceAudio] = useState(false);
-  const [includeVoiceNotes, setIncludeVoiceNotes] = useState(false);
   const [duplicateScanStatus, setDuplicateScanStatus] = useState<"idle" | "running" | "completed">("idle");
   const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[]>([]);
   const [duplicateKeepIds, setDuplicateKeepIds] = useState<Record<string, string>>({});
@@ -337,6 +454,19 @@ export function VibraModule() {
   const libraryScanCheckpointRef = useRef<LibraryScanCheckpoint | null>(null);
   const libraryScanWorkerRef = useRef(false);
   const libraryScanPauseRequestedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const timer = window.setInterval(() => {
+      setFocusSeconds((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [focusRunning]);
+
+  useEffect(() => {
+    if (focusSeconds === 0) setFocusRunning(false);
+  }, [focusSeconds]);
+
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -357,6 +487,9 @@ export function VibraModule() {
   const activeDjUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const djSpeechGenerationRef = useRef(0);
   const lastAnnouncedTrackRef = useRef<string | null>(null);
+  const djAnnouncementPendingTrackRef = useRef<string | null>(null);
+  const djVoiceGenerationPromiseRef = useRef<Promise<string | null> | null>(null);
+  const [djSpeechRetryTick, setDjSpeechRetryTick] = useState(0);
   const djAnnouncementSequenceRef = useRef(0);
   const backgroundPlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement | null } | null>(null);
   const updatePlaybackSnapshotRef = useRef<{ trackId: string | null; wasPlaying: boolean; currentTime: number; audio: HTMLAudioElement; djTransitionEnabled: boolean } | null>(null);
@@ -372,9 +505,15 @@ export function VibraModule() {
   const autoDjQueueIdsRef = useRef<string[] | null>(null);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
+  const ambientAnalyzerRef = useRef<PartyAmbientAnalyzer | null>(null);
+  const ambientVoiceWakePauseHeldRef = useRef(false);
+  const musicDirectionRef = useRef(musicDirection);
+  musicDirectionRef.current = musicDirection;
   const currentUrlRef = useRef<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
+  const pendingAndroidScanRef = useRef(false);
+  const androidScanInProgressRef = useRef(false);
+  const startAndroidDeviceScanRef = useRef<(() => void) | null>(null);
   const progressRafRef = useRef<number | null>(null);
   const loadGenerationRef = useRef(0);
   const manualSelectionGenerationRef = useRef(0);
@@ -469,6 +608,94 @@ export function VibraModule() {
   };
 
   const mood = MOODS.find((m) => m.mode === activeMode)!;
+  const stopPartyAmbientAnalysis = useCallback(async () => {
+    const analyzer = ambientAnalyzerRef.current;
+    ambientAnalyzerRef.current = null;
+    if (analyzer) await analyzer.stop();
+    if (ambientVoiceWakePauseHeldRef.current) {
+      getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+      ambientVoiceWakePauseHeldRef.current = false;
+    }
+    setAmbientAnalysisStatus("idle");
+    setAmbientSnapshot(null);
+    hbgCore.clearAmbientContext();
+  }, []);
+
+  const startPartyAmbientAnalysis = useCallback(async () => {
+    if (!partyMode || view !== "dj") {
+      setError("Activa Modo Fiesta para iniciar el análisis del ambiente.");
+      return;
+    }
+    if (ambientAnalyzerRef.current?.active || ambientAnalysisStatus === "starting") return;
+    const analyzer = new PartyAmbientAnalyzer();
+    ambientAnalyzerRef.current = analyzer;
+    setAmbientAnalysisStatus("starting");
+    setError(null);
+    try {
+      ambientVoiceWakePauseHeldRef.current = await acquireAmbientWakePause();
+      if (ambientAnalyzerRef.current !== analyzer || !partyMode || view !== "dj") {
+        if (ambientVoiceWakePauseHeldRef.current) {
+          getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+          ambientVoiceWakePauseHeldRef.current = false;
+        }
+        setAmbientAnalysisStatus("idle");
+        return;
+      }
+      await analyzer.start((snapshot) => {
+        setAmbientSnapshot(snapshot);
+        hbgCore.setAmbientContext(snapshot);
+      });
+      if (!analyzer.active) {
+        ambientAnalyzerRef.current = null;
+        if (ambientVoiceWakePauseHeldRef.current) {
+          getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+          ambientVoiceWakePauseHeldRef.current = false;
+        }
+        setAmbientAnalysisStatus("idle");
+        return;
+      }
+      setAmbientAnalysisStatus("active");
+    } catch (cause) {
+      ambientAnalyzerRef.current = null;
+      if (ambientVoiceWakePauseHeldRef.current) {
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+        ambientVoiceWakePauseHeldRef.current = false;
+      }
+      setAmbientAnalysisStatus("error");
+      setError(cause instanceof Error ? cause.message : "No se pudo activar el micrófono para analizar el ambiente.");
+    }
+  }, [partyMode, view, ambientAnalysisStatus]);
+
+  useEffect(() => {
+    if (!partyMode || view !== "dj") void stopPartyAmbientAnalysis();
+  }, [partyMode, view, stopPartyAmbientAnalysis]);
+
+  useEffect(() => {
+    return () => {
+      const analyzer = ambientAnalyzerRef.current;
+      ambientAnalyzerRef.current = null;
+      if (analyzer) void analyzer.stop();
+      if (ambientVoiceWakePauseHeldRef.current) {
+        getAndroidBridge()?.resumeVoiceWakeAfterAmbient?.();
+        ambientVoiceWakePauseHeldRef.current = false;
+      }
+      hbgCore.clearAmbientContext();
+    };
+  }, []);
+
+  useEffect(() => hbgCore.subscribeEvent<HBGPartyAmbientContext>(
+    HBG_CORE_EVENTS.AMBIENT_CHANGED,
+    (event) => {
+      if (!partyMode || view !== "dj") return;
+      const snapshot = event.payload;
+      setAmbientSnapshot(snapshot);
+      // Room energy may steer the DJ only while no explicit musical direction is fixed.
+      const energy = resolveAmbientEnergyDirection(snapshot.level, musicDirectionExplicitRef.current);
+      if (!energy) return;
+      setMusicDirection((current) => musicDirectionExplicitRef.current ? current : { ...current, energy });
+    },
+  ), [partyMode, view]);
+
   const currentTrack = tracks.find((t) => t.id === currentId) ?? null;
 
   useEffect(() => {
@@ -502,46 +729,175 @@ export function VibraModule() {
       return;
     }
     if (!djVoiceEnabled || !isPlaying || !currentTrack || voiceSessionActive) return;
-    if (lastAnnouncedTrackRef.current === currentTrack.id) return;
+    if (
+      lastAnnouncedTrackRef.current === currentTrack.id ||
+      djAnnouncementPendingTrackRef.current === currentTrack.id
+    ) return;
     if (typeof window === "undefined" || typeof window.speechSynthesis === "undefined" ||
         typeof SpeechSynthesisUtterance === "undefined") return;
+
     const speech = window.speechSynthesis;
-    if (!canStartDjAnnouncement(speech.speaking, speech.pending)) return;
-    const message = createDjAnnouncement({ title: currentTrack.title, artist: currentTrack.artist }, musicDirection.energy, djAnnouncementSequenceRef.current++);
-    if (!message) return;
-    lastAnnouncedTrackRef.current = currentTrack.id;
-    const generation = ++djSpeechGenerationRef.current;
-    try {
-      const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = "es-MX";
-      utterance.rate = 1.04;
-      utterance.pitch = 1.06;
-      const start = () => {
-        if (generation !== djSpeechGenerationRef.current) return;
-        const mutedForVoice = voiceSessionActiveRef.current;
-        utterance.volume = mutedForVoice ? 0 : 1;
-        djSpeechActiveRef.current = !mutedForVoice;
-        djMixEngineRef.current?.setInteractionActive(mutedForVoice || djSpeechActiveRef.current);
-      };
-      const finish = () => {
-        if (generation !== djSpeechGenerationRef.current) return;
-        djSpeechActiveRef.current = false;
-        activeDjUtteranceRef.current = null;
-        djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
-      };
-      utterance.onstart = start;
-      utterance.onend = finish;
-      utterance.onerror = finish;
-      utterance.onpause = finish;
-      utterance.onresume = start;
-      activeDjUtteranceRef.current = utterance;
-      speech.speak(utterance);
-    } catch {
-      djSpeechActiveRef.current = false;
-      activeDjUtteranceRef.current = null;
-      djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+    if (!canStartDjAnnouncement(speech.speaking, speech.pending)) {
+      const retryTimer = window.setTimeout(() => setDjSpeechRetryTick((tick) => tick + 1), 1_000);
+      return () => window.clearTimeout(retryTimer);
     }
-  }, [partyMode, djVoiceEnabled, isPlaying, currentTrack?.id, currentTrack?.title, currentTrack?.artist, musicDirection.energy, voiceSessionActive]);
+
+    const trackId = currentTrack.id;
+    const generation = ++djSpeechGenerationRef.current;
+    const sequence = djAnnouncementSequenceRef.current++;
+    djAnnouncementPendingTrackRef.current = trackId;
+    let message = createDjAnnouncement(
+      { title: currentTrack.title, artist: currentTrack.artist },
+      musicDirection.energy,
+      sequence,
+    );
+
+    void (async () => {
+      try {
+        const remembered = hbgCore.recall<unknown>("vibra.autodj.voice.history");
+        const recentAnnouncements = Array.isArray(remembered)
+          ? remembered.filter((line): line is string => typeof line === "string").slice(-4)
+          : [];
+        if (message && !djVoiceGenerationPromiseRef.current) {
+          // VIBRA consulta primero una señal ligera; no descarga el selector ni el motor.
+          // El módulo WebLLM solo se importa si ya está inicializado y disponible.
+          const runtimeStatus = getLocalWebLLMRuntimeStatus();
+          if (runtimeStatus.state === "ready" && !runtimeStatus.busy && !djVoiceGenerationPromiseRef.current) {
+            const localEngineModule = await import("../core/aiLocalEngine.ts");
+            if (!localEngineModule.isLocalAIInferenceBusy() && localEngineModule.getAIStatus().state === "ready") {
+              const sessionIds = autoDjQueueIdsRef.current;
+              const candidatePool = sessionIds ? tracks.filter((track) => sessionIds.includes(track.id)) : tracks;
+              const nextTrack = selectNextAutoDjTrack(
+                candidatePool,
+                currentId,
+                recentTrackIds,
+                { ...musicDirection, mood: undefined },
+              );
+              const prompt = buildDjAnnouncementPrompt({
+                track: { title: currentTrack.title, artist: currentTrack.artist },
+                nextTrack: nextTrack ? { title: nextTrack.title, artist: nextTrack.artist } : null,
+                energy: musicDirection.energy,
+                directionGoal: musicDirection.goal,
+                mood: activeMode,
+                sequence,
+                recentAnnouncements,
+              });
+              if (prompt) {
+                const generationTask = localEngineModule.askLocal(prompt, { maxTokens: 64, temperature: 0.72 })
+                  .then(cleanGeneratedDjAnnouncement)
+                  .catch(() => null);
+                djVoiceGenerationPromiseRef.current = generationTask;
+                void generationTask.then(() => {
+                  if (djVoiceGenerationPromiseRef.current === generationTask) {
+                    djVoiceGenerationPromiseRef.current = null;
+                  }
+                });
+                let timeoutId: number | null = null;
+                const timeout = new Promise<null>((resolve) => {
+                  timeoutId = window.setTimeout(() => resolve(null), 2_200);
+                });
+                const generated = await Promise.race([generationTask, timeout]);
+                if (timeoutId !== null) window.clearTimeout(timeoutId);
+                if (generated) message = generated;
+              }
+            }
+          }
+        }
+
+        if (
+          generation !== djSpeechGenerationRef.current ||
+          !partyMode ||
+          !djVoiceEnabled ||
+          !isPlaying ||
+          voiceSessionActiveRef.current
+        ) {
+          if (djAnnouncementPendingTrackRef.current === trackId) {
+            djAnnouncementPendingTrackRef.current = null;
+          }
+          return;
+        }
+        if (!message) {
+          djAnnouncementPendingTrackRef.current = null;
+          return;
+        }
+
+        lastAnnouncedTrackRef.current = trackId;
+        djAnnouncementPendingTrackRef.current = null;
+        const utterance = new SpeechSynthesisUtterance(message);
+        const preferredLocale = getDeviceSpeechLocale();
+        utterance.lang = preferredLocale;
+        utterance.rate = musicDirection.energy === "up" ? 1.07 : 0.99;
+        utterance.pitch = musicDirection.energy === "up" ? 1.07 : 1.02;
+        try {
+          const selectedVoice = selectSpeechSynthesisVoice(speech.getVoices(), preferredLocale);
+          if (selectedVoice) {
+            utterance.voice = selectedVoice;
+            utterance.lang = selectedVoice.lang || preferredLocale;
+          }
+        } catch {
+          // Keep the resolved device locale and let the speech engine choose.
+        }
+
+        const start = () => {
+          if (generation !== djSpeechGenerationRef.current) return;
+          const mutedForVoice = voiceSessionActiveRef.current;
+          utterance.volume = mutedForVoice ? 0 : 1;
+          djSpeechActiveRef.current = !mutedForVoice;
+          djMixEngineRef.current?.setInteractionActive(mutedForVoice || djSpeechActiveRef.current);
+        };
+        const finish = () => {
+          if (generation !== djSpeechGenerationRef.current) return;
+          djSpeechActiveRef.current = false;
+          activeDjUtteranceRef.current = null;
+          djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+        };
+        utterance.onstart = start;
+        utterance.onend = finish;
+        utterance.onerror = finish;
+        utterance.onpause = finish;
+        utterance.onresume = start;
+        activeDjUtteranceRef.current = utterance;
+        speech.speak(utterance);
+        const history = [
+          ...recentAnnouncements,
+          message,
+        ].slice(-8);
+        hbgCore.remember("vibra.autodj.voice.history", history);
+      } catch {
+        if (generation === djSpeechGenerationRef.current) {
+          djSpeechActiveRef.current = false;
+          activeDjUtteranceRef.current = null;
+          djAnnouncementPendingTrackRef.current = null;
+          djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+        }
+      }
+    })();
+
+    return () => {
+      if (generation === djSpeechGenerationRef.current) {
+        djSpeechGenerationRef.current += 1;
+        if (djAnnouncementPendingTrackRef.current === trackId) {
+          djAnnouncementPendingTrackRef.current = null;
+        }
+        const activeUtterance = activeDjUtteranceRef.current;
+        if (activeUtterance) activeUtterance.volume = 0;
+        djSpeechActiveRef.current = false;
+        djMixEngineRef.current?.setInteractionActive(voiceSessionActiveRef.current);
+      }
+    };
+  }, [
+    partyMode,
+    djVoiceEnabled,
+    isPlaying,
+    currentTrack?.id,
+    currentTrack?.title,
+    currentTrack?.artist,
+    musicDirection.energy,
+    musicDirection.goal,
+    activeMode,
+    voiceSessionActive,
+    djSpeechRetryTick,
+  ]);
 
   const handleLyricsImport = async (file: File) => {
     const trackId = currentIdRef.current;
@@ -577,7 +933,7 @@ export function VibraModule() {
     return nextId ? tracks.find((track) => track.id === nextId) ?? null : null;
   }, [tracks, currentId, recentTrackIds, musicDirection, analysisRevision, autoDjEnabled, partyMode, activeMode, normalQueueIds, shuffleEnabled, repeatMode]);
   plannedNextTrackRef.current = plannedNextTrack;
-  // DJ transitions belong exclusively to DJ VIBRA / Fiesta PRO.
+  // DJ transitions belong exclusively to the single DJ VIBRA / Modo Fiesta console.
   // The ordinary player uses a single active deck and advances only on ended.
   djTransitionEnabledRef.current = shouldUseDjTransitions(autoDjEnabled, partyMode);
 
@@ -661,6 +1017,13 @@ export function VibraModule() {
             currentIdRef.current === candidate.id
           ) return;
           const ready = await engine.prepareNext(blob);
+          if (ready) {
+            const currentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
+              ? currentTrack.bpm * (engine.activeAudio.playbackRate || 1)
+              : null;
+            const nextBpm = (candidate.bpmConfidence ?? 0) >= 0.4 ? candidate.bpm : null;
+            engine.setIncomingTempoMatch(currentBpm, nextBpm);
+          }
           if (ready && plannedNextTrackRef.current?.id === candidate.id && djTransitionEnabledRef.current) {
             djPreparedTrackIdRef.current = candidate.id;
             setDjMixStatus("ready");
@@ -712,44 +1075,23 @@ export function VibraModule() {
     });
   }, []);
 
-  // On Android, ask permission once when VIBRA opens and import authorized audio locally.
-  // This is discovery, not a manual scan action; the normal library and original files stay intact.
+  // The full-device scan is explicit: VIBRA never starts importing audio just because the screen opened.
   useEffect(() => {
-    const bridge = getAndroidBridge();
-    if (!bridge) return;
-    let cancelled = false;
-
-    const syncAuthorizedAudio = async () => {
-      if (!bridge.hasAudioPermission()) {
-        bridge.requestAudioPermission();
-        return;
-      }
-      try {
-        const imported = await importAndroidAudioLibrary();
-        if (cancelled || imported.length === 0) return;
-        setTracks((previous) => {
-          const known = new Set(previous.map((track) => track.id));
-          return [...previous, ...imported.filter((track) => !known.has(track.id))]
-            .sort((left, right) => left.importedAt - right.importedAt);
-        });
-        setImportMsg(`${imported.length} canciones autorizadas se añadieron a la biblioteca local de VIBRA.`);
-      } catch (cause) {
-        if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "No se pudo importar el audio autorizado del dispositivo.");
-        }
-      }
-    };
-
+    if (!getAndroidBridge()) return;
     const onPermission = (event: Event) => {
       const detail = (event as CustomEvent<{ granted?: boolean }>).detail;
-      if (detail?.granted) void syncAuthorizedAudio();
+      if (detail?.granted && pendingAndroidScanRef.current) {
+        pendingAndroidScanRef.current = false;
+        startAndroidDeviceScanRef.current?.();
+      } else if (detail?.granted) {
+        setDeviceScanStatus("PERMISO CONCEDIDO · PULSA ESCANEAR DISPOSITIVO CUANDO QUIERAS.");
+      } else {
+        pendingAndroidScanRef.current = false;
+        setDeviceScanStatus("PERMISO DE AUDIO NO CONCEDIDO · LA BIBLIOTECA NO SE MODIFICÓ.");
+      }
     };
     window.addEventListener("hbg:audio-permission", onPermission);
-    void syncAuthorizedAudio();
-    return () => {
-      cancelled = true;
-      window.removeEventListener("hbg:audio-permission", onPermission);
-    };
+    return () => window.removeEventListener("hbg:audio-permission", onPermission);
   }, []);
 
   // Restore an interrupted scan as PAUSED. Never resume analysis automatically on app launch.
@@ -1395,7 +1737,7 @@ export function VibraModule() {
     setMusicDirection(checkpoint.direction);
     setRecentTrackIds(checkpoint.recentTrackIds.filter((id) => availableIds.has(id)));
     setAutoDjEnabled(true);
-    setPartyMode(false);
+    setPartyMode(true);
     activeSequenceRef.current = null;
     const restored = await loadTrackRef.current(
       checkpoint.currentTrackId,
@@ -1553,6 +1895,8 @@ export function VibraModule() {
       setError("Indica un objetivo musical para la sesión.");
       return;
     }
+    musicDirectionExplicitRef.current = true;
+    writeStoredValue("hbg_vibra_music_direction_explicit", "true");
     setMusicDirection(nextDirection);
     void learnFromModuleInteraction("vibra", directionInput).catch(() => undefined);
     setError(null);
@@ -1805,7 +2149,11 @@ export function VibraModule() {
       : { success: false, error: "La playlist fue encontrada, pero no se pudo iniciar el audio." };
   };
 
-  const activateMood = async (mode: MoodMode) => {
+  const activateMood = async (mode: MoodMode, explicit = true) => {
+    if (explicit) {
+      musicDirectionExplicitRef.current = true;
+      writeStoredValue("hbg_vibra_music_direction_explicit", "true");
+    }
     setActiveMode(mode);
     setMusicDirection((previous) => ({ ...previous, mood: mode }));
     if (mode === "normal") return { success: true, data: { mode, trackCount: tracksRef.current.length } };
@@ -1894,6 +2242,27 @@ export function VibraModule() {
     const unregister = [
       registerCancellableAction("music.play", async () => {
         const alreadyPlaying = audioRef.current?.paused === false;
+        const moodContext = hbgCore.recall<{
+          mood?: unknown;
+          updatedAt?: number;
+          musicIntentExplicit?: boolean;
+        }>("core.moodContext");
+        const moodMode = typeof moodContext?.mood === "string"
+          ? CORE_MOOD_TO_VIBRA_MODE[moodContext.mood]
+          : undefined;
+        const moodIsRecent = typeof moodContext?.updatedAt === "number" &&
+          Date.now() - moodContext.updatedAt < 10 * 60 * 1000;
+        if (
+          moodMode && moodIsRecent && !moodContext?.musicIntentExplicit &&
+          !musicDirection.goal.trim()
+        ) {
+          const moodPlayback = await activateMood(moodMode, false);
+          if (moodPlayback.success) {
+            return result(true, { ...((moodPlayback.data && typeof moodPlayback.data === "object") ? moodPlayback.data : {}), selectedFromUserMood: true });
+          }
+          // If the library has not finished its local mood analysis, preserve
+          // the normal Play fallback instead of blocking music playback.
+        }
         let started = alreadyPlaying;
         if (!started) {
           const selectedTrackId = currentIdRef.current;
@@ -1976,6 +2345,8 @@ export function VibraModule() {
         const text = String(payload?.text ?? payload?.goal ?? "").trim();
         const nextDirection = interpretMusicDirection(text, musicDirection);
         if (!nextDirection) return result(false, undefined, "No entendí el objetivo musical solicitado.");
+        musicDirectionExplicitRef.current = true;
+        writeStoredValue("hbg_vibra_music_direction_explicit", "true");
         setMusicDirection(nextDirection);
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
         const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
@@ -1998,14 +2369,15 @@ export function VibraModule() {
         const enabled = payload.enabled;
         if (enabled && !autoDjQueueIdsRef.current) autoDjQueueIdsRef.current = tracks.map((track) => track.id);
         setAutoDjEnabled(enabled);
+        setPartyMode(enabled);
         if (enabled) setView("dj");
-        else setPartyMode(false);
+        else setView((current) => current === "dj" ? "player" : current);
         if (enabled && audioRef.current?.paused !== false && tracks.length > 0) {
           if (audioRef.current?.src) {
             await togglePlay();
             if (audioRef.current && !audioRef.current.paused) return result(true, { enabled, isPlaying: true });
           }
-          const next = selectNextAutoDjTrack(tracks, currentId, recentTrackIds, { ...musicDirection, mood: partyMode ? undefined : activeMode });
+          const next = selectNextAutoDjTrack(tracks, currentId, recentTrackIds, { ...musicDirection, mood: undefined });
           if (!next) return result(false, undefined, tracks.length <= 1
             ? "Auto DJ necesita al menos dos canciones en la biblioteca para evitar repetir la misma pista."
             : "No se pudo encontrar una pista alternativa reproducible en la biblioteca.");
@@ -2018,7 +2390,7 @@ export function VibraModule() {
       }),
       registerCancellableAction("music.party", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
-          return result(false, undefined, "Indica si Modo Fiesta PRO debe activarse o desactivarse.");
+          return result(false, undefined, "Indica si Modo Fiesta debe activarse o desactivarse.");
         }
         const enabled = payload.enabled;
         setPartyMode(enabled);
@@ -2029,10 +2401,13 @@ export function VibraModule() {
           setMusicDirection((current) => ({ ...current, energy: "up" }));
           const autoDjResult = await hbgCore.dispatchAction("music.autoDj", { enabled: true });
           if (!autoDjResult.success) {
-            return result(false, undefined, autoDjResult.error ?? "No se pudo iniciar Auto DJ para Modo Fiesta PRO.");
+            return result(false, undefined, autoDjResult.error ?? "No se pudo iniciar el motor de mezcla de Modo Fiesta.");
           }
+        } else {
+          setAutoDjEnabled(false);
+          setView("player");
         }
-        return result(true, { enabled, autoDj: enabled || autoDjEnabled, view: enabled ? "dj" : undefined });
+        return result(true, { enabled, autoDj: enabled, view: enabled ? "dj" : "player" });
       }),
       hbgCore.registerAction("music.search", (payload) => {
         const query = normalizeMusicText(String(payload?.query ?? ""));
@@ -2230,7 +2605,25 @@ export function VibraModule() {
     setLibraryScanStatus("running");
 
     try {
+      // Audio analysis is a secondary workflow: keep its DSP code out of the player chunk.
+      const [audioAnalysisModule, moodModule] = await Promise.all([
+        import("./djAudioAnalysis"),
+        import("../core/moodEngine"),
+      ]);
+      const waitForIdleWindow = () => new Promise<void>((resolve) => {
+        const idleWindow = window as Window & {
+          requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+        };
+        if (typeof idleWindow.requestIdleCallback === "function") {
+          idleWindow.requestIdleCallback(() => resolve(), { timeout: 750 });
+        } else {
+          window.setTimeout(resolve, 32);
+        }
+      });
       while (libraryScanQueueRef.current.length > 0 && !libraryScanPauseRequestedRef.current) {
+        // Process one track per idle window so a large library cannot monopolize the UI thread.
+        await waitForIdleWindow();
+        if (libraryScanPauseRequestedRef.current) break;
         // Keep the current ID in the persisted queue until it finishes. If the app closes,
         // this song is safely retried on the next manual resume.
         const id = libraryScanQueueRef.current[0];
@@ -2243,9 +2636,9 @@ export function VibraModule() {
             const blob = await getAudioBlob(id);
             if (!blob) throw new Error("El archivo ya no está disponible en la biblioteca.");
             const needsAudioAnalysis = meta.beatStrength === undefined || meta.energyLevel === undefined || meta.impactStrength === undefined || meta.analyzedAt === undefined;
-            const analysis = needsAudioAnalysis ? await analyzeAudioBlob(blob, meta.duration) : {};
+            const analysis = needsAudioAnalysis ? await audioAnalysisModule.analyzeAudioBlob(blob, meta.duration) : {};
             const analyzedTrack = { ...meta, ...analysis };
-            const enriched = { ...analyzedTrack, moodScores: classifyTrackMoods(analyzedTrack) };
+            const enriched = { ...analyzedTrack, moodScores: moodModule.classifyTrackMoods(analyzedTrack) };
             await saveTrackMeta(enriched);
             setTracks((previous) => previous.map((track) => track.id === id ? enriched : track));
             setAnalysisRevision((previous) => previous + 1);
@@ -2427,8 +2820,6 @@ export function VibraModule() {
     setDeviceScanStatus("ESCANEANDO");
     let imported = 0;
     let duplicates = 0;
-    let shortFiles = 0;
-    let voiceNotes = 0;
     let failed = 0;
     let unsupported = 0;
     let quotaExceeded = false;
@@ -2451,15 +2842,11 @@ export function VibraModule() {
             continue;
           }
 
-          const voiceNoteName = /(?:whatsapp[ _-]*audio|voice[ _-]*note|nota[ _-]*de[ _-]*voz|grabaci[oó]n|recording|voice[ _-]*memo|audio[ _-]*message|^ptt[ _-])/i.test(file.name);
-          if (voiceNoteName && !includeVoiceNotes) {
-            voiceNotes++;
-            continue;
-          }
-          const duration = await getAudioDuration(file);
-          if (!Number.isFinite(duration) || (duration < 60 && !includeShortDeviceAudio)) {
-            shortFiles++;
-            continue;
+          let duration = 0;
+          try {
+            duration = await getAudioDuration(file);
+          } catch {
+            // Keep the authorized audio file; unknown duration only limits duplicate matching.
           }
 
           const parsed = parseFilename(file.name);
@@ -2543,12 +2930,61 @@ export function VibraModule() {
       setDeviceScanStatus(
         quotaExceeded
           ? "ESCANEO PARCIAL · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
+            unsupported + " NO COMPATIBLES · " + failed + " ERRORES · " +
             "ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA."
           : "ESCANEO TERMINADO · " + imported + " NUEVAS · " + duplicates + " DUPLICADAS · " +
-            shortFiles + " CORTAS · " + voiceNotes + " NOTAS DE VOZ · " + unsupported + " NO COMPATIBLES · " + failed + " ERRORES"
+            unsupported + " NO COMPATIBLES · " + failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
       );
     }
+  };
+
+  const startAndroidDeviceScan = async () => {
+    if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
+    const bridge = getAndroidBridge();
+    if (!bridge) {
+      setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIASTORE.");
+      return;
+    }
+    if (!bridge.hasAudioPermission()) {
+      pendingAndroidScanRef.current = true;
+      setDeviceScanStatus("ESPERANDO AUTORIZACIÓN DE AUDIO DEL SISTEMA…");
+      bridge.requestAudioPermission();
+      return;
+    }
+
+    androidScanInProgressRef.current = true;
+    setDeviceScanStatus("PREPARANDO ESCANEO DEL DISPOSITIVO…");
+    try {
+      const result = await importAndroidAudioLibrary((processed, total) => {
+        setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
+      });
+      const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
+      setTracks(refreshed);
+      setImportMsg(result.imported.length
+        ? `✓ ${result.imported.length} canciones nuevas incorporadas desde el dispositivo.`
+        : "✓ Biblioteca del dispositivo revisada; no hay canciones nuevas para importar.");
+      setDeviceScanStatus(
+        "ESCANEO TERMINADO · " + result.imported.length + " NUEVAS · " +
+        result.exactDuplicates + " DUPLICADAS · " + result.alreadyRegistered + " YA REGISTRADAS · " +
+                result.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+      );
+    } catch (cause) {
+      setDeviceScanStatus("ESCANEO INTERRUMPIDO · REVISA EL PERMISO O EL ESPACIO DISPONIBLE.");
+      setError(cause instanceof Error ? cause.message : "No se pudo escanear el audio del dispositivo.");
+    } finally {
+      androidScanInProgressRef.current = false;
+    }
+  };
+  startAndroidDeviceScanRef.current = () => { void startAndroidDeviceScan(); };
+
+  const importFromLibrary = () => {
+    setError(null);
+    setImportMsg(null);
+    if (getAndroidBridge()) {
+      void startAndroidDeviceScan();
+      return;
+    }
+    void startDeviceDirectoryScan();
   };
 
   const startDeviceDirectoryScan = async () => {
@@ -2573,78 +3009,6 @@ export function VibraModule() {
       setDeviceScanStatus("NO SE PUDO ACCEDER A LA CARPETA. REVISA EL PERMISO Y VUELVE A INTENTAR.");
       setError(cause instanceof Error ? cause.message : "No se pudo leer la carpeta seleccionada.");
     }
-  };
-
-  const handleImport = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setImporting(true);
-    setImportMsg(null);
-    let imported = 0;
-    let failed = 0;
-    let quotaExceeded = false;
-
-    const supported = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-m4a", "audio/mp4"];
-
-    for (const file of Array.from(files)) {
-      let pendingTrackId: string | null = null;
-      try {
-        if (!supported.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|flac|aac|m4a)$/i)) {
-          failed++;
-          continue;
-        }
-        const id = `track_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        pendingTrackId = id;
-        const { title, artist } = parseFilename(file.name);
-        // File ya es un Blob: guardarlo directamente evita duplicar el archivo completo en RAM.
-        const blob: Blob = file;
-        const dur = await getAudioDuration(blob);
-
-        const meta: TrackMeta = {
-          id, title, artist, album: "", duration: dur,
-          size: file.size, type: file.type || "audio/mpeg",
-          importedAt: Date.now(),
-        };
-
-        await saveAudioBlob(id, blob);
-        await saveTrackMeta(meta);
-        setTracks((prev) => [...prev, meta]);
-        // Auto DJ recogerá esta pista en su cola local de análisis progresivo.
-        imported++;
-
-        // Auto-select first imported track
-        if (imported === 1) {
-          setCurrentId(id);
-          loadTrack(id, false);
-        }
-      } catch (cause) {
-        if (isStorageQuotaExceeded(cause)) {
-          quotaExceeded = true;
-          if (pendingTrackId) {
-            try { await deleteAudioBlob(pendingTrackId); } catch {}
-            try { await deleteTrackMeta(pendingTrackId); } catch {}
-          }
-          failed++;
-          break;
-        }
-        failed++;
-      }
-    }
-
-    if (quotaExceeded) {
-      setImportMsg(
-        imported > 0
-          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""} · almacenamiento insuficiente; libera espacio y reintenta.`
-          : "✗ Almacenamiento del navegador insuficiente. Libera espacio y reintenta."
-      );
-    } else {
-      setImportMsg(
-        imported > 0
-          ? `✓ ${imported} canción${imported > 1 ? "es" : ""} importada${imported > 1 ? "s" : ""}${failed > 0 ? ` · ${failed} no compatible${failed > 1 ? "s" : ""}` : ""}`
-          : "✗ No se pudo importar — verifica el formato del archivo"
-      );
-    }
-    setTimeout(() => setImportMsg(null), 5000);
-    setImporting(false);
   };
 
   const deleteTrack = async (id: string) => {
@@ -2775,8 +3139,12 @@ export function VibraModule() {
   };
 
   const filteredTracks = tracks
-    .filter((t) => !filterFavs || favorites.has(t.id))
+    .filter((t) => libraryFilter !== "favorites" || favorites.has(t.id))
+    .filter((t) => libraryFilter !== "history" || recentTrackIds.includes(t.id))
     .filter((t) => !searchQ || t.title.toLowerCase().includes(searchQ.toLowerCase()) || t.artist.toLowerCase().includes(searchQ.toLowerCase()));
+  if (libraryFilter === "history") {
+    filteredTracks.sort((left, right) => recentTrackIds.indexOf(left.id) - recentTrackIds.indexOf(right.id));
+  }
 
   const normalQueueTracks = useMemo(
     () => normalQueueIds.map((id) => tracks.find((track) => track.id === id)).filter((track): track is TrackMeta => Boolean(track)),
@@ -2797,6 +3165,24 @@ export function VibraModule() {
   const progressPct = Math.round(progress * 100);
   const horasEscuchadas = Math.round(tracks.reduce((a, t) => a + t.duration, 0) / 60);
 
+  // Contextual listening suggestion recovered from the standalone VIBRA PRO insights.
+  // It is advisory and uses only the device's local clock and the user's local library.
+  const profileTimeMoodSuggestion = (() => {
+    const hour = new Date().getHours();
+    if (hour >= 6 && hour < 12) return { mode: "happy" as MoodMode, label: "MAÑANA ACTIVA", note: "Un impulso luminoso para empezar el día." };
+    if (hour >= 12 && hour < 15) return { mode: "dance" as MoodMode, label: "ENERGÍA DE MEDIODÍA", note: "Ritmo y movimiento para recargar." };
+    if (hour >= 15 && hour < 19) return { mode: "chill" as MoodMode, label: "TARDE TRANQUILA", note: "Baja el ritmo y deja fluir la tarde." };
+    if (hour >= 19 && hour < 23) return { mode: "party" as MoodMode, label: "NOCHE VIBRA", note: "Activa la sesión y eleva la energía." };
+    return { mode: "ambient" as MoodMode, label: "MADRUGADA AMBIENT", note: "Una atmósfera suave para cerrar el día." };
+  })();
+  const profileRecentTracks = recentTrackIds
+    .slice(0, 4)
+    .map((id) => tracks.find((track) => track.id === id))
+    .filter((track): track is TrackMeta => Boolean(track));
+  const profileAnalyzedTrackCount = tracks.filter(
+    (track) => (track.bpmConfidence ?? 0) >= 0.25 || (track.keyConfidence ?? 0) >= 0.25,
+  ).length;
+
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
     { id: "player", label: "Inicio", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
@@ -2804,25 +3190,25 @@ export function VibraModule() {
     { id: "perfil", label: "Perfil", icon: "◉" },
   ];
 
-  const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "player", label: "REPRODUCTOR" },
-    { id: "dj", label: "DJ VIBRA" },
-    { id: "library", label: "BIBLIOTECA" },
-    { id: "playlists", label: "PLAYLISTS" },
-    { id: "modes", label: "MODOS" },
-    { id: "eq", label: "EQ PRO" },
-    { id: "perfil", label: "PERFIL" },
-    { id: "universo", label: "UNIVERSO HBG" },
-    { id: "scan", label: "DUPLICADOS" },
+  // Secondary tools stay in a compact visible grid; the four primary screens live in the bottom navigation.
+  const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
+    { id: "dj", label: "MODO FIESTA", icon: "♛" },
+    { id: "modes", label: "MOOD", icon: "✦" },
+    { id: "eq", label: "EQ PRO", icon: "≋" },
+    { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
+    { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
+    { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
+    { id: "focus", label: "FOCUS", icon: "◎" },
+    { id: "relax", label: "RELAX", icon: "☾" },
   ];
 
   return (
-    <div>
+    <div className="hbg-vibra-pro">
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
         <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>◉</span>
         <div className="mod-title-group">
-          <div className="mod-title">VIBRA PRO</div>
-          <div className="mod-subtitle">// motor de audio · {mood.label} · {mood.bpm[0]}–{mood.bpm[1]} BPM</div>
+          <div className="mod-title">VIBRA HBG</div>
+          <div className="mod-subtitle">Tu música, tu energía · {mood.label}</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
@@ -2831,11 +3217,20 @@ export function VibraModule() {
       </div>
 
       {/* Sub-nav */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
+      <div className="vibra-subnav" role="group" aria-label="Herramientas secundarias de VIBRA" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
         {NAV_ITEMS.map((n) => (
-          <button key={n.id} onClick={() => setView(n.id)}
+          <button type="button" className="vibra-subnav-button" key={n.id} aria-current={view === n.id ? "page" : undefined} onClick={() => {
+            if (n.id === "dj" && !partyMode) {
+              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
+                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
+              });
+              return;
+            }
+            setView(n.id);
+          }}
             style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
-            {n.label}
+            <span className="vibra-subnav-icon" aria-hidden="true">{n.icon}</span>
+            <span>{n.label}</span>
           </button>
         ))}
       </div>
@@ -2853,12 +3248,12 @@ export function VibraModule() {
       )}
 
       {view === "dj" && (
-        <section className={`hbg-card vibra-dj-console ${partyMode ? "is-party" : ""}`} aria-label="Consola DJ VIBRA">
+        <section className={`hbg-card vibra-dj-console ${partyMode ? "is-party" : ""}`} aria-label="Cabina única DJ VIBRA · Modo Fiesta">
           <header className="vibra-dj-header">
             <div>
-              <div className="vibra-dj-eyebrow">VIBRA PRO / LIVE SESSION</div>
-              <h2 className="vibra-dj-title">DJ CONSOLE</h2>
-              <p className="vibra-dj-subtitle">Una sola cabina. Auto DJ dirige la sesión; Fiesta PRO eleva su energía.</p>
+              <div className="vibra-dj-eyebrow">VIBRA PRO / MODO FIESTA</div>
+              <h2 className="vibra-dj-title">DJ VIBRA</h2>
+              <p className="vibra-dj-subtitle">Una sola cabina y un solo DJ. Auto DJ es el motor de mezcla que trabaja dentro de esta sesión.</p>
             </div>
             <div className={`vibra-dj-live ${isPlaying ? "is-live" : ""}`} aria-live="polite">
               <span className="vibra-dj-live-dot" />
@@ -2886,9 +3281,43 @@ export function VibraModule() {
             </div>
           )}
 
+          <div className="hbg-card" style={{ margin: "12px 0", padding: 12, border: `1px solid ${ambientAnalysisStatus === "active" ? "var(--neon-pink)" : "var(--border-dim)"}` }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <div>
+                <div className="vibra-dj-section-label">LECTURA DEL AMBIENTE</div>
+                <strong style={{ display: "block", marginTop: 4, fontSize: 12 }}>
+                  {ambientAnalysisStatus === "active"
+                    ? ({ quiet: "AMBIENTE TRANQUILO", normal: "AMBIENTE MODERADO", lively: "AMBIENTE ACTIVO", loud: "AMBIENTE MUY ACTIVO" }[ambientSnapshot?.level ?? "normal"])
+                    : ambientAnalysisStatus === "starting" ? "SOLICITANDO MICRÓFONO…" : "ANÁLISIS AMBIENTAL DESACTIVADO"}
+                </strong>
+                <small style={{ display: "block", marginTop: 4, color: "var(--text-muted)", fontSize: 10 }}>
+                  {ambientAnalysisStatus === "active"
+                    ? "Medición local de intensidad sonora; Auto DJ adapta la energía si no fijaste otra dirección musical."
+                    : "Actívalo cuando quieras. El audio no se graba ni se envía."}
+                </small>
+              </div>
+              <button
+                type="button"
+                className={ambientAnalysisStatus === "active" ? "hbg-btn hbg-btn-ghost" : "hbg-btn hbg-btn-primary"}
+                aria-pressed={ambientAnalysisStatus === "active"}
+                disabled={ambientAnalysisStatus === "starting" || !partyMode}
+                onClick={() => ambientAnalysisStatus === "active"
+                  ? void stopPartyAmbientAnalysis()
+                  : void startPartyAmbientAnalysis()}
+              >
+                {ambientAnalysisStatus === "starting" ? "CONECTANDO…" : ambientAnalysisStatus === "active" ? "DETENER ESCUCHA" : "ANALIZAR AMBIENTE"}
+              </button>
+            </div>
+            {ambientAnalysisStatus === "active" && ambientSnapshot && (
+              <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+                NIVEL {Math.round(ambientSnapshot.energy * 100)}% · ACTUALIZADO {new Date(ambientSnapshot.sampledAt).toLocaleTimeString()}
+              </div>
+            )}
+          </div>
+
           <div className="vibra-dj-stage">
             <div className="vibra-dj-stage-top">
-              <span>{partyMode ? "FIESTA PRO / HIGH ENERGY" : autoDjEnabled ? "AUTO DJ / SESSION CONTROL" : "MANUAL / SESSION READY"}</span>
+              <span>{partyMode ? "MODO FIESTA / ENERGÍA ALTA" : "MODO FIESTA / CONTROL MANUAL"}</span>
               <span>{tracks.length} PISTAS LOCALES</span>
             </div>
 
@@ -2940,34 +3369,66 @@ export function VibraModule() {
             <div className="vibra-dj-stage-foot">
               <span>{isPlaying ? "AUDIO ACTIVO" : "REPRODUCCIÓN DETENIDA"}</span>
               <span>{audioAnalyser ? "ESPECTRO REAL" : "ESPECTRO NO DISPONIBLE"}</span>
+              <span>{djMixEngineRef.current && Math.abs(djMixEngineRef.current.incomingAudio.playbackRate - 1) > 0.001
+                ? `AJUSTE TEMPO ${Math.round((djMixEngineRef.current.incomingAudio.playbackRate - 1) * 100)}%`
+                : "TEMPO BASE"}</span>
               <span>
                 {djMixStatus === "mixing" ? "CROSSFADE EN CURSO" :
                   djMixStatus === "ready" ? "SIGUIENTE DECK LISTO" :
                     djMixStatus === "preloading" ? "PREPARANDO SIGUIENTE" :
-                      djMixEngineRef.current ? "MIXER 2 DECKS LISTO" : "MIXER SIMPLE"}
+                      djMixEngineRef.current ? "Mezcla inteligente preparada" : "Reproducción continua"}
               </span>
             </div>
           </div>
 
+          <div className="vibra-dj-deck-grid" aria-label="Decks A y B de DJ VIBRA">
+            {([
+              { deck: djMixEngineRef.current?.activeDeck ?? "A", role: "EN AIRE", track: currentTrack, active: true },
+              { deck: djMixEngineRef.current?.incomingDeck ?? "B", role: "ENTRANTE", track: plannedNextTrack, active: false },
+            ] as const).map((deck) => (
+              <article
+                key={deck.deck}
+                className={`vibra-dj-deck ${deck.active ? "is-active" : "is-next"} ${!deck.active && (djMixStatus === "ready" || djMixStatus === "mixing") ? "is-prepared" : ""}`}
+                aria-label={`Deck ${deck.deck} ${deck.role}`}
+              >
+                <div className="vibra-dj-deck-top">
+                  <span>DECK {deck.deck}</span>
+                  <span className="vibra-dj-deck-state">
+                    {deck.active ? "● EN AIRE" :
+                      djMixStatus === "mixing" ? "↔ MEZCLANDO" :
+                        djMixStatus === "ready" ? "● PREPARADO" :
+                          djMixStatus === "preloading" ? "◌ CARGANDO" : "◌ EN ESPERA"}
+                  </span>
+                </div>
+                <strong title={deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}>
+                  {deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}
+                </strong>
+                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "—")}</small>
+                <small>{formatDjAnalysis(deck.track)}</small>
+              </article>
+            ))}
+          </div>
+
+          <div className="vibra-dj-energy" aria-label="Energía estimada de la pista actual">
+            <div className="vibra-dj-energy-top">
+              <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
+              <strong>{currentTrack?.energyLevel !== undefined
+                ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
+                : "PENDIENTE"}</strong>
+            </div>
+            <div className="vibra-dj-energy-meter" role="img" aria-label={currentTrack?.energyLevel !== undefined
+              ? `Energía estimada ${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)} por ciento`
+              : "Energía de pista aún no analizada"}>
+              <span style={{ width: currentTrack?.energyLevel !== undefined
+                ? `${Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100}%`
+                : "0%" }} />
+            </div>
+            <small>{musicDirection.energy === "up" ? "DIRECCIÓN DE SESIÓN: SUBIR ENERGÍA" : "DIRECCIÓN DE SESIÓN: ESTABLE"} · {currentTrack?.energyLevel !== undefined
+              ? "Energía estimada de la pista actual."
+              : "No se ha estimado la energía de esta pista."}</small>
+          </div>
+
           <div className="vibra-dj-mode-grid">
-            <button
-              type="button"
-              className={`vibra-dj-mode ${autoDjEnabled ? "is-active" : ""}`}
-              aria-pressed={autoDjEnabled}
-              onClick={() => {
-                const enabled = !autoDjEnabled;
-                void hbgCore.dispatchAction("music.autoDj", { enabled }).then((actionResult) => {
-                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo cambiar Auto DJ.");
-                });
-              }}
-            >
-              <span className="vibra-dj-mode-icon">◉</span>
-              <span className="vibra-dj-mode-copy">
-                <strong>AUTO DJ</strong>
-                <small>{autoDjEnabled ? "CONDUCCIÓN AUTOMÁTICA ACTIVA" : "SELECCIÓN AUTOMÁTICA DESACTIVADA"}</small>
-              </span>
-              <span className="vibra-dj-mode-state">{autoDjEnabled ? "ON" : "OFF"}</span>
-            </button>
             <button
               type="button"
               className={`vibra-dj-mode vibra-dj-party ${partyMode ? "is-active" : ""}`}
@@ -2975,27 +3436,44 @@ export function VibraModule() {
               onClick={() => {
                 const enabled = !partyMode;
                 void hbgCore.dispatchAction("music.party", { enabled }).then((actionResult) => {
-                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo activar Modo Fiesta PRO.");
+                  if (!actionResult.success) setError(actionResult.error ?? "No se pudo cambiar Modo Fiesta.");
                 });
               }}
             >
               <span className="vibra-dj-mode-icon">✦</span>
               <span className="vibra-dj-mode-copy">
-                <strong>FIESTA PRO</strong>
-                <small>{partyMode ? "PERFIL DE FIESTA ACTIVO" : "ACTIVA EL PERFIL DE FIESTA"}</small>
+                <strong>MODO FIESTA</strong>
+                <small>{partyMode ? "SESIÓN DJ ACTIVA · AUTO DJ CONDUCE LA MEZCLA" : "ACTIVA LA ÚNICA CABINA DJ VIBRA"}</small>
               </span>
-              <span className="vibra-dj-mode-state">{partyMode ? "ON" : "OFF"}</span>
+              <span className="vibra-dj-mode-state">{partyMode ? "ACTIVO" : "INICIAR"}</span>
             </button>
           </div>
 
           <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div>
-              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · ANIMACIÓN DE VOZ</div>
+              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · VOZ Y KARAOKE</div>
               <small style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>Anuncios hablados locales durante Modo Fiesta. La música baja temporalmente y continúa sonando.</small>
             </div>
-            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={djVoiceEnabled} onClick={() => setDjVoiceEnabled((enabled) => !enabled)}>
-              VOZ {djVoiceEnabled ? "ACTIVA" : "INACTIVA"}
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={djVoiceEnabled} onClick={() => {
+                setDjVoiceEnabled((enabled) => {
+                  const next = !enabled;
+                  writeStoredValue("hbg_vibra_dj_voice", String(next));
+                  return next;
+                });
+              }}>
+                VOZ {djVoiceEnabled ? "ACTIVA" : "INACTIVA"}
+              </button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeEnabled} onClick={() => {
+                setKaraokeEnabled((enabled) => {
+                  const next = !enabled;
+                  writeStoredValue("hbg_vibra_karaoke_enabled", String(next));
+                  return next;
+                });
+              }}>
+                KARAOKE {karaokeEnabled ? "ACTIVO" : "INACTIVO"}
+              </button>
+            </div>
           </div>
 
           <div className="vibra-dj-direction-panel">
@@ -3018,9 +3496,9 @@ export function VibraModule() {
             </div>
           </div>
 
-          {partyMode && (
+          {partyMode && karaokeEnabled && (
             <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
-              <div className="section-title">// KARAOKE · MODO FIESTA PRO</div>
+              <div className="section-title">// KARAOKE · MODO FIESTA</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
                 <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!currentTrack}>IMPORTAR LETRA .LRC</button>
                 <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => {
@@ -3089,21 +3567,10 @@ export function VibraModule() {
           </div>
 
           <p className="vibra-dj-footnote">
-            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Prepara el siguiente deck y realiza crossfade cuando Web Audio está disponible; el beatmatching con sincronización de tempo y el análisis ambiental aún no están implementados.
+            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid y la separación inteligente de señales del ambiente no están implementados. El análisis ambiental básico mide intensidad sonora local con permiso del micrófono; no graba ni interpreta conversaciones.
           </p>
         </section>
       )}
-
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,audio/*"
-        multiple
-        style={{ display: "none" }}
-        onChange={(e) => handleImport(e.target.files)}
-        onClick={(e) => { (e.target as HTMLInputElement).value = ""; }}
-      />
 
       {/* Bulk folder selection for browsers without the native Android MediaStore bridge. */}
       <input
@@ -3116,18 +3583,64 @@ export function VibraModule() {
         onChange={(event) => { void handleDeviceScan(event.target.files); }}
         onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
       />
+      {/* SUBIR MÚSICA — pantalla dedicada de importación local */}
+      {view === "upload" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Subir música a VIBRA">
+          <div className="vibra-screen-kicker">VIBRA PRO / BIBLIOTECA LOCAL</div>
+          <div className="vibra-upload-orbit" aria-hidden="true">↑</div>
+          <h2 className="vibra-screen-title">SUBIR MÚSICA</h2>
+          <p className="vibra-screen-copy">Añade audio desde tu dispositivo. VIBRA lo organiza en tu biblioteca local; tus archivos originales no se modifican.</p>
+          <div className="vibra-upload-formats" aria-label="Formatos compatibles">
+            {["MP3","WAV","OGG","FLAC","AAC","M4A"].map((format) => <span key={format}>{format}</span>)}
+          </div>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")}>
+            {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ SELECCIONAR MÚSICA"}
+          </button>
+          <button type="button" className="hbg-btn hbg-btn-ghost vibra-screen-action" onClick={() => setView("library")}>ABRIR BIBLIOTECA · {tracks.length} PISTAS</button>
+          {(deviceScanStatus || importMsg) && <div role="status" aria-live="polite" className="vibra-screen-status">{deviceScanStatus || importMsg}</div>}
+        </section>
+      )}
+
+      {/* FOCUS — pantalla dedicada, intención aplicada a la reproducción existente */}
+      {view === "focus" && (
+        <section className="hbg-card vibra-mode-screen vibra-focus-screen" aria-label="Modo Focus">
+          <div className="vibra-screen-kicker">VIBRA PRO / CONCENTRACIÓN</div>
+          <div className="vibra-focus-orb" aria-hidden="true"><span>◎</span></div>
+          <h2 className="vibra-screen-title">FOCUS</h2>
+          <div className="vibra-focus-duration">{String(Math.floor(focusSeconds / 60)).padStart(2, "0") + ":" + String(focusSeconds % 60).padStart(2, "0")} <span>{focusRunning ? "SESIÓN EN CURSO" : focusSeconds === 0 ? "SESIÓN COMPLETADA" : "SESIÓN · 25 MIN"}</span></div>
+          <p className="vibra-screen-copy">Un entorno sonoro estable para trabajar, estudiar o crear. Activa la intención Focus y continúa desde el reproductor compacto.</p>
+          <div className="vibra-mode-chips"><span>AMBIENTE CONTROLADO</span><span>BAJA DISTRACCIÓN</span><span>SESIÓN 25 MIN</span></div>
+          <div className="vibra-focus-actions"><button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" disabled={focusSeconds === 0} onClick={() => { if (!focusRunning) { void activateMood("focus").then((result) => { if (!result.success && result.error) setError(result.error); else setFocusRunning(true); }); } else setFocusRunning(false); }}>{focusRunning ? "Ⅱ PAUSAR FOCUS" : "▶ " + (focusSeconds === 0 ? "SESIÓN FINALIZADA" : "INICIAR FOCUS")}</button><button type="button" className="hbg-btn hbg-btn-ghost vibra-screen-action" onClick={() => { setFocusRunning(false); setFocusSeconds(25 * 60); }}>↻ REINICIAR · 25 MIN</button></div>
+        </section>
+      )}
+
+      {/* RELAX — paisaje lunar y soundscapes para la intención chill */}
+      {view === "relax" && (
+        <section className="hbg-card vibra-mode-screen vibra-relax-screen" aria-label="Modo Relax">
+          <div className="vibra-screen-kicker">VIBRA PRO / PAUSA Y RECUPERACIÓN</div>
+          <div className="vibra-relax-landscape" aria-hidden="true"><div className="vibra-relax-moon" /><div className="vibra-relax-horizon" /></div>
+          <h2 className="vibra-screen-title">RELAX</h2>
+          <p className="vibra-screen-copy">Baja la intensidad y deja espacio para respirar. Elige una atmósfera visual y activa la intención Chill; el audio continúa bajo el control del reproductor.</p>
+          <div className="vibra-relax-soundscapes" aria-label="Paisajes sonoros sugeridos">
+            {["LLUVIA","OCÉANO","BOSQUE","VIENTO"].map((scene,index) => <button type="button" key={scene} data-scene={index} aria-pressed={relaxScene === scene} onClick={() => setRelaxScene(scene)}>{scene}</button>)}
+          </div>
+          <div className="vibra-mode-chips"><span>ATMÓSFERA SUAVE</span><span>ENERGÍA BAJA</span><span>PAUSA CONSCIENTE</span></div>
+          <button type="button" className="hbg-btn hbg-btn-primary vibra-screen-action" onClick={() => { void activateMood("chill").then((result) => { if (!result.success && result.error) setError(result.error); else setView("player"); }); }}>☾ ACTIVAR RELAX · {relaxScene}</button>
+        </section>
+      )}
+
       {/* PLAYER */}
       {view === "player" && (
-        <div style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
-          <div className="hbg-card hbg-card-accent" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
+        <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
+          <div className="hbg-card hbg-card-accent vibra-player-card" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
             {/* Visualizer */}
-            <div style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
+            <div className="vibra-visualizer-stage" style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
               <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
             </div>
 
             {/* Track info */}
             {currentTrack ? (
-              <div style={{ textAlign: "center", marginBottom: 14 }}>
+              <div className="vibra-track-info" style={{ textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: isPlaying ? mood.color : "var(--text-primary)", textShadow: isPlaying ? `0 0 16px ${mood.color}` : "none", marginBottom: 4, letterSpacing: "0.06em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {currentTrack.title}
                 </div>
@@ -3140,9 +3653,6 @@ export function VibraModule() {
             ) : (
               <div style={{ textAlign: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 6 }}>Sin música importada</div>
-                <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()} style={{ margin: "0 auto" }}>
-                  ↑ IMPORTAR MÚSICA
-                </button>
               </div>
             )}
 
@@ -3186,6 +3696,11 @@ export function VibraModule() {
                   {currentId && favorites.has(currentId) ? "★" : "☆"}
                 </span>
               </button>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
@@ -3238,47 +3753,54 @@ export function VibraModule() {
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => fileInputRef.current?.click()} disabled={importing}>
-              {importing ? "◎ IMPORTANDO..." : "↑ IMPORTAR MÚSICA"}
+          <div className="vibra-player-shortcuts">
+            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>
+              ♫ BIBLIOTECA <span>{tracks.length} pistas</span>
             </button>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => setView("library")}>
-              ⬡ BIBLIOTECA ({tracks.length})
-            </button>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center", fontSize: 9 }} onClick={() => setView("modes")}>
-              ◆ {mood.label}
+            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("modes")}>
+              ◈ MOOD <span>{mood.label}</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="vibra-party-entry"
+            onClick={() => {
+              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
+                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
+              });
+            }}
+          >
+            <span className="vibra-party-entry-crown" aria-hidden="true">♛</span>
+            <span className="vibra-party-entry-copy">
+              <strong>MODO FIESTA PRO</strong>
+              <small>Auto DJ · mezcla continua en una sola cabina</small>
+            </span>
+            <b aria-hidden="true">→</b>
+          </button>
         </div>
       )}
 
       {/* DUPLICADOS — herramienta independiente; no forma parte del análisis musical de Auto DJ. */}
       {view === "scan" && (
         <>
-          <div className="hbg-card" style={{ marginTop: 10, border: "1px solid var(--border-dim)" }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ESCANEAR CARPETA DE MÚSICA</div>
+          <div className="hbg-card" style={{ marginTop: 10 }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700 }}>ANÁLISIS DE BIBLIOTECA PARA AUTO DJ</div>
             <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.6 }}>
-              En la PWA, autoriza una carpeta y VIBRA recorrerá sus subcarpetas. En Android nativo, VIBRA puede importar la biblioteca mediante el permiso de audio del sistema. Los archivos originales no se mueven ni se suben.
+              Analiza las canciones guardadas localmente para estimar BPM, energía, ritmo y tonalidad. Auto DJ reutiliza los resultados y prepara sus siguientes candidatas.
             </p>
-            <button type="button" className="hbg-btn hbg-btn-primary" style={{ marginTop: 8 }} onClick={() => { void startDeviceDirectoryScan(); }} disabled={deviceScanStatus === "ESCANEANDO"}>
-              {deviceScanStatus === "ESCANEANDO" ? "◎ ESCANEANDO…" : "⌕ AUTORIZAR CARPETA Y ESCANEAR"}
-            </button>
-            <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <input type="checkbox" checked={includeShortDeviceAudio} onChange={(event) => setIncludeShortDeviceAudio(event.target.checked)} />
-                Permitir archivos de menos de 60 segundos
-              </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <input type="checkbox" checked={includeVoiceNotes} onChange={(event) => setIncludeVoiceNotes(event.target.checked)} />
-                Incluir archivos que parecen notas de voz
-              </label>
+            <div style={{ display: "flex", gap: 8, marginTop: 9, flexWrap: "wrap" }}>
+              <button type="button" className="hbg-btn hbg-btn-primary" onClick={startLibraryScan} disabled={libraryScanStatus === "running" || libraryScanStatus === "pausing" || tracks.length === 0}>
+                {libraryScanStatus === "paused" ? "▶ REANUDAR ANÁLISIS" : libraryScanStatus === "running" ? "◎ ANALIZANDO…" : "▶ ANALIZAR BIBLIOTECA"}
+              </button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLibraryScan} disabled={libraryScanStatus !== "running"}>PAUSAR</button>
             </div>
-            {deviceScanStatus && <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>{deviceScanStatus}</div>}
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginTop: 7 }}>
-              La huella SHA-256 se calcula de forma secuencial en archivos de hasta 32 MB para evitar picos de memoria. Archivos grandes se importan sin hash.
-            </p>
+            <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
+              {libraryScanStatus === "idle" ? "ANÁLISIS PENDIENTE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
+              {libraryScanProgress.currentTitle ? " · " + libraryScanProgress.currentTitle : ""}
+              {libraryScanProgress.total > 0 ? " · " + Math.round(libraryScanProgress.processed / libraryScanProgress.total * 100) + "%" : ""}
+            </div>
           </div>
-        <section className="hbg-card" aria-label="Revisión independiente de duplicados">
+          <section className="hbg-card" aria-label="Revisión independiente de duplicados">
           <div className="section-title">// REVISIÓN DE DUPLICADOS</div>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", lineHeight: 1.6 }}>
             Esta revisión es independiente de Auto DJ. Compara canciones de la biblioteca local y nunca elimina archivos sin tu confirmación.
@@ -3321,20 +3843,73 @@ export function VibraModule() {
         </section>
         </>
       )}
+      {/* QUEUE — cola real de reproducción, reordenable */}
+      {view === "queue" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Cola de reproducción">
+          <div className="vibra-screen-kicker">TU SIGUIENTE SESIÓN</div>
+          <h2 className="vibra-screen-title">Cola de reproducción</h2>
+          <p className="vibra-screen-copy">{normalQueueIds.length} canciones en la cola. Puedes cambiar el orden o quitar pistas sin detener la reproducción actual.</p>
+          <div className="vibra-queue-list">
+            {normalQueueIds.map((id, index) => {
+              const track = tracks.find((candidate) => candidate.id === id);
+              if (!track) return null;
+              return <div className="vibra-queue-row" key={id}>
+                <span className="vibra-queue-grip" aria-hidden="true">⠿</span>
+                <button type="button" className="vibra-queue-track" onClick={() => { void loadTrack(id, true); setView("player"); }}>
+                  <span className="vibra-queue-art" aria-hidden="true">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span>
+                </button>
+                <button type="button" className="vibra-queue-icon" aria-label={`Mover ${track.title} arriba`} disabled={index===0} onClick={() => setNormalQueueIds((ids) => { const next=[...ids]; [next[index-1],next[index]]=[next[index],next[index-1]]; return next; })}>↑</button>
+                <button type="button" className="vibra-queue-icon" aria-label={`Quitar ${track.title} de la cola`} onClick={() => setNormalQueueIds((ids) => ids.filter((item) => item!==id))}>×</button>
+              </div>;
+            })}
+            {normalQueueIds.length===0 && <div className="vibra-profile-empty">Tu cola está vacía. Añade canciones desde Biblioteca para preparar tu próxima sesión.</div>}
+          </div>
+          <div className="vibra-queue-actions"><button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>Añadir música</button><button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setNormalQueueIds([])} disabled={!normalQueueIds.length}>Limpiar cola</button></div>
+        </section>
+      )}
+
+      {/* FAVORITES AND HISTORY — vistas dedicadas con datos reales */}
+      {view === "history" && (
+        <section className="hbg-card vibra-library-upload" aria-label="Favoritos e historial">
+          <div className="vibra-screen-kicker">TU MÚSICA GUARDADA</div>
+          <h2 className="vibra-screen-title">Favoritos e historial</h2>
+          <div className="vibra-history-section"><h3>♡ Favoritos</h3>
+            {tracks.filter((track) => favorites.has(track.id)).map((track) => <button type="button" className="vibra-queue-row vibra-history-row" key={track.id} onClick={() => { void loadTrack(track.id,true); setView("player"); }}><span className="vibra-queue-art">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span><b>♥</b></button>)}
+            {!tracks.some((track) => favorites.has(track.id)) && <p className="vibra-profile-empty">Tus canciones favoritas aparecerán aquí. Marca el corazón en Biblioteca.</p>}
+          </div>
+          <div className="vibra-history-section"><h3>◷ Recientes</h3>
+            {recentTrackIds.slice(0,12).map((id) => tracks.find((track) => track.id===id)).filter((track): track is TrackMeta => Boolean(track)).map((track) => <button type="button" className="vibra-queue-row vibra-history-row" key={track.id} onClick={() => { void loadTrack(track.id,true); setView("player"); }}><span className="vibra-queue-art">♫</span><span><strong>{track.title}</strong><small>{track.artist || "VIBRA"} · {formatDuration(track.duration)}</small></span><span>▶</span></button>)}
+            {recentTrackIds.length===0 && <p className="vibra-profile-empty">Las canciones que reproduzcas aparecerán aquí.</p>}
+          </div>
+        </section>
+      )}
+
       {/* LIBRARY */}
       {view === "library" && (
         <div>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <input className="hbg-input" style={{ flex: 1 }} placeholder="// buscar en biblioteca..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
-            <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()} disabled={importing} style={{ whiteSpace: "nowrap" }}>
-              {importing ? "◎" : "↑ IMPORTAR"}
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
+              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ IMPORTAR MÚSICA"}
             </button>
           </div>
+          {(deviceScanStatus || importMsg) && (
+            <div role="status" aria-live="polite" style={{ marginBottom: 10, padding: "8px 10px", border: "1px solid var(--border-dim)", borderRadius: 4, fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-secondary)" }}>
+              {deviceScanStatus || importMsg}
+            </div>
+          )}
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-            <button className="hbg-badge" style={{ cursor: "pointer", background: !filterFavs ? `${mood.color}18` : undefined, borderColor: !filterFavs ? mood.color : "var(--border-dim)", color: !filterFavs ? mood.color : "var(--text-muted)" }} onClick={() => setFilterFavs(false)}>TODAS</button>
-            <button className="hbg-badge" style={{ cursor: "pointer", background: filterFavs ? `${mood.color}18` : undefined, borderColor: filterFavs ? mood.color : "var(--border-dim)", color: filterFavs ? mood.color : "var(--text-muted)" }} onClick={() => setFilterFavs(true)}>★ FAVORITAS</button>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginLeft: "auto", alignSelf: "center" }}>{filteredTracks.length} de {tracks.length} canciones</span>
+            {([
+              { id: "all", label: "TODAS" },
+              { id: "favorites", label: "★ FAVORITAS" },
+              { id: "history", label: "◷ HISTORIAL" },
+            ] as const).map((tab) => (
+              <button key={tab.id} className="hbg-badge" aria-pressed={libraryFilter === tab.id}
+                style={{ cursor: "pointer", background: libraryFilter === tab.id ? `${mood.color}18` : undefined, borderColor: libraryFilter === tab.id ? mood.color : "var(--border-dim)", color: libraryFilter === tab.id ? mood.color : "var(--text-muted)" }}
+                onClick={() => setLibraryFilter(tab.id)}>{tab.label}</button>
+            ))}
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginLeft: "auto", alignSelf: "center" }}>{filteredTracks.length} canciones · {tracks.length} en biblioteca</span>
           </div>
 
           {tracks.length === 0 ? (
@@ -3342,7 +3917,6 @@ export function VibraModule() {
               <div style={{ fontSize: 36, marginBottom: 12 }}>◉</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>BIBLIOTECA VACÍA</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 16 }}>Importa archivos MP3, WAV, OGG o FLAC</div>
-              <button className="hbg-btn hbg-btn-primary" onClick={() => fileInputRef.current?.click()}>↑ IMPORTAR MÚSICA</button>
             </div>
           ) : (
             <div className="hbg-list">
@@ -3492,9 +4066,25 @@ export function VibraModule() {
           <div className="section-title">// seleccionar modo de ánimo</div>
           <div className="hbg-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
             {MOODS.map((m) => (
-              <button key={m.mode} className="hbg-card"
-                style={{ cursor: "pointer", textAlign: "left", padding: "12px 14px", border: `1px solid ${activeMode === m.mode ? m.color : "var(--border-dim)"}`, background: activeMode === m.mode ? `${m.color}10` : "var(--bg-card)", boxShadow: activeMode === m.mode ? `0 0 16px ${m.color}25` : "none" }}
-                onClick={() => { void activateMood(m.mode).then((result) => { if (!result.success && result.error) setError(result.error); }); }}>
+              <button
+                key={m.mode}
+                className={`hbg-card vibra-mood-card ${activeMode === m.mode ? "is-selected" : ""}`}
+                aria-pressed={activeMode === m.mode}
+                style={{
+                  "--mood-color": m.color,
+                  cursor: "pointer",
+                  textAlign: "left",
+                  padding: "12px 14px",
+                  border: `1px solid ${activeMode === m.mode ? m.color : "var(--border-dim)"}`,
+                  background: activeMode === m.mode ? `${m.color}10` : "var(--bg-card)",
+                  boxShadow: activeMode === m.mode ? `0 0 16px ${m.color}25` : "none",
+                } as React.CSSProperties}
+                onClick={() => {
+                  void activateMood(m.mode).then((result) => {
+                    if (!result.success && result.error) setError(result.error);
+                  });
+                }}
+              >
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
                   <span style={{ fontSize: 16, color: m.color, filter: activeMode === m.mode ? `drop-shadow(0 0 6px ${m.color})` : "none" }}>{m.icon}</span>
                   <span style={{ fontFamily: "var(--font-display)", fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", color: activeMode === m.mode ? m.color : "var(--text-primary)" }}>{m.label}</span>
@@ -3573,6 +4163,63 @@ export function VibraModule() {
               ))}
             </div>
           </div>
+          <section className="vibra-profile-insights" aria-label="Insights musicales VIBRA">
+            <div className="vibra-profile-insight-card vibra-profile-recommendation">
+              <div className="vibra-profile-insight-kicker">HBG MUSIC INTELLIGENCE · SUGERENCIA LOCAL</div>
+              <div className="vibra-profile-recommendation-title">{profileTimeMoodSuggestion.label}</div>
+              <p>{profileTimeMoodSuggestion.note}</p>
+              <div className="vibra-profile-recommendation-meta">
+                <span>{profileTimeMoodSuggestion.mode.toUpperCase()}</span>
+                <span>{MOODS.find((candidate) => candidate.mode === profileTimeMoodSuggestion.mode)?.bpm.join("–") ?? "—"} BPM</span>
+              </div>
+              <button
+                type="button"
+                className="hbg-btn hbg-btn-primary vibra-profile-recommendation-action"
+                onClick={() => {
+                  void activateMood(profileTimeMoodSuggestion.mode).then((result) => {
+                    if (!result.success && result.error) setError(result.error);
+                  });
+                }}
+              >
+                ▶ REPRODUCIR SUGERENCIA
+              </button>
+            </div>
+            <div className="vibra-profile-insight-card vibra-profile-recent">
+              <div className="vibra-profile-insight-heading">
+                <div>
+                  <div className="vibra-profile-insight-kicker">TU SESIÓN RECIENTE</div>
+                  <h3>Últimas escuchas</h3>
+                </div>
+                <span className="vibra-profile-count">{profileRecentTracks.length} pistas</span>
+              </div>
+              {profileRecentTracks.length ? (
+                <div className="vibra-profile-recent-list">
+                  {profileRecentTracks.map((track, index) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      className="vibra-profile-recent-track"
+                      onClick={() => { void playTrack(track.id); }}
+                      aria-label={`Reproducir ${track.title}`}
+                    >
+                      <span className="vibra-profile-track-index">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="vibra-profile-track-copy">
+                        <strong>{track.title}</strong>
+                        <small>{track.artist || "Artista desconocido"}</small>
+                      </span>
+                      <span className="vibra-profile-track-play" aria-hidden="true">▶</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="vibra-profile-empty">Tus escuchas recientes aparecerán aquí cuando reproduzcas música local.</div>
+              )}
+              <div className="vibra-profile-analysis-footer">
+                <span>ANÁLISIS MUSICAL LOCAL</span>
+                <strong>{profileAnalyzedTrackCount} / {tracks.length} pistas analizadas</strong>
+              </div>
+            </div>
+          </section>
         </div>
       )}
 
@@ -3599,7 +4246,7 @@ export function VibraModule() {
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = view === item.id || (
-            item.id === "player" && ["dj", "modes", "eq", "universo", "scan"].includes(view)
+            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"].includes(view)
           );
           return (
             <button

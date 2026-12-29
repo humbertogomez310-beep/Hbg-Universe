@@ -1,15 +1,15 @@
 {
   "id": "/",
   "name": "UNIVERSO HBG",
-  "short_name": "UNIVERSO HBG",
+  "short_name": "HBG",
   "description": "El ecosistema HBG: creatividad, música y herramientas inteligentes en un solo espacio.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#080b16",
-  "theme_color": "#080b16",
+  "background_color": "#05091e",
+  "theme_color": "#05091e",
   "categories": [
     "entertainment",
     "music",
@@ -26,12 +26,6 @@
       "src": "/icons/hbg-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/hbg.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]

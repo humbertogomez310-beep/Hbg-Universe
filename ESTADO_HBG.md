@@ -1,0 +1,208 @@
+## T1-A1 — Evaluación de despliegue API Render (bloqueada por sostenibilidad del stack gratuito)
+
+**Resultado:** NO desplegado. No se creó servicio ni se inició un deploy.
+
+### Evidencia técnica del repositorio
+- `artifacts/api-server/package.json`: scripts `build = node ./build.mjs` y `start = node --enable-source-maps ./dist/index.mjs`; dependencias Express 5, Pino, PostgreSQL/Drizzle. [Archivo](https://github.com/humbertogomez310-beep/Hbg-Universe/blob/work/isolated-improvements-2026-12-25/artifacts/api-server/package.json)
+- `artifacts/api-server/src/index.ts`: exige `PORT`; en producción ejecuta `assertRuntimeDatabaseRole()`; si hay rol DB sobreprivilegiado aborta. [Archivo](https://github.com/humbertogomez310-beep/Hbg-Universe/blob/work/isolated-improvements-2026-12-25/artifacts/api-server/src/index.ts)
+- `artifacts/api-server/src/app.ts`: API Express, Pino HTTP, CORS restringido, rutas bajo `/api`. [Archivo](https://github.com/humbertogomez310-beep/Hbg-Universe/blob/work/isolated-improvements-2026-12-25/artifacts/api-server/src/app.ts)
+- `artifacts/api-server/src/routes/health.ts`: `GET /api/healthz` comprueba tablas, migraciones 0001–0004, rol runtime, privilegios, triggers y columnas. [Archivo](https://github.com/humbertogomez310-beep/Hbg-Universe/blob/work/isolated-improvements-2026-12-25/artifacts/api-server/src/routes/health.ts)
+- No se encontró Dockerfile en `artifacts/api-server/Dockerfile`; despliegue Node nativo es el camino aparente, pendiente de confirmar build desde la raíz del monorepo.
+
+### Evidencia de precio y limitaciones Render (consulta 2026-12-28)
+- Render permite Web Services gratuitos, pero se suspenden por inactividad después de 15 minutos y tardan aproximadamente un minuto en volver a estar disponibles; consumen horas gratuitas compartidas. [Free instances](https://render.com/docs/free)
+- Render Postgres gratuito es de 1 GB, expira a los 30 días, tiene 14 días de gracia antes de eliminación, no ofrece backups y no tiene connection pooling administrado. No sirve como DB persistente de largo plazo. [Free instances](https://render.com/docs/free) · [Postgres hosting](https://render.com/hosting/postgresql)
+- Precio publicado para API siempre activa: $7 USD/mes por servicio web de 0.5 CPU/512 MB. PostgreSQL administrado parte de $6 USD/mes; un ejemplo oficial de API + Postgres con 5 GB de almacenamiento suma $14.50 USD/mes. El workspace Hobby es $0/mes, pero se cobra compute por servicio. [API hosting pricing](https://render.com/hosting/apis) · [Pricing](https://render.com/pricing)
+- Por tanto, un backend + DB gratuitos solo sirven como prueba temporal/prototipo; no mantienen un backend siempre disponible ni una base persistente sin costo.
+
+### Decisión requerida
+Se detiene T1-A1 antes de crear recursos, porque la condición solicitada fue no continuar si el tier gratuito no permite mantener API + DB de forma sostenible.
+Opciones:
+1. **Render persistente (recomendación técnica):** estimación de referencia $13 USD/mes mínimo ($7 API + $6 Postgres), antes de almacenamiento adicional/uso; el ejemplo oficial con 5 GB es $14.50 USD/mes. Requiere aprobación Nivel 2 del costo y confirmación del límite de gasto.
+2. **Render gratuito temporal:** API Free + Postgres Free; $0 inicial, pero API duerme y DB expira en 30 días sin backups administrados. Solo staging/prueba desechable, no datos reales ni operación permanente.
+3. **Arquitectura local-only:** mantener API y PostgreSQL local/Docker, sin servicio Render persistente; no ofrece acceso multi-dispositivo público ni disponibilidad continua.
+4. **Otro proveedor/arquitectura:** requiere que OWNER elija proveedor y revise costo/condiciones antes de provisionar.
+
+### ACTION LOG T1-A1
+- Revisado: package.json, index.ts, app.ts, health.ts, .env.example, pnpm-workspace.yaml y package.json raíz; docs oficiales Render de Free, API hosting y pricing; fecha 2026-12-28.
+- Generado/modificado: ninguno en infraestructura. Este bloque documenta la evaluación.
+- Pendiente: elección entre Render persistente, staging gratuito temporal, local-only u otro proveedor.
+- Omitido deliberadamente: no crear servicio web ni DB; no cambiar variables; no usar credenciales; no tocar PRs #219, #223, #218, #194, #210.
+- Suposiciones activas: API necesita DB PostgreSQL para readiness y funciones operativas; se prioriza persistencia real, no demo efímera.
+- Rollback: revertir únicamente el commit documental de este ACTION LOG.
+- Próximo paso: OWNER selecciona una de las cuatro opciones y, si aplica, autoriza el costo Nivel 2.
+
+## Estado HBG — actualización T1-A1
+- Fecha: 2026-12-28
+- Tareas cerradas: ninguna.
+- En curso: T1.
+- Subtarea completada: T1-A1 evaluación de compatibilidad/costo; resultado bloqueado, no deploy.
+- Autorizaciones activas: Nivel 1 permanente; Nivel 2 usado para crear este documento. No hay autorización de gasto ni de crear servicio facturable.
+- Bloqueos: falta decisión de arquitectura/costo para API + PostgreSQL persistentes.
+- Próxima acción: esperar decisión OWNER antes de provisionar recursos o continuar con T1-A2.
+
+
+## T1-A2 — PostgreSQL Neon Free provisionado y migraciones 0001–0004 aplicadas
+
+**Resultado:** base de datos creada en Neon Free; esquema base, append-only de auditoría y rol runtime preparados. No se generó costo ni se configuró Render.
+
+### Recursos y evidencia de proveedor
+- Proyecto Neon: `universo-hbg` — project ID `gentle-morning-45871787`.
+- Organización: `org-green-pond-74669231` (plan observado: `free_v3`).
+- Región: `aws-us-east-2`; PostgreSQL 16; base `hbg`; branch `main`.
+- Endpoint autoscaling mínimo/máximo: 0.25 CU; proyecto con límite lógico de almacenamiento de 1 GiB (1073741824 bytes), según descripción del proyecto.
+- Proyecto creado: 2026-12-28T07:55:32Z. Consumo reportado en el momento de la inspección: compute 0 segundos, almacenamiento 0 bytes-hour, transferencia 0 bytes, escrito 0 bytes.
+- No se expuso la cadena de conexión ni contraseña en este documento.
+
+### Migraciones y comprobaciones SQL
+- `0001_hbg_core.sql`: tablas core y su índice creados; checksum SHA-256 registrado `0ef70d60b9e06a00aed00ff87da9b85d40d252cc74cc8d1a31198450c5dcc0bb`.
+- `0002_hbg_audit_append_only.sql`: trigger de rechazo UPDATE/DELETE/TRUNCATE y revocaciones aplicadas; checksum registrado `de73a49b806b43c524c78d0056eb21538a9da5b28f6339c9cf6a7ef12ba8e937`.
+- `0003_hbg_audit_always_triggers.sql`: ambos triggers de auditoría verificados con `pg_trigger.tgenabled = 'A'` (ALWAYS); checksum registrado `340fe655e2639cc176cde15da8186072c627af7f712e235bfb47918238b9726f`.
+- `0004_hbg_runtime_role.sql`: rol capability `hbg_runtime` creado mediante API de Neon como NOLOGIN, y set de privilegios SQL aplicado; checksum registrado `4b32eb8a0dc2ac6e8ac176f448b06d9e511a4756e78250eba2862569660d8057`. Se usó la gestión de roles de Neon para crear el rol, ya que la operación SQL `CREATE/ALTER ROLE` de la migración no es aceptada por la conexión Neon en este contexto; las capacidades restrictivas y grants se configuraron/verificaron por SQL. No se configuró rol login para la API en esta subtarea.
+- Tabla `hbg_schema_migrations` consultada y las cuatro versiones/checksums presentes.
+- Tablas públicas verificadas: `hbg_users`, `hbg_sessions`, `hbg_development_sessions`, `hbg_audit_events`, `hbg_terminador_authorizations`, `hbg_permission_grants`, `hbg_applications`, `hbg_schema_migrations`.
+- Privilegios del runtime comprobados: rol no superusuario, sin CREATEDB/CREATEROLE/BYPASSRLS ni login; auditoría SELECT/INSERT sí, UPDATE/DELETE no; migraciones SELECT sí, INSERT no.
+
+### ACTION LOG T1-A2
+- Acciones ejecutadas: creación proyecto/base en Neon; creación de la tabla de tracking; aplicación SQL de migraciones 0001–0003; creación del rol runtime via Neon Role API y grants equivalentes de 0004; consultas de verificación de tablas, migraciones, privilegios y triggers.
+- Resultado: esquema validado en Neon Free; no se creó un rol login de aplicación ni se generó/expuso DATABASE_URL.
+- No realizado deliberadamente: T1-A3; no se cambiaron variables en Render; no se desplegó API; no se modificaron PRs ni se hizo merge.
+- Próximo paso: T1-A3 requiere aprobación Nivel 2 explícita para configurar `DATABASE_URL` en Render; después continuar T1-A4…A9 según el plan.
+
+## Estado HBG — actualización T1-A2
+- Fecha: 2026-12-28.
+- Tareas cerradas: ninguna (T1 aún en ejecución).
+- En curso: T1.
+- Subtarea completada: T1-A2 (proyecto Neon Free, base `hbg`, migraciones y verificaciones SQL).
+- Bloqueo/puerta: T1-A3 no se ejecuta hasta aprobación Nivel 2 de cambios de env vars Render.
+- Próxima acción: pedir aprobación específica para T1-A3; no hacer deploy de producción, merge, ni gastos.
+
+
+## T1-A3 — Toma de decisión OWNER y ajuste LOGIN de hbg_runtime (bloqueo de credenciales)
+
+**Fecha:** 2026-12-28. **Resultado:** LOGIN SQL habilitado por autorización explícita del OWNER; no se pudo completar autenticación de la conexión de aplicación. Render env vars no tocadas; no se creó Web Service ni se desplegó.
+
+### Acción autorizada y verificación
+- OWNER confirmó “Sí” a habilitar LOGIN en `hbg_runtime` manteniendo los privilegios mínimos actuales.
+- Ejecutado en Neon project `gentle-morning-45871787` / branch `br-square-bar-bnty94qq` / database `hbg`: `ALTER ROLE hbg_runtime LOGIN`.
+- Verificación en `pg_roles`: `rolcanlogin=true`; `rolsuper=false`, `rolcreatedb=false`, `rolcreaterole=false`, `rolbypassrls=false`.
+- Grants re-verificados: `public.USAGE=true`, `public.CREATE=false`; CRUD en `hbg_users`; auditoría SELECT/INSERT true y UPDATE/DELETE false.
+
+### Bloqueo técnico de autenticación
+- Neon Role API aún reporta `authentication_method=no_login` y sin password configurado, aunque PostgreSQL confirma `rolcanlogin=true`.
+- Intento de reset de password mediante Neon API falló con `cannot update password for role without password` (HTTP 422).
+- Prueba de conexión vía Neon SQL tool como `hbg_runtime` falló: `missing authentication credentials: required password`.
+- No se obtuvo una credencial válida para `DATABASE_URL`. No se revelaron secretos.
+
+### Acción Log
+- Modificado: PostgreSQL role attribute `LOGIN` en el rol runtime ya existente; sus grants no fueron ampliados.
+- No realizado: no se configuró `DATABASE_URL` ni ninguna variable de Render; no se creó servicio, deploy, merge o gasto.
+- Siguiente paso bloqueado: resolver discrepancia de Neon role auth (opciones posibles: recrear el rol con gestión de Neon usando `no_login=false` preservando y revalidando grants/dependencias, o OWNER autoriza una vía de credenciales alternativa). No recrear ni usar el rol owner sin autorización explícita.
+
+
+## T1-A3/T2 — Corrección del runtime readiness guard
+
+- Fecha: 2026-12-28.
+- Diagnóstico confirmado por lectura del código: la consulta de `RUNTIME_ROLE_READINESS_SQL` producía la expresión booleana sin alias `ready`, mientras `assertLeastPrivilegeRuntimeRole()` leía `result.rows[0].ready`. El driver PostgreSQL no expone esa expresión bajo la clave `ready`; por ello el guard rechazaba una conexión que cumplía las verificaciones de roles/ACL.
+- Corrección generada en esta subtarea: alias explícito `AS ready` en la consulta; test de contrato que exige el alias; retirada del parser de diagnóstico defectuoso del test de integración. No se debilitan las comprobaciones de identidad, membresías, ACL, propiedad, triggers, TEMP, defaults ni search_path.
+- Evidencia previa: CI run #2495 (ID `52408051744`) completó satisfactoriamente los pasos de bootstrap, migración 0005, ACL, membership, TEMP/shadowing y tests offline; falló en el paso 17, prueba del guard PostgreSQL real. [Run #2495](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52408051744).
+- Estado al registrar: corrección pendiente de CI; no declarar validada hasta que el workflow termine verde.
+- Límites: cambios únicamente en `hbg/t1-t2-arch-test`; PostgreSQL 16 de CI aislado. No se modifica Neon, producción ni se fusiona ninguna rama.
+- Próximo paso: ejecutar el workflow por sincronización del PR temporal #228 y leer todos los resultados, incluidos warnings.
+
+
+## T1-A3/T2 — Iteración 2: separar pruebas de ACL e identidad de conexión
+
+- Fecha: 2026-12-28.
+- Diagnóstico confirmado en CI run #2499 (ID `52408987782`): el workflow ejecuta las regresiones funcionales de API con `HBG_DATABASE_URL` sobrescrito deliberadamente a `postgres` para crear fixtures aislados. La prueba de `audit.test.mjs` interpretaba la mera presencia de esa variable como identidad runtime y exigía `current_is_superuser = false`; la conexión efectiva era administrativa y el resultado correcto era `true`.
+- Fix aplicado en `artifacts/api-server/src/lib/audit.test.mjs`: la consulta ahora obtiene `current_user AS connection_user`; las comprobaciones de identidad, membresías efectivas y ausencia de privilegios elevados se ejecutan exclusivamente cuando PostgreSQL informa `connection_user === 'hbg_app_login'`. La matriz de privilegios de `hbg_runtime` (rol NOLOGIN/no privilegiado, ACL de auditoría, metadata de migraciones y ausencia de CREATE en public) permanece antes de la condición y por tanto se comprueba en ambos modos.
+- No se cambiaron roles, membresías, grants, ACL, migraciones ni workflow. No se otorgó ningún privilegio adicional ni se relajó un control de producción.
+- Revisión de patrones: el supuesto erróneo estaba en el bloque condicional de `audit.test.mjs`; la comprobación runtime real separada continúa en `lib/db/tests/hbg-runtime-architecture.sql` y el health test usa la URL de runtime definida a nivel de job, sin el override administrativo del step funcional.
+- Warnings de membresías: **benignos y esperados en este bootstrap limpio/idempotente**. `hbg-roles.sql` ejecuta primero `REVOKE hbg_object_owner FROM hbg_migrator` y `REVOKE hbg_runtime FROM hbg_app_login` para normalizar cualquier estado previo; en una base recién creada PostgreSQL avisa que aún no existe la membresía. Inmediatamente después se ejecutan los GRANT con opciones explícitas. La validación posterior de arquitectura runtime y la prueba de guard real confirman membership y opciones, así que el warning refleja el orden defensivo REVOKE→GRANT, no una membresía ausente al finalizar.
+- Warnings de ACL de `public`: **benignos y esperados en el bootstrap limpio**. Se originan en la revocación defensiva `REVOKE CREATE ON SCHEMA public FROM PUBLIC, hbg_runtime, hbg_app_login`: PostgreSQL avisa para los grantees que no tenían CREATE concedido, porque no hay nada que revocar. El script no concede CREATE a esos roles; la prueba runtime de arquitectura y la prueba de ACL verifican `has_schema_privilege(..., 'CREATE') = false` para el runtime, y los tests verifican los privilegios de los objetos.
+- Evidencia de logs #2499: advertencias de membresía en `hbg-roles.sql:29,32`; advertencias `no privileges were granted/could be revoked for "public"` durante el hardening de schema; pasos siguientes de membership/ACL y runtime guard pasaron. Los errores `permission denied to create role` y `permission denied to set role hbg_runtime` son resultados esperados de pruebas negativas, no fallos de provisión.
+- Resultado del CI de la iteración 2: pendiente al registrar este cambio. El run #2499 falló únicamente en la aserción de identidad descrita; health, tests completos de aplicación, typecheck y builds quedaron omitidos por el fallo previo.
+- Commit de prueba: `eb680c107a91aa53bfe2877ff6eca9e0c0ac36c9`. No merge, cierre de PR ni PR final a main. Neon y producción no fueron tocados.
+- Próximo paso: esperar el CI disparado por el push y revisar todos los pasos, logs y warnings.
+
+
+## T1-A3/T2 — Iteración 2 (continuación): health test standalone ESM loader
+
+- CI run #2503 (ID `52422019654`) confirmó que el fix de identidad de `audit.test.mjs` está correcto: el guard PostgreSQL real y las regresiones API funcionales pasaron.
+- Fallo restante: el step de health ejecuta `node --test artifacts/api-server/src/routes/health.test.mjs` directamente, sin el `--experimental-loader=./test-loader.mjs` que sí utiliza el script de pruebas del paquete. Por eso el import `./routes` de `src/app.ts` falla en Node.js 24 con `ERR_UNSUPPORTED_DIR_IMPORT` antes de iniciar el servidor o consultar PostgreSQL. No es un fallo del endpoint ni de permisos.
+- Fix aplicado en `health.test.mjs`: registrar `../../test-loader.mjs` mediante `node:module` antes de cargar dinámicamente `app.ts`, `@workspace/db` y `registry.ts`. Así el test standalone utiliza el mismo resolver TypeScript/imports extensionless que el test suite del paquete, sin cambiar workflow ni código productivo.
+- No se modificaron roles, grants, ACL, migraciones ni workflow. No se tocaron Neon ni producción.
+- CI #2503: pasos 1–18 pasaron, incluido guard runtime y API functional regressions. Paso 19 falló por el loader ausente. Pasos 20–23 (tests HBG, typecheck, build workspace y PWA) quedaron skipped. Log exacto: `ERR_UNSUPPORTED_DIR_IMPORT` en `artifacts/api-server/src/app.ts`, Node.js v24.24.0.
+- Commit del fix health loader: `ff8781543fbe816d11860c21e3778755d03bdd43`. Resultado del CI posterior: pendiente.
+
+
+## T1-A3/T2 — Iteración 4/5: alinear runtime Node del health test standalone
+
+- Fecha: 2026-12-29.
+- Diagnóstico: CI #2507/#2508 llegó al paso 19 y falló al ejecutar el health test standalone con Node 24 sin transformar sintaxis TypeScript no erasable (incluidas parameter properties). El script oficial `@workspace/api-server test` ya usa `--experimental-transform-types` y `--experimental-loader=./test-loader.mjs`; el comando independiente no replicaba esas opciones.
+- Verificación de versión: la documentación oficial de Node.js v24 confirma que `--experimental-transform-types` está disponible desde v22.7.0 y transforma sintaxis TypeScript-only. Referencia: https://nodejs.org/download/release/v24.24.0/docs/api/cli.html#--experimental-transform-types. No fue renombrada en Node 24.
+- Fix aplicado exclusivamente en el paso 19 de `.github/workflows/hbg-universe-ci.yml`: `node --experimental-transform-types --experimental-loader=./artifacts/api-server/test-loader.mjs --test artifacts/api-server/src/routes/health.test.mjs`. Se añadió también el loader del script oficial, ajustando su ruta relativa al directorio raíz del repositorio. No se modificaron otros pasos del workflow.
+- No se modificaron código de producción, roles, grants, ACL, migraciones, script oficial de tests, Neon ni producción.
+- Commit del workflow: `d5db526a187696f21cf29b9d77b9c01bd797532a`.
+- Resultado CI: pendiente de las ejecuciones push y pull_request disparadas por el push; validar los 23 pasos antes de declarar éxito.
+- Contador: iteración 4 de 5 autorizadas; queda una iteración después de esta.
+- PR #228 permanece abierto y Draft. No merge, cierre ni PR final a main.
+
+## T1-A3/T2 — Iteración 4/5: resultado y causa adicional detectada
+
+- CI #2511 (push, run ID `52423294265`) pasó pasos 1–18; el paso 19 ya no falló por TypeScript ni por resolución ESM. El health endpoint alcanzó el guard de runtime, que devolvió `RuntimeRoleViolationError` y HTTP 503. Los pasos 20–23 quedaron skipped.
+- El test aislado del guard en el paso 17 pasó con una conexión `pg.Pool` estándar. La ruta real de API usa el pool de `lib/db/src/index.ts`, que además aplica la opción de conexión `-c search_path=pg_catalog,public,pg_temp`. El guard comparaba textualmente `current_setting('search_path')` con `'pg_catalog, public, pg_temp'`. La hipótesis técnica es que el valor suministrado por la opción de conexión puede conservar una representación sin espacios y disparar un falso negativo, aunque el orden y los esquemas sean idénticos.
+- Iteración 4: fallida por discrepancia textual de formato de `search_path`, no por permisos. No se modificaron grants ni roles.
+
+## T1-A3/T2 — Iteración 5/5: normalizar validación de search_path
+
+- Fix aplicado en `lib/db/src/runtimeRoleGuard.ts`: la comparación elimina únicamente espacios en blanco mediante `regexp_replace(current_setting('search_path'), '[[:space:]]+', '', 'g')` y exige exactamente `pg_catalog,public,pg_temp` en el mismo orden. Esto evita depender de formato de espacios sin ampliar esquemas, cambiar orden ni relajar el límite de seguridad.
+- Añadida regresión en `lib/db/runtimeRoleGuard.test.mjs` para exigir que la consulta del guard normalice el valor de search_path.
+- Commits: guard `8310e12f0eedbb977ebd969d2b802f7711f4db22`; test `aa272d63e7663bee9ebd3196355629a55b307af7`.
+- No se cambiaron roles, grants, ACL, migraciones, workflow, ni Neon. El cambio es en la validación de configuración del pool de runtime; no amplía privilegios ni altera datos.
+- CI de la iteración 5: pendiente. Este es el último ciclo autorizado; si queda rojo, detener y entregar logs e hipótesis sin más cambios.
+- PR #228 permanece abierto y Draft; no merge, cierre ni PR final a main.
+
+
+## T1-A3/T2 — CI final aprobado, cierre PR temporal y mapa de ramas
+
+- Fecha: 2026-12-29.
+- **CI #2519 aprobado:** run ID `52423652339`, job ID `162165653462`, HEAD validado `c2e629c4370e6bb589e8d4b56c1f31723ecf6e2a`. Resultado final `completed / success`; los 23 pasos principales terminaron en `success`, incluidos typecheck (21), build workspace (22) y build PWA Local-first (23). [Ejecución CI #2519](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52423652339).
+- **PR temporal #228 cerrado por autorización Nivel 3 del OWNER:** comentario de cierre ID `8170286638`; estado final `closed`, `merged=false`, `closed_at=2026-12-29T01:20:04Z`. [PR #228](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/228). La rama `hbg/t1-t2-arch-test` se conserva; no se fusionó ni eliminó.
+- **Mapa de referencias observado al cierre:** `main` = `7db5db0e53f1fed3d988d6405607ead2da27d8a6`; `deploy/pwa-render` = `f9bda3171afd6ccffbae0d19f6402a3fe0f81a8c`; `work/isolated-improvements-2026-12-25` = `796f8951817ace2d03694caab8fe17504cfb98e1`; `hbg/t1-t2-arch-test` = `c2e629c4370e6bb589e8d4b56c1f31723ecf6e2a`.
+- Comparaciones GitHub: main→work = 306 commits ahead / 0 behind; main→deploy = 4 ahead / 0 behind; work→hbg = 42 ahead / 0 behind; main→hbg = 348 ahead / 0 behind; work→deploy = 0 ahead / 302 behind. Los merge-bases confirman una cadena ancestral lineal: main → deploy → work → hbg. [Compare main/work](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/main...work/isolated-improvements-2026-12-25) · [Compare main/deploy](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/main...deploy/pwa-render) · [Compare work/hbg](https://github.com/humbertogomez310-beep/Hbg-Universe/compare/work/isolated-improvements-2026-12-25...hbg/t1-t2-arch-test).
+- El diff main→work reporta 101 archivos; main→deploy 24 archivos; main→hbg 115 archivos. Los 24 archivos modificados por deploy también aparecen en el diff acumulado main→work; no hay archivos exclusivos de deploy ausentes en work. deploy aporta cuatro commits que work ya contiene en su historia.
+- El delta incremental work→hbg es de 42 commits y 16 archivos: `.env.example`, `.github/workflows/hbg-universe-ci.yml`, `ESTADO_HBG.md`, pruebas/API health y los archivos de arquitectura PostgreSQL en `lib/db`. El diff reportado es evidencia de archivos cambiados, no afirmación de que todos los 42 commits sean cambios de código productivo.
+- PR #219 continúa abierto y Draft, base `deploy/pwa-render`, head `work/isolated-improvements-2026-12-25`, `mergeable=true`; no se modificó. [PR #219](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219).
+- No se abrió PR final, no se fusionó ninguna rama, no se eliminó ninguna rama y no se tocó Neon ni producción. El siguiente paso queda sujeto a la decisión del OWNER sobre el flujo de consolidación.
+- Nota de trazabilidad: esta actualización documental se agrega después de CI #2519; el SHA de código validado sigue siendo el indicado arriba. El commit documental posterior no cambia el código probado. El PR final deberá ejecutar CI nuevamente sobre su HEAD definitivo.
+
+## Consolidación T1-A3 / T2 — PR #229 fusionado a work
+
+- Fecha: 2026-12-28.
+- PR: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/229
+- Estado final GitHub: `closed`, `merged=true`.
+- Base: `work/isolated-improvements-2026-12-25`; head: `hbg/t1-t2-arch-test`.
+- HEAD del PR validado por CI #2524: `bbe59cdff909575f8ee2539c1ddec082552f4ae0`.
+- CI #2524: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52425377133 — `completed / success`, 23/23 pasos principales PASS.
+- Método de integración: merge commit (no squash, no rebase), preservando los 45 commits del PR y los tres commits documentales.
+- SHA del merge commit: `facfc81846b4af24866d90d3a0ecb8e8eeea6164`.
+- La rama histórica `hbg/t1-t2-arch-test` se conserva; no se eliminó.
+- Confirmación post-merge: comparación `main...work/isolated-improvements-2026-12-25` reportó 352 commits ahead, 0 behind; 115 archivos en el diff. La rama work contiene la arquitectura PostgreSQL de cinco roles, migración 0005, hardening ACL/TEMP/search_path, runtime guard y pruebas SQL/health/API validadas.
+- No se fusionó a `main`; no se modificó PR #219, #223, #194 ni #210; no se tocó Render, Neon ni producción.
+- Próximo paso: OWNER debe revisar y autorizar por separado cualquier cambio de base del PR #219. No ejecutar retarget ni un-draft sin autorización.
+
+
+## PR #219 retarget work → main y validación — 2026-12-29
+
+- PR: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219
+- Se cambió únicamente la base de `deploy/pwa-render` a `main`; se mantuvo el head `work/isolated-improvements-2026-12-25`.
+- Título actualizado a `Universo HBG — Consolidación integral work → main`; descripción actualizada con alcance, validación y límites de seguridad/despliegue.
+- Estado observado después del retarget: abierto, Draft=true, merged=false, base=main, head SHA `4a0cd6e650aa34b900b20599572416210db9d89b`.
+- Comparación GitHub main...work: 353 commits ahead, 0 behind; 115 archivos; 10,104 adiciones y 1,856 eliminaciones.
+- GitHub inicialmente devolvió mergeable=false durante el retarget; consulta posterior del PR devolvió mergeable=true y mergeable_state=clean. No se modificó código para resolver conflictos.
+- CI post-retarget HBG Universe CI #2528: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52426474097 — evento pull_request, completed/success; 23/23 pasos principales PASS.
+- Workflow Universo HBG Android APK #1014: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52426474215 — completed/success; 14/14 pasos principales PASS; artefacto debug publicado por el workflow.
+- La ejecución del workflow Android APK fue observada como resultado de la actividad del PR; no se lanzó manualmente.
+- No se ejecutó merge, no se quitó Draft, no se modificó Render/Neon ni se desplegó producción.
+- El OWNER verificará manualmente webhooks, GitHub Apps y suscripciones externas; esta auditoría no afirma ausencia de esos mecanismos.

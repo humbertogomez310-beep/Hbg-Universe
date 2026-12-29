@@ -3,14 +3,17 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
+const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
+const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", import.meta.url), "utf8");
 
-test("DJ VIBRA has its own navigation view", () => {
+test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "DJ VIBRA" \}/);
+  assert.match(source, /\{ id: "dj", label: "MODO FIESTA", icon: "♛" \}/);
+  assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
-test("Auto DJ and Fiesta PRO share one DJ console", () => {
-  const panelIndex = source.indexOf('aria-label="Consola DJ VIBRA"');
+test("one Modo Fiesta control contains the single DJ console; Auto DJ is an internal engine", () => {
+  const panelIndex = source.indexOf('aria-label="Cabina única DJ VIBRA · Modo Fiesta"');
   const djGateIndex = source.lastIndexOf('{view === "dj" && (', panelIndex);
   const panelCloseIndex = source.indexOf("</section>", panelIndex);
   const gateCloseIndex = source.indexOf("      )}", panelCloseIndex);
@@ -19,13 +22,30 @@ test("Auto DJ and Fiesta PRO share one DJ console", () => {
   assert.ok(djGateIndex >= 0 && djGateIndex < panelIndex, "console is gated by DJ view");
   assert.ok(panelCloseIndex > panelIndex && gateCloseIndex > panelCloseIndex, "console closes inside its conditional");
   assert.ok(gateCloseIndex < playerIndex, "console closes before player view");
-  assert.match(source, /AUTO DJ/);
-  assert.match(source, /FIESTA PRO/);
+  const modeGridStart = source.indexOf('<div className="vibra-dj-mode-grid">', panelIndex);
+  const modeGridEnd = source.indexOf('</div>', source.indexOf('</button>', modeGridStart)) + '</div>'.length;
+  const modeGrid = source.slice(modeGridStart, modeGridEnd);
+  assert.equal((modeGrid.match(/vibra-dj-mode vibra-dj-party/g) ?? []).length, 1, "exactly one visible mode control exists");
+  assert.match(modeGrid, /<strong>MODO FIESTA<\/strong>/);
+  assert.doesNotMatch(modeGrid, /<strong>AUTO DJ<\/strong>/);
+  assert.match(source, /AUTO DJ CONDUCE LA MEZCLA/);
+  assert.match(source, /MODO FIESTA PRO/);
   assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
 });
 
+test("Auto DJ applies bounded tempo matching only after the next deck is prepared", () => {
+  assert.match(source, /engine\.setIncomingTempoMatch\(currentBpm, nextBpm\)/);
+  assert.match(source, /bpmConfidence \?\? 0\) >= 0\.4/);
+  assert.match(source, /AJUSTE TEMPO/);
+  assert.match(source, /alineación de fase\/beat-grid.*no están implementados/);
+});
+test("DJ stage telemetry wraps on mobile instead of overflowing", () => {
+  assert.match(djStyles, /\.vibra-dj-stage-foot\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(djStyles, /\.vibra-dj-stage-foot\s*>\s*span\s*\{[^}]*white-space:\s*nowrap/s);
+});
+
 test("voice and HBG Core activation open the shared DJ console", () => {
-  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?if \(enabled\) setView\("dj"\)/);
+  assert.match(source, /registerCancellableAction\("music\.autoDj"[\s\S]*?setPartyMode\(enabled\)[\s\S]*?if \(enabled\) setView\("dj"\)/);
   assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
 });
 
@@ -75,15 +95,25 @@ test("library analysis uses an offline context and passes known track duration",
 });
 
 
-test("VIBRA keeps browser folder scanning and Android MediaStore import available", () => {
+test("VIBRA exposes exactly one library import action and routes it to device scanning", () => {
+  assert.equal((source.match(/IMPORTAR MÚSICA/g) ?? []).length, 1, "only the Library screen has an import button");
+  assert.match(source, /onClick=\{importFromLibrary\}/);
+  assert.match(source, /const importFromLibrary = \(\) =>/);
   assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
   assert.match(source, /startDeviceDirectoryScan/);
-  assert.match(source, /AUTORIZAR CARPETA Y ESCANEAR/);
   assert.match(source, /webkitdirectory/);
   assert.match(source, /importAndroidAudioLibrary/);
   assert.match(source, /hbg:audio-permission/);
+  assert.doesNotMatch(source, /fileInputRef|handleImport/);
 });
 
+test("device scans preserve short tracks and voice recordings regardless of duration or filename", () => {
+  const bridgeSource = readFileSync(new URL("./androidMediaStoreBridge.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /voiceNoteName|duration < 60|shortFiles|voiceNotes/);
+  assert.doesNotMatch(bridgeSource, /VOICE_NOTE_NAME_PATTERN|duration < 60|shortAudio|voiceNotes|includeVoiceNotes/);
+  assert.match(source, /let duration = 0;[\s\S]*?duration = await getAudioDuration\(file\)/);
+  assert.match(bridgeSource, /const duration = Number\.isFinite\(rawDuration\) \? Math\.max\(0, rawDuration\) : 0/);
+});
 test("device folder scan remains sequential and requires confirmation for duplicate removal", () => {
   assert.match(source, /for \(const file of Array\.from\(files\)\)/);
   assert.match(source, /crypto\.subtle\.digest\("SHA-256"/);
@@ -97,7 +127,7 @@ test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
   assert.match(source, /isStorageQuotaExceeded\(cause\)/);
   assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
   assert.match(source, /await deleteAudioBlob\(pendingTrackId\)/);
-  assert.match(source, /Almacenamiento del navegador insuficiente/);
+  assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
 });
 
 test("VIBRA provides four primary tabs in a bottom navigation", () => {
@@ -129,4 +159,71 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
   assert.match(source, /\{ id: "perfil", label: "Perfil"/);
+});
+
+
+test("VIBRA profile adds time-based mood recommendation and real recent local tracks", () => {
+  assert.match(source, /profileTimeMoodSuggestion/);
+  assert.match(source, /REPRODUCIR SUGERENCIA/);
+  assert.match(source, /activateMood\(profileTimeMoodSuggestion\.mode\)/);
+  assert.match(source, /profileRecentTracks/);
+  assert.match(source, /Últimas escuchas/);
+  assert.match(source, /profileAnalyzedTrackCount/);
+  assert.match(source, /vibra-profile-insights/);
+});
+
+
+test("Karaoke is controlled by its own persistent toggle inside the single party booth", () => {
+  assert.match(source, /const \[karaokeEnabled, setKaraokeEnabled\] = useState\(\(\) => readStoredValue\("hbg_vibra_karaoke_enabled"\) === "true"\)/);
+  assert.match(source, /KARAOKE \{karaokeEnabled \? "ACTIVO" : "INACTIVO"\}/);
+  assert.match(source, /writeStoredValue\("hbg_vibra_karaoke_enabled", String\(next\)\)/);
+  assert.match(source, /\{partyMode && karaokeEnabled && \(/);
+});
+
+test("player exposes the single integrated Party Pro entry without creating a second DJ screen", () => {
+  assert.equal((source.match(/className="vibra-party-entry"/g) ?? []).length, 1);
+  assert.match(source, /dispatchAction\("music\.party", \{ enabled: true \}\)/);
+  assert.match(source, /<strong>MODO FIESTA PRO<\/strong>/);
+  assert.match(source, /Auto DJ · mezcla continua en una sola cabina/);
+  assert.equal((source.match(/aria-label="Cabina única DJ VIBRA · Modo Fiesta"/g) ?? []).length, 1);
+});
+
+test("VIBRA reference screens exist for music upload, Focus and Relax with scoped responsive styling", () => {
+  assert.match(source, /type ViewMode = [^;]*"upload"[^;]*"focus"[^;]*"relax"/);
+  assert.match(source, /aria-label="Subir música a VIBRA"/);
+  assert.match(source, /vibra-upload-orbit/);
+  assert.match(source, /onClick=\{importFromLibrary\}/);
+  assert.match(source, /aria-label="Modo Focus"/);
+  assert.match(source, /vibra-focus-duration/);
+  assert.match(source, /activateMood\("focus"\)/);
+  assert.match(source, /setFocusSeconds\(\(remaining\) => Math\.max\(0, remaining - 1\)\)/);
+  assert.match(source, /focusRunning \? "Ⅱ PAUSAR FOCUS" :/);
+  assert.match(source, /REINICIAR · 25 MIN/);
+  assert.match(source, /aria-label="Modo Relax"/);
+  assert.match(source, /vibra-relax-landscape/);
+  assert.match(source, /LLUVIA.*OCÉANO.*BOSQUE.*VIENTO/s);
+  assert.match(source, /aria-pressed=\{relaxScene === scene\}/);
+  assert.match(source, /setRelaxScene\(scene\)/);
+  assert.match(source, /activateMood\("chill"\)/);
+  for (const selector of ["vibra-screen-title", "vibra-library-upload", "vibra-focus-orb", "vibra-relax-landscape"]) {
+    assert.match(vibraStyles, new RegExp("\\." + selector));
+  }
+});
+
+test("secondary VIBRA tools stay visible without duplicating the four primary bottom tabs", () => {
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
+  const navItemsStart = source.indexOf("const NAV_ITEMS:");
+  const navItemsEnd = source.indexOf("];", navItemsStart);
+  const navItems = source.slice(navItemsStart, navItemsEnd);
+  for (const id of ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"]) {
+    assert.match(navItems, new RegExp("id: \"" + id + "\""));
+  }
+  assert.equal((navItems.match(/id: "/g) ?? []).length, 8);
+  assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
+  assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
+  assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
+  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
+  const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import "\.\/styles\/vibra-pro-polish\.css";/);
 });

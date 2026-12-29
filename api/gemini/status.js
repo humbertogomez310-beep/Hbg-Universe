@@ -1,21 +1,10 @@
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-helium";
+const { isAllowedOrigin } = require("./originGuard");
 
 module.exports = function handler(req, res) {
-  const origin = req.headers.origin;
-  const allowed = new Set(
-    (process.env.HBG_ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((value) => value.trim().replace(/\/$/, ""))
-      .filter(Boolean),
-  );
-  if (typeof origin !== "string" || !allowed.has(origin.replace(/\/$/, ""))) {
+  if (!isAllowedOrigin(req, res, "GET, OPTIONS")) {
     return res.status(403).json({ success: false, available: false, error: "Origen no autorizado." });
   }
-  res.setHeader("Vary", "Origin");
-  res.setHeader("Access-Control-Allow-Origin", origin);
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET") {

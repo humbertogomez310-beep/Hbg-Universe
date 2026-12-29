@@ -28,6 +28,28 @@ interface Deck {
 
 const CURVES = createEqualPowerCrossfadeCurves();
 
+/**
+ * Returns a bounded playback-rate correction that brings the incoming track's
+ * BPM close to the active deck. Half/double-time BPM readings are normalized;
+ * null means the tracks are too far apart or either analysis is unavailable.
+ */
+export function calculateTempoMatchRate(
+  currentBpm: number | null | undefined,
+  nextBpm: number | null | undefined,
+  maxAdjustment = 0.06,
+): number | null {
+  if (typeof currentBpm !== "number" || typeof nextBpm !== "number" || !Number.isFinite(currentBpm) || !Number.isFinite(nextBpm) || currentBpm <= 0 || nextBpm <= 0) {
+    return null;
+  }
+  const adjustment = Number.isFinite(maxAdjustment) ? Math.max(0, Math.min(0.12, maxAdjustment)) : 0.06;
+  const rates = [nextBpm / 2, nextBpm, nextBpm * 2]
+    .map((candidateBpm) => currentBpm / candidateBpm)
+    .sort((left, right) => Math.abs(left - 1) - Math.abs(right - 1));
+  const rate = rates[0];
+  if (typeof rate !== "number" || !Number.isFinite(rate) || Math.abs(rate - 1) > adjustment) return null;
+  return Math.round(rate * 1000) / 1000;
+}
+
 function scheduleGainCurve(param: AudioParam, curve: Float32Array, now: number, duration: number): void {
   param.cancelScheduledValues(now);
   param.setValueAtTime(param.value, now);
@@ -100,6 +122,19 @@ export class VibraDjMixEngine {
     return this.decks[1 - this.activeIndex].audio;
   }
 
+  /** Apply a small, confidence-gated BPM correction to the prepared incoming deck. */
+  setIncomingTempoMatch(currentBpm: number | null | undefined, nextBpm: number | null | undefined): number | null {
+    const incoming = this.decks[1 - this.activeIndex].audio;
+    const rate = calculateTempoMatchRate(currentBpm, nextBpm);
+    incoming.playbackRate = rate ?? 1;
+    try {
+      incoming.preservesPitch = true;
+    } catch {
+      // Pitch preservation is browser/WebView dependent; the bounded rate still applies.
+    }
+    return rate;
+  }
+
   get allAudios(): readonly HTMLAudioElement[] {
     return this.decks.map((deck) => deck.audio);
   }
@@ -144,6 +179,7 @@ export class VibraDjMixEngine {
 
   private releaseDeck(deck: Deck): void {
     deck.audio.pause();
+    deck.audio.playbackRate = 1;
     deck.audio.removeAttribute("src");
     deck.audio.load();
     if (deck.objectUrl) URL.revokeObjectURL(deck.objectUrl);

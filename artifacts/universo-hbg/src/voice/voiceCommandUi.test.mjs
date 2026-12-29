@@ -84,3 +84,37 @@ test("voice commands retain browser capture and add native Android hands-free", 
   assert.match(source, /window\.speechSynthesis\.speak/);
   assert.match(source, /no garantiza procesamiento local/);
 });
+
+test("Android offline speech model download reports progress and can be cancelled", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /offline-language-download-requested-/);
+  assert.match(source, /offline-language-download-progress-/);
+  assert.match(source, /offline-language-download-scheduled-/);
+  assert.match(source, /CANCELAR DESCARGA/);
+  assert.match(source, /androidBridge\?\.stopVoiceWake\(\)/);
+});
+
+
+test("Android hands-free exposes explicit standby state and user pause/resume controls", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /ESCUCHA EN ESPERA/);
+  assert.match(source, /ESCUCHA PAUSADA/);
+  assert.match(source, /pauseVoiceWakeByUser/);
+  assert.match(source, /resumeVoiceWakeByUser/);
+  assert.match(source, /DISABLE_VOICE_WAKE/);
+});
+
+
+test("Android listener offers lock-screen pause, resume, and explicit full shutdown", () => {
+  const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
+  assert.match(service, /ACTION_USER_PAUSE/);
+  assert.match(service, /ACTION_USER_RESUME/);
+  assert.match(service, /Pausar escucha/);
+  assert.match(service, /Reanudar escucha/);
+  assert.match(service, /VISIBILITY_PUBLIC/);
+  assert.match(activity, /POST_NOTIFICATIONS/);
+  assert.match(activity, /pauseVoiceWakeByUser/);
+  assert.match(activity, /resumeVoiceWakeByUser/);
+  assert.match(activity, /isVoiceWakeTemporarilyPaused/);
+});

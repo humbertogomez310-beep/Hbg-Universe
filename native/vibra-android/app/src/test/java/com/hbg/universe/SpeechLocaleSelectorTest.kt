@@ -23,6 +23,19 @@ class SpeechLocaleSelectorTest {
     }
 
     @Test
+    fun prefersSupportedSpanishModelBeforeAnInstalledEnglishFallback() {
+        assertEquals(
+            "es-ES",
+            SpeechLocaleSelector.selectPreferredLanguage(listOf("es-MX"), listOf("en-US", "es-ES")),
+        )
+    }
+
+    @Test
+    fun doesNotTreatAnUnrelatedInstalledLanguageAsThePreferredModel() {
+        assertNull(SpeechLocaleSelector.selectPreferredLanguage(listOf("es-MX"), listOf("en-US", "fr-FR")))
+    }
+
+    @Test
     fun usesAnInstalledLanguageWhenDeviceLanguageIsUnavailable() {
         assertEquals(
             "fr-FR",
@@ -77,5 +90,35 @@ class SpeechLocaleSelectorTest {
         assertEquals("English", SpeechLocaleSelector.selectBestVoice(voices, listOf(Locale.UK, Locale("es", "ES"))) { it.locale }?.name)
     }
 
-    private data class TestVoice(val locale: Locale, val name: String)
+    @Test
+    fun neverSelectsNetworkBackedVoiceEvenWhenItMatchesTheDeviceLocale() {
+        val voices = listOf(
+            TestVoice(Locale("es", "MX"), "Spanish network", offline = false),
+            TestVoice(Locale.US, "English offline", offline = true),
+        )
+        assertEquals(
+            "English offline",
+            SpeechLocaleSelector.selectOfflineVoice(
+                voices,
+                listOf(Locale("es", "MX")),
+                { it.offline },
+            ) { it.locale }?.name,
+        )
+    }
+
+    @Test
+    fun reportsNoOfflineVoiceInsteadOfFallingBackToNetwork() {
+        val voices = listOf(
+            TestVoice(Locale("es", "MX"), "Spanish network", offline = false),
+        )
+        assertNull(
+            SpeechLocaleSelector.selectOfflineVoice(
+                voices,
+                listOf(Locale("es", "MX")),
+                { it.offline },
+            ) { it.locale },
+        )
+    }
+
+    private data class TestVoice(val locale: Locale, val name: String, val offline: Boolean = true)
 }

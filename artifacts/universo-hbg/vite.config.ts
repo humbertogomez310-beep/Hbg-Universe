@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { HBG_RELEASE_VERSION } from "./src/pwa/versioning";
+import { collectOfflineAssets } from "./src/pwa/offlineAssetsManifest";
 
 const rawPort = process.env.PORT ?? "5173";
 const port = Number(rawPort);
@@ -37,7 +38,7 @@ const hbgBuildManifest: Plugin = {
   },
 };
 
-// Include every built chunk, including lazy-loaded modules, in the offline shell.
+// Precache only assets statically imported by the initial entry-point graph.
 const wllamaWasmAsset: Plugin = {
   name: "hbg-wllama-wasm-asset",
   buildStart() {
@@ -68,26 +69,14 @@ const wllamaWasmAsset: Plugin = {
 const hbgOfflineAssetsManifest: Plugin = {
   name: "hbg-offline-assets-manifest",
   generateBundle(_options, bundle) {
-    const wllamaLazyChunks = new Set(
-      Object.values(bundle)
-        .filter((item) => item.type === "chunk" &&
-          Object.keys(item.modules).some((id) => id.includes("/node_modules/@wllama/wllama/")))
-        .map((item) => "/" + item.fileName),
+    // Precache initial JS, CSS and static assets. Dynamic imports remain lazy.
+    const assets = collectOfflineAssets(
+      bundle as unknown as Parameters<typeof collectOfflineAssets>[0],
     );
-    const assets = Object.values(bundle)
-      .filter((item) => item.type === "chunk" || item.type === "asset")
-      .map((item) => "/" + item.fileName)
-      .filter((fileName) => ![
-        "/version.json",
-        "/hbg-offline-assets.json",
-        "/sw.js",
-        "/assets/wllama.wasm",
-      ].includes(fileName) && !wllamaLazyChunks.has(fileName));
-
     this.emitFile({
       type: "asset",
       fileName: "hbg-offline-assets.json",
-      source: JSON.stringify([...new Set(assets)].sort(), null, 2),
+      source: JSON.stringify(assets, null, 2),
     });
   },
 };

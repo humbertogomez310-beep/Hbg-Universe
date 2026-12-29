@@ -1,74 +1,52 @@
 package com.hbg.universe
 
-/**
- * Explicit allowlist of public wake targets.
- *
- * Add a module here only after its application is implemented, registered as
- * public in HBG, and approved for voice entry. Private OWNER infrastructure
- * (including Terminador IA) must never be added to this public registry.
- */
+import java.text.Normalizer
+import java.util.Locale
+
+/** Explicit allowlist of public wake targets. Private OWNER infrastructure is never wakeable. */
 internal object VoiceWakeModuleRegistry {
-    data class Module(
-        val id: String,
-        val spokenName: String,
-        val aliases: List<String>,
-        val commandPrefix: String,
-        val publicWakeEnabled: Boolean = true,
-    )
+    data class Module(val id: String, val spokenName: String, val aliases: List<String>, val commandPrefix: String, val publicWakeEnabled: Boolean = true)
+    data class Match(val module: Module, val remainder: String)
 
-    data class Match(
-        val module: Module,
-        val remainder: String,
-    )
-
-    // Extension point for future implemented public modules (for example QR).
-    // Keep this list explicit: an unimplemented or private module is not wakeable.
     private val modules = listOf(
-        Module(
-            id = "hbg",
-            spokenName = "HBG",
-            aliases = listOf("hbg"),
-            commandPrefix = "HBG",
-        ),
-        Module(
-            id = "vibra",
-            spokenName = "VIBRA",
-            aliases = listOf("vibra"),
-            commandPrefix = "VIBRA",
-        ),
-        Module(
-            id = "instinto",
-            spokenName = "INSTINTO",
-            aliases = listOf("instinto"),
-            commandPrefix = "INSTINTO",
-        ),
+        Module("hbg", "HBG", listOf("hbg"), "HBG"),
+        Module("vibra", "VIBRA", listOf("vibra", "bibra"), "VIBRA"),
+        Module("instinto", "INSTINTO", listOf("instinto"), "INSTINTO"),
     )
-
-    private val orderedAliases = modules
-        .filter { it.publicWakeEnabled }
+    private val orderedAliases = modules.filter { it.publicWakeEnabled }
         .flatMap { module -> module.aliases.map { alias -> alias to module } }
         .sortedByDescending { it.first.length }
+    private val wakePrefixes = setOf("hola", "hey", "ei", "ey", "oye", "ok", "okay", "okey")
 
-    fun findById(id: String): Module? =
-        modules.firstOrNull { it.publicWakeEnabled && it.id == id }
+    fun findById(id: String): Module? = modules.firstOrNull { it.publicWakeEnabled && it.id == id }
 
-    /** Matches only a phrase at the beginning, never a name mentioned mid-sentence. */
+    private fun canonicalizeSpeech(input: String): String =
+        Normalizer.normalize(input.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("(.)\\1{1,}"), "$1")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .replace(Regex("^ola(?=\\s)"), "hola")
+            .replace(Regex("^(?:ei|ey)(?=\\s)"), "hey")
+
+    /** Matches an approved greeting prefix followed by a public module name. */
     fun match(normalized: String): Match? {
-        val value = normalized.trim()
-        // Only the explicitly approved "oye <module>" form may activate a target.
-        // A module name mentioned alone or inside ordinary speech is not a wake phrase.
-        if (!value.startsWith("oye ")) return null
-        val withoutIntro = value.removePrefix("oye ").trim()
+        val value = canonicalizeSpeech(normalized)
+        val firstSpace = value.indexOf(' ')
+        if (firstSpace <= 0) return null
+        val prefix = value.substring(0, firstSpace)
+        if (prefix !in wakePrefixes) return null
+        val afterPrefix = value.substring(firstSpace + 1).trim()
         for ((alias, module) in orderedAliases) {
-            if (withoutIntro == alias) return Match(module, "")
-            if (withoutIntro.startsWith("$alias ")) {
-                return Match(module, withoutIntro.removePrefix(alias).trim())
-            }
+            if (afterPrefix == alias) return Match(module, "")
+            if (afterPrefix.startsWith("$alias ")) return Match(module, afterPrefix.removePrefix(alias).trim())
         }
         return null
     }
 
     fun notificationPhrases(): String =
-        modules.filter { it.publicWakeEnabled }
-            .joinToString("», «") { "Oye ${it.spokenName}" }
+        modules.filter { it.publicWakeEnabled }.joinToString(" · ") {
+            "Hola " + it.spokenName + " / Hey " + it.spokenName + " / Ok " + it.spokenName
+        }
 }

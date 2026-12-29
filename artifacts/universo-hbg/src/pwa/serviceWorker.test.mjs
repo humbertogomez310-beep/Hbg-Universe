@@ -60,7 +60,11 @@ function createWorkerHarness(fetchImpl) {
   };
 }
 
-test("PWA installation caches the shell and all built chunks, including lazy-loaded modules", async () => {
+test("offline cache version advances when the precache contract changes", () => {
+  assert.match(workerSource, /const SW_VERSION = "hbg-pwa-v18";/);
+});
+
+test("PWA installation precaches the shell and initial chunks without downloading lazy modules", async () => {
   const requested = [];
   const harness = createWorkerHarness(async (request) => {
     requested.push(String(request));
@@ -69,8 +73,6 @@ test("PWA installation caches the shell and all built chunks, including lazy-loa
       return new Response(JSON.stringify([
         "/assets/app-123.js",
         "/assets/app-123.css",
-        "/assets/lazy-vibra-456.js",
-        "/assets/lazy-instinto-789.js",
       ]), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url === "/") {
@@ -91,20 +93,22 @@ test("PWA installation caches the shell and all built chunks, including lazy-loa
   assert.ok(harness.stored.has("https://hbg.test/manifest.webmanifest"));
   assert.ok(harness.stored.has("https://hbg.test/icons/hbg.svg"));
   assert.ok(harness.stored.has("https://hbg.test/icons/hbg-192.png"));
-   assert.ok(harness.stored.has("https://hbg.test/icons/hbg-512.png"));
+  assert.ok(harness.stored.has("https://hbg.test/icons/hbg-512.png"));
   assert.ok(harness.stored.has("https://hbg.test/favicon.svg"));
-   assert.ok(harness.stored.has("https://hbg.test/apple-touch-icon.png"));
+  assert.ok(harness.stored.has("https://hbg.test/apple-touch-icon.png"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.js"));
   assert.ok(harness.stored.has("https://hbg.test/assets/app-123.css"));
-  assert.ok(harness.stored.has("https://hbg.test/assets/lazy-vibra-456.js"));
-  assert.ok(harness.stored.has("https://hbg.test/assets/lazy-instinto-789.js"));
+  assert.ok(!harness.stored.has("https://hbg.test/assets/lazy-vibra-456.js"));
+  assert.ok(!harness.stored.has("https://hbg.test/assets/lazy-instinto-789.js"));
   assert.ok(requested.includes("/hbg-offline-assets.json"));
   assert.ok(requested.includes("/"));
+  assert.ok(!requested.includes("/assets/lazy-vibra-456.js"));
+  assert.ok(!requested.includes("/assets/lazy-instinto-789.js"));
   assert.ok(requested.includes("/icons/hbg.svg"));
   assert.ok(requested.includes("/icons/hbg-192.png"));
-   assert.ok(requested.includes("/icons/hbg-512.png"));
+  assert.ok(requested.includes("/icons/hbg-512.png"));
   assert.ok(requested.includes("/favicon.svg"));
-   assert.ok(requested.includes("/apple-touch-icon.png"));
+  assert.ok(requested.includes("/apple-touch-icon.png"));
 });
 
 test("PWA activation removes only old HBG shell caches", async () => {
@@ -121,7 +125,7 @@ test("PWA serves the cached app shell for offline navigation but never intercept
   let online = true;
   const harness = createWorkerHarness(async (request) => {
     if (String(request) === "/hbg-offline-assets.json") {
-      return new Response(JSON.stringify(["/assets/lazy-module.js"]), {
+      return new Response(JSON.stringify([]), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -136,8 +140,33 @@ test("PWA serves the cached app shell for offline navigation but never intercept
   let installPromise;
   harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
   await installPromise;
+  assert.ok(!harness.stored.has("https://hbg.test/assets/lazy-module.js"));
+
+  let lazyResponse;
+  harness.listeners.get("fetch")({
+    request: {
+      method: "GET",
+      url: "https://hbg.test/assets/lazy-module.js",
+      mode: "cors",
+      destination: "script",
+    },
+    respondWith(promise) { lazyResponse = promise; },
+  });
+  assert.equal((await lazyResponse).status, 200);
   assert.ok(harness.stored.has("https://hbg.test/assets/lazy-module.js"));
   online = false;
+
+  let offlineLazyResponse;
+  harness.listeners.get("fetch")({
+    request: {
+      method: "GET",
+      url: "https://hbg.test/assets/lazy-module.js",
+      mode: "cors",
+      destination: "script",
+    },
+    respondWith(promise) { offlineLazyResponse = promise; },
+  });
+  assert.equal((await offlineLazyResponse).status, 200);
 
   let navigationResponse;
   const navigationRequest = {
@@ -178,4 +207,67 @@ test("PWA serves the cached app shell for offline navigation but never intercept
     respondWith() { versionManifestIntercepted = true; },
   });
   assert.equal(versionManifestIntercepted, false);
+});
+
+test("PWA installation tolerates failed optional assets", async () => {
+  const harness = createWorkerHarness(async (request) => {
+    const url = String(request);
+    if (url === "/") return new Response("<main>HBG shell</main>", { status: 200 });
+    if (url === "/hbg-offline-assets.json") {
+      return new Response(JSON.stringify(["/assets/initial.js", "/assets/optional.css"]), { status: 200 });
+    }
+    if (url === "/assets/optional.css" || url === "/icons/hbg-512.png") throw new Error("network interrupted");
+    return new Response("asset", { status: 200 });
+  });
+  let installPromise;
+  harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
+  await installPromise;
+  assert.equal(harness.skippedWaiting, true);
+  assert.ok(harness.stored.has("https://hbg.test/"));
+  assert.ok(harness.stored.has("https://hbg.test/assets/initial.js"));
+  assert.ok(!harness.stored.has("https://hbg.test/assets/optional.css"));
+});
+
+test("PWA installation still fails when the minimum document shell is unavailable", async () => {
+  const harness = createWorkerHarness(async (request) => {
+    if (String(request) === "/") return new Response("unavailable", { status: 503 });
+    return new Response("asset", { status: 200 });
+  });
+  let installPromise;
+  harness.listeners.get("install")({ waitUntil(promise) { installPromise = promise; } });
+  await assert.rejects(installPromise, /No se pudo precargar la aplicación/);
+});
+
+test("PWA refreshes the manifest from network instead of serving stale cached metadata", async () => {
+  let requestedWithNoStore = false;
+  const harness = createWorkerHarness(async (_request, options) => {
+    requestedWithNoStore = options?.cache === "no-store";
+    return new Response('{"short_name":"HBG"}', {
+      status: 200,
+      headers: { "Content-Type": "application/manifest+json" },
+    });
+  });
+  harness.stored.set(
+    "https://hbg.test/manifest.webmanifest",
+    new Response('{"short_name":"OLD"}', { status: 200 }),
+  );
+
+  let manifestResponse;
+  harness.listeners.get("fetch")({
+    request: {
+      method: "GET",
+      url: "https://hbg.test/manifest.webmanifest",
+      mode: "cors",
+      destination: "",
+    },
+    respondWith(promise) { manifestResponse = promise; },
+  });
+
+  const response = await manifestResponse;
+  assert.equal(requestedWithNoStore, true);
+  assert.match(await response.text(), /"HBG"/);
+  assert.match(
+    await harness.stored.get("https://hbg.test/manifest.webmanifest").text(),
+    /"HBG"/,
+  );
 });

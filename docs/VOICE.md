@@ -42,3 +42,13 @@ Web Speech API puede transcribir música y sonidos ambientales. El filtro de pre
 ## Android
 
 El puente de reconocimiento nativo se mantiene separado. No se añade IA local, Vosk/Whisper, servicios externos nuevos ni costes.
+
+
+## Control de escucha y pantalla bloqueada
+
+- El botón Manos Libres activa o desactiva completamente el servicio local de palabra de activación.
+- «Apágate» o «entra en espera» termina la interacción actual y conserva la detección local de «Oye HBG».
+- «Deja de escuchar», «desactiva Manos Libres» o «apaga el micrófono» detiene por completo el servicio; para volver a activarlo se usa el botón con la aplicación visible.
+- Mientras Manos Libres está activo, la notificación persistente de Android permite pausar o reanudar la escucha y desactivarla. Los controles pueden estar disponibles en la pantalla bloqueada según los ajustes de notificaciones del dispositivo.
+- La pausa desde la notificación detiene la captura, pero conserva el servicio para poder reanudarlo desde esa misma notificación. El estado también se refleja en HBG CORE.
+- Android exige iniciar el servicio de micrófono con la aplicación visible y el permiso concedido. No se promete iniciar el micrófono desde cero mediante una orden hablada con el teléfono bloqueado y la escucha desactivada. La PWA no ofrece escucha permanente en segundo plano.

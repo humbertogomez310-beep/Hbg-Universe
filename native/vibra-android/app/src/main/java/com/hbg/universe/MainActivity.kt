@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
+import android.webkit.PermissionRequest
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -43,11 +44,16 @@ class MainActivity : Activity() {
     @Volatile private var ttsLanguageTag: String? = null
     @Volatile private var ttsOffline: Boolean? = null
     @Volatile private var voiceWakeRequested = false
+    @Volatile private var voiceWakeUserPaused = false
+    @Volatile private var voiceWakeServiceMicPaused = false
+    private val voiceWakePauseReasons = mutableSetOf<String>()
     @Volatile private var lastVoiceCommandAtMs = 0L
     @Volatile private var ttsStartedAtMs = 0L
     private val backInvokedCallback = OnBackInvokedCallback { handleBackNavigation() }
     private val audioPermissionRequest = 4101
     private val microphonePermissionRequest = 4102
+    private val ambientMicrophonePermissionRequest = 4103
+    private var pendingAmbientPermissionRequest: PermissionRequest? = null
 
     private val voiceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -60,10 +66,19 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
+                    if (status == "user-paused" || status == "temporarily-paused" || status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeRequested = true
+                    if (status == "user-paused" || status == "temporarily-paused") voiceWakeServiceMicPaused = true
+                    if (status == "user-paused") voiceWakeUserPaused = true
+                    if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
+                    if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeServiceMicPaused = false
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
-                        status == "offline-language-unavailable" || status.startsWith("recognition-failed") ||
+                        status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
+                        status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        voiceWakeUserPaused = false
+                        voiceWakeServiceMicPaused = false
+                        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
                         setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
@@ -81,7 +96,17 @@ class MainActivity : Activity() {
             settings.mediaPlaybackRequiresUserGesture = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread { handleWebViewMicrophonePermission(request) }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingAmbientPermissionRequest === request) {
+                        pendingAmbientPermissionRequest = null
+                    }
+                }
+            }
             webViewClient = LocalOnlyWebViewClient()
             addJavascriptInterface(NativeBridge(), "HBGAndroidBridge")
         }
@@ -125,7 +150,12 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         try { unregisterReceiver(voiceReceiver) } catch (_: IllegalArgumentException) { }
         // Do not leave microphone capture running after the application activity is closed.
+        pendingAmbientPermissionRequest?.deny()
+        pendingAmbientPermissionRequest = null
         voiceWakeRequested = false
+        voiceWakeUserPaused = false
+        voiceWakeServiceMicPaused = false
+        synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
@@ -172,16 +202,26 @@ class MainActivity : Activity() {
             val qualityOrderedVoices = availableVoices.sortedWith(
                 compareByDescending<android.speech.tts.Voice> { it.quality }.thenBy { it.latency },
             )
-            val offlineVoices = qualityOrderedVoices.filter { !it.isNetworkConnectionRequired }
-            // Prefer an offline voice matching the device locale. If the device
-            // exposes only a network-backed voice, use that engine-provided voice
-            // rather than silently forcing Spanish or disabling spoken responses.
-            val selectedVoice =
-                SpeechLocaleSelector.selectBestVoice(offlineVoices, deviceLocales) { it.locale }
-                    ?: SpeechLocaleSelector.selectBestVoice(qualityOrderedVoices, deviceLocales) { it.locale }
-                    ?: engine.defaultVoice
+            // Speech stays on-device: if no offline voice is installed, spoken
+            // responses are unavailable instead of falling back to a network TTS.
+            val selectedVoice = SpeechLocaleSelector.selectOfflineVoice(
+                qualityOrderedVoices,
+                deviceLocales,
+                { !it.isNetworkConnectionRequired },
+            ) { it.locale }
             selectedVoice?.let {
                 Log.d("HBGVoiceTTS", "voice_selected locale=${it.locale.toLanguageTag()} quality=${it.quality} latency=${it.latency} offline=${!it.isNetworkConnectionRequired}")
+            }
+
+            if (selectedVoice == null) {
+                deviceTtsReady = false
+                ttsLanguageTag = null
+                ttsOffline = false
+                dispatchEvent(
+                    "hbg:tts-status",
+                    JSONObject().put("available", false).put("offline", false),
+                )
+                return@TextToSpeech
             }
 
             if (selectedVoice != null) {
@@ -271,15 +311,76 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun handleWebViewMicrophonePermission(request: PermissionRequest) {
+        val requestedResources = request.resources.toSet()
+        val allowedOrigin = request.origin.scheme == "https" &&
+            request.origin.host == "appassets.androidplatform.net"
+        val allowedResources = requestedResources.size == 1 &&
+            requestedResources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        if (!allowedOrigin || !allowedResources) {
+            request.deny()
+            return
+        }
+        if (hasMicrophonePermission()) {
+            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            return
+        }
+
+        pendingAmbientPermissionRequest?.deny()
+        pendingAmbientPermissionRequest = request
+        AlertDialog.Builder(this)
+            .setTitle("Análisis ambiental de DJ VIBRA")
+            .setMessage("Permite el micrófono para medir localmente la intensidad sonora durante Modo Fiesta. No se graba ni se envía audio. Puedes detener la medición desde la cabina DJ.")
+            .setNegativeButton("Ahora no") { _, _ ->
+                if (pendingAmbientPermissionRequest === request) {
+                    pendingAmbientPermissionRequest = null
+                    request.deny()
+                }
+            }
+            .setPositiveButton("Permitir") { _, _ ->
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.RECORD_AUDIO),
+                    ambientMicrophonePermissionRequest,
+                )
+            }
+            .setOnCancelListener {
+                if (pendingAmbientPermissionRequest === request) {
+                    pendingAmbientPermissionRequest = null
+                    request.deny()
+                }
+            }
+            .show()
+    }
+
     private fun requestMicrophonePermission() {
         if (hasMicrophonePermission()) {
-            startVoiceWakeService()
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                runOnUiThread {
+                    AlertDialog.Builder(this)
+                        .setTitle("Controles de Manos Libres")
+                        .setMessage("Permite las notificaciones para ver el estado de escucha y pausar, reanudar o desactivar HBG CORE desde la pantalla bloqueada. Si prefieres no permitirlas, Manos Libres podrá funcionar dentro de la aplicación, pero no tendrás esos controles en la pantalla bloqueada.")
+                        .setNegativeButton("Continuar sin notificaciones") { _, _ -> startVoiceWakeService() }
+                        .setPositiveButton("Permitir controles") { _, _ ->
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                microphonePermissionRequest,
+                            )
+                        }
+                        .show()
+                }
+            } else {
+                startVoiceWakeService()
+            }
             return
         }
         runOnUiThread {
             AlertDialog.Builder(this)
                 .setTitle("Manos Libres")
-                .setMessage("Permite el micrófono para que el asistente local detecte «Oye VIBRA», «Oye INSTINTO» u «Oye HBG». La escucha se muestra mediante una notificación y puedes detenerla cuando quieras.")
+                .setMessage("Permite el micrófono para que el asistente local detecte «Hola», «Hey» u «Ok» antes de HBG, VIBRA o INSTINTO. La escucha se muestra mediante una notificación y puedes detenerla cuando quieras.")
                 .setNegativeButton("Cancelar") { _, _ ->
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", "permission-denied"))
                 }
@@ -310,40 +411,98 @@ class MainActivity : Activity() {
                 if (hasMicrophonePermission()) startVoiceWakeService()
                 else dispatchEvent("hbg:voice-status", JSONObject().put("status", "microphone-permission-denied"))
             }
+            ambientMicrophonePermissionRequest -> {
+                val request = pendingAmbientPermissionRequest
+                pendingAmbientPermissionRequest = null
+                if (hasMicrophonePermission() && request != null) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    dispatchEvent("hbg:ambient-mic-permission", JSONObject().put("granted", true))
+                } else {
+                    request?.deny()
+                    dispatchEvent("hbg:ambient-mic-permission", JSONObject().put("granted", false))
+                }
+            }
         }
     }
 
     private fun startVoiceWakeService(): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            dispatchEvent("hbg:voice-status", JSONObject().put("status", "notification-permission-denied"))
+        }
         if (Build.VERSION.SDK_INT < 31 || !VoiceWakeService.isOnDeviceRecognitionAvailable(this)) {
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "offline-recognition-unavailable"))
             return false
         }
         return try {
             val intent = Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_START)
+            voiceWakeUserPaused = false
+            voiceWakeServiceMicPaused = false
             voiceWakeRequested = true
             setVoicePlaybackEnabled(true)
             ContextCompat.startForegroundService(this, intent)
+            val hasPendingPause = synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.isNotEmpty() }
+            if (hasPendingPause) {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
+            }
             true
         } catch (_: Exception) {
             voiceWakeRequested = false
+            voiceWakeUserPaused = false
+            voiceWakeServiceMicPaused = false
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
             setVoicePlaybackEnabled(false)
             dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
             false
         }
     }
 
+    private fun acquireVoiceWakePause(reason: String): Boolean {
+        if (!voiceWakeRequested) return false
+        val shouldPause = synchronized(voiceWakePauseReasons) {
+            val wasEmpty = voiceWakePauseReasons.isEmpty()
+            voiceWakePauseReasons.add(reason)
+            wasEmpty
+        }
+        if (shouldPause) {
+            if (!voiceWakeRequested) {
+                synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove(reason) }
+                return false
+            }
+            try {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
+            } catch (_: Exception) {
+                synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove(reason) }
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun releaseVoiceWakePause(reason: String) {
+        val shouldResume = synchronized(voiceWakePauseReasons) {
+            val removed = voiceWakePauseReasons.remove(reason)
+            removed && voiceWakePauseReasons.isEmpty()
+        }
+        if (shouldResume && voiceWakeRequested) {
+            try {
+                startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
+            } catch (_: Exception) { }
+        }
+    }
+
     private fun pauseVoiceWakeForSpeech() {
-        if (!voiceWakeRequested) return
-        try {
-            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_PAUSE_FOR_SPEECH))
-        } catch (_: Exception) { }
+        acquireVoiceWakePause("speech")
     }
 
     private fun resumeVoiceWakeAfterSpeech() {
-        if (!voiceWakeRequested) return
-        try {
-            startService(Intent(this, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_RESUME_AFTER_SPEECH))
-        } catch (_: Exception) { }
+        releaseVoiceWakePause("speech")
+    }
+
+    private fun pauseVoiceWakeForAmbient(): Boolean =
+        acquireVoiceWakePause("party-ambient")
+
+    private fun resumeVoiceWakeAfterAmbient() {
+        releaseVoiceWakePause("party-ambient")
     }
 
     /** Allow voice-triggered music only during an explicitly enabled hands-free session. */
@@ -419,6 +578,21 @@ class MainActivity : Activity() {
         @JavascriptInterface fun listAudioFiles(): String = this@MainActivity.listAudioFiles()
         @JavascriptInterface fun isVoiceWakeAvailable(): Boolean =
             Build.VERSION.SDK_INT >= 31 && VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)
+        @JavascriptInterface fun openAppNotificationSettings() {
+            runOnUiThread {
+                try {
+                    val intent = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+                    catch (_: Exception) { dispatchEvent("hbg:voice-status", JSONObject().put("status", "notification-settings-unavailable")) }
+                }
+            }
+        }
         @JavascriptInterface fun openVoiceInputSettings() {
             runOnUiThread {
                 try {
@@ -437,6 +611,23 @@ class MainActivity : Activity() {
             .put("language", ttsLanguageTag ?: JSONObject.NULL)
             .put("offline", ttsOffline ?: JSONObject.NULL)
             .toString()
+        @JavascriptInterface fun isVoiceWakeRequested(): Boolean = voiceWakeRequested
+        @JavascriptInterface fun isVoiceWakeUserPaused(): Boolean = voiceWakeUserPaused
+        @JavascriptInterface fun isVoiceWakeTemporarilyPaused(): Boolean = voiceWakeServiceMicPaused
+        @JavascriptInterface fun pauseVoiceWakeByUser(): Boolean {
+            if (!voiceWakeRequested) return false
+            return try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_USER_PAUSE))
+                true
+            } catch (_: Exception) { false }
+        }
+        @JavascriptInterface fun resumeVoiceWakeByUser(): Boolean {
+            if (!voiceWakeRequested) return false
+            return try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_USER_RESUME))
+                true
+            } catch (_: Exception) { false }
+        }
         @JavascriptInterface fun startVoiceWake(): Boolean {
             if (!hasMicrophonePermission()) {
                 requestMicrophonePermission()
@@ -446,11 +637,16 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun stopVoiceWake() {
             voiceWakeRequested = false
+            voiceWakeUserPaused = false
+            voiceWakeServiceMicPaused = false
+            synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
             setVoicePlaybackEnabled(false)
             stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
         }
         @JavascriptInterface fun pauseVoiceWake() = pauseVoiceWakeForSpeech()
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
+        @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = this@MainActivity.pauseVoiceWakeForAmbient()
+        @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = this@MainActivity.resumeVoiceWakeAfterAmbient()
         @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
             if (!voiceWakeRequested) return
             val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE

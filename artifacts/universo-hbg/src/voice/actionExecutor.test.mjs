@@ -387,3 +387,9 @@ test("relative voice volume refuses stale cached values when VIBRA cannot report
     hbgCore.setContext("music.volume", typeof previous === "number" ? previous : undefined);
   }
 });
+
+
+test("global voice executor explains fully disabling wake listening", async () => {
+  const result = await executeVoiceAction({ type: "DISABLE_VOICE_WAKE" });
+  assert.match(result, /escucha permanente no está activa en el navegador|Manos Libres quedó desactivado/i);
+});

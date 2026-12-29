@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 // TODO: test de integración con montaje real de UniversoModule: verificar restore y wiring de chat.
 // Requiere @testing-library/react + jsdom; reservarlo para un bloque propio.
 import {
@@ -121,4 +122,39 @@ test("request remoto envía los cinco mensajes cuando el historial es menor que 
   const conversation = buildRemoteConversation(history.slice(0, 4), history[4]);
   assert.equal(conversation.length, 5);
   assert.deepEqual(conversation.map((item) => item.content), ["0", "1", "2", "3", "4"]);
+});
+
+test("dashboard brand and lower Core action point to HBG chat without invented identity", () => {
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(landing, /aria-label="Emblema abstracto de la marca HBG"/);
+  assert.match(landing, /hbg-signature-metal/);
+  assert.doesNotMatch(landing, /Humberto Gómez Pedro/);
+  assert.match(landing, /onClick=\{\(\) => setShowCore\(true\)\}/);
+  assert.match(landing, /Abrir chat HBG CORE/);
+});
+
+test("HBG Core composer is multiline and mobile layout keeps it in the visible flex viewport", () => {
+  const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
+  const mobile = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
+  const experience = readFileSync(new URL("../styles/hbg-living-experience.css", import.meta.url), "utf8");
+  assert.match(source, /const inputRef = useRef<HTMLTextAreaElement>\(null\)/);
+  assert.match(source, /<textarea[\s\S]*?className="hbg-input hbg-core-composer-field"/);
+  assert.match(source, /event\.key === "Enter" && !event\.shiftKey/);
+  assert.match(source, /scrollHeight, 116/);
+  assert.match(mobile, /\.hbg-main:has\(\.hbg-core-module-chat\)[\s\S]*?overflow: hidden/);
+  assert.match(mobile, /\.hbg-core-chat-messages\s*\{[^}]*overflow-y: auto/s);
+  assert.match(mobile, /\.hbg-core-chat-input\s*\{[^}]*position: relative/s);
+  assert.match(experience, /\.hbg-app-experience-core:has\(\.hbg-core-module-chat\)/);
+  assert.match(experience, /\.hbg-panel:has\(\.hbg-core-module-chat\) > \.module-enter\s*\{[^}]*height: 100%/s);
+  assert.match(experience, /\.hbg-panel:has\(\.hbg-core-module-chat\) > \.module-enter > \.hbg-landing-core\s*\{[^}]*overflow: hidden/s);
+});
+
+test("INSTINTO keeps its creative purpose inside the same cosmic visual system as VIBRA", () => {
+  const instinto = readFileSync(new URL("./instinto.tsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../styles/hbg-living-experience.css", import.meta.url), "utf8");
+  assert.match(instinto, /estudio creativo · inteligencia · notas · letras · ideas/);
+  assert.match(styles, /\.hbg-app-experience-instinto\s*\{[^}]*--app-accent: #4bdcff/s);
+  assert.match(styles, /\.hbg-app-experience-instinto \.mod-header \+ div\s*\{[^}]*grid-template-columns: repeat\(8, minmax\(0, 1fr\)\)/s);
+  assert.match(styles, /\.hbg-app-experience-instinto \.hbg-card\s*\{[^}]*border-radius: 17px/s);
+  assert.match(styles, /\.hbg-app-experience-instinto \.hbg-textarea\s*\{[^}]*min-height: 120px/s);
 });

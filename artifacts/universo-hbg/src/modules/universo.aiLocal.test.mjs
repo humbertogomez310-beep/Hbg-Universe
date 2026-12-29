@@ -380,12 +380,15 @@ test("CORE IA notifies download progress, completion and errors, and prevents du
 });
 
 
-test("unified splash install offers app-only, light AI and complete AI choices", () => {
+test("unified splash install remains reachable from the HBG dashboard", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /Instalar UNIVERSO HBG CON IA/i);
-  assert.match(landing, /<InstallUnified/);
+  assert.match(landing, /Instalar Universo/i);
+  assert.match(landing, /setShowUnifiedInstall\(true\)/);
+  assert.match(landing, /UNIVERSO HBG/i);
+  assert.match(landing, /<LazyInstallUnified/);
+  assert.match(landing, /lazy\(\(\) =>\s*import\("\.\/InstallUnified"\)/);
   assert.match(install, /Solo app \(2 MB · 5 seg\) · IA después/);
   assert.match(install, /App \+ IA ligera \(~105 MB\) · Recomendado red lenta/);
   assert.match(install, /App \+ IA completa \(~271 MB\) · Mejor calidad/);
@@ -395,4 +398,28 @@ test("unified splash install offers app-only, light AI and complete AI choices",
   assert.match(selector, /installModel === "light"/);
   assert.match(selector, /installModel === "complete"/);
   assert.match(install, /progressText/);
+});
+
+test("HBG cosmic dashboard preserves public module routes, profile sections and Core/install access", () => {
+  const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles/hbg-home-dashboard.css", import.meta.url), "utf8");
+
+  assert.match(landing, /hbg-home-dashboard/);
+  assert.match(landing, /hbg-home-hero/);
+  assert.match(landing, /UNIVERSO <strong>HBG<\/strong>/);
+  assert.match(landing, /id: "instinto"[\s\S]*onSelect\("instinto" as ModuleId\)/);
+  assert.match(landing, /id: "vibra"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "music"[\s\S]*onSelect\("vibra" as ModuleId\)/);
+  assert.match(landing, /id: "core"[\s\S]*setShowCore\(true\)/);
+  assert.match(landing, /hbg-profile/);
+  assert.match(landing, /hbg-dna/);
+  assert.match(landing, /hbg-achievements/);
+  assert.match(landing, /hbg-news/);
+  assert.match(landing, /hbg-community/);
+  assert.match(landing, /HBG CORE/);
+  assert.match(landing, /onVoiceToggle/);
+  assert.match(landing, /<LazyInstallUnified/);
+  assert.match(css, /\.hbg-home-dashboard/);
+  assert.match(css, /@media\(max-width:650px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
 });

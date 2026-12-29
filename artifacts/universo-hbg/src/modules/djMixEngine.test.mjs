@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEqualPowerCrossfadeCurves } from "./djMixEngine.ts";
+import { calculateTempoMatchRate, createEqualPowerCrossfadeCurves } from "./djMixEngine.ts";
+
+test("BPM tempo matching handles small corrections and half/double-time readings", () => {
+  assert.equal(calculateTempoMatchRate(120, 126), 0.952);
+  assert.equal(calculateTempoMatchRate(120, 60), 1);
+  assert.equal(calculateTempoMatchRate(120, 240), 1);
+  assert.equal(calculateTempoMatchRate(120, 140), null);
+  assert.equal(calculateTempoMatchRate(120, 128), null);
+  assert.equal(calculateTempoMatchRate(120, 132, 0.12), 0.909);
+  assert.equal(calculateTempoMatchRate(120, 100, 1), null, "maximum adjustment remains capped at 12%");
+  assert.equal(calculateTempoMatchRate(undefined, 120), null);
+  assert.equal(calculateTempoMatchRate(0, 120), null);
+});
 
 test("two-deck crossfade starts and ends on the correct deck", () => {
   const { outgoing, incoming } = createEqualPowerCrossfadeCurves(5);
@@ -46,6 +58,8 @@ class FakeAudioElement {
   duration = 60;
   paused = true;
   ended = false;
+  playbackRate = 1;
+  preservesPitch = false;
   listeners = new Map();
   addEventListener(name, callback) {
     const list = this.listeners.get(name) ?? new Set();
@@ -155,6 +169,25 @@ test("cancelling a pending preload resolves it and leaves the active deck untouc
     assert.equal(await pending, false);
     assert.equal(engine.activeAudio.paused, false);
     assert.equal(engine.incomingAudio.src, "");
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
+
+test("incoming DJ deck applies bounded BPM matching and resets on cancellation", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    assert.equal(await engine.loadActive(new Blob(["120 BPM"]), 0, true) !== null, true);
+    assert.equal(await engine.prepareNext(new Blob(["126 BPM"])), true);
+    assert.equal(engine.setIncomingTempoMatch(120, 126), 0.952);
+    assert.equal(engine.incomingAudio.playbackRate, 0.952);
+    assert.equal(engine.incomingAudio.preservesPitch, true);
+    engine.clearPreparedNext();
+    assert.equal(engine.incomingAudio.playbackRate, 1);
   } finally {
     engine.destroy();
     globalThis.Audio = previousAudio;

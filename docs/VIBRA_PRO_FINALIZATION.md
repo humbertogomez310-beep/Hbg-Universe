@@ -78,4 +78,29 @@ Estado: CI aprobó pruebas API/aplicación, typecheck, build de producción, bui
 - La fusión a deploy/pwa-render activa los dos sitios públicos de Render desde el mismo commit.
 - Entregar el APK de pruebas y la PWA desplegada para validación directa en Android.
 
-Estado: PR #57 reúne INSTINTO, VIBRA, escaneo local y comandos de voz. CI web y APK aprobados; fusión a deploy/pwa-render autorizada. Render publicará ambos sitios desde el mismo commit. Las pruebas físicas serán el gate final de distribución estable.
+Estado histórico: PR #57 y su autorización anterior no constituyen permiso para fusionar la candidata actual. El estado vigente se determina exclusivamente por PR #219 y el checkpoint OWNER más reciente. No fusionar ni desplegar sin autorización explícita actual del OWNER.
+
+## Estado vigente — revisión técnica 27-12-2026
+
+**Fuente de trabajo:** `humbertogomez310-beep/Hbg-Universe`  
+**Rama aislada:** `work/isolated-improvements-2026-12-25`  
+**PR de validación:** #219 hacia `deploy/pwa-render`  
+**Modo de trabajo:** GitHub (commits, Actions y PR); no se está editando ni ejecutando el proyecto en Replit.
+
+Esta sección prevalece sobre los estados históricos anteriores de este documento.
+
+- La aplicación Android nativa y el puente MediaStore están implementados. El importador Android copia secuencialmente audio autorizado a la biblioteca local; los originales del dispositivo no se mueven ni se borran.
+- Se corrigió el filtrado indebido de pistas cortas, grabaciones y notas de voz en los importadores Android y local. Una duración desconocida ya no provoca que se descarte un archivo autorizado.
+- El motor de dos decks conserva crossfade real de potencia constante y añade ajuste de tempo BPM acotado (±6%) solo cuando ambos análisis tienen confianza suficiente. La alineación de fase/beat-grid sigue pendiente; no se declara beatmatching completo.
+- La cabina conserva un único Modo Fiesta, con Auto DJ como motor interno. Karaoke conserva su control separado. Se añadió protección responsive para que los indicadores de la cabina envuelvan en pantallas estrechas.
+- Se detectó y cerró una brecha en la navegación asistida por IA: Terminador IA ya no es un destino permitido para las herramientas públicas de HBG Core. Se añadieron pruebas que impiden despachar esa navegación. La opción [b] y Terminador siguen siendo exclusivos del OWNER.
+- El APK de depuración usa el identificador independiente `com.hbg.universe.debug` y la etiqueta `Universo HBG (Prueba)`, para instalarse al lado de la aplicación estable sin reemplazarla. No es APK de producción ni está firmado con la clave permanente.
+- La PWA precarga el shell y los recursos iniciales; los chunks de módulos cargados bajo demanda se guardan en caché cuando se usan por primera vez con conexión. Por tanto, para probar esos módulos sin conexión, hay que abrirlos al menos una vez mientras haya red. API, autenticación y funciones de servidor no se convierten en offline por este mecanismo.
+- La retrospectiva está guardada en `docs/RETROSPECTIVA_VIBRA_HBG_2026-12.md`.
+- Revisión adicional de privacidad Android: se eliminó el fallback de TextToSpeech a voces de red. Solo se seleccionan voces instaladas que Android marca como offline; si no hay ninguna, la voz hablada se informa como no disponible. Hay pruebas unitarias para impedir regresiones. El reconocimiento continúa siendo on-device. INSTINTO no ha sido modificado en sus archivos de módulo durante este bloque.
+- El CI y el APK deben aprobar sobre el SHA final de PR #219. Los resultados de commits anteriores no sustituyen esa comprobación. La revisión visual y de audio real en el teléfono corresponde al OWNER.
+- PR #219 permanece en borrador, no fusionado y sin despliegue. No se ha cambiado la fuente de código a Replit ni se ha publicado a producción.
+
+**Gate físico del OWNER:** instalar la candidata de pruebas; verificar permisos concedidos/denegados/revocados, importación, formatos, biblioteca grande, reproducción, Auto DJ, crossfade, ajuste BPM, ducking, Karaoke independiente, voz, pantalla apagada, batería y toda la revisión visual. Corregir los defectos reportados y repetir CI/APK antes de cualquier release.
+  
+**PR de validación:** [#219 — candidata VIBRA PRO / Universo HBG](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219). Está en borrador, no fusionado y sin despliegue. El flujo Android genera un APK debug para que el OWNER haga las pruebas físicas una vez que el workflow termine correctamente.

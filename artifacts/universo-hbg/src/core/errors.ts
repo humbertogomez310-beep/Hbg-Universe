@@ -6,7 +6,9 @@ export type HBGErrorCode =
   | "ACTION_CANCELLED"
   | "MEMORY_SERIALIZATION_FAILED"
   | "MEMORY_LIMIT_EXCEEDED"
-  | "INVALID_PLAYER_STATE";
+  | "INVALID_PLAYER_STATE"
+  | "INVALID_MOOD_CONTEXT"
+  | "INVALID_AMBIENT_CONTEXT";
 
 export class HBGError extends Error {
   readonly code: HBGErrorCode;
