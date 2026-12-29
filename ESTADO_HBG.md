@@ -478,3 +478,14 @@ Opciones:
 - Documento nuevo: docs/VOICE-MEMORY-UNIFIED-T8.md con arquitectura, contrato de seguridad y matriz de aceptación.
 - Este PR documental no afirma que sync multi-dispositivo esté activo ni que voz física/continuidad E2E hayan sido probadas. Pendientes: habilitación consentida y autorizada de sync, validación manual STT/TTS web/Android, continuidad contextual transversal y pruebas reales entre dispositivos.
 - No se modificó Neon, Render, Production, credenciales, flags, migraciones ni servicios; costo adicional $0.
+
+
+## T7 — QR Restaurant especificación y refuerzo móvil/PWA (PR en preparación)
+
+- Fecha: 2026-12-29.
+- Rama: hbg/t7-qr-restaurant-mobile; base main post T8.
+- Nuevo documento docs/T7-QR-RESTAURANT-MOBILE.md: MVP de menú, mesas, pedidos locales, QR y alternativa manual, workflow de estados, persistencia local y export/import; fuera de alcance explícito pagos, backend hosted, sync remota y costos.
+- Refuerzo móvil: se agregó artifacts/universo-hbg/src/styles/mobileResponsive.test.mjs con assertions del CSS responsive existente (breakpoints, overflow, viewport dinámico, safe areas, composer, font-size y touch sizing); incluido en el script de test de artifacts/universo-hbg/package.json.
+- No se reescribió el stylesheet mobile; su foundation responsive, PWA install/update y service worker se inspeccionaron y se mantienen. Tests/CI y Preview aún pendientes.
+- No se creó QR Restaurant operativo ni persistencia de orders: esta fase entrega especificación funcional mínima. Implementación del módulo real queda como trabajo posterior dentro del dominio T7 si el PR/capacidad permite.
+- Coste $0; sin Neon compartido, Render, Production, APIs de pago, secretos ni cambios de infraestructura; PR #194/#210 intactos.
