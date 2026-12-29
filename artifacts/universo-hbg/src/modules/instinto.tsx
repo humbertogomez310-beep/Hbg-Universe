@@ -753,6 +753,9 @@ export function InstintoModule() {
 
   const totalWords = notes.filter((n) => !n.deleted).reduce((acc, n) => acc + countWords(n.content), 0);
   const totalLyricVerses = lyrics.reduce((acc, l) => acc + l.sections.reduce((sa, s) => sa + countVerses(s.content), 0), 0);
+  const recentProjects = [...projects].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3);
+  const recentNotes = [...notes].filter((note) => !note.deleted).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 3);
+  const ideaOfDay = [...notes].filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
     { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Creativo" },
@@ -833,9 +836,9 @@ export function InstintoModule() {
           <section className="instinto-home-summary" aria-label="Resumen creativo">
             <article className="hbg-card instinto-home-summary-card">
               <header><strong>Proyectos</strong><span>{projects.length}</span></header>
-              {projects.length ? (
+              {recentProjects.length ? (
                 <div className="instinto-home-summary-list">
-                  {[...projects].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3).map((project) => (
+                  {recentProjects.map((project) => (
                     <button type="button" className="instinto-home-summary-item" key={project.id} onClick={() => setView("proyectos")}>
                       <span><strong>{project.name}</strong><small>{STATUS_LABEL[project.status]}</small></span><span aria-hidden="true">›</span>
                     </button>
@@ -846,9 +849,9 @@ export function InstintoModule() {
             </article>
             <article className="hbg-card instinto-home-summary-card">
               <header><strong>Notas recientes</strong><span>{notes.filter((note) => !note.deleted).length}</span></header>
-              {notes.filter((note) => !note.deleted).length ? (
+              {recentNotes.length ? (
                 <div className="instinto-home-summary-list">
-                  {[...notes].filter((note) => !note.deleted).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 3).map((note) => (
+                  {recentNotes.map((note) => (
                     <button type="button" className="instinto-home-summary-item" key={note.id} onClick={() => setView("bloc")}>
                       <span><strong>{note.title || "Nota sin título"}</strong><small>{note.category}</small></span><span aria-hidden="true">›</span>
                     </button>
@@ -859,11 +862,8 @@ export function InstintoModule() {
             </article>
             <article className="hbg-card instinto-home-summary-card instinto-home-idea-card">
               <header><strong>Idea del día</strong><span>✦</span></header>
-              {notes.filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] ? (
-                (() => {
-                  const idea = notes.filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
-                  return <div className="instinto-home-idea-content"><strong>{idea.title || "Idea sin título"}</strong><p>{idea.content.slice(0, 180) || "Esta idea está lista para desarrollarse."}</p></div>;
-                })()
+              {ideaOfDay ? (
+                <div className="instinto-home-idea-content"><strong>{ideaOfDay.title || "Idea sin título"}</strong><p>{ideaOfDay.content.slice(0, 180) || "Esta idea está lista para desarrollarse."}</p></div>
               ) : <p className="instinto-home-summary-empty">Guarda una idea y aparecerá aquí como inspiración reciente.</p>}
               <button type="button" className="instinto-home-summary-action" onClick={() => setView("ideas")}>Nueva idea</button>
             </article>
