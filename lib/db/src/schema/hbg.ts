@@ -3,8 +3,10 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -189,6 +191,19 @@ export const hbgApplications = pgTable("hbg_applications", {
     .notNull()
     .defaultNow(),
 });
+
+export const hbgSyncRecords = pgTable("hbg_sync_records", {
+  userId: uuid("user_id").notNull().references(() => hbgUsers.id, { onDelete: "cascade" }),
+  namespace: text("namespace").notNull(),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.namespace] }),
+  check("hbg_sync_records_namespace_check", sql`${table.namespace} = 'core-memory'`),
+  check("hbg_sync_records_payload_check", sql`jsonb_typeof(${table.payload}) = 'object'`),
+  check("hbg_sync_records_revision_check", sql`${table.revision} > 0`),
+]);
 
 export type HBGUser = typeof hbgUsers.$inferSelect;
 export type HBGSession = typeof hbgSessions.$inferSelect;

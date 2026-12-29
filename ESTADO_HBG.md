@@ -206,3 +206,92 @@ Opciones:
 - La ejecución del workflow Android APK fue observada como resultado de la actividad del PR; no se lanzó manualmente.
 - No se ejecutó merge, no se quitó Draft, no se modificó Render/Neon ni se desplegó producción.
 - El OWNER verificará manualmente webhooks, GitHub Apps y suscripciones externas; esta auditoría no afirma ausencia de esos mecanismos.
+
+
+## T1-A4 — Backup/restore PostgreSQL
+
+- Fecha: 2026-12-29.
+- Rama de trabajo: `work/isolated-improvements-2026-12-25`.
+- Se incorporaron `scripts/hbg-db-backup.mjs`, `scripts/hbg-db-restore.mjs` y `scripts/hbg-db-backup-common.mjs`, junto con pruebas `scripts/hbg-db-backup.test.mjs` y guía `docs/HBG-BACKUP.md`.
+- Backup: PostgreSQL custom format, compresión, salida fuera del repositorio, escritura temporal/rename, permisos restrictivos y sidecar SHA-256. Requiere `HBG_BACKUP_DATABASE_URL` explícita y no usa fallback a `DATABASE_URL`.
+- Restore: requiere `HBG_RESTORE_DATABASE_URL`, coincidencia exacta del nombre de destino y confirmación `HBG_RESTORE_CONFIRM_EMPTY=true`; verifica checksum, formato y que el destino esté vacío; usa `pg_restore --single-transaction --no-owner --no-acl`. Rechaza NODE_ENV=production, roles runtime y destinos remotos salvo opt-in explícito para un entorno no productivo autorizado.
+- Los backups excluyen owners/ACL, roles globales, contraseñas y secretos. No se ejecutó backup ni restore contra Neon, Render o producción; el CI solo validó parsing, gates de seguridad y utilidades sin conectarse a una base persistente.
+- CI #2537: run ID `52430834841`, job ID `162189618102`, HEAD validado `7d2db0195f55863bce5a15ea117ff0e28f2b7a86`, resultado `completed / success`. Pasaron las pruebas de backup/restore, regresiones API, health con runtime identity, tests de aplicación, typecheck y ambos builds. [CI #2537](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52430834841).
+- T1-A4 queda completada a nivel de implementación y CI. Pendiente deliberado: una restauración de ensayo supervisada en una base local desechable; no es una validación realizada en este ciclo.
+- Límites respetados: $0 de coste nuevo; sin cambios en Neon, Render, producción, credenciales ni secretos.
+
+
+## T1-A5 — Monitoreo básico, health y alertas locales
+
+- Fecha: 2026-12-29.
+- Se reforzó el health existente sin duplicarlo: `GET /api/healthz` valida identidad runtime, conectividad PostgreSQL, migraciones 0001–0005, tablas, triggers append-only y registry; conserva respuestas 200/503 estables y no expone detalles internos.
+- Se reutilizó Pino/pino-http existente. Logs estructurados incluyen servicio/entorno, ID de petición, método, ruta sin query, status y duración; se añadieron redacciones para headers sensibles.
+- Se añadió `healthMonitor.ts`: alerta estructurada después de 3 fallos consecutivos (configurable con `HBG_HEALTH_ALERT_THRESHOLD`), cooldown de 60 segundos (configurable con `HBG_HEALTH_ALERT_COOLDOWN_MS`) y evento de recuperación. Es local por proceso, sin llamadas de red, persistencia, webhook ni coste.
+- Documentación: `docs/HBG-MONITORING.md`. Pruebas deterministas de umbral, cooldown, recuperación y configuración en `healthMonitor.test.mjs`.
+- Iteración 1 CI #2541 falló únicamente por expectativa incorrecta del test: el contador real era 5 tras cinco fallos, mientras la aserción esperaba 4. Se corrigió la expectativa; no se debilitó el monitor ni el umbral.
+- CI #2542 aprobado: run ID `52431913505`, job ID `162193278479`, HEAD validado `586726a69282fe7e9ce5791f43c3ae9e7cb74152`, `completed / success`. Pasaron API tests (incluido monitor), health con runtime identity, tests de aplicación, typecheck y builds. [CI #2542](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52431913505).
+- T1-A5 queda completada a nivel de implementación y CI. No se conectaron servicios externos de alertas ni se cambiaron variables en Render.
+- Límites respetados: coste adicional $0; sin cambios en Neon, Render, producción, credenciales ni secretos.
+
+
+## PR #219 — bloqueo de auto-deploy Vercel en main y consolidación aprobada
+
+- Fecha: 2026-12-29.
+- Se añadió a `vercel.json` la configuración `git.deploymentEnabled.main=false`; se conserva el flujo de Preview para PRs.
+- CI #2530 terminó `completed / success` sobre HEAD documental `99ea501b7ae3544bb2046523b01e07548da5440d`; run ID `52426945218`.
+- OWNER autorizó el merge condicional. PR #219 se convirtió en ready y se integró mediante merge commit, sin squash/rebase: [PR #219](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219).
+- SHA del merge: `0f8745f922367802bc3ff4551326f92ec7e65163`. `main` apunta a ese SHA; PR #219 está cerrado y `merged=true`. No se eliminaron las ramas.
+- Verificación Vercel: el check del merge SHA apunta a un deployment Preview `READY`; la consulta de deployments de Production para el SHA del merge devolvió 0 resultados. El último deployment Production listado sigue en el SHA anterior `7db5db0e53f1fed3d988d6405607ead2da27d8a6`, estado READY; no se observó deployment Production BUILDING/INITIALIZING/QUEUED.
+- No se modificó el dashboard Vercel, no se desplegó a producción y no se cambiaron variables de entorno.
+- La rama `work/isolated-improvements-2026-12-25` se conserva para las subtareas T1 posteriores.
+
+## T1-A6 — Sincronización entre dispositivos (HBG CORE memory)
+
+- Auditoría: antes de este bloque solo existía sincronización local entre pestañas/ventanas mediante BroadcastChannel y storage event. No existía persistencia remota multi-dispositivo; INSTINTO utilizaba IndexedDB local.
+- Se añadió migración `0006_hbg_device_sync.sql` y tabla `hbg_sync_records`, con clave por usuario/namespace y namespace permitido únicamente `core-memory`.
+- API autenticada `GET/PUT /api/sync/core-memory`: el usuario se deriva de la sesión; el cliente no puede enviar `user_id`; límite de 30 solicitudes/minuto; payload máximo 256 KB y 500 claves; validación estricta y rechazo de claves con nombres sensibles.
+- La fusión por clave respeta revisión, fecha y writerId, y conserva tombstones. Las escrituras se serializan por usuario/namespace con advisory transaction lock.
+- ACL de `hbg_runtime`: SELECT, INSERT y UPDATE solo de payload/revisión/fecha; no puede modificar user_id/namespace ni ejecutar DELETE/TRUNCATE.
+- Cliente HBG CORE: requiere simultáneamente `VITE_HBG_API_ENABLED=true` y `VITE_HBG_DEVICE_SYNC_ENABLED=true`, además de consentimiento explícito del usuario y sesión autenticada. Desactivar detiene nuevas sincronizaciones; no borra la copia remota.
+- Alcance deliberadamente limitado: solo memoria HBG CORE. INSTINTO/IndexedDB, audio y biblioteca local de VIBRA, modelos IA y archivos PWA permanecen en cada dispositivo hasta diseñar esquemas de conflicto específicos.
+- Documentación: `docs/HBG-SYNC.md`.
+- CI #2547 aprobado sobre HEAD `d3b80f7b95357c46f642e84388c5b9212fe19cda`: run ID `52434519008`, job ID `162202108981`, 29/29 pasos success. Incluye migraciones/ACL, pruebas API y sync, health con runtime identity, pruebas de aplicación, typecheck y builds. [CI #2547](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52434519008).
+- T1-A6 queda implementada y validada en código/CI. No está activada en ningún despliegue: no se aplicó 0006 en Neon, no se desplegó el backend y los flags permanecen sin habilitar. No se ha probado sincronización real entre dos dispositivos.
+- Límites respetados: $0 de coste adicional; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
+
+
+## T1-A7 — Pruebas de fallo: backend no disponible y PostgreSQL no disponible
+
+- Fecha: 2026-12-29.
+- Backend/API no disponible: prueba determinista inyecta un fetcher que rechaza la conexión de sincronización. HBG CORE devuelve estado de error, conserva el valor local y confirma que la persistencia local sigue operativa.
+- PostgreSQL no disponible: prueba sustituye la consulta del pool por un error simulado. `GET /api/healthz` responde HTTP 503 con `DATABASE_UNAVAILABLE`, sin filtrar el mensaje interno de la excepción.
+- Las pruebas no apagan procesos ni bases de datos reales; no modifican Neon, Render ni producción. Documentación: `docs/HBG-FAILURE-TESTS.md`.
+- Iteración 1 CI #2549 detectó que Node en modo strip-only no admite propiedades de parámetro TypeScript en el constructor de `HBGMemoryStore`. Se cambió a propiedad explícita + asignación en constructor; no se alteró el comportamiento local-first.
+- CI #2550 aprobado: run ID `52435721439`, HEAD `706d6ecc12d92d99d0e7932c3a3d4fa153b21d45`, 29/29 pasos success. Incluyó PostgreSQL migrations/ACL, pruebas API (incluida DB down), pruebas Universo HBG (incluido backend unreachable), typecheck y builds. [CI #2550](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52435721439).
+- Android APK #1032 aprobado: run ID `52435721580`, 20/20 pasos success; APK debug publicado como artifact. [Android APK #1032](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52435721580).
+- T1-A7 queda completada en código y CI. Las pruebas son simulaciones controladas; no equivalen a un game day apagando servicios reales.
+- Límites respetados: coste adicional $0; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
+
+
+## T1-A8 — Cierre técnico de T1 y estado para revisión OWNER
+
+- Fecha: 2026-12-29.
+- T1-A4 (backup/restore PostgreSQL): scripts y guía implementados; validación automatizada aprobada. No se ejecutó un backup/restore real contra Neon, Render ni producción. La restauración de ensayo local desechable queda como validación operativa posterior.
+- T1-A5 (monitoreo): health ampliado, logs estructurados/redactados y alertas locales por fallos consecutivos con cooldown/recuperación. No hay proveedor externo de alertas ni costo recurrente.
+- T1-A6 (sincronización): backend/API y cliente opt-in para memoria HBG CORE, con fusión por clave y tombstones. Flags deshabilitados por defecto; no se aplicó la migración 0006 en Neon ni se desplegó el backend; no hay prueba real multi-dispositivo. INSTINTO, audio VIBRA y modelos locales permanecen locales.
+- T1-A7 (resiliencia): pruebas simuladas de API inaccesible y PostgreSQL no disponible; se valida conservación local y health HTTP 503 sin filtrar detalles. No se apagaron servicios reales.
+- CI final del estado A7: #2551, run ID `52436123290`, HEAD validado `8ca3200f2ea43b282854f1409a44f85944f7815d`, `completed / success`, 29/29 pasos principales PASS. [CI #2551](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52436123290).
+- Criterios de T1: A4–A7 implementados y validados en código/CI; A8 registra el cierre. Los límites operativos anteriores se mantienen explícitamente como pendientes de despliegue/ensayo, no se declaran realizados.
+- Rama única de consolidación: `work/isolated-improvements-2026-12-25`. Base de integración: `main` en `0f8745f922367802bc3ff4551326f92ec7e65163` (merge PR #219).
+- No se fusiona T1 a main en este paso. A9 consiste en abrir el PR T1→main con el diff final y detenerse para solicitar autorización Nivel 2 del OWNER.
+- Límites: $0 USD mensual adicional; no Neon/Render/producción; no cambios de credenciales/secretos; no eliminación de ramas; sin acciones destructivas.
+
+
+## T1-A9 — PR de T1 abierto; merge bloqueado por OWNER
+
+- PR #231: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/231
+- Base `main`; head `work/isolated-improvements-2026-12-25`.
+- Estado al abrir: OPEN, ready for review (no Draft), `merged=false`, `mergeable=true`; comparación `main...work`: 17 commits ahead, 0 behind, 30 archivos, +1,645/-7.
+- CI de PR #2553 aprobado sobre HEAD `c30710ea0d230f31f0e1415231e22e9084158ac6`: run ID `52436791016`, 29/29 pasos success. [CI #2553](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52436791016).
+- Vercel check del PR: Preview `success/READY`. La consulta de Production sigue mostrando como último SHA `7db5db0e53f1fed3d988d6405607ead2da27d8a6`; no aparece deployment Production para el head de T1 ni para el merge de #219.
+- PR #231 no se ha fusionado. No se ha autorizado ni iniciado merge a `main`. Se detiene aquí hasta recibir autorización expresa Nivel 2 del OWNER.

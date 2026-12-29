@@ -8,6 +8,13 @@ function withWindow(value, run) {
   globalThis.window = value;
   try { run(); } finally { if (previous === undefined) delete globalThis.window; else globalThis.window = previous; }
 }
+
+async function withWindowAsync(value, run) {
+  const previous = globalThis.window;
+  globalThis.window = value;
+  try { await run(); } finally { if (previous === undefined) delete globalThis.window; else globalThis.window = previous; }
+}
+
 function createStorage(initial = new Map()) {
   const values = initial;
   return { values, getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
@@ -333,6 +340,40 @@ test("memory backup restore rejects unsupported versioned envelopes", () => {
     assert.equal(memory.recall("local.value"), "keep");
     assert.equal(memory.recall("remote.value"), undefined);
     assert.equal(memory.exportBackup(), before);
+    memory.dispose();
+  });
+});
+
+test("remote device sync stays unavailable by default and requires explicit build flags", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    assert.equal(memory.getDeviceSyncState().available, false);
+    assert.equal(memory.getDeviceSyncState().enabled, false);
+    assert.equal(memory.setDeviceSyncEnabled(true).reason, "not-configured");
+    assert.equal(memory.getDeviceSyncState().enabled, false);
+    memory.dispose();
+  });
+});
+
+test("backend outage leaves HBG Core memory local and usable", async () => {
+  const storage = createStorage();
+  await withWindowAsync({ localStorage: storage }, async () => {
+    const memory = new HBGMemoryStore({
+      isDeviceSyncBuildEnabled: () => true,
+      apiUrl: () => "http://api-unavailable.invalid/api/sync/core-memory",
+      fetcher: async () => { throw new TypeError("simulated backend unreachable"); },
+    });
+    memory.init();
+    memory.remember("local.offline.value", "kept-local");
+    storage.setItem("hbg_device_sync_consent_v1", "enabled");
+
+    const result = await memory.syncRemoteNow();
+    assert.deepEqual(result, { ok: false, status: "error" });
+    assert.equal(memory.recall("local.offline.value"), "kept-local");
+    assert.equal(memory.isPersistenceAvailable(), true);
+    assert.equal(JSON.parse(memory.exportBackup()).entries["local.offline.value"].value, "kept-local");
+    assert.equal(memory.getDeviceSyncState().status, "error");
     memory.dispose();
   });
 });

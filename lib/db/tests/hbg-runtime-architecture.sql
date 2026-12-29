@@ -131,6 +131,25 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  INSERT INTO public.hbg_sync_records(user_id,namespace,payload,revision)
+    VALUES ((SELECT id FROM public.hbg_users WHERE username='ci-owner-fixture'),
+      'core-memory','{"version":2,"entries":{}}'::jsonb,1);
+  UPDATE public.hbg_sync_records SET payload='{"version":2,"entries":{}}'::jsonb,
+    revision=2,updated_at=now()
+    WHERE user_id=(SELECT id FROM public.hbg_users WHERE username='ci-owner-fixture')
+      AND namespace='core-memory';
+  BEGIN
+    UPDATE public.hbg_sync_records SET user_id=gen_random_uuid()
+      WHERE namespace='core-memory';
+    RAISE EXCEPTION 'runtime unexpectedly updated sync ownership';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM public.hbg_sync_records WHERE namespace='core-memory';
+    RAISE EXCEPTION 'runtime unexpectedly deleted sync record';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   INSERT INTO public.hbg_audit_events(action,resource,result)
     VALUES ('ci.runtime.acl.test','fixture','success');
   BEGIN
@@ -141,7 +160,7 @@ BEGIN
   END;
 
   FOREACH item IN ARRAY ARRAY[
-    'hbg_users','hbg_sessions','hbg_permission_grants','hbg_terminador_authorizations'
+    'hbg_users','hbg_sessions','hbg_permission_grants','hbg_terminador_authorizations','hbg_sync_records'
   ] LOOP
     BEGIN
       EXECUTE format('CREATE TEMP TABLE %I (shadowed boolean)', item);
