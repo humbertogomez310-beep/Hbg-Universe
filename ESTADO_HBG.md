@@ -345,3 +345,11 @@ Opciones:
 - Vercel Production: listado post-merge consultado; los deployments recientes siguen en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6, y no aparece deployment Production con el SHA merge 2a3cdc500b337c43f16b1a36897b3712bcdf32b1. Auto-deploy main permanece disabled en vercel.json. No se tocó dashboard, Render ni producción.
 - PR #223 lease ya cubierto en main, cierre autorizado por Nivel 3; rama preservada.
 - Sin costo adicional, sin Neon compartido, Render ni producción; PR #194 y #210 intactos.
+
+
+## T5 — Bugs conocidos de VIBRA PRO registrados (documentación solamente)
+
+- Fecha: 2026-12-29.
+- Issues V1–V5 reportados por OWNER están registrados en docs/T5-VIBRA-KNOWN-ISSUES.md.
+- Alcance de esta etapa: documentación, no se modificó código VIBRA, DJ VIBRA, INSTINTO ni UI.
+- Commit registro issues: 3d9ee2c48bac1efd42f42d4121496f5dbaf0c899.
