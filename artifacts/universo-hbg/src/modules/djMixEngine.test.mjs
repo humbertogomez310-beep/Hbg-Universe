@@ -261,3 +261,29 @@ test("manual crossfader applies equal-power gains to active and incoming decks",
     globalThis.Audio = previousAudio;
   }
 });
+
+test("manual two-deck blend starts incoming audio and promotes it safely", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const active = await engine.loadActive(new Blob(["track A"]), 0, true);
+    assert.ok(active);
+    assert.equal(await engine.prepareNext(new Blob(["track B"])), true);
+    const incoming = engine.incomingAudio;
+    assert.equal(incoming.paused, true);
+    assert.equal(await engine.startIncomingForManualBlend(), true);
+    assert.equal(incoming.paused, false);
+    assert.equal(engine.setManualCrossfader(0.5), true);
+
+    assert.equal(engine.promoteIncomingDeck(), true);
+    assert.equal(engine.activeDeck, "B");
+    assert.equal(engine.activeAudio.paused, false);
+    assert.equal(engine.incomingAudio.paused, true);
+    assert.equal(engine.incomingAudio.src, "");
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
