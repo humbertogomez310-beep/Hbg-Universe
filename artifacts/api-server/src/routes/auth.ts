@@ -285,16 +285,21 @@ router.post("/auth/login", async (req, res) => {
 
 router.post("/auth/logout", async (req, res) => {
   try {
-    await revokeSession(req.cookies?.hbg_session);
-    await revokeDevelopmentSession(req.cookies?.hbg_development_session);
-    if (req.hbgAuth) {
-      await recordAudit({
-        actorUserId: req.hbgAuth.user.id,
-        action: "auth.logout",
-        resource: "hbg-auth",
-        result: "success",
-      });
-    }
+    await db.transaction(async (tx) => {
+      await revokeSession(req.cookies?.hbg_session, tx);
+      await revokeDevelopmentSession(req.cookies?.hbg_development_session, tx);
+      if (req.hbgAuth) {
+        await recordAudit(
+          {
+            actorUserId: req.hbgAuth.user.id,
+            action: "auth.logout",
+            resource: "hbg-auth",
+            result: "success",
+          },
+          tx,
+        );
+      }
+    });
     clearAuthCookies(res);
     res.json({ success: true });
   } catch (error) {
@@ -369,15 +374,23 @@ router.post("/auth/development/start", requireAuth, async (req, res) => {
 
 router.post("/auth/development/end", requireAuth, async (req, res) => {
   try {
-    await revokeDevelopmentSession(req.cookies?.hbg_development_session);
-    await recordAudit({
-      actorUserId: req.hbgAuth!.user.id,
-      action: "development.end",
-      resource: "hbg-auth",
-      result: "success",
+    // Revoke both prior sessions, append the audit event, and issue the rotated
+    // authenticated session atomically so no stale session survives rotation.
+    const token = await db.transaction(async (tx) => {
+      await revokeSession(req.cookies?.hbg_session, tx);
+      await revokeDevelopmentSession(req.cookies?.hbg_development_session, tx);
+      await recordAudit(
+        {
+          actorUserId: req.hbgAuth!.user.id,
+          action: "development.end",
+          resource: "hbg-auth",
+          result: "success",
+        },
+        tx,
+      );
+      return createSession(req.hbgAuth!.user.id, tx);
     });
     clearAuthCookies(res);
-    const token = await createSession(req.hbgAuth!.user.id);
     setSessionCookie(res, token);
     res.json({ success: true });
   } catch (error) {

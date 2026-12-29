@@ -177,18 +177,22 @@ export async function createDevelopmentSession(
   return { token, expiresAt };
 }
 
-export async function revokeSession(token: string | undefined): Promise<void> {
+export async function revokeSession(
+  token: string | undefined,
+  writer: Pick<typeof db, "delete"> = db,
+): Promise<void> {
   if (!token) return;
-  await db
+  await writer
     .delete(hbgSessions)
     .where(eq(hbgSessions.tokenHash, hashSecret(token)));
 }
 
 export async function revokeDevelopmentSession(
   token: string | undefined,
+  writer: Pick<typeof db, "update"> = db,
 ): Promise<void> {
   if (!token) return;
-  await db
+  await writer
     .update(hbgDevelopmentSessions)
     .set({ endedAt: new Date() })
     .where(

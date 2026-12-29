@@ -295,3 +295,41 @@ Opciones:
 - CI de PR #2553 aprobado sobre HEAD `c30710ea0d230f31f0e1415231e22e9084158ac6`: run ID `52436791016`, 29/29 pasos success. [CI #2553](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52436791016).
 - Vercel check del PR: Preview `success/READY`. La consulta de Production sigue mostrando como último SHA `7db5db0e53f1fed3d988d6405607ead2da27d8a6`; no aparece deployment Production para el head de T1 ni para el merge de #219.
 - PR #231 no se ha fusionado. No se ha autorizado ni iniciado merge a `main`. Se detiene aquí hasta recibir autorización expresa Nivel 2 del OWNER.
+
+
+## T1 — PR #231 integrado y verificación posterior
+
+- Fecha: 2026-12-29.
+- PR #231 (T1 → main) se integró mediante merge commit, no squash ni rebase; estado verificado: closed, merged=true.
+- SHA de merge: 139b0cce3d9850982aacb3efabd1f56d60f1e750. La referencia main fue verificada en ese SHA inmediatamente después de la integración.
+- Las referencias de las ramas de trabajo se conservaron; no se eliminaron ramas.
+- Vercel Production: la última consulta disponible seguía listando como deployment READY el SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6. No se observó deployment Production asociado al merge #231. El auto-deploy de main está deshabilitado en vercel.json. No se tocó el dashboard, Render ni producción.
+- CI pre-merge PR #231 #2554: completed/success, 29/29 pasos PASS sobre HEAD 0fe2e12abdecd3b2b850931fba16a868f4f3876f. Consulta de workflow push sobre el SHA de merge devolvió lista vacía; no se declara CI post-merge validado.
+- No se aplicaron migraciones en Neon, no se activó sincronización remota, no se desplegó backend ni se incurrió en costo.
+
+## T2 — HBG Authority: auditoría e implementación inicial en progreso
+
+- Fecha: 2026-12-29.
+- Rama T2: security/hbg-authority-t2-2026-12-29, creada desde main tras el merge de #231.
+- Auditoría de código documentada en docs/HBG-AUTHORITY-T2.md. Controles existentes identificados: autenticación server-side, roles owner/user/system con default-deny e immutable permission snapshots; cookies/sesiones autenticadas y de desarrollo; guards de permisos; grants exactos de code.modify; propuestas de autorización Terminador; audit sink sanitizado y append-only; guards de operaciones privilegiadas y bloqueo de ejecución de comandos.
+- Brecha corregida en T2: desarrollo/end revocaba sesión de desarrollo, pero dejaba vigente el token autenticado previo. Logout y desarrollo/end también separaban revocación y auditoría. Ambas rutas ahora usan una transacción para revocaciones/auditoría; desarrollo/end rota sesión y revoca el token anterior dentro de la misma transacción.
+- Nueva prueba de integración artifacts/api-server/src/routes/authRoutes.test.mjs cubre login, cookies, roles/permisos derivados server-side, rechazo de autoridad falsificada, denegación de desarrollo para user, ciclo de desarrollo OWNER, invalidación de sesión previa y logout/auditoría. Añadida al script test de api-server.
+- PR #223 reconciliado: sus archivos Code Tools lease, permissionGrants y prueba de concurrencia son idénticos a los actuales en main; package.json de main incluye una lista de pruebas más amplia. La lógica está cubierta ya; PR #223 permanece abierto, no se cierra sin autorización Nivel 3 del OWNER.
+- Límites T2 registrados: rate limiting de login es por proceso (5 fallos/IP/15 min), no distribuido; no se añadió servicio externo ni se tocó DB compartida. No existe endpoint runtime de creación/cambio de roles; la ACL runtime impide INSERT users y UPDATE role/credential_hash, y no se amplió sin decisión específica.
+- CI de esta rama y validación exacta de HEAD: pendiente. No se ha abierto aún PR T2→main.
+- Restricciones activas: $0 USD/mes adicional; sin Neon compartido, Render ni producción; no tocar PR #194 ni #210; ramas conservadas; no merge a main sin Nivel 2.
+
+
+## T2 — PR listo para revisión OWNER; detener antes de merge
+
+- Fecha: 2026-12-29.
+- PR único T2 → main: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/232.
+- Estado observado: OPEN, ready for review (Draft=false), merged=false, mergeable=true. Base main SHA 139b0cce3d9850982aacb3efabd1f56d60f1e750. Rama security/hbg-authority-t2-2026-12-29 conservada.
+- HEAD de código/documentación validado: 5b08b0824bb779bb458de2f531029b2e04413e6b.
+- CI HBG Universe CI #2564, run ID 52531484601, evento pull_request: completed/success, job PostgreSQL 16 architecture/tests/typecheck/builds con 29/29 pasos PASS. [CI #2564](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52531484601).
+- CI HBG Universe CI #2563, run ID 52531435787, evento push sobre el mismo SHA: completed/success, 29/29 pasos PASS. [CI #2563](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52531435787).
+- Vercel Preview para HEAD: READY; check Vercel success. Consulta de deployments Production por SHA 5b08b0824bb779bb458de2f531029b2e04413e6b: 0 resultados. Último deployment Production listado continúa en SHA 7db5db0e53f1fed3d988d6405607ead2da27d8a6, READY. No se observó producción disparada por T2.
+- T2-Audit documentado; corrección de sesión y prueba de integración añadidas. Los límites conocidos de rate limit por proceso y administración de identidades/roles vía procedimiento administrativo permanecen explicitados; no se ampliaron ACL runtime.
+- PR #223 sigue OPEN, no merged; código lease ya está cubierto por main. Cierre requiere autorización Nivel 3 específica del OWNER.
+- Estado de T2: implementación, documentación y CI completados para revisión. Se detiene aquí; no merge sin autorización Nivel 2 del OWNER.
+- Límites respetados: $0 USD/mes adicional; sin Neon compartido, Render, producción ni cambios de secretos; no se tocaron PR #194 ni #210; no se eliminaron ramas.
