@@ -3368,6 +3368,16 @@ export function VibraModule() {
             </div>
           </header>
 
+          <div className="vibra-dj-tools" aria-label="Herramientas de DJ VIBRA">
+            <button type="button" onClick={() => setView("eq")}>≋ EQ Pro</button>
+            <button type="button" onClick={() => setView("scan")}>◌ Análisis DJ</button>
+            <button type="button" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉ Voz DJ</button>
+            <button type="button" onClick={() => setView("sources")}>♫ Fuentes</button>
+            <button type="button" onClick={() => setView("upload")}>↑ Música local</button>
+            <button type="button" onClick={() => setView("focus")}>◎ Focus</button>
+            <button type="button" onClick={() => setView("relax")}>☾ Relax</button>
+          </div>
+
           {savedAutoDjSession && (
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700 }}>SESIÓN AUTO DJ GUARDADA</div>
@@ -4065,10 +4075,18 @@ export function VibraModule() {
       {/* LIBRARY */}
       {view === "library" && (
         <div>
+          <div className="vibra-library-source-chips" aria-label="Fuentes de la biblioteca">
+            <button type="button" className="is-active" onClick={() => setView("library")}>Local</button>
+            <button type="button" onClick={() => { setSourceProvider("audius"); setView("sources"); }}>Audius</button>
+            <button type="button" onClick={() => { setSourceProvider("jamendo"); setView("sources"); }}>Jamendo</button>
+            <button type="button" onClick={() => { setSourceProvider("soundcloud"); setView("sources"); }}>SoundCloud</button>
+            <button type="button" onClick={() => { setSourceProvider("streaming"); setView("sources"); }}>Streaming</button>
+          </div>
+          <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Spotify y YouTube Music abren sus servicios oficiales; no reproducen dentro de VIBRA.</p>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <input className="hbg-input" style={{ flex: 1 }} placeholder="Buscar canciones, artistas, playlists…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
-              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ IMPORTAR MÚSICA"}
+              {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "Preparando…" : "↑ Subir música local"}
             </button>
           </div>
           {(deviceScanStatus || importMsg) && (
