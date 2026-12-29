@@ -12,7 +12,7 @@ router.get("/healthz", async (req, res) => {
     // Startup and health share exactly the same identity/effective-privilege gate.
     await assertRuntimeDatabaseRole();
 
-    const result = await pool.query(\`
+    const result = await pool.query(`
       SELECT
         true AS database_connected,
         to_regclass('public.hbg_users') IS NOT NULL AS users,
@@ -39,7 +39,7 @@ router.get("/healthz", async (req, res) => {
           SELECT count(*) >= 6 FROM public.hbg_applications
           WHERE id IN ('hbg-core','hbg-auth','universo','instinto','vibra','terminador')
         ) AS registry_seeded
-    \`);
+    `);
     const schemaReady = Boolean(result.rows[0]) && Object.values(result.rows[0]).every((value) => value === true);
     const durationMs = Date.now() - startedAt;
 
