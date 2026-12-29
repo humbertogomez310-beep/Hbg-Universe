@@ -718,7 +718,16 @@ export function VibraModule() {
     }
     void getTrackLyrics(trackId).then((source) => {
       if (cancelled) return;
-      const parsed = source ? parseLrcLyrics(source) : [];
+      let storedSource = source ?? "";
+      let storedFilename = "lyrics.lrc";
+      try {
+        const record = JSON.parse(storedSource) as { format?: unknown; source?: unknown };
+        if (record && typeof record.format === "string" && typeof record.source === "string") {
+          storedFilename = `lyrics.${record.format}`;
+          storedSource = record.source;
+        }
+      } catch { /* Legacy LRC entries remain raw text. */ }
+      const parsed = storedSource ? parseLyricsFile(storedSource, storedFilename, currentTrack?.duration ?? 0) : [];
       setLyricLines(parsed);
       setLyricsStatus(parsed.length ? `Letra local cargada · ${parsed.length} líneas` : "No hay letra local para esta canción.");
     }).catch(() => {
@@ -916,17 +925,22 @@ export function VibraModule() {
       return;
     }
     if (file.size > 512 * 1024) {
-      setLyricsStatus("El archivo LRC supera el límite local de 512 KB.");
+      setLyricsStatus("La letra supera el límite local de 512 KB.");
       return;
     }
     try {
       const source = await file.text();
-      const parsed = parseLrcLyrics(source);
-      if (!parsed.length) throw new Error("El archivo no contiene líneas LRC con marcas de tiempo válidas.");
-      await saveTrackLyrics(trackId, source);
+      const format = file.name.toLowerCase().split(".").pop() ?? "txt";
+      const parsed = parseLyricsFile(source, file.name, currentTrack?.duration ?? 0);
+      if (!parsed.length) throw new Error("El archivo no contiene líneas de letra reconocibles (.lrc, .txt o .srt).");
+      await saveTrackLyrics(trackId, JSON.stringify({ format, source }));
       if (currentIdRef.current === trackId) {
         setLyricLines(parsed);
-        setLyricsStatus(`Letra guardada sin conexión · ${parsed.length} líneas`);
+        setLyricsStatus(format === "txt"
+          ? `Letra TXT guardada localmente · sincronización estimada · ${parsed.length} líneas`
+          : format === "srt"
+            ? `SRT convertido y guardado localmente · ${parsed.length} líneas`
+            : `Letra LRC guardada sin conexión · ${parsed.length} líneas`);
       }
     } catch (cause) {
       setLyricsStatus(cause instanceof Error ? cause.message : "No se pudo importar la letra.");
@@ -3518,7 +3532,7 @@ export function VibraModule() {
                     setLyricsStatus("Letra local eliminada para esta canción.");
                   }).catch(() => setLyricsStatus("No se pudo eliminar la letra local."));
                 }} disabled={!currentTrack || lyricLines.length === 0}>QUITAR LETRA</button>
-                <input ref={lyricsInputRef} type="file" accept=".lrc,text/plain" style={{ display: "none" }}
+                <input ref={lyricsInputRef} type="file" accept=".lrc,.txt,.srt,text/plain,application/x-subrip" style={{ display: "none" }}
                   onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
