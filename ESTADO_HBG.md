@@ -406,3 +406,15 @@ Opciones:
 - Rama hbg/t9-universe-home-cosmic creada desde main.
 - Ajustes de navegación HBG CORE, identidad del icono VIBRA y trazo abstracto en el hero; documentación en docs/HBG-HOME-T9.md.
 - Responsive mobile CSS preexistente preservado. CI/Preview pendientes; merge condicionado a CI verde y no Production deployment.
+
+
+## T9 — Home Universo HBG integrado
+
+- Fecha: 2026-12-29.
+- PR #235 merged=true mediante merge commit. Merge SHA: 5fd065cf63b3689138b6b48c96363d13475489f4. Ref main verificada en el mismo SHA.
+- HEAD T9 validado: f354417c101973b34327723414cc655e59d16d06.
+- CI push #2574 y CI PR #2575: success, 29/29 PASS. CI PR: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52570230261. CI push: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52569762775.
+- Vercel Preview HEAD READY/check success. No deployment Production del SHA T9; Production sigue en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6. No se publicó.
+- Cambios: icono Home VIBRA audífonos→Núcleo de Energía; sidebar HBG CORE corregido para abrir el panel Core; hero signature sustituida por SVG abstracto sin nombre personal. Responsive styles preexistentes preservados. docs/HBG-HOME-T9.md.
+- Rama hbg/t9-universe-home-cosmic preservada. CI post-merge push sobre SHA merge no retornado en consulta; no se declara post-merge CI validado.
+- Coste $0; sin Neon, Render ni Production; PR #194/#210 intactos.
