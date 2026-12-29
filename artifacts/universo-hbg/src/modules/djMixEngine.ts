@@ -206,15 +206,17 @@ export class VibraDjMixEngine {
   }
 
   /** Replace the active deck for a manual selection or a non-crossfade advance. */
-  async loadActive(blob: Blob, startTime = 0, autoplay = false): Promise<HTMLAudioElement | null> {
+  async loadActive(source: Blob | string, startTime = 0, autoplay = false): Promise<HTMLAudioElement | null> {
     if (this.destroyed) return null;
     this.settleTransitionOnActiveDeck();
     const generation = this.activeLoadGeneration;
     const active = this.decks[this.activeIndex];
     this.releaseDeck(active);
-    const objectUrl = URL.createObjectURL(blob);
+    const mediaSrc = typeof source === "string" ? source : URL.createObjectURL(source);
+    const objectUrl = typeof source === "string" ? null : mediaSrc;
     active.objectUrl = objectUrl;
-    active.audio.src = objectUrl;
+    active.audio.crossOrigin = "anonymous";
+    active.audio.src = mediaSrc;
 
     const ready = await new Promise<boolean>((resolve) => {
       let settled = false;
@@ -298,16 +300,18 @@ export class VibraDjMixEngine {
   }
 
   /** Load the inactive deck while the active deck continues playing. */
-  async prepareNext(blob: Blob): Promise<boolean> {
+  async prepareNext(source: Blob | string): Promise<boolean> {
     if (this.destroyed || this.transitionTimer !== null) return false;
     this.prepareGeneration += 1;
     this.cancelPrepare?.();
     const generation = this.prepareGeneration;
     const deck = this.decks[1 - this.activeIndex];
     this.releaseDeck(deck);
-    const objectUrl = URL.createObjectURL(blob);
+    const mediaSrc = typeof source === "string" ? source : URL.createObjectURL(source);
+    const objectUrl = typeof source === "string" ? null : mediaSrc;
     deck.objectUrl = objectUrl;
-    deck.audio.src = objectUrl;
+    deck.audio.crossOrigin = "anonymous";
+    deck.audio.src = mediaSrc;
 
     const ready = await new Promise<boolean>((resolve) => {
       let settled = false;

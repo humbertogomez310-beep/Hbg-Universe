@@ -32,6 +32,12 @@ export interface TrackMeta {
   contentHash?: string;
   /** Local heuristic confidence scores for Mood Engine categories (0–1). */
   moodScores?: Record<string, number>;
+  /** Remote catalog track public stream metadata. */
+  source?: "local" | "audius" | "jamendo";
+  streamUrl?: string;
+  externalUrl?: string;
+  licenseUrl?: string;
+  artworkUrl?: string;
 }
 
 export function isStorageQuotaExceeded(error: unknown): boolean {

@@ -418,3 +418,15 @@ Opciones:
 - Cambios: icono Home VIBRA audífonos→Núcleo de Energía; sidebar HBG CORE corregido para abrir el panel Core; hero signature sustituida por SVG abstracto sin nombre personal. Responsive styles preexistentes preservados. docs/HBG-HOME-T9.md.
 - Rama hbg/t9-universe-home-cosmic preservada. CI post-merge push sobre SHA merge no retornado en consulta; no se declara post-merge CI validado.
 - Coste $0; sin Neon, Render ni Production; PR #194/#210 intactos.
+
+
+## T5 — VIBRA PRO / DJ VIBRA: implementación funcional y pantallas en rama
+
+- Fecha: 2026-12-29.
+- Rama: hbg/t5-vibra-dj-vibra-functional.
+- En curso: navegación 5 tab, catálogo de fuentes Audius/Jamendo, streaming remoto conectado a reproductor y DJ mix engine, Karaoke local con .lrc/.txt/.srt, repetición de sección, guía countdown local, pantalla Letra/Detalles y Núcleo de Energía cósmico.
+- Evidencia fuente: artifacts/universo-hbg/src/modules/musicSources.ts; artifacts/universo-hbg/src/modules/karaokeLyrics.ts; artifacts/universo-hbg/src/core/vibraDB.ts; artifacts/universo-hbg/src/modules/djMixEngine.ts; artifacts/universo-hbg/src/modules/vibra.tsx.
+- Jamendo client_id de lectura es configuración local opcional; no se creó cuenta. SoundCloud API permanece sin habilitar por falta de aprobación; deep links a Spotify/YouTube Music no reproducen dentro de VIBRA.
+- Limitaciones de karaoke (tempo/pitch acoplados; grabación local opcional y stems no disponibles) registradas en docs/T5-VIBRA-KNOWN-ISSUES.md.
+- CI aún no ejecutado en esta rama; no PR ni merge hasta CI verde y Vercel Preview sin Production.
+- No tocar Neon, Render, Production, ni PR #194/#210. Costo $0 USD/mes.

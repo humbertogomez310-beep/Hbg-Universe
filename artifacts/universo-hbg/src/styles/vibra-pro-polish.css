@@ -1315,3 +1315,55 @@
 .hbg-vibra-pro .vibra-history-section h3 { margin:0 0 10px; color:#e9d5ff; font-size:14px; }
 .hbg-vibra-pro .vibra-history-row { cursor:pointer; margin-bottom:8px; }
 .hbg-vibra-pro .vibra-history-row>b { color:#f472b6; text-shadow:0 0 12px rgba(236,72,153,.5); }
+
+
+/* Cosmic VIBRA energy core and accessible source/Karaoke screens */
+.hbg-vibra-pro .vibra-energy-stage{min-height:270px!important;display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:10px!important;background:radial-gradient(ellipse at 50% 42%,#24104c 0%,#080b1a 68%)!important}
+.hbg-vibra-pro .vibra-energy-core{position:relative;display:grid;place-items:center;min-height:210px;width:100%;overflow:hidden;isolation:isolate}
+.hbg-vibra-pro .vibra-energy-core svg{display:block;width:min(100%,280px);height:210px;overflow:visible;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--vibra-core-color,#27dcff) 35%,transparent))}
+.hbg-vibra-pro .vibra-energy-core .vibra-energy-ring{transform-origin:130px 104px}
+.hbg-vibra-pro .vibra-energy-core.is-active .ring-cyan{animation:vibra-energy-rotate 9s linear infinite}
+.hbg-vibra-pro .vibra-energy-core.is-active .ring-magenta{animation:vibra-energy-rotate-reverse 12s linear infinite}
+.hbg-vibra-pro .vibra-energy-core.is-active .vibra-energy-core-pulse{animation:vibra-energy-pulse 1.5s ease-in-out infinite}
+.hbg-vibra-pro .vibra-energy-core.is-paused svg{opacity:.7}
+.hbg-vibra-pro .vibra-energy-label{position:absolute;bottom:4px;left:0;right:0;text-align:center;font:700 9px var(--font-mono);letter-spacing:.14em;color:var(--vibra-core-color,#27dcff);text-shadow:0 0 10px currentColor}
+.hbg-vibra-pro .vibra-energy-stage>div[role=img]:last-child{max-width:100%}
+.hbg-vibra-pro .vibra-source-screen,.hbg-vibra-pro .vibra-karaoke-screen,.hbg-vibra-pro .vibra-lyrics-details{display:flex;flex-direction:column;gap:14px;max-width:960px;margin:0 auto;padding:clamp(12px,3vw,24px)}
+.hbg-vibra-pro .vibra-screen-header small{font:700 9px var(--font-mono);letter-spacing:.16em;color:var(--neon-cyan)}
+.hbg-vibra-pro .vibra-screen-header h2{margin:5px 0;color:#f4eaff;font-size:clamp(20px,4vw,30px)}
+.hbg-vibra-pro .vibra-screen-header p{margin:0;color:var(--text-muted);font-size:12px;line-height:1.6}
+.hbg-vibra-pro .vibra-source-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.hbg-vibra-pro .vibra-source-tabs button{min-height:42px;padding:9px 13px;border:1px solid var(--border-dim);border-radius:9px;background:#0c1022;color:#bfc6e4;font:700 10px var(--font-mono);cursor:pointer}
+.hbg-vibra-pro .vibra-source-tabs button.is-active,.hbg-vibra-pro .vibra-source-tabs button[aria-pressed=true]{border-color:#38eaff;background:#10263a;color:#8df5ff;box-shadow:0 0 14px #20d9ff25}
+.hbg-vibra-pro .vibra-source-client-id,.hbg-vibra-pro .vibra-source-search label{display:flex;flex-direction:column;gap:7px;color:#d6c8f1;font:600 11px var(--font-ui)}
+.hbg-vibra-pro .vibra-source-client-id small{color:var(--text-muted);font-size:10px;line-height:1.6}
+.hbg-vibra-pro .vibra-source-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.hbg-vibra-pro .vibra-source-search button,.hbg-vibra-pro .vibra-source-result button{min-height:44px}
+.hbg-vibra-pro .vibra-source-status{margin:0;padding:10px 12px;border:1px solid #3b2a59;border-radius:9px;background:#100d21;color:#b8dfff;font:10px var(--font-mono);line-height:1.6}
+.hbg-vibra-pro .vibra-source-empty{padding:18px;border:1px solid #3b2a59;border-radius:12px;background:#0c1022}
+.hbg-vibra-pro .vibra-source-empty p{color:var(--text-muted);font-size:11px;line-height:1.6}
+.hbg-vibra-pro .vibra-source-deep-links{display:flex;flex-wrap:wrap;gap:8px}
+.hbg-vibra-pro .vibra-source-results{display:flex;flex-direction:column;gap:9px}
+.hbg-vibra-pro .vibra-source-result{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:11px;align-items:center;padding:10px;border:1px solid #382b57;border-radius:11px;background:linear-gradient(130deg,#111027,#0b1324)}
+.hbg-vibra-pro .vibra-source-result>img,.hbg-vibra-pro .vibra-source-cover{width:52px;height:52px;object-fit:cover;border-radius:8px;background:#14152e;display:grid;place-items:center;color:#6eeaff;font-size:22px}
+.hbg-vibra-pro .vibra-source-result-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hbg-vibra-pro .vibra-source-result-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eaff;font-size:12px}
+.hbg-vibra-pro .vibra-source-result-info small,.hbg-vibra-pro .vibra-source-result-info a{color:var(--text-muted);font-size:10px}
+.hbg-vibra-pro .vibra-karaoke-lyrics{min-height:150px;padding:18px 12px;border:1px solid #3b2a59;border-radius:12px;background:radial-gradient(ellipse at 50% 10%,#25124b,#080d1b 74%);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.hbg-vibra-pro .vibra-karaoke-lyrics p{margin:4px 0;color:var(--karaoke-line-color,#7beeff);font:600 clamp(15px,3.5vw,23px) var(--font-display);opacity:.65;transition:color .12s,opacity .12s}
+.hbg-vibra-pro .vibra-karaoke-lyrics p.is-current{color:var(--vibra-core-color,#42eaff);opacity:1;text-shadow:0 0 15px currentColor;font-size:clamp(20px,4.5vw,30px)}
+.hbg-vibra-pro .vibra-karaoke-lyrics.is-duet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+.hbg-vibra-pro .vibra-karaoke-empty strong{color:#e6caff;font-size:14px}
+.hbg-vibra-pro .vibra-karaoke-empty p{font-size:11px;color:var(--text-muted);line-height:1.7}
+.hbg-vibra-pro .vibra-karaoke-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hbg-vibra-pro .vibra-karaoke-controls button{min-height:42px}
+.hbg-vibra-pro .vibra-karaoke-rate{display:flex;flex-direction:column;gap:6px;min-width:min(100%,240px);color:#cbd8f7;font:10px var(--font-mono)}
+.hbg-vibra-pro .vibra-track-detail-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.hbg-vibra-pro .vibra-track-detail-list>div{padding:10px;border:1px solid #34264f;border-radius:9px;background:#0d1020}
+.hbg-vibra-pro .vibra-track-detail-list dt{color:var(--text-muted);font-size:9px}
+.hbg-vibra-pro .vibra-track-detail-list dd{margin:5px 0 0;color:#dff9ff;font-size:12px}
+@keyframes vibra-energy-rotate{to{transform:rotate(360deg)}}
+@keyframes vibra-energy-rotate-reverse{to{transform:rotate(-360deg)}}
+@keyframes vibra-energy-pulse{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+@media(max-width:600px){.hbg-vibra-pro .vibra-source-search{grid-template-columns:minmax(0,1fr)}.hbg-vibra-pro .vibra-source-result{grid-template-columns:44px minmax(0,1fr)}.hbg-vibra-pro .vibra-source-result>img,.hbg-vibra-pro .vibra-source-cover{width:44px;height:44px}.hbg-vibra-pro .vibra-source-result button{grid-column:1/-1;width:100%}.hbg-vibra-pro .vibra-karaoke-lyrics.is-duet{grid-template-columns:minmax(0,1fr)}.hbg-vibra-pro .vibra-track-detail-list{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.hbg-vibra-pro .vibra-energy-core.is-active .ring-cyan,.hbg-vibra-pro .vibra-energy-core.is-active .ring-magenta,.hbg-vibra-pro .vibra-energy-core.is-active .vibra-energy-core-pulse{animation:none}}

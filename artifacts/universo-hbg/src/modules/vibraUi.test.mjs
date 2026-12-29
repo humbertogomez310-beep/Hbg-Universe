@@ -8,7 +8,7 @@ const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", impor
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "MODO FIESTA", icon: "♛" \}/);
+  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ", icon: "♛" \}/);
   assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
@@ -130,15 +130,15 @@ test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
   assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
 });
 
-test("VIBRA provides four primary tabs in a bottom navigation", () => {
+test("VIBRA provides five primary tabs in a bottom navigation", () => {
   const itemsStart = source.indexOf("const PRIMARY_NAV_ITEMS:");
   const itemsEnd = source.indexOf("];", itemsStart);
   const items = source.slice(itemsStart, itemsEnd);
   assert.ok(itemsStart >= 0 && itemsEnd > itemsStart, "primary navigation items are defined");
-  for (const id of ["player", "library", "playlists", "perfil"]) {
+  for (const id of ["player", "library", "playlists", "modes", "dj"]) {
     assert.match(items, new RegExp(`id: "${id}"`), `tab ${id} exists`);
   }
-  assert.equal((items.match(/id: "/g) ?? []).length, 4, "exactly four primary tabs exist");
+  assert.equal((items.match(/id: "/g) ?? []).length, 5, "exactly five primary tabs exist");
 
   const navStart = source.indexOf('aria-label="Navegación principal de VIBRA"');
   const navEnd = source.indexOf("</nav>", navStart);
@@ -155,10 +155,11 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   const navEnd = source.indexOf("</nav>", navStart);
   const nav = source.slice(navStart, navEnd);
   assert.match(nav, /onClick=\{\(\) => setView\(item\.id\)\}/);
-  assert.match(source, /\{ id: "player", label: "Inicio"/);
+  assert.match(source, /\{ id: "player", label: "Reproductor"/);
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
-  assert.match(source, /\{ id: "perfil", label: "Perfil"/);
+  assert.match(source, /\{ id: "modes", label: "Moods"/);
+  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ"/);
 });
 
 
@@ -210,15 +211,15 @@ test("VIBRA reference screens exist for music upload, Focus and Relax with scope
   }
 });
 
-test("secondary VIBRA tools stay visible without duplicating the four primary bottom tabs", () => {
+test("secondary VIBRA tools stay visible without duplicating the five primary bottom tabs", () => {
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
   const navItemsStart = source.indexOf("const NAV_ITEMS:");
   const navItemsEnd = source.indexOf("];", navItemsStart);
   const navItems = source.slice(navItemsStart, navItemsEnd);
-  for (const id of ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"]) {
+  for (const id of ["karaoke", "lyrics", "sources", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"]) {
     assert.match(navItems, new RegExp("id: \"" + id + "\""));
   }
-  assert.equal((navItems.match(/id: "/g) ?? []).length, 8);
+  assert.equal((navItems.match(/id: "/g) ?? []).length, 11);
   assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
   assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
@@ -226,4 +227,29 @@ test("secondary VIBRA tools stay visible without duplicating the four primary bo
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /import "\.\/styles\/vibra-pro-polish\.css";/);
+});
+
+test("VIBRA includes legal source search and official deep links without pretending provider access",()=>{
+ assert.match(source,/searchAudiusTracks\(query\)/);
+ assert.match(source,/searchJamendoTracks\(query, jamendoClientId\)/);
+ assert.match(source,/SoundCloud permanece como enlace externo/);
+ assert.match(source,/https:\/\/open\.spotify\.com\/search/);
+ assert.match(source,/https:\/\/music\.youtube\.com\/search/);
+ assert.match(source,/Se abre en la app oficial; no se reproduce dentro de VIBRA/);
+});
+test("VIBRA karaoke supports local LRC TXT and SRT with explicit local persistence",()=>{
+ assert.match(source,/accept="\.lrc,\.txt,\.srt,text\/plain,application\/x-subrip"/);
+ assert.match(source,/parseLyricsFile\(source, file\.name/);
+ assert.match(source,/saveTrackLyrics\(trackId, JSON\.stringify\(\{ format, source \}\)\)/);
+ assert.match(source,/Sincronización estimada|sincronización estimada/);
+ assert.match(source,/view === "karaoke"/);
+ assert.match(source,/REPETIR SECCIÓN/);
+ assert.match(source,/GUÍA DE VOZ · 3, 2, 1/);
+});
+test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder labels",()=>{
+ assert.match(source,/function VibraEnergyCore/);
+ assert.match(source,/vibra-energy-core-pulse/);
+ assert.doesNotMatch(source,/Sin pista activa/);
+ assert.doesNotMatch(source,/PENDIENTE/);
+ assert.doesNotMatch(source,/0 PISTAS LOCALES/);
 });

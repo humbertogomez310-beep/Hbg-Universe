@@ -37,7 +37,8 @@ import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
 import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
-import { findActiveLyricIndex, parseLrcLyrics, type KaraokeLyricLine } from "./karaokeLyrics";
+import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";
+import { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
@@ -66,7 +67,7 @@ const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   creativo: "creative",
   neutral: "normal",
 };
-type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history";
+type ViewMode = "player" | "dj" | "library" | "playlists" | "modes" | "eq" | "perfil" | "universo" | "scan" | "upload" | "focus" | "relax" | "queue" | "history" | "karaoke" | "lyrics" | "sources";
 
 interface Playlist {
   id: string;
@@ -233,7 +234,7 @@ function formatDjAnalysis(track: TrackMeta | null): string {
   if ((track.beatStrength ?? 0) >= 0.05) facts.push(`PULSO ${Math.round(track.beatStrength! * 100)}%`);
   if (track.energyLevel !== undefined) facts.push(`ENERGÍA ${Math.round(track.energyLevel * 100)}%`);
   if (track.impactStrength !== undefined) facts.push(`IMPACTO ${Math.round(track.impactStrength * 100)}%`);
-  return facts.length ? facts.join(" · ") : "Estamos preparando el análisis musical";
+  return facts.length ? facts.join(" · ") : "Sin métricas todavía · inicia análisis local";
 }
 
 async function acquireAmbientWakePause(): Promise<boolean> {
@@ -342,6 +343,27 @@ function VisualizerBars({ active, color, analyser }: { active: boolean; color: s
   );
 }
 
+function VibraEnergyCore({ active, color }: { active: boolean; color: string }) {
+  return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label={active ? "Núcleo de Energía VIBRA activo" : "Núcleo de Energía VIBRA en pausa"}>
+    <svg viewBox="0 0 260 220" aria-hidden="true">
+      <defs>
+        <radialGradient id="vibra-energy-plasma"><stop stopColor="#ffffff"/><stop offset=".16" stopColor="#b9ffff"/><stop offset=".38" stopColor="#27dcff"/><stop offset=".68" stopColor="#a343ff"/><stop offset="1" stopColor="#ff37df" stopOpacity="0"/></radialGradient>
+        <filter id="vibra-energy-bloom"><feGaussianBlur stdDeviation="10"/></filter>
+      </defs>
+      <circle className="vibra-energy-halo" cx="130" cy="104" r="78" fill="url(#vibra-energy-plasma)" opacity=".72"/>
+      <ellipse className="vibra-energy-ring ring-cyan" cx="130" cy="104" rx="112" ry="42" fill="none" stroke="#42eaff" strokeWidth="3" transform="rotate(-27 130 104)"/>
+      <ellipse className="vibra-energy-ring ring-magenta" cx="130" cy="104" rx="104" ry="37" fill="none" stroke="#e14fff" strokeWidth="2.5" transform="rotate(53 130 104)"/>
+      <circle cx="130" cy="104" r="58" fill="none" stroke="#a777ff" strokeWidth="2" strokeDasharray="4 8"/>
+      <circle className="vibra-energy-core-pulse" cx="130" cy="104" r="42" fill="url(#vibra-energy-plasma)"/>
+      <circle cx="130" cy="104" r="16" fill="#efffff" filter="url(#vibra-energy-bloom)"/>
+      <circle cx="130" cy="104" r="11" fill="#f4ffff"/>
+      <path d="M130 17v26m0 122v26M43 104h27m120 0h27M68 42l18 18m88 88 18 18m0-124-18 18M86 148l-18 18" fill="none" stroke="#b8faff" strokeWidth="2.5" strokeLinecap="round"/>
+      <path className="vibra-energy-wave" d="M15 180q12-28 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0" fill="none" stroke="#42eaff" strokeWidth="2.5"/>
+    </svg>
+    <span className="vibra-energy-label">{active ? "ENERGÍA ACTIVA" : "EN PAUSA"}</span>
+  </div>;
+}
+
 export function VibraModule() {
   // Restore persisted values without allowing blocked/corrupt browser storage to crash VIBRA.
   const [activeMode, setActiveMode] = useState<MoodMode>(readStoredMode);
@@ -438,6 +460,16 @@ export function VibraModule() {
   const [relaxScene, setRelaxScene] = useState("OCÉANO");
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
+  const [sourceProvider, setSourceProvider] = useState<"local" | "audius" | "jamendo" | "soundcloud" | "streaming">("local");
+  const [sourceQuery, setSourceQuery] = useState("");
+  const [sourceResults, setSourceResults] = useState<VIBRASourceTrack[]>([]);
+  const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourceStatus, setSourceStatus] = useState("Elige una fuente legal para buscar música.");
+  const [jamendoClientId, setJamendoClientId] = useState(() => readStoredValue("hbg_vibra_jamendo_client_id") ?? "");
+  const [karaokePlaybackRate, setKaraokePlaybackRate] = useState(1);
+  const [karaokeRepeatEnabled, setKaraokeRepeatEnabled] = useState(false);
+  const [karaokeDuet, setKaraokeDuet] = useState(false);
+  const [karaokeCountdown, setKaraokeCountdown] = useState<number | null>(null);
   const [djVoiceEnabled, setDjVoiceEnabled] = useState(() => readStoredValue("hbg_vibra_dj_voice") !== "false");
   const [ambientAnalysisStatus, setAmbientAnalysisStatus] = useState<"idle" | "starting" | "active" | "error">("idle");
   const [ambientSnapshot, setAmbientSnapshot] = useState<HBGPartyAmbientContext | null>(null);
@@ -708,7 +740,16 @@ export function VibraModule() {
     }
     void getTrackLyrics(trackId).then((source) => {
       if (cancelled) return;
-      const parsed = source ? parseLrcLyrics(source) : [];
+      let storedSource = source ?? "";
+      let storedFilename = "lyrics.lrc";
+      try {
+        const record = JSON.parse(storedSource) as { format?: unknown; source?: unknown };
+        if (record && typeof record.format === "string" && typeof record.source === "string") {
+          storedFilename = `lyrics.${record.format}`;
+          storedSource = record.source;
+        }
+      } catch { /* Legacy LRC entries remain raw text. */ }
+      const parsed = storedSource ? parseLyricsFile(storedSource, storedFilename, currentTrack?.duration ?? 0) : [];
       setLyricLines(parsed);
       setLyricsStatus(parsed.length ? `Letra local cargada · ${parsed.length} líneas` : "No hay letra local para esta canción.");
     }).catch(() => {
@@ -906,22 +947,109 @@ export function VibraModule() {
       return;
     }
     if (file.size > 512 * 1024) {
-      setLyricsStatus("El archivo LRC supera el límite local de 512 KB.");
+      setLyricsStatus("La letra supera el límite local de 512 KB.");
       return;
     }
     try {
       const source = await file.text();
-      const parsed = parseLrcLyrics(source);
-      if (!parsed.length) throw new Error("El archivo no contiene líneas LRC con marcas de tiempo válidas.");
-      await saveTrackLyrics(trackId, source);
+      const format = file.name.toLowerCase().split(".").pop() ?? "txt";
+      const parsed = parseLyricsFile(source, file.name, currentTrack?.duration ?? 0);
+      if (!parsed.length) throw new Error("El archivo no contiene líneas de letra reconocibles (.lrc, .txt o .srt).");
+      await saveTrackLyrics(trackId, JSON.stringify({ format, source }));
       if (currentIdRef.current === trackId) {
         setLyricLines(parsed);
-        setLyricsStatus(`Letra guardada sin conexión · ${parsed.length} líneas`);
+        setLyricsStatus(format === "txt"
+          ? `Letra TXT guardada localmente · sincronización estimada · ${parsed.length} líneas`
+          : format === "srt"
+            ? `SRT convertido y guardado localmente · ${parsed.length} líneas`
+            : `Letra LRC guardada sin conexión · ${parsed.length} líneas`);
       }
     } catch (cause) {
       setLyricsStatus(cause instanceof Error ? cause.message : "No se pudo importar la letra.");
     }
   };
+  const searchMusicSource = async () => {
+    const query = sourceQuery.trim();
+    if (!query) { setSourceStatus("Escribe canción o artista para buscar."); return; }
+    if (sourceProvider !== "audius" && sourceProvider !== "jamendo") {
+      setSourceStatus(sourceProvider === "soundcloud"
+        ? "SoundCloud permanece como enlace externo; la API oficial requiere aprobación de la aplicación."
+        : sourceProvider === "streaming"
+          ? "Spotify y YouTube Music se abren en sus aplicaciones oficiales; no reproducen dentro de VIBRA."
+          : "La biblioteca local se gestiona desde Biblioteca.");
+      setSourceResults([]);
+      return;
+    }
+    setSourceLoading(true);
+    setSourceStatus("Buscando catálogo…");
+    try {
+      const results = sourceProvider === "audius" ? await searchAudiusTracks(query) : await searchJamendoTracks(query, jamendoClientId);
+      setSourceResults(results);
+      setSourceStatus(results.length ? String(results.length) + " resultados disponibles · selecciona añadir y reproducir." : "No hay resultados para esa búsqueda.");
+    } catch (cause) {
+      setSourceResults([]);
+      setSourceStatus(cause instanceof Error ? cause.message : "La fuente no respondió.");
+    } finally { setSourceLoading(false); }
+  };
+
+  const addAndPlaySourceTrack = async (result: VIBRASourceTrack) => {
+    const id = "source:" + result.source + ":" + result.id;
+    const meta: TrackMeta = {
+      id, title: result.title, artist: result.artist, album: result.source === "audius" ? "Audius" : "Jamendo",
+      duration: result.duration, size: 0, type: "audio/mpeg", importedAt: Date.now(),
+      source: result.source, streamUrl: result.streamUrl, externalUrl: result.externalUrl,
+      licenseUrl: result.licenseUrl, artworkUrl: result.artworkUrl,
+    };
+    try {
+      await saveTrackMeta(meta);
+      const next = [...tracksRef.current.filter((track) => track.id !== id), meta];
+      tracksRef.current = next; setTracks(next);
+      setSourceStatus("Añadida a Biblioteca · " + meta.title + ". Preparando reproducción real.");
+      const started = await playTrack(id);
+      if (!started) setSourceStatus("La fuente respondió, pero el navegador no pudo iniciar el audio. Revisa CORS/conexión y vuelve a intentar.");
+    } catch (cause) { setSourceStatus(cause instanceof Error ? cause.message : "No se pudo añadir la pista a Biblioteca."); }
+  };
+
+  const applyKaraokePlaybackRate = (rate: number) => {
+    const safeRate = Math.max(0.75, Math.min(1.25, Number.isFinite(rate) ? rate : 1));
+    setKaraokePlaybackRate(safeRate);
+    const engine = djMixEngineRef.current;
+    const audios = engine ? [...engine.allAudios] : audioRef.current ? [audioRef.current] : [];
+    for (const audio of audios) { audio.playbackRate = safeRate; try { audio.preservesPitch = false; } catch { /* browser-specific pitch control */ } }
+  };
+
+  useEffect(() => {
+    if (karaokeCountdown === null) return;
+    const timeout = window.setTimeout(() => {
+      if (karaokeCountdown <= 1) {
+        setKaraokeCountdown(null);
+        if ("speechSynthesis" in window) {
+          const utterance = new SpeechSynthesisUtterance("Entra en");
+          utterance.lang = getDeviceSpeechLocale();
+          window.speechSynthesis.speak(utterance);
+        }
+      } else setKaraokeCountdown((value) => value === null ? null : value - 1);
+    }, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [karaokeCountdown]);
+
+  useEffect(() => {
+    if (!karaokeRepeatEnabled || lyricLines.length === 0) return;
+    const engine = djMixEngineRef.current;
+    const audios = engine ? [...engine.allAudios] : audioRef.current ? [audioRef.current] : [];
+    const onTimeUpdate = (event: Event) => {
+      const audio = event.currentTarget as HTMLAudioElement;
+      if (audio !== audioRef.current) return;
+      const index = findActiveLyricIndex(lyricLines, audio.currentTime);
+      if (index < 0) return;
+      const start = lyricLines[index].timeMs / 1000;
+      const end = lyricLines[index + 1] ? lyricLines[index + 1].timeMs / 1000 : audio.duration;
+      if (Number.isFinite(end) && end > start && audio.currentTime >= end - 0.05) audio.currentTime = start;
+    };
+    audios.forEach((audio) => audio.addEventListener("timeupdate", onTimeUpdate));
+    return () => audios.forEach((audio) => audio.removeEventListener("timeupdate", onTimeUpdate));
+  }, [karaokeRepeatEnabled, lyricLines, currentId]);
+
   const plannedNextTrack = useMemo(() => {
     if (autoDjEnabled || partyMode) {
       const sessionIds = autoDjQueueIdsRef.current;
@@ -1010,13 +1138,14 @@ export function VibraModule() {
       void (async () => {
         try {
           const blob = await getAudioBlob(candidate.id);
+          const source = blob ?? candidate.streamUrl;
           if (
-            !blob ||
+            !source ||
             !djTransitionEnabledRef.current ||
             plannedNextTrackRef.current?.id !== candidate.id ||
             currentIdRef.current === candidate.id
           ) return;
-          const ready = await engine.prepareNext(blob);
+          const ready = await engine.prepareNext(source);
           if (ready) {
             const currentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
               ? currentTrack.bpm * (engine.activeAudio.playbackRate || 1)
@@ -1213,8 +1342,10 @@ export function VibraModule() {
 
     try {
       const blob = await getAudioBlob(id);
+      const trackMeta = tracksRef.current.find((track) => track.id === id);
+      const remoteUrl = !blob ? trackMeta?.streamUrl : undefined;
       if (requestId !== loadGenerationRef.current) return false;
-      if (!blob) throw new Error("Archivo no encontrado en la biblioteca");
+      if (!blob && !remoteUrl) throw new Error("Archivo no encontrado en la biblioteca");
 
       const engine = djMixEngineRef.current;
       let audio = audioRef.current;
@@ -1225,7 +1356,7 @@ export function VibraModule() {
         djPreparedTrackIdRef.current = null;
         djPreparingTrackIdRef.current = null;
         djCrossfadeStartedRef.current = false;
-        const loadedAudio = await engine.loadActive(blob, startTime, autoPlay);
+        const loadedAudio = await engine.loadActive(blob ?? remoteUrl!, startTime, autoPlay);
         if (requestId !== loadGenerationRef.current) return false;
         if (!loadedAudio) throw new Error("No se pudo preparar la canción en el deck activo");
         audio = loadedAudio;
@@ -1233,9 +1364,16 @@ export function VibraModule() {
         currentUrlRef.current = null;
       } else {
         if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
-        const url = URL.createObjectURL(blob);
-        currentUrlRef.current = url;
-        audio.src = url;
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          currentUrlRef.current = url;
+          audio.crossOrigin = "anonymous";
+          audio.src = url;
+        } else {
+          currentUrlRef.current = null;
+          audio.crossOrigin = "anonymous";
+          audio.src = remoteUrl!;
+        }
         applyVibraVolume(getCurrentAudioDuckingFactor());
 
         await new Promise<void>((resolve, reject) => {
@@ -3184,22 +3322,26 @@ export function VibraModule() {
   ).length;
 
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "player", label: "Inicio", icon: "⌂" },
+    { id: "player", label: "Reproductor", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
     { id: "playlists", label: "Playlists", icon: "▤" },
-    { id: "perfil", label: "Perfil", icon: "◉" },
+    { id: "modes", label: "Moods", icon: "✦" },
+    { id: "dj", label: "Fiesta / Auto DJ", icon: "♛" },
   ];
 
-  // Secondary tools stay in a compact visible grid; the four primary screens live in the bottom navigation.
+  // Secondary screens remain reachable without displacing the five primary destinations.
   const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "dj", label: "MODO FIESTA", icon: "♛" },
-    { id: "modes", label: "MOOD", icon: "✦" },
+    { id: "karaoke", label: "KARAOKE", icon: "♫" },
+    { id: "lyrics", label: "LETRA / DETALLES", icon: "▤" },
+    { id: "sources", label: "FUENTES MUSICALES", icon: "↗" },
     { id: "eq", label: "EQ PRO", icon: "≋" },
     { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
     { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
     { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
     { id: "focus", label: "FOCUS", icon: "◎" },
     { id: "relax", label: "RELAX", icon: "☾" },
+    { id: "queue", label: "COLA", icon: "≡" },
+    { id: "history", label: "FAVORITOS / HISTORIAL", icon: "♡" },
   ];
 
   return (
@@ -3318,7 +3460,7 @@ export function VibraModule() {
           <div className="vibra-dj-stage">
             <div className="vibra-dj-stage-top">
               <span>{partyMode ? "MODO FIESTA / ENERGÍA ALTA" : "MODO FIESTA / CONTROL MANUAL"}</span>
-              <span>{tracks.length} PISTAS LOCALES</span>
+              <span>{tracks.length} PISTAS EN BIBLIOTECA</span>
             </div>
 
             {autoDjEnabled && (
@@ -3400,10 +3542,10 @@ export function VibraModule() {
                           djMixStatus === "preloading" ? "◌ CARGANDO" : "◌ EN ESPERA"}
                   </span>
                 </div>
-                <strong title={deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}>
-                  {deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}
+                <strong title={deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}>
+                  {deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}
                 </strong>
-                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "—")}</small>
+                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "Carga música desde Biblioteca o Fuentes")}</small>
                 <small>{formatDjAnalysis(deck.track)}</small>
               </article>
             ))}
@@ -3414,7 +3556,7 @@ export function VibraModule() {
               <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
               <strong>{currentTrack?.energyLevel !== undefined
                 ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
-                : "PENDIENTE"}</strong>
+                : "Disponible tras análisis local"}</strong>
             </div>
             <div className="vibra-dj-energy-meter" role="img" aria-label={currentTrack?.energyLevel !== undefined
               ? `Energía estimada ${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)} por ciento`
@@ -3508,7 +3650,7 @@ export function VibraModule() {
                     setLyricsStatus("Letra local eliminada para esta canción.");
                   }).catch(() => setLyricsStatus("No se pudo eliminar la letra local."));
                 }} disabled={!currentTrack || lyricLines.length === 0}>QUITAR LETRA</button>
-                <input ref={lyricsInputRef} type="file" accept=".lrc,text/plain" style={{ display: "none" }}
+                <input ref={lyricsInputRef} type="file" accept=".lrc,.txt,.srt,text/plain,application/x-subrip" style={{ display: "none" }}
                   onClick={(event) => { (event.target as HTMLInputElement).value = ""; }}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -3629,12 +3771,76 @@ export function VibraModule() {
         </section>
       )}
 
+      {view === "sources" && (
+        <section className="hbg-card vibra-source-screen" aria-label="Fuentes musicales legales">
+          <header className="vibra-screen-header"><div><small>CATÁLOGOS Y REPRODUCCIÓN LOCAL</small><h2>Fuentes musicales</h2><p>Local, Audius, Jamendo y enlaces oficiales. VIBRA no simula audio: muestra resultados reales o explica la disponibilidad.</p></div></header>
+          <div className="vibra-source-tabs" role="group" aria-label="Seleccionar fuente musical">
+            {(["local","audius","jamendo","soundcloud","streaming"] as const).map((provider) => <button type="button" key={provider} aria-pressed={sourceProvider===provider} className={sourceProvider===provider?"is-active":""} onClick={() => {setSourceProvider(provider);setSourceResults([]);setSourceStatus(provider==="local"?"La música local está en Biblioteca.":"Fuente seleccionada.");}}>
+              {provider==="local"?"LOCAL":provider==="audius"?"AUDIUS":provider==="jamendo"?"JAMENDO":provider==="soundcloud"?"SOUNDCLOUD":"STREAMING"}
+            </button>)}
+          </div>
+          {sourceProvider === "jamendo" && <label className="vibra-source-client-id">Jamendo client_id (público de lectura)
+            <input className="hbg-input" value={jamendoClientId} onChange={(event) => {setJamendoClientId(event.target.value);writeStoredValue("hbg_vibra_jamendo_client_id",event.target.value);}} placeholder="Configura tu client_id de Jamendo" aria-label="Jamendo client ID"/>
+            <small>Jamendo requiere un client_id obtenido por el desarrollador; se guarda localmente en este dispositivo. No se crea cuenta ni se envía a HBG.</small>
+          </label>}
+          {sourceProvider==="local" ? <div className="vibra-source-empty"><strong>Biblioteca local</strong><p>Los archivos del usuario se reproducen desde IndexedDB, con cola, Auto DJ, análisis local y letras asociadas.</p><button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setView("library")}>ABRIR BIBLIOTECA</button></div> :
+          sourceProvider==="soundcloud" ? <div className="vibra-source-empty"><strong>SoundCloud · enlace externo</strong><p>La API oficial necesita aprobación de la aplicación. VIBRA no usa API no autorizada ni extrae audio.</p><a className="hbg-btn hbg-btn-primary" href={"https://soundcloud.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR BÚSQUEDA OFICIAL</a></div> :
+          sourceProvider==="streaming" ? <div className="vibra-source-empty"><strong>Streaming · deep links oficiales</strong><p>Se abre en la app oficial; no se reproduce dentro de VIBRA.</p><div className="vibra-source-deep-links"><a className="hbg-btn hbg-btn-primary" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN SPOTIFY</a><a className="hbg-btn hbg-btn-ghost" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN YOUTUBE MUSIC</a></div></div> :
+          <div className="vibra-source-search">
+            <label>Buscar canciones o artistas<input className="hbg-input" value={sourceQuery} onChange={(event)=>setSourceQuery(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter")void searchMusicSource();}} placeholder="Canción, artista, mood…" aria-label="Buscar catálogo musical"/></label>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void searchMusicSource()} disabled={sourceLoading||!sourceQuery.trim()}>{sourceLoading?"BUSCANDO…":"BUSCAR CATÁLOGO"}</button>
+          </div>}
+          <p className="vibra-source-status" role="status" aria-live="polite">{sourceStatus}</p>
+          {sourceResults.length>0 && <div className="vibra-source-results">{sourceResults.map((track)=><article className="vibra-source-result" key={track.source+":"+track.id}>
+            {track.artworkUrl?<img src={track.artworkUrl} alt={"Portada de "+track.title} loading="lazy"/>:<span className="vibra-source-cover" aria-hidden="true">♫</span>}
+            <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)} · {track.source.toUpperCase()}</small>{track.licenseUrl&&<a href={track.licenseUrl} target="_blank" rel="noreferrer">Ver licencia CC</a>}</div>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void addAndPlaySourceTrack(track)}>AÑADIR Y REPRODUCIR</button>
+          </article>)}</div>}
+        </section>
+      )}
+
+      {view === "karaoke" && (
+        <section className="hbg-card vibra-karaoke-screen" aria-label="Karaoke local">
+          <header className="vibra-screen-header"><div><small>KARAOKE · LETRA LOCAL SIN SUBIDA</small><h2>{currentTrack?.title ?? "Karaoke"}</h2><p>{currentTrack?.artist ?? "Selecciona una pista en Biblioteca"} · {lyricsStatus}</p></div></header>
+          <VibraEnergyCore active={isPlaying} color={mood.color}/>
+          <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser}/>
+          <div className={"vibra-karaoke-lyrics "+(karaokeDuet?"is-duet":"")} aria-live="polite">
+            {lyricLines.length ? (()=>{const active=findActiveLyricIndex(lyricLines,currentTime);const start=active<0?0:Math.max(0,active-1);return lyricLines.slice(start,start+5).map((line,index)=><p key={line.timeMs+"-"+index} className={start+index===active?"is-current":""} style={{"--karaoke-line-color":start+index===active?mood.color:(karaokeDuet&&index%2===1?"#e879ff":"#77eaff")} as React.CSSProperties}>{line.text}</p>);})() :
+            <div className="vibra-karaoke-empty"><strong>Letra no disponible</strong><p>Sube una letra local (.lrc, .txt o .srt) o créala manualmente. Se guarda solo en este dispositivo.</p></div>}
+          </div>
+          <input ref={lyricsInputRef} type="file" accept=".lrc,.txt,.srt,text/plain,application/x-subrip" hidden aria-label="Seleccionar archivo de letra local" onChange={(event)=>{const file=event.target.files?.[0];if(file)void handleLyricsImport(file);event.currentTarget.value="";}}/>
+          <div className="vibra-karaoke-controls">
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>lyricsInputRef.current?.click()} disabled={!currentTrack}>SUBIR LETRA</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>void prevTrack()} disabled={!currentTrack||tracks.length<2} aria-label="Pista anterior">⏮</button>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={togglePlay} disabled={!currentTrack||loading} aria-label={isPlaying?"Pausar karaoke":"Reproducir karaoke"}>{isPlaying?"⏸ PAUSAR":"▶ REPRODUCIR"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>void nextTrack()} disabled={!currentTrack||tracks.length<2} aria-label="Pista siguiente">⏭</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeRepeatEnabled} onClick={()=>setKaraokeRepeatEnabled((enabled)=>!enabled)}>REPETIR SECCIÓN {karaokeRepeatEnabled?"ON":"OFF"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" aria-pressed={karaokeDuet} onClick={()=>setKaraokeDuet((enabled)=>!enabled)}>DUETO {karaokeDuet?"ON":"OFF"}</button>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>setKaraokeCountdown((value)=>value===null?3:null)}>{karaokeCountdown===null?"GUÍA DE VOZ · 3, 2, 1":"ENTRA EN "+karaokeCountdown}</button>
+            <label className="vibra-karaoke-rate">Tempo / tono básico<input type="range" min={0.75} max={1.25} step={0.05} value={karaokePlaybackRate} onChange={(event)=>applyKaraokePlaybackRate(Number(event.target.value))} aria-label="Ajuste básico de tempo y tono"/></label>
+            <button type="button" className="hbg-btn hbg-btn-ghost" onClick={()=>setView("lyrics")}>LETRA / DETALLES</button>
+          </div>
+          <p className="vibra-source-status">La velocidad y tono básicos están acoplados en el control nativo del navegador; no se promete separación vocal/instrumental sin stems disponibles.</p>
+        </section>
+      )}
+
+      {view === "lyrics" && (
+        <section className="hbg-card vibra-lyrics-details" aria-label="Letra y detalles de pista">
+          <header className="vibra-screen-header"><div><small>DETALLES DE PISTA</small><h2>{currentTrack?.title ?? "Sin pista seleccionada"}</h2><p>{currentTrack?.artist ?? "Elige una canción en Biblioteca"} · {formatDuration(currentTime)} / {formatDuration(duration||currentTrack?.duration||0)}</p></div></header>
+          <VibraEnergyCore active={isPlaying} color={mood.color}/>
+          <dl className="vibra-track-detail-list"><div><dt>Fuente</dt><dd>{currentTrack?.source?.toUpperCase() ?? "LOCAL"}</dd></div><div><dt>Álbum</dt><dd>{currentTrack?.album||"No disponible"}</dd></div><div><dt>BPM</dt><dd>{currentTrack?.bpm?Math.round(currentTrack.bpm):"Análisis local disponible"}</dd></div><div><dt>Mood</dt><dd>{mood.label}</dd></div><div><dt>Duración</dt><dd>{formatDuration(currentTrack?.duration??0)}</dd></div></dl>
+          <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>setView("karaoke")}>ABRIR KARAOKE / SUBIR LETRA</button>
+          <div className="vibra-karaoke-lyrics">{lyricLines.length?lyricLines.map((line,index)=><p key={line.timeMs+"-"+index}>{line.text}</p>):<p>Letra no disponible. Sube .lrc/.txt/.srt en Karaoke para guardarla localmente.</p>}</div>
+        </section>
+      )}
+
       {/* PLAYER */}
       {view === "player" && (
         <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="hbg-card hbg-card-accent vibra-player-card" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
             {/* Visualizer */}
-            <div className="vibra-visualizer-stage" style={{ background: "var(--bg-deep)", borderRadius: 3, marginBottom: 14, overflow: "hidden" }}>
+            <div className="vibra-visualizer-stage vibra-energy-stage" style={{ background: "var(--bg-deep)", borderRadius: 12, marginBottom: 14, overflow: "hidden" }}>
+              <VibraEnergyCore active={isPlaying} color={mood.color} />
               <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
             </div>
 
@@ -3700,6 +3906,7 @@ export function VibraModule() {
 
             <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("karaoke")} disabled={!currentTrack}>SUBIR LETRA / KARAOKE</button>
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
             </div>
 
@@ -3795,7 +4002,7 @@ export function VibraModule() {
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLibraryScan} disabled={libraryScanStatus !== "running"}>PAUSAR</button>
             </div>
             <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
-              {libraryScanStatus === "idle" ? "ANÁLISIS PENDIENTE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
+              {libraryScanStatus === "idle" ? "ANÁLISIS LOCAL DISPONIBLE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
               {libraryScanProgress.currentTitle ? " · " + libraryScanProgress.currentTitle : ""}
               {libraryScanProgress.total > 0 ? " · " + Math.round(libraryScanProgress.processed / libraryScanProgress.total * 100) + "%" : ""}
             </div>
@@ -4232,7 +4439,7 @@ export function VibraModule() {
         aria-label="Navegación principal de VIBRA"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
           gap: 6,
           position: "sticky",
           bottom: 0,
@@ -4246,7 +4453,7 @@ export function VibraModule() {
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = view === item.id || (
-            item.id === "player" && ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"].includes(view)
+            item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
           );
           return (
             <button
