@@ -318,3 +318,18 @@ Opciones:
 - Límites T2 registrados: rate limiting de login es por proceso (5 fallos/IP/15 min), no distribuido; no se añadió servicio externo ni se tocó DB compartida. No existe endpoint runtime de creación/cambio de roles; la ACL runtime impide INSERT users y UPDATE role/credential_hash, y no se amplió sin decisión específica.
 - CI de esta rama y validación exacta de HEAD: pendiente. No se ha abierto aún PR T2→main.
 - Restricciones activas: $0 USD/mes adicional; sin Neon compartido, Render ni producción; no tocar PR #194 ni #210; ramas conservadas; no merge a main sin Nivel 2.
+
+
+## T2 — PR listo para revisión OWNER; detener antes de merge
+
+- Fecha: 2026-12-29.
+- PR único T2 → main: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/232.
+- Estado observado: OPEN, ready for review (Draft=false), merged=false, mergeable=true. Base main SHA 139b0cce3d9850982aacb3efabd1f56d60f1e750. Rama security/hbg-authority-t2-2026-12-29 conservada.
+- HEAD de código/documentación validado: 5b08b0824bb779bb458de2f531029b2e04413e6b.
+- CI HBG Universe CI #2564, run ID 52531484601, evento pull_request: completed/success, job PostgreSQL 16 architecture/tests/typecheck/builds con 29/29 pasos PASS. [CI #2564](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52531484601).
+- CI HBG Universe CI #2563, run ID 52531435787, evento push sobre el mismo SHA: completed/success, 29/29 pasos PASS. [CI #2563](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52531435787).
+- Vercel Preview para HEAD: READY; check Vercel success. Consulta de deployments Production por SHA 5b08b0824bb779bb458de2f531029b2e04413e6b: 0 resultados. Último deployment Production listado continúa en SHA 7db5db0e53f1fed3d988d6405607ead2da27d8a6, READY. No se observó producción disparada por T2.
+- T2-Audit documentado; corrección de sesión y prueba de integración añadidas. Los límites conocidos de rate limit por proceso y administración de identidades/roles vía procedimiento administrativo permanecen explicitados; no se ampliaron ACL runtime.
+- PR #223 sigue OPEN, no merged; código lease ya está cubierto por main. Cierre requiere autorización Nivel 3 específica del OWNER.
+- Estado de T2: implementación, documentación y CI completados para revisión. Se detiene aquí; no merge sin autorización Nivel 2 del OWNER.
+- Límites respetados: $0 USD/mes adicional; sin Neon compartido, Render, producción ni cambios de secretos; no se tocaron PR #194 ni #210; no se eliminaron ramas.
