@@ -411,6 +411,9 @@ export function VibraModule() {
   }, []);
   const [autoDjEnabled, setAutoDjEnabled] = useState(() => readStoredValue(STORAGE_KEYS.autoDj) === "true");
   const [partyMode, setPartyMode] = useState(() => readStoredValue(STORAGE_KEYS.partyMode) === "true");
+  const [djCrossfaderPosition, setDjCrossfaderPosition] = useState(0);
+  const [djPitchPercent, setDjPitchPercent] = useState(0);
+  const [djCueTime, setDjCueTime] = useState<number | null>(null);
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -3322,7 +3325,14 @@ export function VibraModule() {
   const profileAnalyzedTrackCount = tracks.filter(
     (track) => (track.bpmConfidence ?? 0) >= 0.25 || (track.keyConfidence ?? 0) >= 0.25,
   ).length;
+  const djCurrentBpm = (currentTrack?.bpmConfidence ?? 0) >= 0.4 && currentTrack?.bpm
+    ? Math.round(currentTrack.bpm * (djMixEngineRef.current?.activeAudio.playbackRate || 1))
+    : null;
+  const djIncomingBpm = (plannedNextTrack?.bpmConfidence ?? 0) >= 0.4 && plannedNextTrack?.bpm
+    ? Math.round(plannedNextTrack.bpm)
+    : null;
 
+  useEffect(() => { setDjCueTime(null); setDjPitchPercent(0); }, [currentId]);
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
     { id: "player", label: "Reproductor", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
@@ -3484,8 +3494,8 @@ export function VibraModule() {
               <VisualizerBars active={isPlaying} color={partyMode ? "var(--neon-pink)" : "var(--neon-cyan)"} analyser={audioAnalyser} />
             </div>
             <div className="vibra-dj-stage-foot">
-              <span>{isPlaying ? "AUDIO ACTIVO" : "REPRODUCCIÓN DETENIDA"}</span>
-              <span>{audioAnalyser ? "ESPECTRO REAL" : "ESPECTRO NO DISPONIBLE"}</span>
+              <span>{isPlaying ? "Audio en reproducción" : "Audio pausado"}</span>
+              <span>{audioAnalyser ? "Visualizador activo" : "Visualizador no disponible"}</span>
               <span>{djMixEngineRef.current && Math.abs(djMixEngineRef.current.incomingAudio.playbackRate - 1) > 0.001
                 ? `AJUSTE TEMPO ${Math.round((djMixEngineRef.current.incomingAudio.playbackRate - 1) * 100)}%`
                 : "TEMPO BASE"}</span>
@@ -3508,6 +3518,11 @@ export function VibraModule() {
                 className={`vibra-dj-deck ${deck.active ? "is-active" : "is-next"} ${!deck.active && (djMixStatus === "ready" || djMixStatus === "mixing") ? "is-prepared" : ""}`}
                 aria-label={`Deck ${deck.deck} ${deck.role}`}
               >
+                <div className="vibra-dj-deck-art">
+                  {deck.track?.artworkUrl
+                    ? <img src={deck.track.artworkUrl} alt={`Portada de ${deck.track.title}`} loading="lazy" />
+                    : <span aria-hidden="true">{deck.deck === "A" ? "◉" : "✦"}</span>}
+                </div>
                 <div className="vibra-dj-deck-top">
                   <span>DECK {deck.deck}</span>
                   <span className="vibra-dj-deck-state">
@@ -3522,13 +3537,67 @@ export function VibraModule() {
                 </strong>
                 <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "Carga música desde Biblioteca o Fuentes")}</small>
                 <small>{formatDjAnalysis(deck.track)}</small>
+                <small className="vibra-dj-deck-bpm">BPM {deck.track?.bpm && (deck.track.bpmConfidence ?? 0) >= 0.4 ? Math.round(deck.track.bpm) : "—"}</small>
               </article>
             ))}
           </div>
 
+          <section className="vibra-dj-mixer-panel" aria-label="Mezclador de dos decks">
+            <div className="vibra-dj-mixer-heading"><h3>Mezclador dual</h3><span>Deck A · Deck B</span></div>
+            <div className="vibra-dj-bpm-readout">
+              <div><small>Deck A · BPM</small><strong>{djCurrentBpm ?? "—"}</strong></div>
+              <div><small>Deck B · BPM</small><strong>{djIncomingBpm ?? "—"}</strong></div>
+            </div>
+            <label className="vibra-dj-crossfader">
+              <span>Crossfader</span>
+              <input type="range" min={0} max={100} step={1} value={djCrossfaderPosition}
+                disabled={!djMixEngineRef.current || djMixEngineRef.current.isTransitioning}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const applied = djMixEngineRef.current?.setManualCrossfader(next / 100) ?? false;
+                  if (applied) setDjCrossfaderPosition(next);
+                  else setError("El crossfader manual necesita la cabina activa y no puede cambiar durante un crossfade automático.");
+                }}
+                aria-label="Crossfader entre Deck A y Deck B" />
+              <small><span>Deck A</span><span>Centro</span><span>Deck B</span></small>
+            </label>
+            <label className="vibra-dj-pitch">
+              <span>Pitch · {djPitchPercent > 0 ? "+" : ""}{djPitchPercent}%</span>
+              <input type="range" min={-6} max={6} step={0.5} value={djPitchPercent}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const audio = djMixEngineRef.current?.activeAudio ?? audioRef.current;
+                  if (audio) {
+                    audio.playbackRate = 1 + next / 100;
+                    try { audio.preservesPitch = true; } catch { /* WebView-dependent support. */ }
+                    setDjPitchPercent(next);
+                  }
+                }}
+                aria-label="Pitch del deck activo" />
+            </label>
+            <div className="vibra-dj-transport">
+              <button type="button" aria-label={isPlaying ? "Pausar deck activo" : "Reproducir deck activo"} onClick={togglePlay} disabled={!currentTrack || loading}>{isPlaying ? "Ⅱ Pausa" : "▶ Play"}</button>
+              <button type="button" aria-label={djCueTime === null ? "Marcar punto Cue" : "Volver al punto Cue"} onClick={() => {
+                const audio = djMixEngineRef.current?.activeAudio ?? audioRef.current;
+                if (!audio) return;
+                if (djCueTime === null) setDjCueTime(audio.currentTime);
+                else {
+                  audio.currentTime = Math.max(0, Math.min(audio.duration || duration, djCueTime));
+                  setCurrentTime(audio.currentTime);
+                  setProgress(audio.duration > 0 ? audio.currentTime / duration : 0);
+                }
+              }} disabled={!currentTrack}>{djCueTime === null ? "● Marcar Cue" : "↩ Volver a Cue"}</button>
+              <button type="button" aria-label="Sincronizar BPM del deck entrante" onClick={() => {
+                const rate = djMixEngineRef.current?.setIncomingTempoMatch(djCurrentBpm, djIncomingBpm) ?? null;
+                if (rate === null) setError("Sync BPM no disponible: analiza ambas pistas y prepara el Deck B.");
+                else setError(`Sync BPM aplicado al Deck B: ${Math.round(rate * 1000) / 10}%`);
+              }} disabled={!djCurrentBpm || !djIncomingBpm || !plannedNextTrack}>{ "↔ Sync" }</button>
+            </div>
+          </section>
+
           <div className="vibra-dj-energy" aria-label="Energía estimada de la pista actual">
             <div className="vibra-dj-energy-top">
-              <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
+              <span>Energía de la pista · análisis local</span>
               <strong>{currentTrack?.energyLevel !== undefined
                 ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
                 : "Disponible tras análisis local"}</strong>
@@ -3568,7 +3637,7 @@ export function VibraModule() {
 
           <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div>
-              <div className="section-title" style={{ marginBottom: 4 }}>// DJ VIBRA · VOZ Y KARAOKE</div>
+              <div className="section-title" style={{ marginBottom: 4 }}>DJ VIBRA · Voz y Karaoke</div>
               <small style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)", fontSize: 9 }}>Anuncios hablados locales durante Modo Fiesta. La música baja temporalmente y continúa sonando.</small>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -3615,7 +3684,7 @@ export function VibraModule() {
 
           {partyMode && karaokeEnabled && (
             <section className="hbg-card" aria-label="Karaoke local sincronizado" style={{ marginBottom: 12 }}>
-              <div className="section-title">// KARAOKE · MODO FIESTA</div>
+              <div className="section-title">Karaoke · Modo Fiesta</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
                 <button type="button" className="hbg-btn hbg-btn-primary" onClick={() => lyricsInputRef.current?.click()} disabled={!currentTrack}>IMPORTAR LETRA .LRC</button>
                 <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => {
@@ -3989,7 +4058,7 @@ export function VibraModule() {
             </div>
           </div>
           <section className="hbg-card" aria-label="Revisión independiente de duplicados">
-          <div className="section-title">// REVISIÓN DE DUPLICADOS</div>
+          <div className="section-title">Revisión de duplicados</div>
           <p style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", lineHeight: 1.6 }}>
             Esta revisión es independiente de Auto DJ. Compara canciones de la biblioteca local y nunca elimina archivos sin tu confirmación.
           </p>
@@ -4308,7 +4377,7 @@ export function VibraModule() {
       {view === "eq" && (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>// ecualizador de audio — 10 bandas</div>
+            <div className="section-title" style={{ marginBottom: 0 }}>Ecualizador de audio · 10 bandas</div>
             <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => setEqValues(Object.fromEntries(EQ_BANDS.map((b) => [b, 50])))}>RESET</button>
           </div>
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
@@ -4356,13 +4425,13 @@ export function VibraModule() {
 
           <div className="hbg-grid hbg-grid-2" style={{ gap: 10 }}>
             <div className="hbg-card">
-              <div className="section-title">// modo activo</div>
+              <div className="section-title">Modo activo</div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: mood.color, textShadow: `0 0 14px ${mood.color}`, marginBottom: 8 }}>{mood.label}</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>BPM sugerido: {mood.bpm[0]}–{mood.bpm[1]}</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 4 }}>Playlists: {playlists.length}</div>
             </div>
             <div className="hbg-card">
-              <div className="section-title">// reproductores compatibles</div>
+              <div className="section-title">Formatos compatibles</div>
               {["MP3", "WAV", "OGG", "FLAC", "AAC", "M4A"].map((fmt) => (
                 <div key={fmt} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--neon-green)", display: "inline-block" }} />
