@@ -540,5 +540,15 @@ Opciones:
 ## Rama de reconstrucción
 - Creada `hbg/ui-rebuild-real` desde el SHA base exacto `ed3a417ab646a21e38f0ee8dc310f7500cc42230`.
 - Alcance: reconstrucción visual mobile-first Home, VIBRA e INSTINTO; preservar funcionalidad actual, costo $0, sin servicios compartidos/Producción.
-- No crear ni fusionar PR hasta completar diagnóstico, implementación y evidencia. Cualquier PR visual se mantendrá abierto sin merge hasta frase explícita de aprobación OWNER.
+- PR #240 está abierto en Draft para revisión visual y reunir evidencias; no se fusionará hasta completar las pruebas funcionales, entregar capturas móviles reales y recibir la frase explícita de aprobación visual del OWNER. No se autoriza auto-merge.
 - Pruebas funcionales requeridas antes de aceptación: playback local, fuente Audius/Jamendo, Auto DJ/crossfade y Karaoke con carga de letra. No declarar evidencias hasta ejecución real dentro del Preview.
+
+
+## Reconstrucción UI — avance de implementación (snapshot 2026-12-29)
+- PR #240: Draft, abierto contra main; [PR](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/240). No merge, no APK.
+- Código de UI previo a este registro: SHA `eb48c6e837d22d21817f5ad561c8d3f2a4c67882` en `hbg/ui-rebuild-real`.
+- Cambios implementados en esta iteración: VIBRA sin barra global de submenú; pantallas secundarias con `← Volver`; navegación raíz de cinco destinos condicionada a vistas raíz; accesos localizados; moods españoles y filtro de diez moods; chips de fuente en Biblioteca; accesos de herramientas dentro de DJ; UI glass/cósmica mobile-first; selector de ocho secciones INSTINTO en Inicio; subpantallas INSTINTO con regreso a Inicio; shell mobile compacto; Service Worker actualizado de v18 a v19; test estático de contrato visual agregado.
+- Vercel Preview READY para SHA previo `d1edc0148b6f255f1521146b5399877b91049b25`: https://hbg-universe-c0tqvfued-humbertogomez310-2898.vercel.app. **No es el Preview de HEAD actual y no se presenta como Preview final de aceptación.**
+- Preview de SHA `eb48c6e837d22d21817f5ad561c8d3f2a4c67882` en construcción al registrar este snapshot. CI push run `52608371889` in progress; PR CI run `52608383406` queued.
+- Capturas móviles reales Home, Player, Biblioteca, Playlists, Moods, DJ VIBRA, Karaoke e INSTINTO: pendientes. Pruebas funcionales de playback local, Audius/Jamendo, Auto DJ/crossfade y Karaoke con import de letra: pendientes de ejecución real en Preview; no declaradas completadas.
+- Este registro no acredita aceptación visual del OWNER ni validación física Android. El APK debug permanece congelado. Presupuesto $0; no se tocó Neon compartido, Render ni Producción.
