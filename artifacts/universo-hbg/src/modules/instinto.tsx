@@ -877,7 +877,7 @@ export function InstintoModule() {
 
           {/* Filter bar */}
           <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-            <input className="hbg-input" style={{ flex: 1, minWidth: 140 }} placeholder="// buscar notas..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="hbg-input" style={{ flex: 1, minWidth: 140 }} placeholder="Buscar notas..." value={search} onChange={(e) => setSearch(e.target.value)} />
             <button className={`hbg-btn ${showFavsOnly ? "hbg-btn-primary" : "hbg-btn-ghost"}`} style={{ padding: "6px 12px", fontSize: 9 }} onClick={() => setShowFavsOnly(v => !v)}>★ FAVORITAS</button>
             <button className={`hbg-btn ${showTrash ? "hbg-btn-danger" : "hbg-btn-ghost"}`} style={{ padding: "6px 12px", fontSize: 9 }} onClick={() => setShowTrash(v => !v)}>🗑 PAPELERA</button>
           </div>
