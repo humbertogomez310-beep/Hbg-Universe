@@ -3341,7 +3341,9 @@ export function VibraModule() {
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
-          <span className="hbg-badge" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
+          <span className="hbg-badge vibra-current-mood" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
+          <button type="button" className="vibra-header-icon" aria-label="Abrir controles de voz de HBG Core" title="Voz HBG Core" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉</button>
+          <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes" onClick={() => setView("perfil")}>⚙</button>
         </div>
       </div>
 
