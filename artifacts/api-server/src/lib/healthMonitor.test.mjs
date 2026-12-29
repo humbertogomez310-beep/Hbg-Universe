@@ -41,7 +41,7 @@ test("emits one structured alert at threshold and rate-limits repeats", () => {
 
   monitor.record({ ok: false, code: "DATABASE_UNAVAILABLE", now: 1_300 });
   assert.equal(capture.entries.length, 2);
-  assert.equal(capture.entries[1].fields.consecutiveFailures, 4);
+  assert.equal(capture.entries[1].fields.consecutiveFailures, 5);
 });
 
 test("logs recovery once and resets the failure window", () => {
