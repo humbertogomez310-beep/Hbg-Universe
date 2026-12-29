@@ -191,3 +191,18 @@ Opciones:
 - Confirmación post-merge: comparación `main...work/isolated-improvements-2026-12-25` reportó 352 commits ahead, 0 behind; 115 archivos en el diff. La rama work contiene la arquitectura PostgreSQL de cinco roles, migración 0005, hardening ACL/TEMP/search_path, runtime guard y pruebas SQL/health/API validadas.
 - No se fusionó a `main`; no se modificó PR #219, #223, #194 ni #210; no se tocó Render, Neon ni producción.
 - Próximo paso: OWNER debe revisar y autorizar por separado cualquier cambio de base del PR #219. No ejecutar retarget ni un-draft sin autorización.
+
+
+## PR #219 retarget work → main y validación — 2026-12-29
+
+- PR: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219
+- Se cambió únicamente la base de `deploy/pwa-render` a `main`; se mantuvo el head `work/isolated-improvements-2026-12-25`.
+- Título actualizado a `Universo HBG — Consolidación integral work → main`; descripción actualizada con alcance, validación y límites de seguridad/despliegue.
+- Estado observado después del retarget: abierto, Draft=true, merged=false, base=main, head SHA `4a0cd6e650aa34b900b20599572416210db9d89b`.
+- Comparación GitHub main...work: 353 commits ahead, 0 behind; 115 archivos; 10,104 adiciones y 1,856 eliminaciones.
+- GitHub inicialmente devolvió mergeable=false durante el retarget; consulta posterior del PR devolvió mergeable=true y mergeable_state=clean. No se modificó código para resolver conflictos.
+- CI post-retarget HBG Universe CI #2528: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52426474097 — evento pull_request, completed/success; 23/23 pasos principales PASS.
+- Workflow Universo HBG Android APK #1014: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52426474215 — completed/success; 14/14 pasos principales PASS; artefacto debug publicado por el workflow.
+- La ejecución del workflow Android APK fue observada como resultado de la actividad del PR; no se lanzó manualmente.
+- No se ejecutó merge, no se quitó Draft, no se modificó Render/Neon ni se desplegó producción.
+- El OWNER verificará manualmente webhooks, GitHub Apps y suscripciones externas; esta auditoría no afirma ausencia de esos mecanismos.
