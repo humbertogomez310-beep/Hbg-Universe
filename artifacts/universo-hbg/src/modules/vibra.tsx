@@ -1017,6 +1017,38 @@ export function VibraModule() {
     for (const audio of audios) { audio.playbackRate = safeRate; try { audio.preservesPitch = false; } catch { /* browser-specific pitch control */ } }
   };
 
+  useEffect(() => {
+    if (karaokeCountdown === null) return;
+    const timeout = window.setTimeout(() => {
+      if (karaokeCountdown <= 1) {
+        setKaraokeCountdown(null);
+        if ("speechSynthesis" in window) {
+          const utterance = new SpeechSynthesisUtterance("Entra en");
+          utterance.lang = getDeviceSpeechLocale();
+          window.speechSynthesis.speak(utterance);
+        }
+      } else setKaraokeCountdown((value) => value === null ? null : value - 1);
+    }, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [karaokeCountdown]);
+
+  useEffect(() => {
+    if (!karaokeRepeatEnabled || lyricLines.length === 0) return;
+    const engine = djMixEngineRef.current;
+    const audios = engine ? [...engine.allAudios] : audioRef.current ? [audioRef.current] : [];
+    const onTimeUpdate = (event: Event) => {
+      const audio = event.currentTarget as HTMLAudioElement;
+      if (audio !== audioRef.current) return;
+      const index = findActiveLyricIndex(lyricLines, audio.currentTime);
+      if (index < 0) return;
+      const start = lyricLines[index].timeMs / 1000;
+      const end = lyricLines[index + 1] ? lyricLines[index + 1].timeMs / 1000 : audio.duration;
+      if (Number.isFinite(end) && end > start && audio.currentTime >= end - 0.05) audio.currentTime = start;
+    };
+    audios.forEach((audio) => audio.addEventListener("timeupdate", onTimeUpdate));
+    return () => audios.forEach((audio) => audio.removeEventListener("timeupdate", onTimeUpdate));
+  }, [karaokeRepeatEnabled, lyricLines, currentId]);
+
   const plannedNextTrack = useMemo(() => {
     if (autoDjEnabled || partyMode) {
       const sessionIds = autoDjQueueIdsRef.current;
@@ -3872,7 +3904,7 @@ export function VibraModule() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>\n              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("karaoke")} disabled={!currentTrack}>SUBIR LETRA / KARAOKE</button>
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
             </div>
 
