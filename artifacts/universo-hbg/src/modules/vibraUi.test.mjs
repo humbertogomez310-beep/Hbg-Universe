@@ -8,7 +8,7 @@ const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", impor
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "MODO FIESTA", icon: "♛" \}/);
+  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ", icon: "♛" \}/);
   assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
@@ -130,15 +130,15 @@ test("VIBRA stops on IndexedDB quota and cleans partial imports", () => {
   assert.match(source, /ALMACENAMIENTO INSUFICIENTE; LIBERA ESPACIO Y REINTENTA/);
 });
 
-test("VIBRA provides four primary tabs in a bottom navigation", () => {
+test("VIBRA provides five primary tabs in a bottom navigation", () => {
   const itemsStart = source.indexOf("const PRIMARY_NAV_ITEMS:");
   const itemsEnd = source.indexOf("];", itemsStart);
   const items = source.slice(itemsStart, itemsEnd);
   assert.ok(itemsStart >= 0 && itemsEnd > itemsStart, "primary navigation items are defined");
-  for (const id of ["player", "library", "playlists", "perfil"]) {
+  for (const id of ["player", "library", "playlists", "modes", "dj"]) {
     assert.match(items, new RegExp(`id: "${id}"`), `tab ${id} exists`);
   }
-  assert.equal((items.match(/id: "/g) ?? []).length, 4, "exactly four primary tabs exist");
+  assert.equal((items.match(/id: "/g) ?? []).length, 5, "exactly five primary tabs exist");
 
   const navStart = source.indexOf('aria-label="Navegación principal de VIBRA"');
   const navEnd = source.indexOf("</nav>", navStart);
@@ -155,10 +155,10 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   const navEnd = source.indexOf("</nav>", navStart);
   const nav = source.slice(navStart, navEnd);
   assert.match(nav, /onClick=\{\(\) => setView\(item\.id\)\}/);
-  assert.match(source, /\{ id: "player", label: "Inicio"/);
+  assert.match(source, /\{ id: "player", label: "Reproductor"/);
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
-  assert.match(source, /\{ id: "perfil", label: "Perfil"/);
+  assert.match(source, /\{ id: "modes", label: "Moods"/);\n  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ"/);
 });
 
 
@@ -215,10 +215,10 @@ test("secondary VIBRA tools stay visible without duplicating the four primary bo
   const navItemsStart = source.indexOf("const NAV_ITEMS:");
   const navItemsEnd = source.indexOf("];", navItemsStart);
   const navItems = source.slice(navItemsStart, navItemsEnd);
-  for (const id of ["dj", "modes", "eq", "universo", "scan", "upload", "focus", "relax"]) {
+  for (const id of ["karaoke", "lyrics", "sources", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"]) {
     assert.match(navItems, new RegExp("id: \"" + id + "\""));
   }
-  assert.equal((navItems.match(/id: "/g) ?? []).length, 8);
+  assert.equal((navItems.match(/id: "/g) ?? []).length, 11);
   assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
   assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
   assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);

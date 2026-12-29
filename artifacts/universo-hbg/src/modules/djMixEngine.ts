@@ -206,7 +206,7 @@ export class VibraDjMixEngine {
   }
 
   /** Replace the active deck for a manual selection or a non-crossfade advance. */
-  async loadActive(blob: Blob, startTime = 0, autoplay = false): Promise<HTMLAudioElement | null> {
+  async loadActive(source: Blob | string, startTime = 0, autoplay = false): Promise<HTMLAudioElement | null> {
     if (this.destroyed) return null;
     this.settleTransitionOnActiveDeck();
     const generation = this.activeLoadGeneration;
@@ -298,7 +298,7 @@ export class VibraDjMixEngine {
   }
 
   /** Load the inactive deck while the active deck continues playing. */
-  async prepareNext(blob: Blob): Promise<boolean> {
+  async prepareNext(source: Blob | string): Promise<boolean> {
     if (this.destroyed || this.transitionTimer !== null) return false;
     this.prepareGeneration += 1;
     this.cancelPrepare?.();

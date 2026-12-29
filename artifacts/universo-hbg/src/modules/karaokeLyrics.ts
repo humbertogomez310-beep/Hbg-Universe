@@ -28,6 +28,9 @@ export function parseLrcLyrics(source: string): KaraokeLyricLine[] {
   return lines.sort((a, b) => a.timeMs - b.timeMs);
 }
 
+export function parsePlainTextLyrics(source:string,durationSeconds:number):KaraokeLyricLine[]{const lines=source.replace(/^\uFEFF/,"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return [];const total=Number.isFinite(durationSeconds)&&durationSeconds>0?durationSeconds*1000:lines.length*4000;return lines.map((text,index)=>({timeMs:Math.round(index/lines.length*total),text}));}
+export function parseSrtLyrics(source:string):KaraokeLyricLine[]{const result:KaraokeLyricLine[]=[];const blocks=source.replace(/^\uFEFF/,"").split(/\r?\n\s*\r?\n/);const re=/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/;for(const block of blocks){const parts=block.split(/\r?\n/),cue=parts.find(l=>re.test(l));if(!cue)continue;const m=re.exec(cue);if(!m)continue;const timeMs=((+m[1]*3600+ +m[2]*60+ +m[3])*1000)+ +m[4],text=parts.slice(parts.indexOf(cue)+1).join(" ").replace(/<[^>]+>/g,"").trim();if(text)result.push({timeMs,text});}return result.sort((a,b)=>a.timeMs-b.timeMs);}
+export function parseLyricsFile(source:string,filename:string,durationSeconds:number):KaraokeLyricLine[]{const ext=filename.toLowerCase().split(".").pop();if(ext==="lrc")return parseLrcLyrics(source);if(ext==="srt")return parseSrtLyrics(source);return parsePlainTextLyrics(source,durationSeconds);}
 /** Find the last lyric line whose timestamp is not later than playback time. */
 export function findActiveLyricIndex(
   lines: readonly KaraokeLyricLine[],
