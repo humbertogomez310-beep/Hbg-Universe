@@ -12,6 +12,7 @@ on:
       - local-first/**
       - deploy/pwa-render
       - work/isolated-improvements-2026-12-25
+      - hbg/**
       - security/**
       - stabilize/**
       - core/**
@@ -26,6 +27,7 @@ on:
       - test/**
       - security/**
       - stabilize/**
+      - hbg/**
     types:
       - opened
       - synchronize
@@ -41,9 +43,9 @@ concurrency:
 
 jobs:
   validate:
-    name: Typecheck, tests, and production builds
+    name: PostgreSQL 16 architecture, tests, typecheck, and builds
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
@@ -60,8 +62,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
-      HBG_MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
-      HBG_DATABASE_URL: postgres://hbg_runtime_ci:hbg-runtime-ci-only@localhost:5432/hbg_universe_test
+      HBG_DATABASE_URL: postgres://hbg_app_login:hbg-app-ci-only@localhost:5432/hbg_universe_test
       NODE_ENV: test
     steps:
       - name: Checkout repository
@@ -81,14 +82,42 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Provision isolated test schema
-        run: |
-          pnpm --filter @workspace/db migrate
+      - name: Apply legacy migrations through 0004 in bounded admin bootstrap mode
+        env:
+          HBG_MIGRATION_BOOTSTRAP: "true"
+          HBG_MIGRATION_MAX_VERSION: "0004"
+        run: pnpm --filter @workspace/db migrate
 
-      - name: Create restricted CI runtime login
+      - name: Provision isolated identities, transfer object ownership, and harden defaults
         run: |
-          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE hbg_runtime_ci LOGIN PASSWORD 'hbg-runtime-ci-only'"
-          psql "$HBG_MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -c "GRANT hbg_runtime TO hbg_runtime_ci"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/bootstrap/hbg-roles.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER DATABASE hbg_universe_test OWNER TO hbg_owner"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "REVOKE TEMP ON DATABASE hbg_universe_test FROM PUBLIC; REVOKE TEMP ON DATABASE hbg_universe_test FROM hbg_runtime; REVOKE TEMP ON DATABASE hbg_universe_test FROM hbg_app_login;"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE hbg_migrator PASSWORD 'hbg-migrator-ci-only'; ALTER ROLE hbg_app_login PASSWORD 'hbg-app-ci-only';"
+
+      - name: Apply 0005 and later migrations as hbg_migrator SET ROLE hbg_object_owner
+        env:
+          HBG_MIGRATION_DATABASE_URL: postgres://hbg_migrator:hbg-migrator-ci-only@localhost:5432/hbg_universe_test
+        run: pnpm --filter @workspace/db migrate
+
+      - name: Seed isolated OWNER fixture outside the runtime identity
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.hbg_users(id,username,role) VALUES ('00000000-0000-4000-8000-000000000001','ci-owner-fixture','owner') ON CONFLICT (id) DO NOTHING;"
+
+      - name: Verify future-object default ACLs under both creators
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/tests/hbg-default-acl.sql
+
+      - name: Verify migrator session/effective identity and denied administration
+        run: |
+          psql "postgres://hbg_migrator:hbg-migrator-ci-only@localhost:5432/hbg_universe_test" -v ON_ERROR_STOP=1 -c "BEGIN; SET LOCAL ROLE hbg_object_owner; DO \$\$ BEGIN IF session_user <> 'hbg_migrator' OR current_user <> 'hbg_object_owner' THEN RAISE EXCEPTION 'migrator identity mismatch'; END IF; END \$\$; ROLLBACK;"
+          if psql "postgres://hbg_migrator:hbg-migrator-ci-only@localhost:5432/hbg_universe_test" -v ON_ERROR_STOP=1 -c "CREATE ROLE hbg_should_not_exist"; then echo "migrator unexpectedly created a role"; exit 1; fi
+          if psql "postgres://hbg_migrator:hbg-migrator-ci-only@localhost:5432/hbg_universe_test" -v ON_ERROR_STOP=1 -c "SET ROLE hbg_runtime"; then echo "migrator unexpectedly assumed runtime role"; exit 1; fi
+
+      - name: Verify runtime membership, ACL matrix, TEMP denial, and relation shadowing
+        run: |
+          psql "$HBG_DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/tests/hbg-runtime-architecture.sql
+          if psql "$HBG_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE hbg_runtime"; then echo "runtime unexpectedly SET ROLE"; exit 1; fi
+          if psql "$HBG_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE hbg_runtime_should_not_exist"; then echo "runtime unexpectedly created a role"; exit 1; fi
 
       - name: Validate deployment and PWA scripts
         run: |
@@ -102,11 +131,17 @@ jobs:
       - name: Run database credential separation tests
         run: node --test lib/db/connectionConfig.test.mjs
 
-      - name: Run production runtime role guard tests
+      - name: Run production runtime role guard tests against hbg_app_login
         run: node --test lib/db/runtimeRoleGuard.test.mjs
 
-      - name: Run API server tests
+      - name: Run API server functional regressions with isolated admin fixture access
+        env:
+          HBG_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hbg_universe_test
+          HBG_SKIP_HEALTH_DB_TEST: "true"
         run: pnpm --filter @workspace/api-server test
+
+      - name: Run health endpoint against the actual least-privilege runtime identity
+        run: node --experimental-transform-types --experimental-loader=./artifacts/api-server/test-loader.mjs --test artifacts/api-server/src/routes/health.test.mjs
 
       - name: Run Universo HBG application tests
         run: pnpm --filter @workspace/universo-hbg test
