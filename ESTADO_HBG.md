@@ -124,3 +124,13 @@ Opciones:
 - Resultado del CI de la iteración 2: pendiente al registrar este cambio. El run #2499 falló únicamente en la aserción de identidad descrita; health, tests completos de aplicación, typecheck y builds quedaron omitidos por el fallo previo.
 - Commit de prueba: `eb680c107a91aa53bfe2877ff6eca9e0c0ac36c9`. No merge, cierre de PR ni PR final a main. Neon y producción no fueron tocados.
 - Próximo paso: esperar el CI disparado por el push y revisar todos los pasos, logs y warnings.
+
+
+## T1-A3/T2 — Iteración 2 (continuación): health test standalone ESM loader
+
+- CI run #2503 (ID `52422019654`) confirmó que el fix de identidad de `audit.test.mjs` está correcto: el guard PostgreSQL real y las regresiones API funcionales pasaron.
+- Fallo restante: el step de health ejecuta `node --test artifacts/api-server/src/routes/health.test.mjs` directamente, sin el `--experimental-loader=./test-loader.mjs` que sí utiliza el script de pruebas del paquete. Por eso el import `./routes` de `src/app.ts` falla en Node.js 24 con `ERR_UNSUPPORTED_DIR_IMPORT` antes de iniciar el servidor o consultar PostgreSQL. No es un fallo del endpoint ni de permisos.
+- Fix aplicado en `health.test.mjs`: registrar `../../test-loader.mjs` mediante `node:module` antes de cargar dinámicamente `app.ts`, `@workspace/db` y `registry.ts`. Así el test standalone utiliza el mismo resolver TypeScript/imports extensionless que el test suite del paquete, sin cambiar workflow ni código productivo.
+- No se modificaron roles, grants, ACL, migraciones ni workflow. No se tocaron Neon ni producción.
+- CI #2503: pasos 1–18 pasaron, incluido guard runtime y API functional regressions. Paso 19 falló por el loader ausente. Pasos 20–23 (tests HBG, typecheck, build workspace y PWA) quedaron skipped. Log exacto: `ERR_UNSUPPORTED_DIR_IMPORT` en `artifacts/api-server/src/app.ts`, Node.js v24.24.0.
+- Commit del fix health loader: `ff8781543fbe816d11860c21e3778755d03bdd43`. Resultado del CI posterior: pendiente.
