@@ -9,7 +9,7 @@ test(
   async () => {
     const [
       { default: app },
-      { and, eq, inArray },
+      { eq, inArray },
       { db, hbgAuditEvents, hbgDevelopmentSessions, hbgSessions, hbgUsers, pool },
       { hashSecret, revokeDevelopmentSession },
     ] = await Promise.all([
