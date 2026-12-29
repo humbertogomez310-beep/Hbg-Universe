@@ -333,3 +333,15 @@ Opciones:
 - PR #223 sigue OPEN, no merged; código lease ya está cubierto por main. Cierre requiere autorización Nivel 3 específica del OWNER.
 - Estado de T2: implementación, documentación y CI completados para revisión. Se detiene aquí; no merge sin autorización Nivel 2 del OWNER.
 - Límites respetados: $0 USD/mes adicional; sin Neon compartido, Render, producción ni cambios de secretos; no se tocaron PR #194 ni #210; no se eliminaron ramas.
+
+
+## T2 — Integrado a main; confirmación post-merge
+
+- Fecha: 2026-12-29.
+- PR #223: cerrado con comentario literal «Cerrado: lease cubierto en main.»; state=closed, merged=false. Rama security/authority-grant-lease-2026-12-27 preservada.
+- PR #232 T2: merge commit integrado, merged=true. SHA de merge: 2a3cdc500b337c43f16b1a36897b3712bcdf32b1.
+- main ref verificada en SHA 2a3cdc500b337c43f16b1a36897b3712bcdf32b1.
+- CI pre-merge: PR #232 CI #2566 y push CI #2565 completados success, 29/29 PASS cada uno sobre HEAD 029a98dc604013db3d413f20bc2a3473cbbcddb2. CI post-merge push para el SHA merge consultado: no hay workflow run retornado en la consulta; no se afirma validación post-merge.
+- Vercel Production: listado post-merge consultado; los deployments recientes siguen en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6, y no aparece deployment Production con el SHA merge 2a3cdc500b337c43f16b1a36897b3712bcdf32b1. Auto-deploy main permanece disabled en vercel.json. No se tocó dashboard, Render ni producción.
+- PR #223 lease ya cubierto en main, cierre autorizado por Nivel 3; rama preservada.
+- Sin costo adicional, sin Neon compartido, Render ni producción; PR #194 y #210 intactos.
