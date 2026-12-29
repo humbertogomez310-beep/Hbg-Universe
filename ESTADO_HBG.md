@@ -468,3 +468,13 @@ Opciones:
 - docs/HBG-INSTINTO-T6.md actualizado con evidencia de merge. Rama hbg/t6-instinto-cosmic preservada.
 - CI post-merge push sobre merge SHA no apareció en consulta; no se declara CI post-merge.
 - Límites: $0 USD/mes, sin Neon compartido, Render, Production ni PR #194/#210; pruebas manuales de interfaz/persistencia en dispositivos siguen pendientes.
+
+
+## T8 — Voz, memoria y experiencia unificada (contrato/inspección)
+
+- Fecha: 2026-12-29.
+- Rama: hbg/t8-voice-memory-unified; PR en preparación.
+- Inspección de main confirma HBGMemoryStore local persistente, sync remoto opt-in con flags deshabilitados por defecto, voz web/native Android, parsing/ejecutor de acciones y TTS; interfaces ya conectan HBG Core, VIBRA e INSTINTO.
+- Documento nuevo: docs/VOICE-MEMORY-UNIFIED-T8.md con arquitectura, contrato de seguridad y matriz de aceptación.
+- Este PR documental no afirma que sync multi-dispositivo esté activo ni que voz física/continuidad E2E hayan sido probadas. Pendientes: habilitación consentida y autorizada de sync, validación manual STT/TTS web/Android, continuidad contextual transversal y pruebas reales entre dispositivos.
+- No se modificó Neon, Render, Production, credenciales, flags, migraciones ni servicios; costo adicional $0.
