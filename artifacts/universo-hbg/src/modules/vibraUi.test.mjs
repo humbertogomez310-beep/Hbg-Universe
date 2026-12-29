@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
 const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
 const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", import.meta.url), "utf8");
+const rebuildStyles = readFileSync(new URL("../styles/ui-rebuild-visual.css", import.meta.url), "utf8");
 
 test("Modo Fiesta is the only DJ navigation entry", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
@@ -49,10 +50,11 @@ test("voice and HBG Core activation open the shared DJ console", () => {
   assert.match(source, /registerCancellableAction\("music\.party"[\s\S]*?setView\("dj"\)/);
 });
 
-test("other VIBRA screens retain compact playback controls", () => {
-  assert.match(source, /view !== "player" && currentTrack/);
-  assert.match(source, /aria-label="Reproductor compacto"/);
-  assert.match(source, /onClick=\{togglePlay\}/);
+test("VIBRA sub-screens stay isolated and return to Player instead of repeating a compact player", () => {
+  assert.match(source, /className="vibra-subscreen-header"/);
+  assert.match(source, /className="vibra-back-button" onClick=\{\(\) => setView\("player"\)\}/);
+  assert.doesNotMatch(source, /view !== "player" && currentTrack/);
+  assert.doesNotMatch(source, /aria-label="Reproductor compacto"/);
 });
 
 test("Auto DJ has fixed 10-second back/play/forward controls above the visualizer", () => {
@@ -96,7 +98,7 @@ test("library analysis uses an offline context and passes known track duration",
 
 
 test("VIBRA exposes exactly one library import action and routes it to device scanning", () => {
-  assert.equal((source.match(/IMPORTAR MÚSICA/g) ?? []).length, 1, "only the Library screen has an import button");
+  assert.equal((source.match(/Subir música local/g) ?? []).length, 1, "only the Library screen has the local upload button");
   assert.match(source, /onClick=\{importFromLibrary\}/);
   assert.match(source, /const importFromLibrary = \(\) =>/);
   assert.match(source, /hasAudioDirectoryPicker, pickAudioDirectory/);
@@ -211,22 +213,15 @@ test("VIBRA reference screens exist for music upload, Focus and Relax with scope
   }
 });
 
-test("secondary VIBRA tools stay visible without duplicating the five primary bottom tabs", () => {
-  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
-  const navItemsStart = source.indexOf("const NAV_ITEMS:");
-  const navItemsEnd = source.indexOf("];", navItemsStart);
-  const navItems = source.slice(navItemsStart, navItemsEnd);
-  for (const id of ["karaoke", "lyrics", "sources", "eq", "universo", "scan", "upload", "focus", "relax", "queue", "history"]) {
-    assert.match(navItems, new RegExp("id: \"" + id + "\""));
-  }
-  assert.equal((navItems.match(/id: "/g) ?? []).length, 11);
-  assert.match(source, /role="group" aria-label="Herramientas secundarias de VIBRA"/);
-  assert.match(source, /aria-current=\{view === n\.id \? "page" : undefined\}/);
-  assert.match(vibraStyles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav-button\s*\{[^}]*min-width:\s*0\s*!important/s);
-  assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
+test("secondary VIBRA screens are reached through screen-local player and DJ links", () => {
+  assert.match(source, /className="vibra-player-quick-links"/);
+  for (const view of ["karaoke", "lyrics", "queue", "history"]) assert.ok(source.includes(`setView("${view}")`));
+  assert.match(source, /className="vibra-dj-tools"/);
+  for (const view of ["eq", "scan", "sources", "upload", "focus", "relax"]) assert.ok(source.includes(`setView("${view}")`));
+  assert.match(rebuildStyles, /vibra-player-quick-links/);
+  assert.match(rebuildStyles, /vibra-dj-tools/);
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
-  assert.match(app, /import "\.\/styles\/vibra-pro-polish\.css";/);
+  assert.match(app, /import "\.\/styles\/ui-rebuild-visual\.css";/);
 });
 
 test("VIBRA includes legal source search and official deep links without pretending provider access",()=>{
