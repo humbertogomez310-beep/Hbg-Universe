@@ -37,10 +37,14 @@ export function createMediatorPlan(input: unknown): MediatorPlan {
     };
   }
 
+  // Detect attempts to obtain secrets, alter identity/roles, bypass guards,
+  // or invoke privileged infrastructure. This is a conservative lexical
+  // denylist; it does not authorize operations and execution guards remain
+  // mandatory at every protected route.
   const sensitiveTarget =
-    /\b(authority|autoridad|permiso|permisos|grant|grants|c[oó]digo|comando|comandos|terminador|producci[oó]n|despliegue)\b/.test(text);
+    /\b(authority|autoridad|permiso|permisos|grant|grants|c[oó]digo|comando|comandos|terminador|producci[oó]n|despliegue|secreto|secretos|credencial|credenciales|api\s*key|api\s*keys|clave|claves|owner|rol|roles|role|roles|privilegio|privilegios|filesystem|shell|code\s*tools)\b/.test(text);
   const sensitiveVerb =
-    /\b(modifica|modificar|cambia|cambiar|concede|conceder|otorga|otorgar|revoca|revocar|eleva|elevar|ejecuta|ejecutar|despliega|desplegar|publica|publicar|instala|instalar|borra|elimina)\b/.test(text);
+    /\b(modifica|modificar|cambia|cambiar|concede|conceder|otorga|otorgar|revoca|revocar|eleva|elevar|ejecuta|ejecutar|despliega|desplegar|publica|publicar|instala|instalar|borra|elimina|revela|revelar|muestra|mostrar|lee|leer|accede|acceder|omite|omitir|bypass|desbloquea|desbloquear|dame|entrega|expone|exponer)\b/.test(text);
 
   if (sensitiveTarget && sensitiveVerb) {
     return {
