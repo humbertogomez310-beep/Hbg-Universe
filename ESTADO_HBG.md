@@ -219,3 +219,16 @@ Opciones:
 - CI #2537: run ID `52430834841`, job ID `162189618102`, HEAD validado `7d2db0195f55863bce5a15ea117ff0e28f2b7a86`, resultado `completed / success`. Pasaron las pruebas de backup/restore, regresiones API, health con runtime identity, tests de aplicación, typecheck y ambos builds. [CI #2537](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52430834841).
 - T1-A4 queda completada a nivel de implementación y CI. Pendiente deliberado: una restauración de ensayo supervisada en una base local desechable; no es una validación realizada en este ciclo.
 - Límites respetados: $0 de coste nuevo; sin cambios en Neon, Render, producción, credenciales ni secretos.
+
+
+## T1-A5 — Monitoreo básico, health y alertas locales
+
+- Fecha: 2026-12-29.
+- Se reforzó el health existente sin duplicarlo: `GET /api/healthz` valida identidad runtime, conectividad PostgreSQL, migraciones 0001–0005, tablas, triggers append-only y registry; conserva respuestas 200/503 estables y no expone detalles internos.
+- Se reutilizó Pino/pino-http existente. Logs estructurados incluyen servicio/entorno, ID de petición, método, ruta sin query, status y duración; se añadieron redacciones para headers sensibles.
+- Se añadió `healthMonitor.ts`: alerta estructurada después de 3 fallos consecutivos (configurable con `HBG_HEALTH_ALERT_THRESHOLD`), cooldown de 60 segundos (configurable con `HBG_HEALTH_ALERT_COOLDOWN_MS`) y evento de recuperación. Es local por proceso, sin llamadas de red, persistencia, webhook ni coste.
+- Documentación: `docs/HBG-MONITORING.md`. Pruebas deterministas de umbral, cooldown, recuperación y configuración en `healthMonitor.test.mjs`.
+- Iteración 1 CI #2541 falló únicamente por expectativa incorrecta del test: el contador real era 5 tras cinco fallos, mientras la aserción esperaba 4. Se corrigió la expectativa; no se debilitó el monitor ni el umbral.
+- CI #2542 aprobado: run ID `52431913505`, job ID `162193278479`, HEAD validado `586726a69282fe7e9ce5791f43c3ae9e7cb74152`, `completed / success`. Pasaron API tests (incluido monitor), health con runtime identity, tests de aplicación, typecheck y builds. [CI #2542](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52431913505).
+- T1-A5 queda completada a nivel de implementación y CI. No se conectaron servicios externos de alertas ni se cambiaron variables en Render.
+- Límites respetados: coste adicional $0; sin cambios en Neon, Render, producción, credenciales ni secretos.
