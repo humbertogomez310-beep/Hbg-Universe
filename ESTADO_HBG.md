@@ -232,3 +232,29 @@ Opciones:
 - CI #2542 aprobado: run ID `52431913505`, job ID `162193278479`, HEAD validado `586726a69282fe7e9ce5791f43c3ae9e7cb74152`, `completed / success`. Pasaron API tests (incluido monitor), health con runtime identity, tests de aplicación, typecheck y builds. [CI #2542](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52431913505).
 - T1-A5 queda completada a nivel de implementación y CI. No se conectaron servicios externos de alertas ni se cambiaron variables en Render.
 - Límites respetados: coste adicional $0; sin cambios en Neon, Render, producción, credenciales ni secretos.
+
+
+## PR #219 — bloqueo de auto-deploy Vercel en main y consolidación aprobada
+
+- Fecha: 2026-12-29.
+- Se añadió a `vercel.json` la configuración `git.deploymentEnabled.main=false`; se conserva el flujo de Preview para PRs.
+- CI #2530 terminó `completed / success` sobre HEAD documental `99ea501b7ae3544bb2046523b01e07548da5440d`; run ID `52426945218`.
+- OWNER autorizó el merge condicional. PR #219 se convirtió en ready y se integró mediante merge commit, sin squash/rebase: [PR #219](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219).
+- SHA del merge: `0f8745f922367802bc3ff4551326f92ec7e65163`. `main` apunta a ese SHA; PR #219 está cerrado y `merged=true`. No se eliminaron las ramas.
+- Verificación Vercel: el check del merge SHA apunta a un deployment Preview `READY`; la consulta de deployments de Production para el SHA del merge devolvió 0 resultados. El último deployment Production listado sigue en el SHA anterior `7db5db0e53f1fed3d988d6405607ead2da27d8a6`, estado READY; no se observó deployment Production BUILDING/INITIALIZING/QUEUED.
+- No se modificó el dashboard Vercel, no se desplegó a producción y no se cambiaron variables de entorno.
+- La rama `work/isolated-improvements-2026-12-25` se conserva para las subtareas T1 posteriores.
+
+## T1-A6 — Sincronización entre dispositivos (HBG CORE memory)
+
+- Auditoría: antes de este bloque solo existía sincronización local entre pestañas/ventanas mediante BroadcastChannel y storage event. No existía persistencia remota multi-dispositivo; INSTINTO utilizaba IndexedDB local.
+- Se añadió migración `0006_hbg_device_sync.sql` y tabla `hbg_sync_records`, con clave por usuario/namespace y namespace permitido únicamente `core-memory`.
+- API autenticada `GET/PUT /api/sync/core-memory`: el usuario se deriva de la sesión; el cliente no puede enviar `user_id`; límite de 30 solicitudes/minuto; payload máximo 256 KB y 500 claves; validación estricta y rechazo de claves con nombres sensibles.
+- La fusión por clave respeta revisión, fecha y writerId, y conserva tombstones. Las escrituras se serializan por usuario/namespace con advisory transaction lock.
+- ACL de `hbg_runtime`: SELECT, INSERT y UPDATE solo de payload/revisión/fecha; no puede modificar user_id/namespace ni ejecutar DELETE/TRUNCATE.
+- Cliente HBG CORE: requiere simultáneamente `VITE_HBG_API_ENABLED=true` y `VITE_HBG_DEVICE_SYNC_ENABLED=true`, además de consentimiento explícito del usuario y sesión autenticada. Desactivar detiene nuevas sincronizaciones; no borra la copia remota.
+- Alcance deliberadamente limitado: solo memoria HBG CORE. INSTINTO/IndexedDB, audio y biblioteca local de VIBRA, modelos IA y archivos PWA permanecen en cada dispositivo hasta diseñar esquemas de conflicto específicos.
+- Documentación: `docs/HBG-SYNC.md`.
+- CI #2547 aprobado sobre HEAD `d3b80f7b95357c46f642e84388c5b9212fe19cda`: run ID `52434519008`, job ID `162202108981`, 29/29 pasos success. Incluye migraciones/ACL, pruebas API y sync, health con runtime identity, pruebas de aplicación, typecheck y builds. [CI #2547](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52434519008).
+- T1-A6 queda implementada y validada en código/CI. No está activada en ningún despliegue: no se aplicó 0006 en Neon, no se desplegó el backend y los flags permanecen sin habilitar. No se ha probado sincronización real entre dos dispositivos.
+- Límites respetados: $0 de coste adicional; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
