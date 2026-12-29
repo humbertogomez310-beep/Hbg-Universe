@@ -10,7 +10,8 @@ test("visual rebuild provides mobile-first sans typography, glass surfaces and c
   assert.match(styles, /Inter, ui-sans-serif, system-ui/);
   assert.match(styles, /backdrop-filter:\s*blur/);
   assert.match(styles, /@media\s*\(max-width:\s*600px\)/);
-  assert.match(styles, /position:fixed!important[\s\S]{0,220}nav/);
+  assert.match(styles, /position:fixed!important/);
+  assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\]/);
   assert.match(styles, /vibra-subscreen-header/);
 });
 
