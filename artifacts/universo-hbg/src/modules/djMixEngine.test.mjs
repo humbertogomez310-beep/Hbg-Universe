@@ -234,3 +234,30 @@ test("DJ mixer accepts public remote stream URLs for both active and incoming de
     globalThis.Audio = previousAudio;
   }
 });
+
+test("manual crossfader applies equal-power gains to active and incoming decks", async () => {
+  const { VibraDjMixEngine } = await import("./djMixEngine.ts");
+  const previousAudio = globalThis.Audio;
+  globalThis.Audio = FakeAudioElement;
+  const engine = new VibraDjMixEngine(new FakeAudioContext());
+  try {
+    const decks = engine["decks"];
+    assert.equal(engine.setManualCrossfader(0), true);
+    assert.equal(decks[0].gain.gain.value, 1);
+    assert.equal(decks[1].gain.gain.value, 0);
+
+    assert.equal(engine.setManualCrossfader(0.5), true);
+    assert.ok(Math.abs(decks[0].gain.gain.value - Math.SQRT1_2) < 0.00001);
+    assert.ok(Math.abs(decks[1].gain.gain.value - Math.SQRT1_2) < 0.00001);
+
+    assert.equal(engine.setManualCrossfader(1), true);
+    assert.equal(decks[0].gain.gain.value, 0);
+    assert.equal(decks[1].gain.gain.value, 1);
+    assert.equal(engine.setManualCrossfader(Number.NaN), true);
+    assert.equal(decks[0].gain.gain.value, 1);
+    assert.equal(decks[1].gain.gain.value, 0);
+  } finally {
+    engine.destroy();
+    globalThis.Audio = previousAudio;
+  }
+});
