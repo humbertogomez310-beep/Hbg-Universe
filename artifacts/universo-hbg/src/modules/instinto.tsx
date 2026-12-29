@@ -793,7 +793,7 @@ export function InstintoModule() {
         </header>
       )}
       {view === "inicio" && (
-        <section className="instinto-section-picker">
+        <section className="instinto-section-picker" aria-label="Pantallas de INSTINTO">
           <button type="button" className="instinto-section-picker-toggle" aria-expanded={showSections} onClick={() => setShowSections((open) => !open)}>
             <span>Explorar secciones</span><span aria-hidden="true">{showSections ? "−" : "+"}</span>
           </button>
