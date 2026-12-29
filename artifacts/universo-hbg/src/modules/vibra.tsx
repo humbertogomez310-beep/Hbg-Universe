@@ -55,7 +55,7 @@ import {
   type RepeatMode,
 } from "./vibraPlayback";
 
-type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal";
+type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal" | "sleep" | "workout";
 
 const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   relajado: "chill",
@@ -209,18 +209,20 @@ function readStoredTrackId(): string | null {
 }
 
 const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, number]; icon: string }[] = [
-  { mode: "party", label: "PARTY", color: "var(--neon-pink)", bpm: [120, 160], icon: "⚡" },
-  { mode: "focus", label: "FOCUS", color: "var(--neon-cyan)", bpm: [60, 90], icon: "◎" },
-  { mode: "creative", label: "CREATIVE", color: "#ff9100", bpm: [80, 110], icon: "◈" },
-  { mode: "chill", label: "CHILL", color: "var(--neon-green)", bpm: [50, 75], icon: "◉" },
-  { mode: "nostalgia", label: "NOSTALGIA", color: "#b388ff", bpm: [70, 100], icon: "◇" },
-  { mode: "sad", label: "SAD", color: "#42a5f5", bpm: [45, 70], icon: "◑" },
-  { mode: "happy", label: "HAPPY", color: "#ffd740", bpm: [100, 140], icon: "◐" },
-  { mode: "romantic", label: "ROMANTIC", color: "#f06292", bpm: [65, 110], icon: "♡" },
-  { mode: "dance", label: "DANCE", color: "#ff4081", bpm: [110, 165], icon: "♫" },
-  { mode: "sing", label: "SING", color: "#ffc107", bpm: [70, 140], icon: "♪" },
-  { mode: "ambient", label: "AMBIENT", color: "#80cbc4", bpm: [40, 100], icon: "◌" },
-  { mode: "normal", label: "NORMAL", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
+  { mode: "party", label: "Fiesta", color: "var(--neon-pink)", bpm: [120, 160], icon: "⚡" },
+  { mode: "focus", label: "Enfocado", color: "var(--neon-cyan)", bpm: [60, 90], icon: "◎" },
+  { mode: "creative", label: "Creativo", color: "#ff9100", bpm: [80, 110], icon: "◈" },
+  { mode: "chill", label: "Relax", color: "var(--neon-green)", bpm: [50, 75], icon: "◉" },
+  { mode: "nostalgia", label: "Nostalgia", color: "#b388ff", bpm: [70, 100], icon: "◇" },
+  { mode: "sad", label: "Triste", color: "#42a5f5", bpm: [45, 70], icon: "◑" },
+  { mode: "happy", label: "Feliz", color: "#ffd740", bpm: [100, 140], icon: "◐" },
+  { mode: "romantic", label: "Romántico", color: "#f06292", bpm: [65, 110], icon: "♡" },
+  { mode: "dance", label: "Energía", color: "#ff4081", bpm: [110, 165], icon: "♫" },
+  { mode: "sing", label: "Cantar", color: "#ffc107", bpm: [70, 140], icon: "♪" },
+  { mode: "ambient", label: "Ambiente", color: "#80cbc4", bpm: [40, 100], icon: "◌" },
+  { mode: "normal", label: "Normal", color: "var(--neon-purple)", bpm: [90, 120], icon: "◆" },
+  { mode: "sleep", label: "Dormir", color: "#8298ff", bpm: [35, 60], icon: "☾" },
+  { mode: "workout", label: "Workout", color: "#ff6b35", bpm: [120, 170], icon: "🏃" },
 ];
 
 const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
@@ -3329,21 +3331,6 @@ export function VibraModule() {
     { id: "dj", label: "Fiesta / Auto DJ", icon: "♛" },
   ];
 
-  // Secondary screens remain reachable without displacing the five primary destinations.
-  const NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
-    { id: "karaoke", label: "KARAOKE", icon: "♫" },
-    { id: "lyrics", label: "LETRA / DETALLES", icon: "▤" },
-    { id: "sources", label: "FUENTES MUSICALES", icon: "↗" },
-    { id: "eq", label: "EQ PRO", icon: "≋" },
-    { id: "universo", label: "UNIVERSO HBG", icon: "∞" },
-    { id: "scan", label: "ANÁLISIS DJ", icon: "◌" },
-    { id: "upload", label: "SUBIR MÚSICA", icon: "↑" },
-    { id: "focus", label: "FOCUS", icon: "◎" },
-    { id: "relax", label: "RELAX", icon: "☾" },
-    { id: "queue", label: "COLA", icon: "≡" },
-    { id: "history", label: "FAVORITOS / HISTORIAL", icon: "♡" },
-  ];
-
   return (
     <div className="hbg-vibra-pro">
       <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
@@ -3358,35 +3345,11 @@ export function VibraModule() {
         </div>
       </div>
 
-      {/* Sub-nav */}
-      <div className="vibra-subnav" role="group" aria-label="Herramientas secundarias de VIBRA" style={{ display: "flex", gap: 2, marginBottom: 20, background: "var(--bg-deep)", padding: 4, borderRadius: 4, border: "1px solid var(--border-dim)", overflowX: "auto", scrollbarWidth: "thin" }}>
-        {NAV_ITEMS.map((n) => (
-          <button type="button" className="vibra-subnav-button" key={n.id} aria-current={view === n.id ? "page" : undefined} onClick={() => {
-            if (n.id === "dj" && !partyMode) {
-              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
-                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
-              });
-              return;
-            }
-            setView(n.id);
-          }}
-            style={{ flex: "0 0 auto", minWidth: 74, padding: "7px 8px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? `${mood.color}18` : "transparent", border: `1px solid ${view === n.id ? mood.color : "transparent"}`, borderRadius: 3, color: view === n.id ? mood.color : "var(--text-muted)", cursor: "pointer", boxShadow: view === n.id ? `0 0 10px ${mood.color}25` : "none", transition: "all 0.15s" }}>
-            <span className="vibra-subnav-icon" aria-hidden="true">{n.icon}</span>
-            <span>{n.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {view !== "player" && currentTrack && (
-        <div className="hbg-card" aria-label="Reproductor compacto" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, padding: "9px 12px" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: mood.color, letterSpacing: "0.08em" }}>REPRODUCIENDO</div>
-            <div title={currentTrack.title} style={{ fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentTrack.title}</div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentTrack.artist || "Artista desconocido"}</div>
-          </div>
-          <button className="hbg-btn hbg-btn-ghost" onClick={togglePlay} disabled={loading} aria-label={isPlaying ? "Pausar música" : "Reanudar música"} style={{ minWidth: 38 }}>{isPlaying ? "⏸" : "▶"}</button>
-          <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("player")} style={{ fontSize: 9 }}>ABRIR</button>
-        </div>
+      {!(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+        <header className="vibra-subscreen-header">
+          <button type="button" className="vibra-back-button" onClick={() => setView("player")}>← Volver</button>
+          <h1>{({ karaoke: "Karaoke", lyrics: "Letra y detalles", queue: "Cola", history: "Favoritos e historial", eq: "EQ Pro", scan: "Análisis DJ", upload: "Subir música", sources: "Fuentes musicales", focus: "Focus", relax: "Relax", perfil: "Ajustes", universo: "Universo HBG" } as Record<ViewMode, string>)[view]}</h1>
+        </header>
       )}
 
       {view === "dj" && (
@@ -3960,6 +3923,12 @@ export function VibraModule() {
             )}
           </div>
 
+          <div className="vibra-player-quick-links" aria-label="Accesos del reproductor">
+            <button type="button" onClick={() => setView("karaoke")}>♫ Karaoke</button>
+            <button type="button" onClick={() => setView("lyrics")}>▤ Letra / Detalles</button>
+            <button type="button" onClick={() => setView("queue")}>≡ Cola</button>
+            <button type="button" onClick={() => setView("history")}>♡ Favoritos / Historial</button>
+          </div>
           <div className="vibra-player-shortcuts">
             <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>
               ♫ BIBLIOTECA <span>{tracks.length} pistas</span>
@@ -4095,7 +4064,7 @@ export function VibraModule() {
       {view === "library" && (
         <div>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-            <input className="hbg-input" style={{ flex: 1 }} placeholder="// buscar en biblioteca..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
+            <input className="hbg-input" style={{ flex: 1 }} placeholder="Buscar canciones, artistas, playlists…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
               {deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO") ? "◎ ESCANEANDO…" : "↑ IMPORTAR MÚSICA"}
             </button>
@@ -4170,7 +4139,19 @@ export function VibraModule() {
             Si indicas un estilo, época o intención, VIBRA selecciona hasta 50 canciones disponibles de tu biblioteca local.
           </div>
           {playlists.length === 0 ? (
-            <div className="hbg-card" style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)", textAlign: "center", padding: "20px" }}>// crea tu primera playlist</div>
+            <section className="vibra-playlist-starters" aria-label="Ideas para tus playlists">
+              <p>Tus playlists, tu mundo musical</p>
+              {[
+                { name: "Mi Mix", note: "Tu selección personal", icon: "✦" },
+                { name: "Fiesta PRO", note: "Ritmos para celebrar", icon: "♛" },
+                { name: "Relax Time", note: "Pausa y calma", icon: "☾" },
+                { name: "Workout", note: "Energía en movimiento", icon: "⚡" },
+              ].map((preset) => (
+                <button type="button" key={preset.name} className="vibra-playlist-starter" onClick={() => { setNewPlaylistName(preset.name); setNewPlaylistQuery(""); }}>
+                  <span aria-hidden="true">{preset.icon}</span><strong>{preset.name}</strong><small>{preset.note}</small><em>0 canciones · Crear</em>
+                </button>
+              ))}
+            </section>
           ) : (
             <div className="hbg-grid hbg-grid-2" style={{ gap: 10 }}>
               {playlists.map((pl) => (
@@ -4270,9 +4251,9 @@ export function VibraModule() {
       {/* MODES */}
       {view === "modes" && (
         <div>
-          <div className="section-title">// seleccionar modo de ánimo</div>
+          <div className="section-title">Elige cómo quieres sentir la música</div>
           <div className="hbg-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-            {MOODS.map((m) => (
+            {MOODS.filter((m) => ["party", "focus", "chill", "nostalgia", "sad", "happy", "romantic", "dance", "sleep", "workout"].includes(m.mode)).map((m) => (
               <button
                 key={m.mode}
                 className={`hbg-card vibra-mood-card ${activeMode === m.mode ? "is-selected" : ""}`}
@@ -4435,57 +4416,59 @@ export function VibraModule() {
         <UniversoScreen currentApp="vibra" appColor={mood.color} mood={activeMode} />
       )}
 
-      <nav
-        aria-label="Navegación principal de VIBRA"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-          gap: 6,
-          position: "sticky",
-          bottom: 0,
-          zIndex: 20,
-          marginTop: 24,
-          padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
-          background: "var(--bg-deep)",
-          borderTop: "1px solid var(--border-dim)",
-          boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
-        }}
-      >
-        {PRIMARY_NAV_ITEMS.map((item) => {
-          const active = view === item.id || (
-            item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
-          );
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-vibra-tab={item.id}
-              aria-current={active ? "page" : undefined}
-              onClick={() => setView(item.id)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 3,
-                minWidth: 0,
-                minHeight: 48,
-                padding: "6px 4px",
-                border: `1px solid ${active ? mood.color : "transparent"}`,
-                borderRadius: 6,
-                background: active ? `${mood.color}18` : "transparent",
-                color: active ? mood.color : "var(--text-muted)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                cursor: "pointer",
-              }}
-            >
-              <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+        <nav
+          aria-label="Navegación principal de VIBRA"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            gap: 6,
+            position: "sticky",
+            bottom: 0,
+            zIndex: 20,
+            marginTop: 24,
+            padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
+            background: "var(--bg-deep)",
+            borderTop: "1px solid var(--border-dim)",
+            boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
+          }}
+        >
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const active = view === item.id || (
+              item.id === "player" && ["eq", "universo", "scan", "upload", "focus", "relax", "queue", "history", "karaoke", "lyrics", "sources"].includes(view)
+            );
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-vibra-tab={item.id}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setView(item.id)}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 3,
+                  minWidth: 0,
+                  minHeight: 48,
+                  padding: "6px 4px",
+                  border: `1px solid ${active ? mood.color : "transparent"}`,
+                  borderRadius: 6,
+                  background: active ? `${mood.color}18` : "transparent",
+                  color: active ? mood.color : "var(--text-muted)",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 10,
+                  cursor: "pointer",
+                }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
