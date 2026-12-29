@@ -62,7 +62,7 @@ const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   feliz: "happy",
   nostalgico: "nostalgia",
   triste: "sad",
-  energia: "party",
+  energia: "dance",
   enfocado: "focus",
   creativo: "creative",
   neutral: "normal",
@@ -4219,24 +4219,27 @@ export function VibraModule() {
       {/* PLAYLISTS */}
       {view === "playlists" && (
         <div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-            <input className="hbg-input" style={{ flex: "1 1 180px" }} aria-label="Nombre de la playlist" placeholder="Nombre de la playlist..." value={newPlaylistName} onChange={(e) => setNewPlaylistName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
-            <input className="hbg-input" style={{ flex: "1 1 180px" }} aria-label="Estilo o intención musical de la playlist" placeholder="Estilo o intención (opcional)..." value={newPlaylistQuery} onChange={(e) => setNewPlaylistQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
-            <button className="hbg-btn hbg-btn-primary" onClick={addPlaylist} disabled={!newPlaylistName.trim()}>+ CREAR</button>
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", marginBottom: 10 }}>
-            Si indicas un estilo, época o intención, VIBRA selecciona hasta 50 canciones disponibles de tu biblioteca local.
-          </div>
+          <section className="vibra-playlists-banner">
+            <strong>Tus playlists, tu mundo musical</strong>
+            <span>Organiza tus canciones en colecciones que reflejan tu energía.</span>
+          </section>
           {playlists.length === 0 ? (
             <section className="vibra-playlist-starters" aria-label="Ideas para tus playlists">
-              <p>Tus playlists, tu mundo musical</p>
               {[
                 { name: "Mi Mix", note: "Tu selección personal", icon: "✦" },
                 { name: "Fiesta PRO", note: "Ritmos para celebrar", icon: "♛" },
                 { name: "Relax Time", note: "Pausa y calma", icon: "☾" },
                 { name: "Workout", note: "Energía en movimiento", icon: "⚡" },
               ].map((preset) => (
-                <button type="button" key={preset.name} className="vibra-playlist-starter" onClick={() => { setNewPlaylistName(preset.name); setNewPlaylistQuery(""); }}>
+                <button type="button" key={preset.name} className="vibra-playlist-starter" onClick={() => {
+                    if (playlists.some((playlist) => playlist.name.toLocaleLowerCase() === preset.name.toLocaleLowerCase())) {
+                      setError(`La playlist "${preset.name}" ya existe.`);
+                      return;
+                    }
+                    const colors = ["var(--neon-pink)", "var(--neon-cyan)", "var(--neon-green)", "#ff9100", "var(--neon-purple)"];
+                    setPlaylists((prev) => [...prev, { id: `playlist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: preset.name, trackIds: [], color: colors[prev.length % colors.length] }]);
+                    setError(null);
+                  }}>
                   <span aria-hidden="true">{preset.icon}</span><strong>{preset.name}</strong><small>{preset.note}</small><em>0 canciones · Crear</em>
                 </button>
               ))}
@@ -4334,6 +4337,15 @@ export function VibraModule() {
               ))}
             </div>
           )}
+          <details className="vibra-playlist-create">
+            <summary>+ Crear playlist personalizada</summary>
+            <div className="vibra-playlist-create-form">
+              <input className="hbg-input" aria-label="Nombre de la playlist" placeholder="Nombre de la playlist…" value={newPlaylistName} onChange={(e) => setNewPlaylistName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
+              <input className="hbg-input" aria-label="Estilo o intención musical de la playlist" placeholder="Estilo o intención (opcional)…" value={newPlaylistQuery} onChange={(e) => setNewPlaylistQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPlaylist()} />
+              <button className="hbg-btn hbg-btn-primary" onClick={addPlaylist} disabled={!newPlaylistName.trim()}>Crear playlist</button>
+            </div>
+            <small>Si indicas un estilo, VIBRA selecciona hasta 50 canciones de tu biblioteca local.</small>
+          </details>
         </div>
       )}
 
