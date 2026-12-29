@@ -3584,7 +3584,7 @@ export function VibraModule() {
                 else {
                   audio.currentTime = Math.max(0, Math.min(audio.duration || duration, djCueTime));
                   setCurrentTime(audio.currentTime);
-                  setProgress(audio.duration > 0 ? audio.currentTime / duration : 0);
+                  setProgress(audio.duration > 0 ? audio.currentTime / audio.duration : 0);
                 }
               }} disabled={!currentTrack}>{djCueTime === null ? "● Marcar Cue" : "↩ Volver a Cue"}</button>
               <button type="button" aria-label="Sincronizar BPM del deck entrante" onClick={() => {
