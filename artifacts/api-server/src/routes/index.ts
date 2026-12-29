@@ -7,6 +7,7 @@ import registryRouter from "./registry";
 import terminadorRouter from "./terminador";
 import toolsRouter from "./tools";
 import permissionGrantsRouter from "./permission-grants";
+import syncRouter from "./sync";
 
 const router: IRouter = Router();
 
@@ -18,6 +19,7 @@ router.use(registryRouter);
 router.use(terminadorRouter);
 router.use(permissionGrantsRouter);
 router.use(toolsRouter);
+router.use(syncRouter);
 
 // Filesystem mutations are path-grant protected; command execution remains blocked.
 

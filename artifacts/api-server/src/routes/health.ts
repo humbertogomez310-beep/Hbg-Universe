@@ -16,6 +16,7 @@ router.get("/healthz", async (req, res) => {
       SELECT
         true AS database_connected,
         to_regclass('public.hbg_users') IS NOT NULL AS users,
+        to_regclass('public.hbg_sync_records') IS NOT NULL AS sync_records,
         to_regclass('public.hbg_sessions') IS NOT NULL AS sessions,
         to_regclass('public.hbg_development_sessions') IS NOT NULL AS development_sessions,
         to_regclass('public.hbg_audit_events') IS NOT NULL AS audit_events,
@@ -28,6 +29,7 @@ router.get("/healthz", async (req, res) => {
         EXISTS (SELECT 1 FROM public.hbg_schema_migrations WHERE version = '0003_hbg_audit_always_triggers.sql') AS migration_0003,
         EXISTS (SELECT 1 FROM public.hbg_schema_migrations WHERE version = '0004_hbg_runtime_role.sql') AS migration_0004,
         EXISTS (SELECT 1 FROM public.hbg_schema_migrations WHERE version = '0005_hbg_role_architecture.sql') AS migration_0005,
+        EXISTS (SELECT 1 FROM public.hbg_schema_migrations WHERE version = '0006_hbg_device_sync.sql') AS migration_0006,
         (
           SELECT count(*) = 2
           FROM pg_trigger
