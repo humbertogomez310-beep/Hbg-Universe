@@ -830,14 +830,52 @@ export function InstintoModule() {
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", textAlign: "center", marginTop: 6 }}>— HBG CORE</div>
           </div>
 
+          <section className="instinto-home-summary" aria-label="Resumen creativo">
+            <article className="hbg-card instinto-home-summary-card">
+              <header><strong>Proyectos</strong><span>{projects.length}</span></header>
+              {projects.length ? (
+                <div className="instinto-home-summary-list">
+                  {[...projects].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3).map((project) => (
+                    <button type="button" className="instinto-home-summary-item" key={project.id} onClick={() => setView("proyectos")}>
+                      <span><strong>{project.name}</strong><small>{STATUS_LABEL[project.status]}</small></span><span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="instinto-home-summary-empty">Tus proyectos aparecerán aquí cuando crees uno.</p>}
+              <button type="button" className="instinto-home-summary-action" onClick={() => setView("proyectos")}>Nuevo proyecto</button>
+            </article>
+            <article className="hbg-card instinto-home-summary-card">
+              <header><strong>Notas recientes</strong><span>{notes.filter((note) => !note.deleted).length}</span></header>
+              {notes.filter((note) => !note.deleted).length ? (
+                <div className="instinto-home-summary-list">
+                  {[...notes].filter((note) => !note.deleted).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 3).map((note) => (
+                    <button type="button" className="instinto-home-summary-item" key={note.id} onClick={() => setView("bloc")}>
+                      <span><strong>{note.title || "Nota sin título"}</strong><small>{note.category}</small></span><span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="instinto-home-summary-empty">Todavía no hay notas recientes.</p>}
+              <button type="button" className="instinto-home-summary-action" onClick={() => setView("bloc")}>Nueva nota</button>
+            </article>
+            <article className="hbg-card instinto-home-summary-card instinto-home-idea-card">
+              <header><strong>Idea del día</strong><span>✦</span></header>
+              {notes.filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] ? (
+                (() => {
+                  const idea = notes.filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+                  return <div className="instinto-home-idea-content"><strong>{idea.title || "Idea sin título"}</strong><p>{idea.content.slice(0, 180) || "Esta idea está lista para desarrollarse."}</p></div>;
+                })()
+              ) : <p className="instinto-home-summary-empty">Guarda una idea y aparecerá aquí como inspiración reciente.</p>}
+              <button type="button" className="instinto-home-summary-action" onClick={() => setView("ideas")}>Nueva idea</button>
+            </article>
+          </section>
+
           <div className="section-title">Accesos rápidos</div>
           <div className="hbg-grid hbg-grid-2" style={{ gap: 8 }}>
             {[
               { label: "NUEVA NOTA", view: "bloc" as ViewMode, icon: "⬡", color: "var(--neon-cyan)" },
               { label: "EDITAR LETRAS", view: "letras" as ViewMode, icon: "♪", color: "var(--neon-pink)" },
-              { label: "INSTINTO INTELIGENTE", view: "inteligencia" as ViewMode, icon: "◈", color: "var(--neon-purple)" },
-              { label: "NUEVA IDEA", view: "ideas" as ViewMode, icon: "◈", color: "#ff9100" },
-              { label: "VER PROYECTOS", view: "proyectos" as ViewMode, icon: "▣", color: "var(--neon-green)" },
+              { label: "NUEVA IDEA", view: "ideas" as ViewMode, icon: "✦", color: "#ff9100" },
+              { label: "NUEVO PROYECTO", view: "proyectos" as ViewMode, icon: "▣", color: "var(--neon-green)" },
             ].map((item) => (
               <button key={item.label} className="hbg-card" style={{ cursor: "pointer", textAlign: "left", padding: "14px 16px", border: `1px solid ${item.color}25` }} onClick={() => setView(item.view)}>
                 <span style={{ fontSize: 22, color: item.color, filter: `drop-shadow(0 0 6px ${item.color})` }}>{item.icon}</span>
