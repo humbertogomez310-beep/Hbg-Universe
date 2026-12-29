@@ -176,3 +176,18 @@ Opciones:
 - PR #219 continúa abierto y Draft, base `deploy/pwa-render`, head `work/isolated-improvements-2026-12-25`, `mergeable=true`; no se modificó. [PR #219](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/219).
 - No se abrió PR final, no se fusionó ninguna rama, no se eliminó ninguna rama y no se tocó Neon ni producción. El siguiente paso queda sujeto a la decisión del OWNER sobre el flujo de consolidación.
 - Nota de trazabilidad: esta actualización documental se agrega después de CI #2519; el SHA de código validado sigue siendo el indicado arriba. El commit documental posterior no cambia el código probado. El PR final deberá ejecutar CI nuevamente sobre su HEAD definitivo.
+
+## Consolidación T1-A3 / T2 — PR #229 fusionado a work
+
+- Fecha: 2026-12-28.
+- PR: https://github.com/humbertogomez310-beep/Hbg-Universe/pull/229
+- Estado final GitHub: `closed`, `merged=true`.
+- Base: `work/isolated-improvements-2026-12-25`; head: `hbg/t1-t2-arch-test`.
+- HEAD del PR validado por CI #2524: `bbe59cdff909575f8ee2539c1ddec082552f4ae0`.
+- CI #2524: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52425377133 — `completed / success`, 23/23 pasos principales PASS.
+- Método de integración: merge commit (no squash, no rebase), preservando los 45 commits del PR y los tres commits documentales.
+- SHA del merge commit: `facfc81846b4af24866d90d3a0ecb8e8eeea6164`.
+- La rama histórica `hbg/t1-t2-arch-test` se conserva; no se eliminó.
+- Confirmación post-merge: comparación `main...work/isolated-improvements-2026-12-25` reportó 352 commits ahead, 0 behind; 115 archivos en el diff. La rama work contiene la arquitectura PostgreSQL de cinco roles, migración 0005, hardening ACL/TEMP/search_path, runtime guard y pruebas SQL/health/API validadas.
+- No se fusionó a `main`; no se modificó PR #219, #223, #194 ni #210; no se tocó Render, Neon ni producción.
+- Próximo paso: OWNER debe revisar y autorizar por separado cualquier cambio de base del PR #219. No ejecutar retarget ni un-draft sin autorización.
