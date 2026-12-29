@@ -489,3 +489,25 @@ Opciones:
 - No se reescribió el stylesheet mobile; su foundation responsive, PWA install/update y service worker se inspeccionaron y se mantienen. Tests/CI y Preview aún pendientes.
 - No se creó QR Restaurant operativo ni persistencia de orders: esta fase entrega especificación funcional mínima. Implementación del módulo real queda como trabajo posterior dentro del dominio T7 si el PR/capacidad permite.
 - Coste $0; sin Neon compartido, Render, Production, APIs de pago, secretos ni cambios de infraestructura; PR #194/#210 intactos.
+
+
+## T8 — Voz, memoria y experiencia unificada: merge del contrato de aceptación
+
+- Fecha: 2026-12-29.
+- PR #238 cerrado/merged=true; merge commit SHA 731a41e76e2cd25f89d7c5b964ac924d99001e83. [PR](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/238).
+- HEAD PR: 1a8d3c081e136cef6478df87e0a545c00d72d6eb.
+- CI push #52599027523 y CI PR #52599042856: completed/success. [Push CI](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52599027523) · [PR CI](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52599042856).
+- Vercel Preview READY: https://hbg-universe-nxjahso8l-humbertogomez310-2898.vercel.app ; deployment dpl_Ef3n8USzSbSDfXcZBfD3bp61wuuG. Production deployment asociado al SHA no encontrado; no se hizo deploy Production.
+- Entrega de T8 en este PR: documento de contrato/acceptance. No se declara completada sincronización real multi-dispositivo, consentimiento de activación, continuidad contextual E2E ni STT/TTS físico web/Android; esas pruebas/activaciones permanecen pendientes.
+- Sin Neon compartido, Render, Production, flags, migraciones, credenciales ni costos.
+
+## T7 — QR Restaurant especificación y refuerzo móvil: merge
+
+- Fecha: 2026-12-29.
+- PR #239 cerrado/merged=true; merge commit SHA 44d6fc4886e38cecdf16301d0b222624193ed0be. [PR](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/239).
+- HEAD PR: e112048215137076a833288f0182fe20ea817d27.
+- CI push #52599592418 y CI PR #52599610931: completed/success. [Push CI](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52599592418) · [PR CI](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52599610931).
+- Vercel Preview READY: https://hbg-universe-ludp4m7gm-humbertogomez310-2898.vercel.app ; deployment dpl_5RuJsXpuveZvQAGVyqT32bKdMa9a. Production deployment asociado al SHA no encontrado; no se hizo deploy Production.
+- Incluye docs/T7-QR-RESTAURANT-MOBILE.md con MVP funcional mínimo QR Restaurant local-first (menú, mesas, pedidos, estados, export/import y límites sin pago), y test artifacts/universo-hbg/src/styles/mobileResponsive.test.mjs incluido en package test.
+- Estado honesto: QR Restaurant sigue en especificación; no existe aún UI/módulo operativo de menús/pedidos. El refuerzo móvil agrega cobertura estática del CSS responsive existente; no sustituye aceptación física en dispositivos.
+- Sin pagos, trial, paywall, APIs hosted, Neon compartido, Render, Production ni costo nuevo. PR #194/#210 intactos; ramas hbg/* preservadas.
