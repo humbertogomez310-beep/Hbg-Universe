@@ -385,3 +385,16 @@ Opciones:
 - Regresión expandida en artifacts/api-server/src/lib/codeTools.test.mjs; incluye variantes de comandos mutables, shell, node, destructivos y pipe; prueba asegura rechazo sin ejecución.
 - Command Engine continúa bloqueado (no se ha verificado aislamiento de procesos). T4 no habilita shell libre.
 - CI push aún pendiente; no abrir/fusionar hasta CI verde y Vercel Preview sin Production.
+
+
+## T4 — Terminador IA / Code Tools integrado
+
+- Fecha: 2026-12-29.
+- PR #234: merged=true mediante merge commit. SHA de merge: 8b8ed84848890b8390379745cdacea0cedaa7bb3. Ref main verificada en ese SHA.
+- HEAD T4 validado: 33b0d23238bcb27887ea3f096d88238a60978549.
+- CI push #2571 y CI PR #2572: completed/success, 29/29 pasos PASS. PR CI: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52569132287. Push CI: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52568719109.
+- Vercel Preview de HEAD READY y check success; deployment Production para T4 SHA no apareció. Production recientes siguen en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6. No hubo rollout.
+- Auditoría T4 documentada en docs/HBG-TERMINADOR-T4.md. Se expandieron regresiones para verificar que scripts workspace, shell, node -e, rm -rf y pipe-to-shell continúan bloqueados.
+- Command Engine continúa deny-by-default porque no se verificó aislamiento de procesos. T4 no habilitó ejecución arbitraria.
+- Rama hbg/t4-terminador-code-tools-hardening preservada. CI post-merge push para SHA merge no aparece en consulta; no se declara post-merge CI validado.
+- Coste $0; sin Neon compartido, Render, Production, credenciales/secretos; PR #194/#210 intactos.
