@@ -455,3 +455,16 @@ Opciones:
 - Evidencia de detalle en docs/HBG-INSTINTO-T6.md; prueba estática UI agregada al script del paquete.
 - CI push pendiente; no abrir PR ni fusionar hasta CI verde y Preview READY sin Production deployment.
 - $0 USD/mes, no Neon/Render/Production; PR #194/#210 no tocados.
+
+
+## T6 — INSTINTO cosmic UI/UX integrado
+
+- Fecha: 2026-12-29.
+- PR #237: merged=true mediante merge commit. Merge SHA: 8d195d54b6432ea092865125ebaf1545879899e2. Ref main verificada en el mismo SHA.
+- HEAD T6 validado: 879486dc94903f8d3f178095b1c342d61e06c1d4.
+- CI push #2597 y CI PR #2599: completed/success, 27/27 pasos PASS. CI PR: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52577905833. CI push: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52577457066.
+- Vercel Preview HEAD READY y check success. No deployment Production asociado a HEAD T6 ni merge SHA 8d195d54b6432ea092865125ebaf1545879899e2. Production permanece en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6; no hubo rollout.
+- Sistema cósmico scoped INSTINTO, lobo SVG, ocho screens conservadas, accesibilidad nav/focus y responsive styles. Nuevo shortcut “Hablar con HBG Core” abre la voice command bar por evento UI hbg.ui.core.open; no concede privilegios.
+- docs/HBG-INSTINTO-T6.md actualizado con evidencia de merge. Rama hbg/t6-instinto-cosmic preservada.
+- CI post-merge push sobre merge SHA no apareció en consulta; no se declara CI post-merge.
+- Límites: $0 USD/mes, sin Neon compartido, Render, Production ni PR #194/#210; pruebas manuales de interfaz/persistencia en dispositivos siguen pendientes.
