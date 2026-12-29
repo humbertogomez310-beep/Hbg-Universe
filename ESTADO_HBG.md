@@ -353,3 +353,12 @@ Opciones:
 - Issues V1–V5 reportados por OWNER están registrados en docs/T5-VIBRA-KNOWN-ISSUES.md.
 - Alcance de esta etapa: documentación, no se modificó código VIBRA, DJ VIBRA, INSTINTO ni UI.
 - Commit registro issues: 3d9ee2c48bac1efd42f42d4121496f5dbaf0c899.
+
+
+## T3 — HBG Core / Mediador: hardening en rama y validación pendiente
+
+- Fecha: 2026-12-29.
+- Rama `hbg/t3-core-mediator-hardening` creada desde main.
+- Auditoría y cambio lexical defense-in-depth documentados en `docs/HBG-CORE-T3.md`; tests añadidos a `artifacts/api-server/src/lib/mediator.test.mjs`.
+- Alcance se limita a Core/Mediator. No se amplían permisos ni se habilita ejecución por Mediator.
+- CI todavía no ejecutado; el siguiente gate es CI. No se abrirá PR ni se fusionará hasta CI verde y Vercel Preview sin Production deployment.
