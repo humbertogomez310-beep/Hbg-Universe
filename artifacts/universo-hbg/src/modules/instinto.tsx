@@ -88,6 +88,7 @@ export function InstintoModule() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLegacyDraft().projectId ?? null);
   const [storageReady, setStorageReady] = useState(false);
   const [view, setView] = useState<ViewMode>("inicio");
+  const [showSections, setShowSections] = useState(false);
   const [newTitle, setNewTitle] = useState(draft.title);
   const [newContent, setNewContent] = useState(draft.content);
   const [newCategory, setNewCategory] = useState<Category>(draft.category);
@@ -754,10 +755,10 @@ export function InstintoModule() {
   const totalLyricVerses = lyrics.reduce((acc, l) => acc + l.sections.reduce((sa, s) => sa + countVerses(s.content), 0), 0);
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "inicio", label: "INICIO" }, { id: "bloc", label: "NOTAS" }, { id: "letras", label: "CREATIVO" },
-    { id: "inteligencia", label: "INTELIGENCIA" },
-    { id: "ideas", label: "IDEAS" }, { id: "proyectos", label: "PROYECTOS" }, { id: "exportar", label: "EXPORTAR" },
-    { id: "universo", label: "UNIVERSO HBG" },
+    { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Creativo" },
+    { id: "inteligencia", label: "Inteligencia" },
+    { id: "ideas", label: "Ideas" }, { id: "proyectos", label: "Proyectos" }, { id: "exportar", label: "Exportar" },
+    { id: "universo", label: "Universo HBG" },
   ];
 
   if (!storageReady) {
@@ -772,7 +773,7 @@ export function InstintoModule() {
         </span>
         <div className="mod-title-group">
           <div className="mod-title">INSTINTO</div>
-          <div className="mod-subtitle">// estudio creativo · inteligencia · notas · letras · ideas</div>
+          <div className="mod-subtitle">Tu espacio creativo · notas, ideas y proyectos</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           {autoSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--neon-green)", alignSelf: "center" }}>✓ borrador guardado</span>}
@@ -782,16 +783,29 @@ export function InstintoModule() {
         </div>
       </div>
 
-      {/* Sub-nav */}
-      <div className="instinto-cosmic-nav" role="navigation" aria-label="Pantallas de INSTINTO">
-        {NAV_ITEMS.map((n) => (
-          <button key={n.id} className="instinto-cosmic-tab" data-active={view === n.id} aria-current={view === n.id ? "page" : undefined} onClick={() => setView(n.id)}
-            style={{ flex: "1 1 82px", minWidth: 72, padding: "7px 4px", fontFamily: "var(--font-mono)", fontSize: 8, letterSpacing: "0.06em", background: view === n.id ? "rgba(0,229,255,0.12)" : "transparent", border: `1px solid ${view === n.id ? "var(--neon-cyan)" : "transparent"}`, borderRadius: 3, color: view === n.id ? "var(--neon-cyan)" : "var(--text-muted)", cursor: "pointer", transition: "all 0.15s" }}>
-            {n.label}
+      {view !== "inicio" && (
+        <header className="instinto-subscreen-header">
+          <button type="button" className="instinto-back-button" onClick={() => setView("inicio")}>← Volver</button>
+          <h1>{NAV_ITEMS.find((item) => item.id === view)?.label ?? "INSTINTO"}</h1>
+        </header>
+      )}
+      {view === "inicio" && (
+        <section className="instinto-section-picker">
+          <button type="button" className="instinto-section-picker-toggle" aria-expanded={showSections} onClick={() => setShowSections((open) => !open)}>
+            <span>Explorar secciones</span><span aria-hidden="true">{showSections ? "−" : "+"}</span>
           </button>
-        ))}
-      </div>
-
+          {showSections && (
+            <div className="instinto-section-picker-list">
+              {NAV_ITEMS.filter((item) => item.id !== "inicio").map((item) => (
+                <button type="button" key={item.id} onClick={() => { setView(item.id); setShowSections(false); }}>
+                  <span aria-hidden="true">{({ bloc: "✎", letras: "♫", inteligencia: "✧", ideas: "✦", proyectos: "▣", exportar: "↗", universo: "◎" } as Record<ViewMode, string>)[item.id]}</span>
+                  <strong>{item.label}</strong>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       {/* INICIO */}
       {view === "inicio" && (
         <div>
@@ -816,7 +830,7 @@ export function InstintoModule() {
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", textAlign: "center", marginTop: 6 }}>— HBG CORE</div>
           </div>
 
-          <div className="section-title">// accesos rápidos</div>
+          <div className="section-title">Accesos rápidos</div>
           <div className="hbg-grid hbg-grid-2" style={{ gap: 8 }}>
             {[
               { label: "NUEVA NOTA", view: "bloc" as ViewMode, icon: "⬡", color: "var(--neon-cyan)" },
