@@ -233,7 +233,7 @@ function formatDjAnalysis(track: TrackMeta | null): string {
   if ((track.beatStrength ?? 0) >= 0.05) facts.push(`PULSO ${Math.round(track.beatStrength! * 100)}%`);
   if (track.energyLevel !== undefined) facts.push(`ENERGÍA ${Math.round(track.energyLevel * 100)}%`);
   if (track.impactStrength !== undefined) facts.push(`IMPACTO ${Math.round(track.impactStrength * 100)}%`);
-  return facts.length ? facts.join(" · ") : "Estamos preparando el análisis musical";
+  return facts.length ? facts.join(" · ") : "Sin métricas todavía · inicia análisis local";
 }
 
 async function acquireAmbientWakePause(): Promise<boolean> {
@@ -3542,9 +3542,9 @@ export function VibraModule() {
                   </span>
                 </div>
                 <strong title={deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}>
-                  {deck.track?.title ?? (deck.active ? "Sin pista activa" : "Buscando siguiente candidata")}
+                  {deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}
                 </strong>
-                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "—")}</small>
+                <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "Carga música desde Biblioteca o Fuentes")}</small>
                 <small>{formatDjAnalysis(deck.track)}</small>
               </article>
             ))}
@@ -3555,7 +3555,7 @@ export function VibraModule() {
               <span>// ENERGÍA DE PISTA · ANÁLISIS LOCAL</span>
               <strong>{currentTrack?.energyLevel !== undefined
                 ? `${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)}%`
-                : "PENDIENTE"}</strong>
+                : "Disponible tras análisis local"}</strong>
             </div>
             <div className="vibra-dj-energy-meter" role="img" aria-label={currentTrack?.energyLevel !== undefined
               ? `Energía estimada ${Math.round(Math.max(0, Math.min(1, currentTrack.energyLevel)) * 100)} por ciento`
@@ -4000,7 +4000,7 @@ export function VibraModule() {
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={pauseLibraryScan} disabled={libraryScanStatus !== "running"}>PAUSAR</button>
             </div>
             <div role="status" aria-live="polite" style={{ marginTop: 9, fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-secondary)" }}>
-              {libraryScanStatus === "idle" ? "ANÁLISIS PENDIENTE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
+              {libraryScanStatus === "idle" ? "ANÁLISIS LOCAL DISPONIBLE" : libraryScanStatus === "completed" ? "ANÁLISIS COMPLETADO" : libraryScanStatus === "paused" ? "ANÁLISIS EN PAUSA" : libraryScanStatus === "pausing" ? "PAUSANDO…" : "ANALIZANDO " + libraryScanProgress.processed + "/" + libraryScanProgress.total}
               {libraryScanProgress.currentTitle ? " · " + libraryScanProgress.currentTitle : ""}
               {libraryScanProgress.total > 0 ? " · " + Math.round(libraryScanProgress.processed / libraryScanProgress.total * 100) + "%" : ""}
             </div>

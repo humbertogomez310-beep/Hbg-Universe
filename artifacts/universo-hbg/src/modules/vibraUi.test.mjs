@@ -210,7 +210,7 @@ test("VIBRA reference screens exist for music upload, Focus and Relax with scope
   }
 });
 
-test("secondary VIBRA tools stay visible without duplicating the four primary bottom tabs", () => {
+test("secondary VIBRA tools stay visible without duplicating the five primary bottom tabs", () => {
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-subnav\s*\{[^}]*overflow:\s*visible/s);
   const navItemsStart = source.indexOf("const NAV_ITEMS:");
   const navItemsEnd = source.indexOf("];", navItemsStart);
@@ -226,4 +226,29 @@ test("secondary VIBRA tools stay visible without duplicating the four primary bo
   assert.match(vibraStyles, /\.hbg-vibra-pro \.vibra-visualizer-stage\s*\{[^}]*min-height:\s*190px\s*!important/s);
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /import "\.\/styles\/vibra-pro-polish\.css";/);
+});
+
+test("VIBRA includes legal source search and official deep links without pretending provider access",()=>{
+ assert.match(source,/searchAudiusTracks\(query\)/);
+ assert.match(source,/searchJamendoTracks\(query, jamendoClientId\)/);
+ assert.match(source,/SoundCloud permanece como enlace externo/);
+ assert.match(source,/https:\/\/open\.spotify\.com\/search/);
+ assert.match(source,/https:\/\/music\.youtube\.com\/search/);
+ assert.match(source,/Se abre en la app oficial; no se reproduce dentro de VIBRA/);
+});
+test("VIBRA karaoke supports local LRC TXT and SRT with explicit local persistence",()=>{
+ assert.match(source,/accept="\.lrc,\.txt,\.srt,text\/plain,application\/x-subrip"/);
+ assert.match(source,/parseLyricsFile\(source, file\.name/);
+ assert.match(source,/saveTrackLyrics\(trackId, JSON\.stringify\(\{ format, source \}\)\)/);
+ assert.match(source,/Sincronización estimada|sincronización estimada/);
+ assert.match(source,/view === "karaoke"/);
+ assert.match(source,/REPETIR SECCIÓN/);
+ assert.match(source,/GUÍA DE VOZ · 3, 2, 1/);
+});
+test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder labels",()=>{
+ assert.match(source,/function VibraEnergyCore/);
+ assert.match(source,/vibra-energy-core-pulse/);
+ assert.doesNotMatch(source,/Sin pista activa/);
+ assert.doesNotMatch(source,/PENDIENTE/);
+ assert.doesNotMatch(source,/0 PISTAS LOCALES/);
 });
