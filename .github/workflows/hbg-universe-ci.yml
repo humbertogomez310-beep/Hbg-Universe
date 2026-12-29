@@ -141,7 +141,7 @@ jobs:
         run: pnpm --filter @workspace/api-server test
 
       - name: Run health endpoint against the actual least-privilege runtime identity
-        run: node --test artifacts/api-server/src/routes/health.test.mjs
+        run: node --experimental-transform-types --experimental-loader=./artifacts/api-server/test-loader.mjs --test artifacts/api-server/src/routes/health.test.mjs
 
       - name: Run Universo HBG application tests
         run: pnpm --filter @workspace/universo-hbg test
