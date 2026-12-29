@@ -36,8 +36,13 @@ BEGIN
     RAISE EXCEPTION 'hbg_sync_records must be owned by hbg_object_owner';
   END IF;
   IF NOT has_table_privilege('hbg_runtime', 'public.hbg_sync_records', 'SELECT')
-     OR NOT has_table_privilege('hbg_runtime', 'public.hbg_sync_records', 'INSERT')
-     OR NOT has_table_privilege('hbg_runtime', 'public.hbg_sync_records', 'UPDATE')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'user_id', 'INSERT')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'namespace', 'INSERT')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'payload', 'INSERT')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'revision', 'INSERT')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'payload', 'UPDATE')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'revision', 'UPDATE')
+     OR NOT has_column_privilege('hbg_runtime', 'public.hbg_sync_records', 'updated_at', 'UPDATE')
      OR has_table_privilege('hbg_runtime', 'public.hbg_sync_records', 'DELETE')
      OR has_table_privilege('hbg_runtime', 'public.hbg_sync_records', 'TRUNCATE') THEN
     RAISE EXCEPTION 'hbg_sync_records runtime ACL is not least-privilege';
