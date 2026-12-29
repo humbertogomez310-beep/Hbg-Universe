@@ -375,3 +375,13 @@ Opciones:
 - Documentación: docs/HBG-CORE-T3.md. Rama hbg/t3-core-mediator-hardening preservada.
 - CI post-merge push para merge SHA no aparece en consulta; no se declara validado.
 - Sin costo; sin Neon compartido, Render ni producción; PR #194/#210 intactos.
+
+
+## T4 — Terminador IA / Code Tools: auditoría y regresión de bloqueo de comandos
+
+- Fecha: 2026-12-29.
+- Rama: hbg/t4-terminador-code-tools-hardening creada desde main tras el merge de T3.
+- Matriz de capacidades y límites documentada en docs/HBG-TERMINADOR-T4.md.
+- Regresión expandida en artifacts/api-server/src/lib/codeTools.test.mjs; incluye variantes de comandos mutables, shell, node, destructivos y pipe; prueba asegura rechazo sin ejecución.
+- Command Engine continúa bloqueado (no se ha verificado aislamiento de procesos). T4 no habilita shell libre.
+- CI push aún pendiente; no abrir/fusionar hasta CI verde y Vercel Preview sin Production.
