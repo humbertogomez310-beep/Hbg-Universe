@@ -37,7 +37,8 @@ import { buildAutoDjAnalysisQueue } from "./autoDjAnalysisScheduler";
 import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStoreBridge";
 import { VibraDjMixEngine } from "./djMixEngine";
 import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
-import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";\nimport { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
+import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";
+import { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
@@ -3904,7 +3905,8 @@ export function VibraModule() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>\n              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("karaoke")} disabled={!currentTrack}>SUBIR LETRA / KARAOKE</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
+              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("karaoke")} disabled={!currentTrack}>SUBIR LETRA / KARAOKE</button>
               <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
             </div>
 
