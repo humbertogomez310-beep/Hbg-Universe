@@ -258,3 +258,16 @@ Opciones:
 - CI #2547 aprobado sobre HEAD `d3b80f7b95357c46f642e84388c5b9212fe19cda`: run ID `52434519008`, job ID `162202108981`, 29/29 pasos success. Incluye migraciones/ACL, pruebas API y sync, health con runtime identity, pruebas de aplicación, typecheck y builds. [CI #2547](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52434519008).
 - T1-A6 queda implementada y validada en código/CI. No está activada en ningún despliegue: no se aplicó 0006 en Neon, no se desplegó el backend y los flags permanecen sin habilitar. No se ha probado sincronización real entre dos dispositivos.
 - Límites respetados: $0 de coste adicional; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
+
+
+## T1-A7 — Pruebas de fallo: backend no disponible y PostgreSQL no disponible
+
+- Fecha: 2026-12-29.
+- Backend/API no disponible: prueba determinista inyecta un fetcher que rechaza la conexión de sincronización. HBG CORE devuelve estado de error, conserva el valor local y confirma que la persistencia local sigue operativa.
+- PostgreSQL no disponible: prueba sustituye la consulta del pool por un error simulado. `GET /api/healthz` responde HTTP 503 con `DATABASE_UNAVAILABLE`, sin filtrar el mensaje interno de la excepción.
+- Las pruebas no apagan procesos ni bases de datos reales; no modifican Neon, Render ni producción. Documentación: `docs/HBG-FAILURE-TESTS.md`.
+- Iteración 1 CI #2549 detectó que Node en modo strip-only no admite propiedades de parámetro TypeScript en el constructor de `HBGMemoryStore`. Se cambió a propiedad explícita + asignación en constructor; no se alteró el comportamiento local-first.
+- CI #2550 aprobado: run ID `52435721439`, HEAD `706d6ecc12d92d99d0e7932c3a3d4fa153b21d45`, 29/29 pasos success. Incluyó PostgreSQL migrations/ACL, pruebas API (incluida DB down), pruebas Universo HBG (incluido backend unreachable), typecheck y builds. [CI #2550](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52435721439).
+- Android APK #1032 aprobado: run ID `52435721580`, 20/20 pasos success; APK debug publicado como artifact. [Android APK #1032](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52435721580).
+- T1-A7 queda completada en código y CI. Las pruebas son simulaciones controladas; no equivalen a un game day apagando servicios reales.
+- Límites respetados: coste adicional $0; sin cambios en Neon, Render, Vercel Production, credenciales ni secretos.
