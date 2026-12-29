@@ -430,3 +430,16 @@ Opciones:
 - Limitaciones de karaoke (tempo/pitch acoplados; grabación local opcional y stems no disponibles) registradas en docs/T5-VIBRA-KNOWN-ISSUES.md.
 - CI aún no ejecutado en esta rama; no PR ni merge hasta CI verde y Vercel Preview sin Production.
 - No tocar Neon, Render, Production, ni PR #194/#210. Costo $0 USD/mes.
+
+
+## T5 — VIBRA PRO / DJ VIBRA integrado a main
+
+- Fecha: 2026-12-29.
+- PR #236: merged=true mediante merge commit. Merge SHA: 32cbf98986c0920dae197668ba45d3fdc18b3c3b. Ref main verificada en ese SHA.
+- HEAD T5 validado: 8c70054753aee16e5903179cea0fbae534b3d9dc.
+- CI push #2593 y CI PR #2594: completed/success. CI PR: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52575867813. CI push: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52575423991.
+- Vercel Preview HEAD READY/check success. No Production deployment con SHA HEAD T5 o SHA merge 32cbf98986c0920dae197668ba45d3fdc18b3c3b. Los deployments Production listados permanecen en SHA previos; no hubo rollout de T5.
+- Documentación: docs/T5-VIBRA-KNOWN-ISSUES.md. Fuentes de música: artifacts/universo-hbg/src/modules/musicSources.ts. Letras: artifacts/universo-hbg/src/modules/karaokeLyrics.ts. Remote audio en DJ engine y pruebas específicas.
+- Límite de verificación: no se ejecutó playback manual en dispositivo/browser real desde esta sesión. Jamendo client_id no configurado (requiere OWNER); SoundCloud API no aprobada, permanece enlace externo; Spotify/YouTube Music son deep links. Karaoke aún carece de grabación local, word-level sync, stems y pitch-shifting independiente.
+- CI post-merge push para SHA merge consultado: no hay workflow run retornado; no se declara CI post-merge.
+- Coste $0 USD/mes; sin Neon compartido, Render ni Production; PR #194/#210 intactos; rama T5 preservada.
