@@ -37,6 +37,7 @@ async function main() {
 
   try {
     await runPgCommand("pg_dump", [
+      "--no-password",
       "--format=custom",
       "--no-owner",
       "--no-acl",

@@ -206,3 +206,16 @@ Opciones:
 - La ejecución del workflow Android APK fue observada como resultado de la actividad del PR; no se lanzó manualmente.
 - No se ejecutó merge, no se quitó Draft, no se modificó Render/Neon ni se desplegó producción.
 - El OWNER verificará manualmente webhooks, GitHub Apps y suscripciones externas; esta auditoría no afirma ausencia de esos mecanismos.
+
+
+## T1-A4 — Backup/restore PostgreSQL
+
+- Fecha: 2026-12-29.
+- Rama de trabajo: `work/isolated-improvements-2026-12-25`.
+- Se incorporaron `scripts/hbg-db-backup.mjs`, `scripts/hbg-db-restore.mjs` y `scripts/hbg-db-backup-common.mjs`, junto con pruebas `scripts/hbg-db-backup.test.mjs` y guía `docs/HBG-BACKUP.md`.
+- Backup: PostgreSQL custom format, compresión, salida fuera del repositorio, escritura temporal/rename, permisos restrictivos y sidecar SHA-256. Requiere `HBG_BACKUP_DATABASE_URL` explícita y no usa fallback a `DATABASE_URL`.
+- Restore: requiere `HBG_RESTORE_DATABASE_URL`, coincidencia exacta del nombre de destino y confirmación `HBG_RESTORE_CONFIRM_EMPTY=true`; verifica checksum, formato y que el destino esté vacío; usa `pg_restore --single-transaction --no-owner --no-acl`. Rechaza NODE_ENV=production, roles runtime y destinos remotos salvo opt-in explícito para un entorno no productivo autorizado.
+- Los backups excluyen owners/ACL, roles globales, contraseñas y secretos. No se ejecutó backup ni restore contra Neon, Render o producción; el CI solo validó parsing, gates de seguridad y utilidades sin conectarse a una base persistente.
+- CI #2537: run ID `52430834841`, job ID `162189618102`, HEAD validado `7d2db0195f55863bce5a15ea117ff0e28f2b7a86`, resultado `completed / success`. Pasaron las pruebas de backup/restore, regresiones API, health con runtime identity, tests de aplicación, typecheck y ambos builds. [CI #2537](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52430834841).
+- T1-A4 queda completada a nivel de implementación y CI. Pendiente deliberado: una restauración de ensayo supervisada en una base local desechable; no es una validación realizada en este ciclo.
+- Límites respetados: $0 de coste nuevo; sin cambios en Neon, Render, producción, credenciales ni secretos.

@@ -14,7 +14,7 @@ const EMPTY_TARGET_SQL = [
   "(SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%') +",
   "(SELECT count(*) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%') +",
   "(SELECT count(*) FROM pg_catalog.pg_namespace WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'public') AND nspname NOT LIKE 'pg_toast%') +",
-  "(SELECT count(*) FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND t.typtype IN ('d', 'e'))",
+  "(SELECT count(*) FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND t.typtype <> 'p' AND t.typrelid = 0 AND t.typelem = 0)",
   ")::text;",
 ].join(" ");
 
@@ -55,10 +55,11 @@ async function main() {
   }
 
   const { env } = buildLibpqEnvironment(connectionString, "hbg-postgresql-restore");
-  await runPgCommand("pg_restore", ["--list", archive], env);
+  await runPgCommand("pg_restore", ["--no-password", "--list", archive], env);
 
   const preflight = await runPgCommand("psql", [
     "--no-psqlrc",
+    "--no-password",
     "--set", "ON_ERROR_STOP=1",
     "--tuples-only",
     "--no-align",
@@ -73,6 +74,7 @@ async function main() {
   }
 
   await runPgCommand("pg_restore", [
+    "--no-password",
     "--exit-on-error",
     "--no-owner",
     "--no-acl",

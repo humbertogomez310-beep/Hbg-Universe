@@ -20,7 +20,7 @@ test("parses PostgreSQL URLs without exposing credentials in connection argument
 });
 
 test("maps connection secrets to child-process environment, not CLI arguments", () => {
-  const base = { PATH: "/usr/bin", PGHOST: "stale", PGPASSWORD: "stale-secret" };
+  const base = { PATH: "/usr/bin", PGHOST: "stale", PGPASSWORD: "stale-secret", PGHOSTADDR: "stale-address", PGSERVICE: "stale-service" };
   const result = buildLibpqEnvironment(
     "postgres://backup:secret@localhost:5432/hbg?sslmode=require&channel_binding=require",
     "hbg-backup-test",
@@ -34,6 +34,8 @@ test("maps connection secrets to child-process environment, not CLI arguments", 
   assert.equal(result.env.PGAPPNAME, "hbg-backup-test");
   assert.equal(base.PGHOST, "stale");
   assert.equal(base.PGPASSWORD, "stale-secret");
+  assert.equal(result.env.PGHOSTADDR, undefined);
+  assert.equal(result.env.PGSERVICE, undefined);
 });
 
 test("rejects unsupported or malformed connection URLs", () => {
