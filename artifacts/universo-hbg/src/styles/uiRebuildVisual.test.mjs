@@ -5,6 +5,7 @@ import test from "node:test";
 const styles = await readFile(new URL("./ui-rebuild-visual.css", import.meta.url), "utf8");
 const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
 const instinto = await readFile(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
+const instintoStyles = await readFile(new URL("./instinto-cosmic.css", import.meta.url), "utf8");
 
 test("visual rebuild provides mobile-first sans typography, glass surfaces and compact fixed primary navigation", () => {
   assert.match(styles, /Inter, ui-sans-serif, system-ui/);
@@ -56,7 +57,7 @@ test("DJ VIBRA exposes connected dual-deck controls and Instinto Home summary ca
   assert.match(instinto, /Idea del día/);
   assert.match(instinto, /Nuevo proyecto/);
   assert.match(styles, /vibra-dj-mixer-panel/);
-  assert.match(styles, /instinto-home-summary/);
+  assert.match(instintoStyles, /instinto-home-summary/);
 });
 
 test("manual DJ blend has explicit start and deck-promotion actions", () => {
