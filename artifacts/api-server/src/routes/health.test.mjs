@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
-import app from "../app.ts";
-import { pool } from "@workspace/db";
-import { ensureDefaultApplications } from "../lib/registry.ts";
+import { register } from "node:module";
+
+// This test is also invoked directly by CI, outside the package test script.
+// Register the same TypeScript/extensionless-import resolver before loading app code.
+register("../../test-loader.mjs", import.meta.url);
+
+const [{ default: app }, { pool }, { ensureDefaultApplications }] = await Promise.all([
+  import("../app.ts"),
+  import("@workspace/db"),
+  import("../lib/registry.ts"),
+]);
 
 test(
   "health endpoint reports ready only after the versioned HBG schema and registry are present",
