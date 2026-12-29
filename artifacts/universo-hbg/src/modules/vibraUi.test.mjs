@@ -158,7 +158,8 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   assert.match(source, /\{ id: "player", label: "Reproductor"/);
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
-  assert.match(source, /\{ id: "modes", label: "Moods"/);\n  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ"/);
+  assert.match(source, /\{ id: "modes", label: "Moods"/);
+  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ"/);
 });
 
 
