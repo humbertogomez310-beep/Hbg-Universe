@@ -2,7 +2,7 @@ import { HBGContextStore } from "./context.ts";
 import { HBGEventBus, type HBGEventSubscriber } from "./eventBus.ts";
 import { HBGError } from "./errors.ts";
 import { getHBGCoreIdentity } from "./identity.ts";
-import { HBGMemoryStore } from "./memory.ts";
+import { HBGMemoryStore, type HBGDeviceSyncSubscriber } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 import { HBGCapabilityRegistry } from "./capabilities.ts";
 import type { HBGUserMood } from "./moodEngine";
@@ -551,6 +551,22 @@ export class HBGCore implements HBGActionRouter {
 
   subscribeMemory(subscriber: HBGMemorySubscriber): () => void {
     return this.memory.subscribe(subscriber);
+  }
+
+  getDeviceSyncState() {
+    return this.memory.getDeviceSyncState();
+  }
+
+  setDeviceSyncEnabled(enabled: boolean) {
+    return this.memory.setDeviceSyncEnabled(enabled);
+  }
+
+  syncMemoryAcrossDevices() {
+    return this.memory.syncRemoteNow();
+  }
+
+  subscribeDeviceSync(subscriber: HBGDeviceSyncSubscriber): () => void {
+    return this.memory.subscribeDeviceSync(subscriber);
   }
 }
 

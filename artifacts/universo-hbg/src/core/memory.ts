@@ -1,4 +1,5 @@
 import { HBGError } from "./errors.ts";
+import { deviceSyncBuildEnabled, hbgApiUrl } from "./apiConfig.ts";
 import type { HBGMemorySubscriber } from "./types";
 
 const MEMORY_KEY = "hbg_core_memory";
@@ -7,10 +8,22 @@ const MAX_KEY_LENGTH = 100;
 const MAX_ENTRIES = 500;
 const MAX_SERIALIZED_BYTES = 256 * 1024;
 const CHANNEL_NAME = "hbg-core-memory";
+const DEVICE_SYNC_CONSENT_KEY = "hbg_device_sync_consent_v1";
+const SENSITIVE_MEMORY_KEY = /(password|secret|token|credential|authorization|cookie|api[-_.]?key|private[-_.]?key)/i;
 
 interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void; }
 interface EntryRecord { value?: unknown; deleted: boolean; revision: number; updatedAt: number; writerId: string; }
 interface MemoryEnvelope { version: number; entries: Record<string, EntryRecord>; }
+export type HBGDeviceSyncStatus =
+  | "unavailable" | "disabled" | "idle" | "syncing" | "synced"
+  | "authentication-required" | "offline" | "blocked-sensitive-data" | "error";
+export interface HBGDeviceSyncState {
+  available: boolean;
+  enabled: boolean;
+  status: HBGDeviceSyncStatus;
+  lastSyncedAt: number | null;
+}
+export type HBGDeviceSyncSubscriber = (state: HBGDeviceSyncState) => void;
 interface StorageEventLike { key: string | null; newValue: string | null; }
 interface WindowLike {
   localStorage: StorageLike;
@@ -80,6 +93,13 @@ export class HBGMemoryStore {
   private channel: BroadcastChannelLike | null = null;
   private storageListener: ((event: StorageEventLike) => void) | null = null;
   private channelListener: ((event: { data: unknown }) => void) | null = null;
+  private readonly remoteSyncSubscribers = new Set<HBGDeviceSyncSubscriber>();
+  private remoteSyncStatus: HBGDeviceSyncStatus = "disabled";
+  private remoteSyncLastSyncedAt: number | null = null;
+  private remoteSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  private remoteSyncInFlight = false;
+  private remoteSyncPending = false;
+  private remoteSyncAbortController: AbortController | null = null;
 
   init(): void {
     if (this.initialized) return;
@@ -103,6 +123,7 @@ export class HBGMemoryStore {
     } catch { this.persistenceAvailable = false; }
     // Register even after corrupt data: a later successful write can repair storage.
     this.startSynchronization();
+    this.scheduleRemoteSync(1_000);
   }
 
   remember(key: string, value: unknown): void {
@@ -134,6 +155,7 @@ export class HBGMemoryStore {
     }
     this.persistenceAvailable = this.persist();
     this.broadcast();
+    this.scheduleRemoteSync();
     for (const key of keys) this.notify(key, undefined);
   }
   snapshot(): Record<string, unknown> { return Object.fromEntries(this.values.entries()); }
@@ -142,6 +164,137 @@ export class HBGMemoryStore {
     return () => this.subscribers.delete(subscriber);
   }
   isPersistenceAvailable(): boolean { return this.persistenceAvailable; }
+
+  getDeviceSyncState(): HBGDeviceSyncState {
+    const available = deviceSyncBuildEnabled();
+    let consent = false;
+    try { consent = browserStorage()?.getItem(DEVICE_SYNC_CONSENT_KEY) === "enabled"; } catch { consent = false; }
+    const enabled = available && consent;
+    const status = !available ? "unavailable" : !enabled
+      ? "disabled"
+      : this.remoteSyncStatus === "disabled" ? "idle" : this.remoteSyncStatus;
+    return { available, enabled, status, lastSyncedAt: this.remoteSyncLastSyncedAt };
+  }
+
+  subscribeDeviceSync(subscriber: HBGDeviceSyncSubscriber): () => void {
+    this.remoteSyncSubscribers.add(subscriber);
+    try { subscriber(this.getDeviceSyncState()); } catch { /* Status listeners are isolated. */ }
+    return () => this.remoteSyncSubscribers.delete(subscriber);
+  }
+
+  setDeviceSyncEnabled(enabled: boolean): { ok: boolean; reason?: "not-configured" | "storage-unavailable" } {
+    if (!deviceSyncBuildEnabled()) return { ok: false, reason: "not-configured" };
+    const storage = browserStorage();
+    if (!storage) return { ok: false, reason: "storage-unavailable" };
+    try {
+      storage.setItem(DEVICE_SYNC_CONSENT_KEY, enabled ? "enabled" : "disabled");
+    } catch {
+      return { ok: false, reason: "storage-unavailable" };
+    }
+
+    if (!enabled) {
+      if (this.remoteSyncTimer !== null) clearTimeout(this.remoteSyncTimer);
+      this.remoteSyncTimer = null;
+      this.remoteSyncPending = false;
+      this.remoteSyncAbortController?.abort();
+      this.setRemoteSyncStatus("disabled");
+      return { ok: true };
+    }
+    this.ensureInitialized();
+    this.setRemoteSyncStatus("idle");
+    this.scheduleRemoteSync(0);
+    return { ok: true };
+  }
+
+  async syncRemoteNow(): Promise<{ ok: boolean; status: HBGDeviceSyncStatus }> {
+    const state = this.getDeviceSyncState();
+    if (!state.available) return { ok: false, status: "unavailable" };
+    if (!state.enabled) return { ok: false, status: "disabled" };
+    this.ensureInitialized();
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.setRemoteSyncStatus("offline");
+      return { ok: false, status: "offline" };
+    }
+    if (this.remoteSyncInFlight) {
+      this.remoteSyncPending = true;
+      return { ok: true, status: "syncing" };
+    }
+    if (typeof fetch === "undefined") {
+      this.setRemoteSyncStatus("error");
+      return { ok: false, status: "error" };
+    }
+
+    this.remoteSyncInFlight = true;
+    const controller = new AbortController();
+    this.remoteSyncAbortController = controller;
+    this.setRemoteSyncStatus("syncing");
+    let retryAfterSuccess = false;
+    try {
+      const parsed = parseEnvelope(this.exportBackup());
+      if (!parsed) throw new Error("La memoria local no superó la validación de sincronización.");
+      if (Object.keys(parsed.envelope.entries).some((key) => SENSITIVE_MEMORY_KEY.test(key))) {
+        this.setRemoteSyncStatus("blocked-sensitive-data");
+        return { ok: false, status: "blocked-sensitive-data" };
+      }
+
+      const response = await fetch(hbgApiUrl("/api/sync/core-memory"), {
+        method: "PUT",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ payload: parsed.envelope }),
+        signal: controller.signal,
+      });
+      if (response.status === 401 || response.status === 403) {
+        this.setRemoteSyncStatus("authentication-required");
+        return { ok: false, status: "authentication-required" };
+      }
+      if (response.status === 503 || response.status === 429) {
+        this.setRemoteSyncStatus("error");
+        return { ok: false, status: "error" };
+      }
+      if (!response.ok) throw new Error("El servidor rechazó la sincronización.");
+
+      const result = await response.json() as {
+        success?: boolean;
+        record?: { payload?: unknown; revision?: number };
+      };
+      if (result.success !== true || !result.record?.payload) {
+        throw new Error("La respuesta de sincronización no contiene un registro válido.");
+      }
+      const remoteParsed = parseEnvelope(JSON.stringify(result.record.payload));
+      if (!remoteParsed || remoteParsed.migrated) {
+        throw new Error("La memoria remota no superó la validación de sincronización.");
+      }
+
+      const remoteEntries = remoteParsed.envelope.entries;
+      if (this.mergeRecords(remoteEntries, true)) {
+        this.persistenceAvailable = this.persist();
+        this.broadcast();
+      }
+      const currentEntries = Object.fromEntries(this.records);
+      retryAfterSuccess = Object.entries(currentEntries).some(([key, record]) => {
+        const remote = remoteEntries[key];
+        return !remote || compareRecords(record, remote) > 0;
+      });
+      this.remoteSyncLastSyncedAt = Date.now();
+      this.setRemoteSyncStatus("synced");
+      return { ok: true, status: "synced" };
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
+        const next = this.getDeviceSyncState().enabled ? "idle" : "disabled";
+        this.setRemoteSyncStatus(next);
+        return { ok: false, status: next };
+      }
+      this.setRemoteSyncStatus("error");
+      return { ok: false, status: "error" };
+    } finally {
+      this.remoteSyncInFlight = false;
+      this.remoteSyncAbortController = null;
+      const shouldRetry = retryAfterSuccess || this.remoteSyncPending;
+      this.remoteSyncPending = false;
+      if (shouldRetry && this.getDeviceSyncState().enabled) this.scheduleRemoteSync(750);
+    }
+  }
 
   /** Export the versioned memory envelope, including tombstones needed for safe sync. */
   exportBackup(): string {
@@ -213,6 +366,7 @@ export class HBGMemoryStore {
     if (mergedEntries > 0 && this.mergeRecords(parsed.envelope.entries, true)) {
       this.persistenceAvailable = this.persist();
       this.broadcast();
+      this.scheduleRemoteSync();
     }
     return {
       mergedEntries,
@@ -227,8 +381,38 @@ export class HBGMemoryStore {
       this.channel.removeEventListener("message", this.channelListener);
       this.channel.close();
     }
+    if (this.remoteSyncTimer !== null) clearTimeout(this.remoteSyncTimer);
+    this.remoteSyncTimer = null;
+    this.remoteSyncAbortController?.abort();
+    this.remoteSyncAbortController = null;
+    this.remoteSyncPending = false;
+    this.remoteSyncSubscribers.clear();
     this.storageListener = null; this.channelListener = null; this.channel = null;
     this.subscribers.clear(); this.initialized = false;
+  }
+
+
+  private setRemoteSyncStatus(status: HBGDeviceSyncStatus): void {
+    this.remoteSyncStatus = status;
+    const state = this.getDeviceSyncState();
+    for (const subscriber of [...this.remoteSyncSubscribers]) {
+      if (!this.remoteSyncSubscribers.has(subscriber)) continue;
+      try { subscriber(state); } catch { /* A status subscriber cannot break local memory. */ }
+    }
+  }
+
+  private scheduleRemoteSync(delayMs = 500): void {
+    const state = this.getDeviceSyncState();
+    if (!this.initialized || !state.available || !state.enabled) return;
+    if (this.remoteSyncInFlight) {
+      this.remoteSyncPending = true;
+      return;
+    }
+    if (this.remoteSyncTimer !== null) clearTimeout(this.remoteSyncTimer);
+    this.remoteSyncTimer = setTimeout(() => {
+      this.remoteSyncTimer = null;
+      void this.syncRemoteNow();
+    }, delayMs);
   }
 
   private validateKey(key: string): void {
@@ -255,6 +439,7 @@ export class HBGMemoryStore {
     this.persistenceAvailable = this.persist();
     this.broadcast();
     this.notify(key, record.deleted ? undefined : record.value);
+    this.scheduleRemoteSync();
   }
   private applyVisibleValue(key: string, record: EntryRecord): void {
     if (record.deleted) this.values.delete(key); else this.values.set(key, record.value);
@@ -278,6 +463,18 @@ export class HBGMemoryStore {
     if (win?.addEventListener && !this.storageListener) {
       this.storageListener = (event) => {
         if (event.key === MEMORY_KEY && event.newValue) this.receiveSerialized(event.newValue);
+        if (event.key === DEVICE_SYNC_CONSENT_KEY) {
+          if (event.newValue === "enabled") {
+            this.setRemoteSyncStatus("idle");
+            this.scheduleRemoteSync(0);
+          } else {
+            if (this.remoteSyncTimer !== null) clearTimeout(this.remoteSyncTimer);
+            this.remoteSyncTimer = null;
+            this.remoteSyncPending = false;
+            this.remoteSyncAbortController?.abort();
+            this.setRemoteSyncStatus("disabled");
+          }
+        }
       };
       win.addEventListener("storage", this.storageListener);
     }
@@ -300,6 +497,7 @@ export class HBGMemoryStore {
       if (this.mergeRecords(parsed.envelope.entries, true)) {
         this.persistenceAvailable = this.persist();
         this.broadcast();
+        this.scheduleRemoteSync();
       }
     } catch { /* Ignore malformed cross-tab messages without damaging local state. */ }
   }

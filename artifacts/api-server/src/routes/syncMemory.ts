@@ -33,7 +33,7 @@ export function parseHBGMemorySyncEnvelope(value: unknown): HBGMemorySyncEnvelop
   if (entries.length > HBG_MEMORY_SYNC_MAX_ENTRIES) return null;
   const normalized: Record<string, HBGMemorySyncEntry> = {};
   for (const [key, raw] of entries) {
-    if (!key.trim() || key.length > 100 || !isRecord(raw)) return null;
+    if (!key.trim() || key.length > 100 || ["__proto__", "prototype", "constructor"].includes(key) || !isRecord(raw)) return null;
     if (typeof raw.deleted !== "boolean") return null;
     if (!raw.deleted && !Object.prototype.hasOwnProperty.call(raw, "value")) return null;
     if (!Number.isSafeInteger(raw.revision) || Number(raw.revision) < 1) return null;

@@ -10,6 +10,14 @@ export function remoteApiEnabled(
   return configuredValue === "true";
 }
 
+/** Remote device sync requires both the API and the dedicated feature flag. */
+export function deviceSyncBuildEnabled(
+  apiValue: string | undefined = import.meta.env?.VITE_HBG_API_ENABLED,
+  syncValue: string | undefined = import.meta.env?.VITE_HBG_DEVICE_SYNC_ENABLED,
+): boolean {
+  return apiValue === "true" && syncValue === "true";
+}
+
 /**
  * Resolve an API path against the optional server origin.
  * VITE_HBG_API_URL is the preferred deployment setting; the previous

@@ -336,3 +336,15 @@ test("memory backup restore rejects unsupported versioned envelopes", () => {
     memory.dispose();
   });
 });
+
+test("remote device sync stays unavailable by default and requires explicit build flags", () => {
+  withWindow({ localStorage: createStorage() }, () => {
+    const memory = new HBGMemoryStore();
+    memory.init();
+    assert.equal(memory.getDeviceSyncState().available, false);
+    assert.equal(memory.getDeviceSyncState().enabled, false);
+    assert.equal(memory.setDeviceSyncEnabled(true).reason, "not-configured");
+    assert.equal(memory.getDeviceSyncState().enabled, false);
+    memory.dispose();
+  });
+});

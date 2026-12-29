@@ -10,6 +10,7 @@ test("validates bounded versioned memory envelopes", () => {
   assert.equal(parsed.entries["core.mood"].value, "enfocado");
   assert.equal(parseHBGMemorySyncEnvelope({ version: 1, entries: {} }), null);
   assert.equal(parseHBGMemorySyncEnvelope({ version: 2, entries: { " ": entry("x", 1, 1) } }), null);
+  assert.equal(parseHBGMemorySyncEnvelope({ version: 2, entries: Object.fromEntries([["__proto__", entry("x", 1, 1)]]) }), null);
   assert.equal(parseHBGMemorySyncEnvelope({ version: 2, entries: { x: entry("x", 0, 1) } }), null);
   assert.equal(parseHBGMemorySyncEnvelope({ version: 2, entries: { x: { deleted: false, revision: 1, updatedAt: 1, writerId: "a" } } }), null);
 });

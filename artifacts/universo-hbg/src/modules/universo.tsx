@@ -101,6 +101,8 @@ export function UniversoModule() {
   const [memoryKey, setMemoryKey] = useState("");
   const [memoryValue, setMemoryValue] = useState("");
   const [syncMsg, setSyncMsg] = useState("");
+  const [deviceSyncState, setDeviceSyncState] = useState(() => hbgCore.getDeviceSyncState());
+  useEffect(() => hbgCore.subscribeDeviceSync(setDeviceSyncState), []);
   const memoryFileRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const localAIToastTimerRef = useRef<number | null>(null);
@@ -584,6 +586,43 @@ export function UniversoModule() {
     }
   };
 
+  const configureDeviceSync = (enabled: boolean) => {
+    if (enabled && !window.confirm(
+      "Activar sincronización enviará la memoria de HBG CORE a tu cuenta HBG mediante la API autenticada. " +
+      "Solo se sincroniza memoria HBG CORE (máx. 256 KB); no se envían archivos de INSTINTO, música ni modelos locales. ¿Continuar?",
+    )) return;
+    const result = hbgCore.setDeviceSyncEnabled(enabled);
+    if (!result.ok) {
+      setSyncMsg(result.reason === "not-configured"
+        ? "Sincronización no habilitada en este build: requiere VITE_HBG_API_ENABLED=true y VITE_HBG_DEVICE_SYNC_ENABLED=true."
+        : "No se pudo guardar el consentimiento local. La sincronización sigue desactivada.");
+      return;
+    }
+    setSyncMsg(enabled
+      ? "Consentimiento guardado. HBG CORE intentará sincronizar con tu sesión autenticada."
+      : "Sincronización desactivada. Los datos remotos existentes no se borran.");
+  };
+
+  const syncCoreNow = async () => {
+    const result = await hbgCore.syncMemoryAcrossDevices();
+    if (!result.ok) {
+      const messages: Record<string, string> = {
+        unavailable: "Sincronización no disponible en este build.",
+        disabled: "Activa primero la sincronización entre dispositivos.",
+        "authentication-required": "Inicia sesión en HBG para sincronizar tu memoria.",
+        offline: "Sin conexión. Tu memoria local permanece intacta.",
+        "blocked-sensitive-data": "Sincronización bloqueada: hay una clave de memoria con nombre sensible.",
+        error: "No se pudo sincronizar. Tu memoria local permanece intacta.",
+        idle: "Sincronización pendiente.",
+        syncing: "Sincronización en curso.",
+        synced: "Memoria sincronizada.",
+      };
+      setSyncMsg(messages[result.status] ?? "No se pudo sincronizar. La memoria local permanece intacta.");
+    } else {
+      setSyncMsg("Memoria HBG CORE sincronizada.");
+    }
+  };
+
   const applyMood = async (nextMood: MoodState) => {
     setMood(nextMood);
     hbgCore.setMoodContext({ mood: nextMood, confidence: 1, source: "manual", musicIntentExplicit: false });
@@ -1001,8 +1040,22 @@ export function UniversoModule() {
               <button className="hbg-btn hbg-btn-ghost w-full" onClick={() => memoryFileRef.current?.click()}>♻ RESTAURAR MEMORIA CORE</button>
               <input ref={memoryFileRef} type="file" accept=".json,application/json" style={{ display: "none" }} onChange={(event) => void restoreCoreBackup(event.target.files?.[0])} />
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)" }}>
-                La sincronización remota y la vinculación entre dispositivos aún no están conectadas. Este respaldo contiene solo la memoria local de HBG CORE.
+                Solo se sincroniza la memoria versionada de HBG CORE. Requiere sesión autenticada. INSTINTO (IndexedDB), archivos de audio, bibliotecas musicales y modelos IA permanecen locales. Desactivar no borra la copia remota.
               </div>
+              <button
+                className={deviceSyncState.enabled ? "hbg-btn hbg-btn-ghost w-full" : "hbg-btn hbg-btn-success w-full"}
+                disabled={!deviceSyncState.available}
+                onClick={() => configureDeviceSync(!deviceSyncState.enabled)}
+              >
+                {deviceSyncState.enabled ? "DESACTIVAR SINCRONIZACIÓN" : "ACTIVAR SINCRONIZACIÓN ENTRE DISPOSITIVOS"}
+              </button>
+              <button
+                className="hbg-btn hbg-btn-ghost w-full"
+                disabled={!deviceSyncState.available || !deviceSyncState.enabled || deviceSyncState.status === "syncing"}
+                onClick={() => void syncCoreNow()}
+              >
+                ⟳ SINCRONIZAR AHORA
+              </button>
             </div>
             <div className="hbg-card">
               <div className="section-title">// estado del respaldo</div>
@@ -1010,6 +1063,17 @@ export function UniversoModule() {
                 Registros de memoria: {memoryEntries.length}
                 {"\n"}Módulo activo: {hbgCore.getModuleConfig(activeNode).label}
                 {"\n"}Acciones registradas: {registeredActions.length}
+                {"\n"}Estado de sincronización: {
+                  !deviceSyncState.available ? "NO HABILITADA EN ESTE BUILD" :
+                  !deviceSyncState.enabled ? "DESACTIVADA" :
+                  deviceSyncState.status === "syncing" ? "SINCRONIZANDO" :
+                  deviceSyncState.status === "synced" ? "SINCRONIZADA" :
+                  deviceSyncState.status === "authentication-required" ? "INICIA SESIÓN" :
+                  deviceSyncState.status === "offline" ? "SIN CONEXIÓN" :
+                  deviceSyncState.status === "blocked-sensitive-data" ? "CLAVE SENSIBLE DETECTADA" :
+                  deviceSyncState.status === "error" ? "ERROR · DATOS LOCALES CONSERVADOS" : "ACTIVADA · PENDIENTE"
+                }
+                {deviceSyncState.lastSyncedAt ? "\nÚltima sincronización: " + new Date(deviceSyncState.lastSyncedAt).toLocaleString("es-ES") : ""}
               </div>
               {syncMsg && <div role="status" style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: syncMsg.startsWith("No se pudo") || syncMsg.startsWith("El archivo") ? "var(--neon-pink)" : "var(--neon-green)", marginTop: 8 }}>{syncMsg}</div>}
             </div>

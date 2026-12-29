@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hbgApiUrl, remoteApiEnabled } from "./apiConfig.ts";
+import { deviceSyncBuildEnabled, hbgApiUrl, remoteApiEnabled } from "./apiConfig.ts";
 
 test("remote API stays disabled unless a server-backed build opts in", () => {
   assert.equal(remoteApiEnabled(undefined), false);
@@ -53,4 +53,11 @@ test("hbgApiUrl: base con credenciales lanza error", () => {
 
 test("hbgApiUrl: base con protocolo no HTTP lanza error", () => {
   assert.throws(() => hbgApiUrl("/api/auth", "ftp://api.hbg.app"));
+});
+
+test("device sync requires both explicit API and dedicated sync build flags", () => {
+  assert.equal(deviceSyncBuildEnabled("true", "true"), true);
+  assert.equal(deviceSyncBuildEnabled("true", "false"), false);
+  assert.equal(deviceSyncBuildEnabled("false", "true"), false);
+  assert.equal(deviceSyncBuildEnabled(undefined, "true"), false);
 });
