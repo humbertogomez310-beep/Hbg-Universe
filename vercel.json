@@ -16,5 +16,10 @@
       "source": "/api/core/status",
       "destination": "/api/gemini/status"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  }
 }
