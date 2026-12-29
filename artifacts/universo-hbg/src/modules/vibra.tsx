@@ -414,6 +414,7 @@ export function VibraModule() {
   const [djCrossfaderPosition, setDjCrossfaderPosition] = useState(0);
   const [djPitchPercent, setDjPitchPercent] = useState(0);
   const [djCueTime, setDjCueTime] = useState<number | null>(null);
+  const [manualBlendStarted, setManualBlendStarted] = useState(false);
   const [shuffleEnabled, setShuffleEnabled] = useState(() => readStoredValue(STORAGE_KEYS.shuffle) === "true");
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
     const stored = readStoredValue(STORAGE_KEYS.repeat);
@@ -3332,7 +3333,7 @@ export function VibraModule() {
     ? Math.round(plannedNextTrack.bpm)
     : null;
 
-  useEffect(() => { setDjCueTime(null); setDjPitchPercent(0); }, [currentId]);
+  useEffect(() => { setDjCueTime(null); setDjPitchPercent(0); setManualBlendStarted(false); setDjCrossfaderPosition(0); }, [currentId]);
   const PRIMARY_NAV_ITEMS: { id: ViewMode; label: string; icon: string }[] = [
     { id: "player", label: "Reproductor", icon: "⌂" },
     { id: "library", label: "Biblioteca", icon: "♫" },
@@ -3551,7 +3552,7 @@ export function VibraModule() {
             <label className="vibra-dj-crossfader">
               <span>Crossfader</span>
               <input type="range" min={0} max={100} step={1} value={djCrossfaderPosition}
-                disabled={!djMixEngineRef.current || djMixEngineRef.current.isTransitioning}
+                disabled={!djMixEngineRef.current || !djMixEngineRef.current.incomingAudio.src || djMixEngineRef.current.incomingAudio.paused || djMixEngineRef.current.isTransitioning}
                 onChange={(event) => {
                   const next = Number(event.target.value);
                   const applied = djMixEngineRef.current?.setManualCrossfader(next / 100) ?? false;
@@ -3575,6 +3576,42 @@ export function VibraModule() {
                 }}
                 aria-label="Pitch del deck activo" />
             </label>
+            <div className="vibra-dj-manual-blend">
+              <button type="button" onClick={() => {
+                const engine = djMixEngineRef.current;
+                void engine?.startIncomingForManualBlend().then((started) => {
+                  if (started) { setManualBlendStarted(true); setError(null); }
+                  else setError("Deck B necesita una pista preparada por Auto DJ antes de iniciar la mezcla manual.");
+                });
+              }} disabled={!plannedNextTrack || !djMixEngineRef.current?.incomingAudio.src || manualBlendStarted || djMixEngineRef.current?.isTransitioning}>
+                ▶ Iniciar Deck B
+              </button>
+              <button type="button" onClick={() => {
+                const engine = djMixEngineRef.current;
+                const nextTrack = plannedNextTrack;
+                if (!engine || !nextTrack || !engine.promoteIncomingDeck()) {
+                  setError("No se puede cambiar a Deck B: inicia la pista entrante y termina el crossfader.");
+                  return;
+                }
+                audioRef.current = engine.activeAudio;
+                currentIdRef.current = nextTrack.id;
+                playbackPositionRef.current = engine.activeAudio.currentTime;
+                setCurrentId(nextTrack.id);
+                setCurrentTime(engine.activeAudio.currentTime);
+                setDuration(engine.activeAudio.duration || nextTrack.duration);
+                setProgress(engine.activeAudio.duration > 0 ? engine.activeAudio.currentTime / engine.activeAudio.duration : 0);
+                setIsPlaying(!engine.activeAudio.paused);
+                djPreparedTrackIdRef.current = null;
+                djPreparingTrackIdRef.current = null;
+                plannedNextTrackRef.current = null;
+                setDjMixStatus("standby");
+                setManualBlendStarted(false);
+                setDjCrossfaderPosition(0);
+                setError(null);
+              }} disabled={!manualBlendStarted || djCrossfaderPosition < 95 || !plannedNextTrack || djMixEngineRef.current?.isTransitioning}>
+                Cambiar a Deck B
+              </button>
+            </div>
             <div className="vibra-dj-transport">
               <button type="button" aria-label={isPlaying ? "Pausar deck activo" : "Reproducir deck activo"} onClick={togglePlay} disabled={!currentTrack || loading}>{isPlaying ? "Ⅱ Pausa" : "▶ Play"}</button>
               <button type="button" aria-label={djCueTime === null ? "Marcar punto Cue" : "Volver al punto Cue"} onClick={() => {
