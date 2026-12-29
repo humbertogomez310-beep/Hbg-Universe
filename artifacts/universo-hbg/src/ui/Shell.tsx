@@ -158,6 +158,8 @@ export function Shell() {
 
   useEffect(() => hbgConnectivity.start(), []);
 
+  useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowVoiceControls(true)), []);
+
   useEffect(() => {
     const unsubscribe = hbgCore.subscribe((module) => {
       setActiveModule(module);

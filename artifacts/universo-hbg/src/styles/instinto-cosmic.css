@@ -1,0 +1,33 @@
+
+/* INSTINTO — unified cosmic glass UI */
+.hbg-instinto-cosmic{width:100%;min-width:0;color:#e9e8ff;position:relative;isolation:isolate}
+.hbg-instinto-cosmic:before{content:"";position:absolute;inset:-8px -10px 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 10% 0%,rgba(45,125,255,.16),transparent 45%),radial-gradient(ellipse at 88% 14%,rgba(199,55,255,.14),transparent 48%);border-radius:24px}
+.hbg-instinto-cosmic .instinto-cosmic-header{background:linear-gradient(130deg,rgba(12,20,48,.88),rgba(27,13,51,.82))!important;border:1px solid rgba(93,112,255,.34)!important;border-radius:18px!important;padding:clamp(12px,2.6vw,20px)!important;backdrop-filter:blur(18px);box-shadow:0 12px 32px rgba(3,6,22,.35),inset 0 0 24px rgba(113,77,255,.06);gap:12px}
+.hbg-instinto-cosmic .mod-title{color:#f1edff!important;text-shadow:0 0 18px rgba(126,92,255,.38);letter-spacing:.12em}
+.hbg-instinto-cosmic .mod-subtitle{color:#a8c9ff!important;letter-spacing:.05em;line-height:1.6}
+.hbg-instinto-cosmic .instinto-wolf-mark{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;color:#63efff;filter:drop-shadow(0 0 8px rgba(60,230,255,.5)) drop-shadow(0 0 16px rgba(175,65,255,.24))}
+.hbg-instinto-cosmic .instinto-wolf-mark svg{width:100%;height:100%}
+.hbg-instinto-cosmic .instinto-cosmic-nav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 20px;padding:9px;background:linear-gradient(135deg,rgba(10,15,34,.82),rgba(25,13,45,.78))!important;border:1px solid rgba(92,105,220,.3)!important;border-radius:16px!important;backdrop-filter:blur(16px);box-shadow:0 8px 22px rgba(2,4,18,.28)}
+.hbg-instinto-cosmic .instinto-cosmic-tab{flex:1 1 105px!important;min-width:82px!important;min-height:44px!important;padding:9px 10px!important;border:1px solid rgba(101,112,215,.18)!important;border-radius:11px!important;background:rgba(12,17,38,.45)!important;color:#b8c9ef!important;font:700 10px var(--font-mono)!important;letter-spacing:.08em!important;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
+.hbg-instinto-cosmic .instinto-cosmic-tab[data-active=true]{background:linear-gradient(120deg,rgba(31,177,255,.17),rgba(162,73,255,.18))!important;border-color:#61eaff!important;color:#eafaff!important;box-shadow:0 0 15px rgba(54,221,255,.15),inset 0 0 12px rgba(135,70,255,.08)}
+.hbg-instinto-cosmic .hbg-card{background:linear-gradient(145deg,rgba(15,20,43,.88),rgba(19,13,38,.82))!important;border:1px solid color-mix(in srgb,var(--card-color,#9277ff) 28%,rgba(83,105,190,.24))!important;border-radius:16px!important;backdrop-filter:blur(15px);box-shadow:0 8px 24px rgba(2,5,20,.25),inset 0 0 22px rgba(104,75,255,.035);color:#e6eaff}
+.hbg-instinto-cosmic .hbg-card-accent{box-shadow:0 8px 24px rgba(2,5,20,.28),0 0 14px color-mix(in srgb,var(--card-color,#9277ff) 10%,transparent),inset 0 0 24px rgba(104,75,255,.05)!important}
+.hbg-instinto-cosmic .hbg-input{background:rgba(7,12,28,.8)!important;border:1px solid rgba(99,122,226,.35)!important;border-radius:11px!important;color:#f2f4ff!important;min-height:44px;padding:11px 13px!important;box-shadow:inset 0 0 12px rgba(51,102,255,.04)}
+.hbg-instinto-cosmic .hbg-input:focus{outline:2px solid rgba(67,222,255,.48);outline-offset:1px;border-color:#55e9ff!important}
+.hbg-instinto-cosmic .hbg-textarea{min-height:150px;line-height:1.7;resize:vertical}
+.hbg-instinto-cosmic .hbg-btn{min-height:42px;border-radius:11px!important;padding:9px 13px!important;font-weight:700;letter-spacing:.04em;transition:transform .12s,box-shadow .12s}
+.hbg-instinto-cosmic .hbg-btn-primary{background:linear-gradient(120deg,rgba(31,170,255,.22),rgba(164,73,255,.24))!important;border:1px solid rgba(81,228,255,.58)!important;color:#dffaff!important;box-shadow:0 0 14px rgba(56,213,255,.1)}
+.hbg-instinto-cosmic .hbg-btn-ghost{background:rgba(14,19,40,.65)!important;border:1px solid rgba(112,115,224,.3)!important;color:#d2d8f7!important}
+.hbg-instinto-cosmic .hbg-btn-danger{background:rgba(181,30,106,.16)!important;border:1px solid rgba(255,80,180,.4)!important;color:#ffb6df!important}
+.hbg-instinto-cosmic .hbg-badge{background:rgba(30,35,65,.6)!important;border-radius:9px!important;padding:6px 9px!important}
+.hbg-instinto-cosmic .section-title{color:#82eaff!important;text-shadow:0 0 12px rgba(55,220,255,.2);letter-spacing:.12em}
+.hbg-instinto-cosmic .card-label{color:#9bb9ec!important;letter-spacing:.12em}
+.hbg-instinto-cosmic .instinto-core-shortcut{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:90px;cursor:pointer;text-align:left;padding:14px 16px!important;border-color:rgba(66,229,255,.35)!important;box-shadow:0 0 16px rgba(64,220,255,.08)!important}
+.hbg-instinto-cosmic .instinto-core-shortcut>span{font-size:22px;color:#64efff;text-shadow:0 0 10px currentColor}
+.hbg-instinto-cosmic .instinto-core-shortcut strong{font:700 11px var(--font-display);letter-spacing:.08em;color:#dffaff}
+.hbg-instinto-cosmic .instinto-core-shortcut small{font:10px var(--font-mono);line-height:1.5;color:#9eb5e7}
+.hbg-instinto-cosmic button:focus-visible,.hbg-instinto-cosmic a:focus-visible{outline:2px solid #5beaff;outline-offset:3px}
+.hbg-instinto-cosmic .hbg-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.hbg-instinto-cosmic .hbg-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hbg-instinto-cosmic .instinto-cosmic-tab{flex-basis:120px!important}}
+@media(max-width:600px){.hbg-instinto-cosmic .instinto-cosmic-header{align-items:flex-start;flex-wrap:wrap}.hbg-instinto-cosmic .mod-title-group{min-width:0}.hbg-instinto-cosmic .instinto-cosmic-nav{gap:5px;padding:7px}.hbg-instinto-cosmic .instinto-cosmic-tab{flex:1 1 calc(50% - 5px)!important;min-width:0!important;font-size:9px!important}.hbg-instinto-cosmic .hbg-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hbg-instinto-cosmic .hbg-grid-2{grid-template-columns:repeat(1,minmax(0,1fr))}.hbg-instinto-cosmic .instinto-wolf-mark{width:40px;height:40px;flex-basis:40px}}
+@media(prefers-reduced-motion:reduce){.hbg-instinto-cosmic *{scroll-behavior:auto!important;transition:none!important}}

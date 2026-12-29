@@ -1,0 +1,16 @@
+# T6 — INSTINTO: cosmic UI/UX
+
+## Scope implemented
+- Common cosmic design layer (deep blue/purple/magenta/cyan, glass cards, responsive layouts, large controls and visible keyboard focus) scoped to INSTINTO.
+- Header mark replaced with a custom neon wolf SVG, no kitten avatar.
+- All eight existing screens retained: Inicio, Bloc de notas, Letras/Compositor, Inteligencia, Ideas/Inspiración, Proyectos, Exportar/Respaldar, Universo/Ajustes.
+- Subnavigation is keyboard-accessible with aria-current and clear focus-visible styling.
+- Home quick access includes “Hablar con HBG Core”; it emits a UI-only event that Shell handles by revealing its voice command bar. The event does not grant capabilities or permissions.
+- Existing local persistence, backup/restore, note/project/lyric models and learning profile preserved.
+
+## Evidence
+- artifacts/universo-hbg/src/modules/instinto.tsx
+- artifacts/universo-hbg/src/ui/Shell.tsx
+- artifacts/universo-hbg/src/styles/instinto-cosmic.css
+- artifacts/universo-hbg/src/modules/instintoUi.test.mjs
+- CI/Preview pending; no production deploy.
