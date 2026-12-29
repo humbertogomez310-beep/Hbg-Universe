@@ -243,6 +243,7 @@ test(
         has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'UPDATE') AS migrations_update,
         has_table_privilege('hbg_runtime', 'public.hbg_schema_migrations', 'DELETE') AS migrations_delete,
         has_schema_privilege('hbg_runtime', 'public', 'CREATE') AS schema_create,
+        current_user AS connection_user,
         pg_has_role(current_user, 'hbg_runtime', 'MEMBER') AS runtime_member,
         (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS current_is_superuser,
         (
@@ -291,7 +292,11 @@ test(
     assert.equal(row.migrations_delete, false);
     assert.equal(row.schema_create, false);
 
-    if (process.env.HBG_DATABASE_URL) {
+    // DATABASE_URL presence does not identify the active role: the API
+    // functional suite deliberately overrides HBG_DATABASE_URL with an
+    // administrative fixture connection. Apply runtime identity assertions
+    // only when PostgreSQL confirms the effective role is hbg_app_login.
+    if (row.connection_user === "hbg_app_login") {
       assert.equal(row.runtime_member, true);
       assert.equal(row.current_is_superuser, false);
       assert.equal(row.current_owns_audit, false);
