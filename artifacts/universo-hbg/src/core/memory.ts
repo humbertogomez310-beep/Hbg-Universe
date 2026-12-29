@@ -89,7 +89,11 @@ function parseEnvelope(serialized: string): { envelope: MemoryEnvelope; migrated
 }
 
 export class HBGMemoryStore {
-  constructor(private readonly remoteSyncOptions: HBGMemoryStoreOptions = {}) {}
+  private readonly remoteSyncOptions: HBGMemoryStoreOptions;
+
+  constructor(remoteSyncOptions: HBGMemoryStoreOptions = {}) {
+    this.remoteSyncOptions = remoteSyncOptions;
+  }
 
   private remoteSyncBuildEnabled(): boolean {
     return this.remoteSyncOptions.isDeviceSyncBuildEnabled?.() ?? deviceSyncBuildEnabled();
