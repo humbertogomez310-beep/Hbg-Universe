@@ -212,9 +212,10 @@ export class VibraDjMixEngine {
     const generation = this.activeLoadGeneration;
     const active = this.decks[this.activeIndex];
     this.releaseDeck(active);
-    const objectUrl = URL.createObjectURL(blob);
+    const objectUrl = typeof source === "string" ? null : URL.createObjectURL(source);
     active.objectUrl = objectUrl;
-    active.audio.src = objectUrl;
+    active.audio.crossOrigin = "anonymous";
+    active.audio.src = objectUrl ?? source;
 
     const ready = await new Promise<boolean>((resolve) => {
       let settled = false;
@@ -305,9 +306,10 @@ export class VibraDjMixEngine {
     const generation = this.prepareGeneration;
     const deck = this.decks[1 - this.activeIndex];
     this.releaseDeck(deck);
-    const objectUrl = URL.createObjectURL(blob);
+    const objectUrl = typeof source === "string" ? null : URL.createObjectURL(source);
     deck.objectUrl = objectUrl;
-    deck.audio.src = objectUrl;
+    deck.audio.crossOrigin = "anonymous";
+    deck.audio.src = objectUrl ?? source;
 
     const ready = await new Promise<boolean>((resolve) => {
       let settled = false;
