@@ -116,7 +116,7 @@ router.put("/sync/core-memory", requireAuth, async (req, res) => {
         const [created] = await tx.insert(hbgSyncRecords).values({
           userId,
           namespace: "core-memory",
-          payload: incoming,
+          payload: incoming as unknown as Record<string, unknown>,
           revision: 1,
         }).returning();
         return created;
@@ -128,7 +128,7 @@ router.put("/sync/core-memory", requireAuth, async (req, res) => {
       if (sameHBGMemorySyncEnvelope(current, merged)) return existing;
 
       const [updated] = await tx.update(hbgSyncRecords).set({
-        payload: merged,
+        payload: merged as unknown as Record<string, unknown>,
         revision: existing.revision + 1,
         updatedAt: new Date(),
       }).where(and(
