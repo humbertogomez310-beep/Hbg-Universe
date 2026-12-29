@@ -362,3 +362,16 @@ Opciones:
 - Auditoría y cambio lexical defense-in-depth documentados en `docs/HBG-CORE-T3.md`; tests añadidos a `artifacts/api-server/src/lib/mediator.test.mjs`.
 - Alcance se limita a Core/Mediator. No se amplían permisos ni se habilita ejecución por Mediator.
 - CI todavía no ejecutado; el siguiente gate es CI. No se abrirá PR ni se fusionará hasta CI verde y Vercel Preview sin Production deployment.
+
+
+## T3 — HBG Core / Mediador IA integrado
+
+- Fecha: 2026-12-29.
+- PR #233: merged=true mediante merge commit. Merge SHA: 3c2cbc658e397ae9d5c423535d4c0a769817fe0b. Ref main verificada en el mismo SHA.
+- HEAD T3 validado: 4abd06c55990ff3bdf43f54b05024ba1c5f537c0.
+- CI push #2568 y CI PR #2569: ambos completed/success, 29/29 pasos PASS. CI PR: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52568099085. CI push: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52567664336.
+- Vercel Preview del HEAD completó READY; Vercel check success. Deployment Production por SHA T3 no apareció. Últimos deployments Production siguen en SHA previo 7db5db0e53f1fed3d988d6405607ead2da27d8a6. No se desplegó Production.
+- Cambio T3: detector lexical defense-in-depth de intento de secretos/credenciales/API keys, escalamiento de rol/privilegios, bypass/desbloqueo Code Tools; pruebas regresión hostiles y preguntas benignas. Mediator no se vuelve autoridad ni ejecutor.
+- Documentación: docs/HBG-CORE-T3.md. Rama hbg/t3-core-mediator-hardening preservada.
+- CI post-merge push para merge SHA no aparece en consulta; no se declara validado.
+- Sin costo; sin Neon compartido, Render ni producción; PR #194/#210 intactos.
