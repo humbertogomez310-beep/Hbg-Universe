@@ -47,6 +47,7 @@ function readNativeTtsStatus(): NativeTtsStatus {
 export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
+  const stopRequestedRef = useRef(false);
   const commandQueueRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
   const [lastResponseText, setLastResponseText] = useState<string | null>(null);
@@ -139,7 +140,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   const speak = useCallback(
     (text: string): Promise<void> => {
-      if (!speechEnabled || typeof window === "undefined") return Promise.resolve();
+      if (stopRequestedRef.current || !speechEnabled || typeof window === "undefined") return Promise.resolve();
       const bridge = getAndroidBridge();
       if (bridge) {
         let nativeStarted = false;
@@ -228,6 +229,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const processVoiceResult = useCallback(
     async (text: string) => {
       processingRef.current = true;
+      stopRequestedRef.current = false;
       const nativeBridge = getAndroidBridge();
       // Tell Android when a real command is running. Bare "cancela" is
       // accepted in wake standby only during this window, reducing music false positives.
@@ -646,6 +648,16 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   };
 
+  const handleStop = useCallback(() => {
+    stopRequestedRef.current = true;
+    commandQueueRef.current.length = 0;
+    try { hbgCore.cancelPending(); } catch { /* best-effort cancellation of active HBG Core actions */ }
+    try { androidBridge?.stopSpeaking(); } catch { /* native TTS may already be idle */ }
+    try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may already be idle */ }
+    setWakePending(false);
+    setLastResponseText("STOP solicitado: cancelé la locución y envié la señal de cancelación a las acciones activas de HBG Core.");
+  }, [androidBridge]);
+
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
@@ -682,6 +694,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           }}
         >
           ☷
+        </button>
+        <button
+          type="button"
+          onClick={handleStop}
+          aria-label="Stop: detener respuesta y locución"
+          title="Detener respuesta de HBG Core y locución"
+          style={{ minHeight: 36, borderRadius: 18, border: "1px solid var(--neon-pink)", background: "rgba(255,64,129,0.12)", color: "var(--neon-pink)", cursor: "pointer", padding: "0 10px", fontSize: 10, fontWeight: 700 }}
+        >
+          ⏹️ Stop
         </button>
         <button
           onClick={handleMicClick}

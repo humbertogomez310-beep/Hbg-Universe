@@ -118,3 +118,13 @@ test("Android listener offers lock-screen pause, resume, and explicit full shutd
   assert.match(activity, /resumeVoiceWakeByUser/);
   assert.match(activity, /isVoiceWakeTemporarilyPaused/);
 });
+
+
+test("visible STOP control requests cancellation, stops native/browser TTS, and suppresses restarted speech", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /⏹️ Stop/);
+  assert.match(source, /hbgCore\.cancelPending\(\)/);
+  assert.match(source, /androidBridge\?\.stopSpeaking\(\)/);
+  assert.match(source, /window\.speechSynthesis\?\.cancel\(\)/);
+  assert.match(source, /stopRequestedRef\.current/);
+});
