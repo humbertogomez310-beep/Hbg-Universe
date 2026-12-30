@@ -136,3 +136,14 @@ test("document and shell provide natural vertical scrolling on mobile and deskto
   assert.match(reference, /\.hbg-main \{[\s\S]*?overflow:visible!important/);
   assert.match(reference, /\.hbg-app-experience:not\(\.hbg-app-experience-core\)[\s\S]*?overflow:visible!important/);
 });
+
+test("Home topbar exposes a functional compact settings menu", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
+  assert.match(landing, /hbg-home-settings-trigger/);
+  assert.match(landing, /Ajustes rápidos de Universo HBG/);
+  assert.match(landing, /setShowUnifiedInstall\(true\)/);
+  assert.match(landing, /onVoiceToggle\?\.\(\)/);
+  assert.match(landing, /setShowCore\(true\)/);
+  assert.match(styles, /\.hbg-home-settings-menu/);
+});
