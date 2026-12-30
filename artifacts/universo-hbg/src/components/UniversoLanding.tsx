@@ -35,21 +35,11 @@ function WolfArtwork() {
 }
 
 function EnergyCoreArtwork() {
-  return <svg viewBox="0 0 240 190" role="img" aria-label="Núcleo de Energía VIBRA cósmico"><defs>
-    <radialGradient id="vibra-home-plasma"><stop stopColor="#f4ffff"/><stop offset=".18" stopColor="#9afaff"/><stop offset=".42" stopColor="#20d9ff"/><stop offset=".72" stopColor="#9b42ff"/><stop offset="1" stopColor="#f02fff" stopOpacity="0"/></radialGradient>
-    <linearGradient id="vibra-home-ring" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#5df7ff"/><stop offset=".5" stopColor="#9b5cff"/><stop offset="1" stopColor="#ff4fe1"/></linearGradient>
-    <filter id="vibra-home-glow"><feGaussianBlur stdDeviation="8"/></filter>
-  </defs>
-    <ellipse cx="120" cy="151" rx="83" ry="17" fill="#7d35ff" opacity=".48" filter="url(#vibra-home-glow)"/>
-    <circle cx="120" cy="88" r="69" fill="url(#vibra-home-plasma)" opacity=".75"/>
-    <ellipse cx="120" cy="88" rx="91" ry="34" fill="none" stroke="url(#vibra-home-ring)" strokeWidth="3" transform="rotate(-28 120 88)"/>
-    <ellipse cx="120" cy="88" rx="83" ry="29" fill="none" stroke="#48eaff" strokeWidth="2" opacity=".8" transform="rotate(52 120 88)"/>
-    <circle cx="120" cy="88" r="53" fill="none" stroke="#a45cff" strokeWidth="2" strokeDasharray="3 7"/>
-    <circle cx="120" cy="88" r="38" fill="url(#vibra-home-plasma)"/>
-    <circle cx="120" cy="88" r="16" fill="#f3ffff"/>
-    <path d="M120 20v22m0 92v22M52 88h22m92 0h22M72 39l15 15m66 66 15 15m0-96-15 15M87 122 72 137" stroke="#b9faff" strokeWidth="2.5" strokeLinecap="round"/>
-    <path d="M28 112q13-20 26 0t26 0 26 0 26 0 26 0 26 0 26 0 26 0" fill="none" stroke="#47eaff" strokeWidth="2" opacity=".65"/>
-    <path d="M43 128q11-14 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0" fill="none" stroke="#d95aff" strokeWidth="2" opacity=".6"/>
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Icono limpio de música VIBRA">
+    <defs><radialGradient id="vibra-home-clean"><stop stopColor="#f4ffff"/><stop offset=".38" stopColor="#38dff5"/><stop offset="1" stopColor="#7c3aed"/></radialGradient></defs>
+    <circle cx="120" cy="88" r="62" fill="url(#vibra-home-clean)" opacity=".22"/>
+    <circle cx="120" cy="88" r="42" fill="url(#vibra-home-clean)" opacity=".9"/>
+    <path d="M137 55v57a17 17 0 1 1-8-14V68l37-9v44a17 17 0 1 1-8-14V48z" fill="#f4ffff"/>
   </svg>;
 }
 
@@ -161,7 +151,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><div className="hbg-home-stat-row"><span>Apps utilizadas</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Canciones escuchadas</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Proyectos creados</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Actividad en Universo</span><b>Sin datos</b></div></article>
         </section>
 
-        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat HBG CORE">◖)))　Habla con HBG CORE</button></footer>
+        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button type="button" className="hbg-home-restaurant-link" onClick={() => onSelect("restaurant")} aria-label="Abrir QR Restaurant">▦ QR Restaurant</button><button onClick={() => setShowCore(true)} aria-label="Abrir chat HBG CORE">◖)))　Habla con HBG CORE</button></footer>
       </div>
     </section>
     {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
