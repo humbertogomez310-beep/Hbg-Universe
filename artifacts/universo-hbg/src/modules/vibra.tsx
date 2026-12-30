@@ -4124,7 +4124,8 @@ export function VibraModule() {
             <button type="button" onClick={() => { setSourceProvider("audius"); setView("sources"); }}>Audius</button>
             <button type="button" onClick={() => { setSourceProvider("jamendo"); setView("sources"); }}>Jamendo</button>
             <button type="button" onClick={() => { setSourceProvider("soundcloud"); setView("sources"); }}>SoundCloud</button>
-            <button type="button" onClick={() => { setSourceProvider("streaming"); setView("sources"); }}>Streaming</button>
+            <a className="vibra-library-source-link" href={"https://open.spotify.com/search/"+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir Spotify</a>
+            <a className="vibra-library-source-link" href={"https://music.youtube.com/search?q="+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir YouTube Music</a>
           </div>
           <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Spotify y YouTube Music abren sus servicios oficiales; no reproducen dentro de VIBRA.</p>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
