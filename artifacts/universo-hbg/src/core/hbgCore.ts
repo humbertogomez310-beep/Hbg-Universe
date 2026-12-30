@@ -68,6 +68,13 @@ export const MODULES: ModuleConfig[] = [
     color: "#FF4081",
   },
   {
+    id: "restaurant",
+    label: "QR RESTAURANT",
+    icon: "▦",
+    description: "Menú, mesas y pedidos locales por QR",
+    color: "#22D3EE",
+  },
+  {
     id: "terminador",
     label: "TERMINADOR",
     icon: "⬢",
@@ -125,6 +132,7 @@ const VALID_MODULES = new Set<ModuleId>([
   "universo",
   "instinto",
   "vibra",
+  "restaurant",
   "terminador",
 ]);
 
