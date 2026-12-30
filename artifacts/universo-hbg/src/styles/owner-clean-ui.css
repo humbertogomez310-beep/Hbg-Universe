@@ -60,3 +60,11 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 .instinto-quick-grid button { display:flex; align-items:center; gap:10px; min-height:64px; padding:10px 12px; border:1px solid var(--hbg-clean-line); border-radius:12px; background:var(--hbg-clean-card); color:#edf5ff; text-align:left; cursor:pointer; }
 .instinto-quick-grid button span { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:rgba(124,58,237,.16); color:#c5a2ff; font-size:18px; }
 .instinto-quick-grid button strong { font-size:12px; white-space:nowrap; }
+
+/* Remove decorative overlays, star-dot fields and fake visualizer artwork. */
+.hbg-app-experience::before,.hbg-app-experience::after,
+.hbg-vibra-pro::before,.hbg-vibra-pro .vibra-player-card::before,
+.hbg-vibra-pro .vibra-visualizer-stage::before,.hbg-vibra-pro .vibra-visualizer-stage::after,
+.hbg-vibra-pro .vibra-dj-console::before { content:none!important;display:none!important;background:none!important;box-shadow:none!important; }
+.hbg-landing-waveform { display:none!important; }
+.hbg-local-ai-toast { pointer-events:none; }
