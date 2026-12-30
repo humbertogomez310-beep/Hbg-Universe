@@ -36,10 +36,10 @@ test("overlapping voice sessions keep audio ducked until the final session ends"
     const releaseFirst = beginVoiceAudioSession();
     const releaseSecond = beginVoiceAudioSession();
     releaseFirst();
-    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
+    assert.equal(getCurrentAudioDuckingFactor(), VOICE_DUCK_FACTOR);
     releaseSecond();
     assert.equal(getCurrentAudioDuckingFactor(), 1);
-    assert.deepEqual(factors, [1, 0.2, 1]);
+    assert.deepEqual(factors, [1, VOICE_DUCK_FACTOR, 1]);
   } finally {
     unregister();
   }
@@ -58,8 +58,8 @@ test("voice session release is idempotent and a late output receives current duc
   const factors = [];
   const unregister = registerAudioOutput("late-output", (factor) => factors.push(factor));
   try {
-    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
-    assert.deepEqual(factors, [0.2]);
+    assert.equal(getCurrentAudioDuckingFactor(), VOICE_DUCK_FACTOR);
+    assert.deepEqual(factors, [VOICE_DUCK_FACTOR]);
     release();
     release();
     assert.deepEqual(factors, [VOICE_DUCK_FACTOR, 1]);
@@ -133,11 +133,11 @@ test("browser ducking changes volume without firing playback pause or restore li
   const unregisterOutput = registerAudioOutput("browser-duck-only-output", (factor) => factors.push(factor));
   try {
     const release = beginVoiceDuckingSession();
-    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
+    assert.equal(getCurrentAudioDuckingFactor(), VOICE_DUCK_FACTOR);
     release();
     assert.equal(getCurrentAudioDuckingFactor(), 1);
     assert.deepEqual(events, []);
-    assert.deepEqual(factors, [1, 0.2, 1]);
+    assert.deepEqual(factors, [1, VOICE_DUCK_FACTOR, 1]);
   } finally {
     unregisterOutput();
     unregisterLifecycle();
