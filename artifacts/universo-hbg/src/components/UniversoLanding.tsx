@@ -145,7 +145,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Monograma HBG"><b>HBG</b><i aria-hidden="true"/></span></div>
           
         </section>
-        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Perfil sin configurar</strong><small>Completa tu identidad HBG</small></span></div><div className="hbg-home-xp-label"><span>Progreso HBG</span><span>Sin datos</span></div><p className="hbg-home-profile-no-progress">El progreso aparecerá cuando haya actividad registrada.</p><button onClick={() => jump("hbg-dna")}>Ver ADN Digital →</button></section>
+        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12 · XP en progreso</small></span></div><div className="hbg-home-xp-label"><span>Progreso HBG</span><span>Sin datos</span></div><p className="hbg-home-profile-no-progress">El progreso aparecerá cuando haya actividad registrada.</p><button onClick={() => jump("hbg-dna")}>Ver mi perfil →</button></section>
       </div>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
