@@ -50,3 +50,8 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 @media(prefers-reduced-motion:reduce) {
  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.hbg-clean-brand { display:flex; align-items:center; gap:7px; flex:0 0 auto; min-width:0; color:#f4f1ff; white-space:nowrap; }
+.hbg-clean-brand>span { display:grid; place-items:center; width:32px; height:32px; border:1px solid rgba(133,112,255,.55); border-radius:10px; background:linear-gradient(145deg,rgba(124,58,237,.24),rgba(34,211,238,.1)); color:#d9c5ff; font-size:10px; font-weight:900; letter-spacing:.08em; }
+.hbg-clean-brand>strong { font-size:10px; letter-spacing:.07em; }
+@media(max-width:420px) { .hbg-clean-brand>strong { display:none; } .hbg-home-top-actions .hbg-home-user>span:first-child { display:none; } }
