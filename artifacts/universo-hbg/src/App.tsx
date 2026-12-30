@@ -13,6 +13,7 @@ import "./styles/instinto-cosmic.css";
 import "./styles/ui-rebuild-visual.css";
 import "./styles/hbg-reference-surgery.css";
 import "./styles/owner-clean-ui.css";
+import "./styles/qr-restaurant.css";
 
 export default function App() {
   useEffect(() => {
