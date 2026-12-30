@@ -6,6 +6,7 @@ on:
       - deploy/pwa-render
       - test/**
       - work/isolated-improvements-2026-12-25
+      - hbg/ui-rebuild-real
   pull_request:
     branches:
       - deploy/pwa-render
