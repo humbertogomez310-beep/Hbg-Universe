@@ -63,7 +63,6 @@ function CoreArtwork() {
     <radialGradient id="core-plasma"><stop stopColor="#fff"/><stop offset=".18" stopColor="#a5f7ff"/><stop offset=".48" stopColor="#21cfff"/><stop offset="1" stopColor="#4a28c9" stopOpacity="0"/></radialGradient>
     <filter id="core-glow"><feGaussianBlur stdDeviation="10"/></filter></defs>
     <circle cx="120" cy="91" r="73" fill="none" stroke="#278dff" strokeWidth="2" opacity=".35"/>
-    <circle cx="120" cy="91" r="58" fill="none" stroke="#7a48ff" strokeWidth="1.5" strokeDasharray="4 7"/>
     <ellipse cx="120" cy="91" rx="99" ry="38" fill="none" stroke="#b65aff" strokeWidth="3" transform="rotate(-24 120 91)"/>
     <ellipse cx="120" cy="91" rx="99" ry="38" fill="none" stroke="#3ceaff" strokeWidth="2" transform="rotate(54 120 91)"/>
     <circle cx="120" cy="91" r="49" fill="#1acfff" opacity=".55" filter="url(#core-glow)"/>
