@@ -68,3 +68,7 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 .hbg-vibra-pro .vibra-dj-console::before { content:none!important;display:none!important;background:none!important;box-shadow:none!important; }
 .hbg-landing-waveform { display:none!important; }
 .hbg-local-ai-toast { pointer-events:none; }
+
+.hbg-home-hero::after,.hbg-landing-stars { content:none!important;display:none!important;background-image:none!important; }
+.vibra-library-source-link { display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 9px;border:1px solid rgba(34,211,238,.3);border-radius:9px;background:rgba(8,145,178,.1);color:#a5f3fc;text-decoration:none;font-size:10px;font-weight:700;white-space:nowrap; }
+.vibra-library-source-chips { display:flex;flex-wrap:wrap;gap:7px; }
