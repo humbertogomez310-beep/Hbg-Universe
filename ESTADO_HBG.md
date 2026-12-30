@@ -718,3 +718,82 @@ Los commits descritos abajo están escritos directamente en la rama mediante Git
 - CI debe comprobarse sobre el HEAD final después de todas las escrituras. Vercel success en un commit anterior no sustituye CI ni prueba visual del HEAD final.
 - PR #240 permanece Draft/open/unmerged. No merge, no Production, no Neon compartido, no Render, no APK sin build/QA vinculados al SHA.
 - La aceptación final requiere capturas reales, E2E móvil y la frase OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
+
+
+---
+
+# Estado de ejecución — QR Restaurant MVP + verificación de UI (2026-12-30)
+
+**Rama:** `hbg/ui-rebuild-real` · **PR #240:** Draft, abierto y sin fusionar.  
+**Base conservada:** `0463bb1da17e5752851c9833221b8fcdcb3914e8`.  
+Esta sección reemplaza los estados anteriores de T7 como “solo especificación” y registra las limitaciones no resueltas. No equivale a aprobación OWNER ni a QA de dispositivo.
+
+## Bloque 1 — correcciones aplicadas en código
+
+- Home: topbar con monograma y nombre HBG, buscador, perfil Lobo Nocturno, XP sin inventar cifras, tarjetas principales y barra inferior. QR Restaurant tiene acceso directo en esa barra; se mantiene el grid principal de cuatro módulos 2×2.
+- INSTINTO: accesos rápidos 2×2 funcionales y cabecera en una fila con “+ Nueva nota”.
+- VIBRA: eliminado el encabezado secundario “HBG AUDIO ENGINE”; cabecera y títulos protegidos contra corte; artwork de reproductor reemplazado por icono musical limpio. Desactivadas las capas decorativas de puntos, anillos/overlays y el visualizador CSS falso; retirada la CSS de waveform que ya no se usa.
+- VIBRA: cinco pestañas principales (Reproductor, Biblioteca, Playlists, Moods, Fiesta / Auto DJ) conservadas con navegación por estado. Biblioteca muestra Local, Audius, Jamendo, SoundCloud y deep links directos Abrir Spotify / Abrir YouTube Music.
+- HBG CORE: estado de motor local ligero; controles Escucha/Apagar escucha y Stop; PTT en el compositor con espera de 3 segundos, captura de voz y envío automático al soltar cuando el navegador soporta SpeechRecognition.
+- TTS: factor de atenuación actualizado a `10^(-12/20)` (−12 dB) con sesión de ducking que no ejecuta pausa/reanudación del reproductor.
+- VIBRA permanece montada una sola vez en Shell tras la primera apertura para evitar crear otro reproductor al navegar. Auto DJ mantiene dos decks internos para el crossfade; “una instancia” se refiere al reproductor/módulo global persistente, no a un único elemento HTMLAudio en el mezclador DJ.
+- Se deshabilitaron overlays decorativos del contenedor de módulos, starfields de Home/VIBRA y pseudo-elementos visualizadores. El toast de IA no intercepta clics. No se encontró uso de captura de referencia como fondo/UI en los componentes Home/VIBRA inspeccionados.
+- Identidad “Lobo Nocturno”; no aparece “Humberto Gómez Pedro” ni avatar de gatito en los componentes Home inspeccionados. La cadena “HBG AUDIO ENGINE” fue retirada del CSS activo.
+- El estado visible inicial de HBG CORE es “HBG CORE LISTO · IA LIGERA LOCAL ACTIVA”. El motor generativo sigue siendo opcional; no se muestra un banner inicial de descarga de 271 MB.
+
+## T7 — QR Restaurant: MVP local implementado
+
+Archivos:
+- `artifacts/universo-hbg/src/modules/qrRestaurant.tsx`
+- `artifacts/universo-hbg/src/modules/qrRestaurantCore.ts`
+- `artifacts/universo-hbg/src/modules/qrRestaurant.test.mjs`
+- `artifacts/universo-hbg/src/modules/qrRestaurantUi.test.mjs`
+- `artifacts/universo-hbg/src/styles/qr-restaurant.css`
+
+Funciones implementadas:
+- Menú editable: platos, descripción, categorías, precios y disponibilidad.
+- Mesas configurables, activar/desactivar y QR individual.
+- Pedidos locales por mesa con snapshot de productos, cantidades, notas y estados pendiente/preparando/listo/entregado.
+- Vistas Carta, Mesas, Pedidos y Cocina/Caja.
+- Persistencia local por navegador/dispositivo.
+- QR generado dentro del navegador con encoder local Model 2 v5-L, sin API externa.
+- Integración en Home, Sidebar, ModuleId, HBG Core y Shell.
+- Pruebas de matriz QR, capacidad UTF-8, almacenamiento, estados e integración de navegación incluidas en el test suite.
+
+**Límite crítico:** sin backend/sync, un pedido creado desde otro teléfono no llega automáticamente a la caja. El MVP guarda el pedido en el dispositivo que lo crea. El QR abre la aplicación y preselecciona la mesa; no autentica staff. No presentar este MVP como POS multi-dispositivo de producción. Exportación/importación, prueba en dos dispositivos y piloto real siguen pendientes.
+
+## Evidencia de código y pruebas
+
+- VIBRA: `src/modules/vibraUi.test.mjs` verifica las cinco pestañas, su navegación y el flujo DJ/crossfade.
+- Responsive/scroll: `src/styles/mobileResponsive.test.mjs` y `src/styles/uiRebuildVisual.test.mjs` cubren overflow horizontal, scroll vertical, safe areas, módulos y diseño móvil.
+- Audio: `src/core/audioManager.test.mjs` verifica factor de ducking y liberación sin lifecycle de pausa; `src/modules/djMixEngine.test.mjs` prueba el crossfade de dos decks.
+- Voz: `src/voice/voiceCommandUi.test.mjs` cubre PTT de 3 segundos, envío al soltar, Stop y ducking no pausante.
+- QR: `src/modules/qrRestaurant.test.mjs` y `qrRestaurantUi.test.mjs` prueban encoder e integración.
+- Estas pruebas son pruebas unitarias/estáticas. No se ejecutó Playwright a 390×844 ni se generaron capturas de pantalla reales en esta sesión. Por tanto no se certifica comportamiento táctil real, escaneo QR físico ni render visual pixel a pixel.
+- El código elimina los pseudo-elementos decorativos/overlays identificados, pero sin screenshot/runtime no se puede certificar que no exista ningún overlay proveniente de otra ruta o dependencia.
+
+## T1–T12 — estado actualizado
+
+| Tarea | Estado | Evidencia / pendiente |
+|---|---|---|
+| T1 Infraestructura | PRESERVADO | Sin nuevos servicios ni costos. |
+| T2 HBG Authority | PRESERVADO | Guards y límites OWNER sin cambios. |
+| T3 HBG Core/Mediador | PARCIAL | Estado local-first, Stop, TTS −12 dB y PTT; E2E de voz pendiente. |
+| T4 Code Tools/TERMINADOR | PRESERVADO | Sin cambios en privilegios ni herramientas de escritura. |
+| T5 VIBRA | PARCIAL | Cinco tabs, deep links, artwork limpio, dos decks/crossfade y tests existentes; continuidad en dispositivo pendiente. |
+| T6 INSTINTO | PARCIAL | Quick grid 2×2 y cabecera; QA táctil pendiente. |
+| T7 QR Restaurant | MVP LOCAL IMPLEMENTADO | Menú/mesas/pedidos/cocina/QR local; sin sync entre dispositivos ni piloto. |
+| T8 Voz y memoria | PARCIAL | Memoria local persistente y sync consentido apagado por defecto; PTT y TTS ducking implementados; pruebas en dispositivo pendientes. |
+| T9 Home | PARCIAL | Perfil Lobo Nocturno, topbar, grid 2×2, paneles y acceso QR; capturas y QA visual pendiente. |
+| T10 CI/APK | PENDIENTE DE RESULTADO FINAL | CI debe terminar en el HEAD final; APK debug se dispara mediante workflow Android al incluir esta rama en el filtro push. |
+| T11 Legal | BORRADOR CREADO | `docs/LEGAL/README.md`; faltan datos OWNER, contacto, jurisdicciones y revisión jurídica. |
+| T12 Negocio | BORRADOR CREADO | `docs/NEGOCIO/README.md`; $0/mes y sin pagos; hipótesis pendientes de validación. |
+
+## Puerta de cierre
+
+- PR #240 permanece Draft y sin fusionar.
+- No Production, no merge, no cambios en Neon compartido ni Render.
+- No se afirma CI verde hasta que Actions concluya con success en el SHA final.
+- No se afirma APK disponible hasta que el workflow Android publique el artefacto descargable asociado al SHA final.
+- No se solicita aprobación de cierre mientras falten CI/APK y QA visual/táctil real.
+- Cierre exclusivo tras aprobación OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
