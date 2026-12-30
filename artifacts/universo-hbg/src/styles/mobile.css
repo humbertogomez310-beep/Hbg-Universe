@@ -359,7 +359,6 @@ body,
   .hbg-core-send { min-height:44px; padding:8px 10px; font-size:9px; }
   .hbg-topbar-btn { padding:3px 6px; font-size:8px; }
   .hbg-topbar-status { gap:3px 6px; font-size:8px; }
-  .hbg-local-ai-toast { right:8px; bottom:max(8px,env(safe-area-inset-bottom,0px)); padding:8px 10px; font-size:9px; }
 }
 
 @media (max-width:800px) {

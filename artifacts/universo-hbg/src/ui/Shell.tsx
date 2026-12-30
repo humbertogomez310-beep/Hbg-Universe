@@ -268,6 +268,20 @@ export function Shell() {
 
       <div className="hbg-shell">
         <header className={`hbg-topbar${isLandingVisible && !isMobile ? " hbg-topbar-landing-hidden" : ""}`} data-active-module={activeModule}>
+          {activeModule !== "universo" && !showMenu && (
+            <button
+              type="button"
+              className="hbg-topbar-back"
+              aria-label="Volver a Universo HBG"
+              title="Volver a Universo HBG"
+              onClick={() => {
+                hbgCore.setModule("universo");
+                setShowMenu(true);
+              }}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+          )}
           <img
             className="hbg-logo"
             src="/icons/hbg.svg"
@@ -308,23 +322,6 @@ export function Shell() {
             <ConnectivityIndicator />
             <Clock />
           </div>
-
-          {activeModule !== "universo" && !showMenu && (
-            <div className="hbg-topbar-back-row">
-              <button
-                type="button"
-                className="hbg-topbar-back"
-                aria-label="Volver a Universo HBG"
-                title="Volver a Universo HBG"
-                onClick={() => {
-                  hbgCore.setModule("universo");
-                  setShowMenu(true);
-                }}
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-            </div>
-          )}
 
           <div className="hbg-topbar-voice">
             {!isLandingVisible && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}

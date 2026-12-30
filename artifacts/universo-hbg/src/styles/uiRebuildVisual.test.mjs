@@ -118,7 +118,7 @@ test("mobile Home removes the duplicate shell toolbar, separates the profile fro
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const css = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
   assert.match(landing, /hbg-home-hero-row/);
-  assert.match(landing, /hbg-home-profile-no-progress/);
+  assert.doesNotMatch(landing, /Progreso HBG|hbg-home-profile-no-progress|El progreso aparecerá/);
   assert.doesNotMatch(landing, /hbg-home-xp-track/);
   assert.match(css, /\.hbg-shell:has\(\.hbg-home-dashboard\) > \.hbg-topbar \{ display:none/);
   assert.match(css, /overflow:visible!important; padding:0!important/);
@@ -146,4 +146,19 @@ test("Home topbar exposes a functional compact settings menu", async () => {
   assert.match(landing, /onVoiceToggle\?\.\(\)/);
   assert.match(landing, /setShowCore\(true\)/);
   assert.match(styles, /\.hbg-home-settings-menu/);
+});
+
+
+test("B1 Home uses consistent SVG artwork, compact empty states and a static Core footer", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const clean = await readFile(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
+  for (const artwork of ["WolfArtwork", "EnergyCoreArtwork", "RocketArtwork", "CoreArtwork"]) {
+    assert.match(landing, new RegExp(`art: <${artwork} />`));
+  }
+  assert.doesNotMatch(landing, /Se mostrará con datos registrados|Los logros aparecerán aquí|No hay novedades publicadas/);
+  assert.match(landing, /Sin datos aún/);
+  assert.match(clean, /\.hbg-home-core-bar \{ position:static!important/);
+  assert.match(clean, /white-space:nowrap!important; font-size:9px!important/);
+  assert.match(clean, /\.hbg-core-subnav \{ display:flex!important; flex-wrap:nowrap!important/);
+  assert.match(clean, /min-height:50px!important; padding:12px 13px!important/);
 });

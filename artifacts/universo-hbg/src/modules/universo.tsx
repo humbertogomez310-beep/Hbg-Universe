@@ -61,7 +61,7 @@ const MEMORY_COLORS = [
   "#ff9100",
 ];
 
-export function UniversoModule() {
+export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
   const [view, setView] = useState<ViewMode>("core");
   const [mood, setMood] = useState<MoodState>(() => {
     const saved = hbgCore.recall<MoodState>("core.mood");
@@ -689,6 +689,7 @@ export function UniversoModule() {
   return (
     <div className={view === "core" ? "hbg-core-module hbg-core-module-chat" : "hbg-core-module"}>
       <div className="mod-header" style={{ "--mod-color": "var(--neon-purple)" } as React.CSSProperties}>
+        {onBack && <button type="button" className="hbg-core-back" aria-label="Volver a Universo HBG" onClick={onBack}>←</button>}
         <span className="mod-icon">◈</span>
         <div className="mod-title-group">
           <div className="mod-title">HBG CORE</div>
@@ -896,12 +897,6 @@ export function UniversoModule() {
             <button className="hbg-btn hbg-btn-primary hbg-core-send" onClick={() => sendMessage()} disabled={!chatInput.trim() || processing}>{processing ? "PROCESANDO..." : "ENVIAR"}</button>
           </div>
             </>
-          )}
-          {localAIToast && (
-            <div className={`hbg-local-ai-toast is-${localAIToast.kind}`} role="status" aria-live="polite">
-              <span aria-hidden="true">{localAIToast.kind === "success" ? "✓" : localAIToast.kind === "error" ? "!" : "◎"}</span>
-              {localAIToast.message}
-            </div>
           )}
         </div>
       )}

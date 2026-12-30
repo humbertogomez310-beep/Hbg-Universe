@@ -7,6 +7,7 @@ const core = readFileSync(new URL("./qrRestaurantCore.ts", import.meta.url), "ut
 const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
 const coreTypes = readFileSync(new URL("../core/types.ts", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../ui/Sidebar.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../styles/qr-restaurant.css", import.meta.url), "utf8");
 
 test("QR Restaurant persists editable menu, categories, prices and availability locally", () => {
   assert.match(source, /hbg_qr_restaurant_mvp_v1/);
@@ -41,4 +42,12 @@ test("QR Restaurant is registered as a public HBG module in shell, type and side
   assert.match(shell, /LazyRestaurantModule/);
   assert.match(shell, /restaurant:\s*\(/);
   assert.match(sidebar, /"restaurant"/);
+});
+
+
+test("QR Restaurant has one clear title and tabs that scroll without shrinking labels", () => {
+  assert.doesNotMatch(source, /hbg-qr-kicker|UNIVERSO HBG · T7/);
+  assert.match(source, /QR RESTAURANT/);
+  assert.match(styles, /\.hbg-qr-tabs\{display:flex;flex-wrap:nowrap/);
+  assert.match(styles, /\.hbg-qr-tabs button\{flex:0 0 auto;min-width:max-content\}/);
 });

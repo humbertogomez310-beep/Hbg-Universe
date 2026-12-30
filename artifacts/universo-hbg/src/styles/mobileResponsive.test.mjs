@@ -24,7 +24,7 @@ test("mobile form controls avoid iOS zoom and support touch manipulation", () =>
   assert.match(css, /min-height:\s*44px/);
 });
 
-test("responsive media rules preserve readable safe-area anchored mobile feedback", () => {
-  assert.match(css, /hbg-local-ai-toast[\s\S]{0,200}env\(safe-area-inset-bottom/);
+test("mobile layout does not retain a fixed-right local AI toast overlay", () => {
+  assert.doesNotMatch(css, /hbg-local-ai-toast/);
   assert.match(css, /@media\s*\(max-width:\s*800px\)/);
 });

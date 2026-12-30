@@ -369,7 +369,8 @@ test("CORE IA keeps model preparation optional and the chat history independentl
   assert.match(source, /height: "auto", minHeight: 0, flex: 1/);
   assert.match(css, /\.hbg-core-chat-messages\s*\{[^}]*flex:\s*1[^}]*overflow-y:\s*auto/s);
   assert.match(mobileCss, /100dvh/);
-  assert.match(css, /\.hbg-local-ai-toast/);
+  assert.doesNotMatch(css, /\.hbg-local-ai-toast/);
+  assert.doesNotMatch(source, /hbg-local-ai-toast/);
 });
 
 test("CORE IA notifies download progress, completion and errors, and prevents duplicate install clicks", () => {

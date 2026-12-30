@@ -1,15 +1,15 @@
 .hbg-app-experience-restaurant{min-width:0;overflow:visible!important}
 .hbg-qr-restaurant{--qr-bg:#070b1a;--qr-panel:rgba(13,20,43,.86);--qr-border:rgba(133,153,255,.2);--qr-cyan:#22d3ee;color:#edf4ff;max-width:1120px;margin:0 auto;padding:18px;min-height:calc(100dvh - 64px);font-family:Inter,system-ui,sans-serif}
 .hbg-qr-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
-.hbg-qr-kicker{color:#9d7cff;font-size:10px;font-weight:800;letter-spacing:.14em}
 .hbg-qr-header h1{font-size:clamp(22px,4vw,30px);letter-spacing:.02em;white-space:nowrap;margin:5px 0}
 .hbg-qr-header p,.hbg-qr-restaurant-name small{color:#9ba9c6;font-size:12px;margin:0}
 .hbg-qr-local-badge{border:1px solid rgba(34,211,238,.3);border-radius:20px;padding:7px 11px;color:#67e8f9;font-size:10px;white-space:nowrap}
 .hbg-qr-restaurant-name{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--qr-border);border-radius:13px;background:var(--qr-panel);margin-bottom:12px}
 .hbg-qr-restaurant-name label,.hbg-qr-form label,.hbg-qr-order-panel>label{display:grid;gap:6px;font-size:11px;color:#aebbd4;flex:1}
 .hbg-qr-restaurant input,.hbg-qr-restaurant select,.hbg-qr-restaurant textarea{width:100%;min-width:0;border:1px solid rgba(139,158,207,.25);border-radius:9px;background:#090f22;color:#f1f5ff;padding:10px 11px;font:inherit;font-size:13px}
-.hbg-qr-tabs{display:flex;gap:7px;overflow-x:auto;padding:3px 0 10px;margin-bottom:10px}
+.hbg-qr-tabs{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:3px 0 10px;margin-bottom:10px}
 .hbg-qr-tabs button,.hbg-qr-restaurant button{min-height:40px;border:1px solid var(--qr-border);border-radius:10px;background:rgba(24,32,61,.88);color:#dbeafe;padding:8px 12px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.hbg-qr-tabs button{flex:0 0 auto;min-width:max-content}
 .hbg-qr-tabs button.active,.hbg-qr-restaurant button.primary,.hbg-qr-restaurant button[type=submit]{border-color:rgba(34,211,238,.55);background:linear-gradient(135deg,rgba(8,145,178,.28),rgba(124,58,237,.28));color:#a5f3fc}
 .hbg-qr-restaurant button:disabled{opacity:.4;cursor:not-allowed}
 .hbg-qr-restaurant button.quiet{background:transparent;color:#aab6cf}

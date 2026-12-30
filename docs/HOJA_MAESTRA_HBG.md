@@ -1,7 +1,8 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v2 · **Fecha:** 30-dic-2026  
+**Versión:** v3 · **Fecha:** 30-dic-2026  
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**HEAD de referencia al iniciar esta revisión:** `d2b576a62e32c3bbd1da1583913d4484a7f5d279`.
+**HEAD de referencia al iniciar B1:** `9fad4fa9a22b5aefe019b45415a13c8441bdad71`.  
+**Evidencia B1:** los cambios de esta iteración y esta hoja se incorporan en el mismo commit consolidado; el SHA exacto de ese commit queda registrado en la entrega y en el encabezado del PR #240 (autorreferencia no embebida en el blob para evitar un segundo commit).
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -22,7 +23,7 @@
 - [ ] Eliminar ECG, ondas, barras de puntos y garabatos CSS/SVG decorativos.
 - [ ] Identidad Lobo Nocturno; eliminar avatar de gatito y texto “Humberto Gómez Pedro”.
 - [ ] Eliminar estados iniciales “IA NO CONFIGURADA” e “INSTALAR IA LOCAL 271 MB”.
-- [ ] Eliminar overlay/círculo negro flotante que tape contenido o no se cierre.
+- [~] Retirado del DOM el único overlay de aplicación con anclaje fijo a la derecha localizado (`hbg-local-ai-toast`, `modules/universo.tsx`); sus reglas CSS también se eliminaron. No se localizó un FAB global adicional. Falta captura runtime para confirmar que corresponde al círculo observado.
 - [ ] Títulos y cabeceras en una línea; `white-space: nowrap` donde corresponda.
 - [ ] Evitar botones gigantes apilados; usar grids compactos, chips y controles agrupados.
 - [ ] Corregir todo texto cortado: “Reprodu ctor”, “Bibliote ca”, “Selecciona mús...”, “RECOMEN DACIONE S”, “ENFOCA DO”.
@@ -41,7 +42,7 @@
 - [ ] Módulos accesibles: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, QR RESTAURANT, PERFIL y ADN DIGITAL.
 - [ ] UNIVERSO MUSICAL debe abrir Biblioteca/Fuentes de VIBRA o su propia vista, no repetir VIBRA Home.
 - [ ] QR Restaurant no debe permanecer montado ni encimarse al navegar.
-- [ ] Cabecera compacta 48–52px: volver, título en una línea y ajustes. Eliminar botones cuadrados gigantes y botón ancho “VOLVER A UNIVERSO HBG”.
+- [x] Cabecera compacta 48–52px: volver integrado en una sola fila en Shell y HBG CORE; eliminado el botón ancho “VOLVER A UNIVERSO HBG”. Evidencia: archivos `ui/Shell.tsx`, `modules/universo.tsx` y CSS del commit B1.
 - [ ] Scroll vertical real en Home y todos los módulos, móvil y desktop.
 
 **Bloqueo confirmado en HEAD d2b576a:** `Shell.tsx` conserva VIBRA montada y oculta con `display:none`; `ModuleId` solo declara universo, instinto, vibra, restaurant y terminador. No hay módulos independientes registrados para Auto DJ, Perfil o ADN Digital. El acceso UNIVERSO MUSICAL en Home selecciona `vibra` sin cambiar explícitamente a Biblioteca/Fuentes. Estos requisitos siguen abiertos.
@@ -50,13 +51,13 @@
 - [ ] Topbar compacta: logo HBG, “UNIVERSO HBG” y ajustes.
 - [ ] Buscador “Buscar en el universo HBG...”.
 - [ ] Perfil Lobo Nocturno, Nivel 12, XP 1,250/2,000 y “Ver mi perfil →”; XP debe provenir de un estado definido, no de métricas inventadas.
-- [ ] Eliminar tarjeta “Progreso HBG / Sin datos / El progreso aparecerá...”.
-- [ ] Grid 2×2: INSTINTO, VIBRA, UNIVERSO MUSICAL y HBG CORE, con iconografía coherente y acciones reales.
+- [x] Eliminada la tarjeta/indicador “Progreso HBG / Sin datos / El progreso aparecerá...” del perfil Home.
+- [x] Las cuatro tarjetas conservan arte SVG propio y coherente (Lobo, VIBRA, cohete y núcleo HBG); verificación estática añadida a `uiRebuildVisual.test.mjs`.
 - [ ] AUTO DJ, QR RESTAURANT, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
-- [ ] Paneles compactos ADN Digital, Logros, Novedades y Estadísticas; vacíos breves.
-- [ ] Barra HBG CORE fija al fondo real o estática al final; nunca flotando a mitad del Home ni tapando tarjetas; incluir “Habla con HBG CORE”.
+- [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
+- [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
 
-**Bloqueo confirmado:** `UniversoLanding.tsx` aún contiene “Progreso HBG”, “Sin datos” y el mensaje “El progreso aparecerá…”. “Ver mi perfil” desplaza a un ancla dentro de Home, no abre módulo propio. El XP real no está conectado a una fuente verificada.
+**Estado B1:** la tarjeta de progreso y los bloques vacíos repetidos fueron retirados/compactados. El perfil sigue siendo un ancla dentro de Home; su módulo independiente pertenece a B2. El XP real continúa sin fuente verificada.
 
 ## 5. PERFIL Y ADN DIGITAL
 - [ ] Perfil como módulo/pantalla independiente, no ancla dentro de Home.
@@ -81,11 +82,11 @@
 - [ ] Cinco pestañas en una línea: Reproductor, Biblioteca, Playlists, Moods y Karaoke o Favoritos/Historial. Auto DJ no debe ser pestaña interna.
 - [ ] Playlists 2×2: Mi Mix, Fiesta PRO, Relax Time y Workout.
 - [ ] Moods en español: Feliz, Triste, Enfocado, Relax, Energía, Fiesta, Dormir, Workout, Nostalgia y Romántico.
-- [ ] Corregir texto “SUBIR LETRA / KARAOKE”.
+- [x] Texto visible “SUBIR LETRA / KARAOKE” confirmado en `vibra.tsx`; se conserva y se refuerza el ajuste sin corte de las pestañas.
 - [ ] Una sola instancia global de audio; nunca pausar automáticamente; persistir pista, posición, cola, volumen y mood.
 - [ ] “Escucha” y “Stop” integrados en controles; PTT >3s para comandos de voz.
 
-**Bloqueo confirmado:** `vibra.tsx` declara pestaña `dj` con etiqueta “Fiesta / Auto DJ” y la describe como cabina interna. Existen código de mezcla/decks y persistencia local, pero continuidad y controles por voz requieren E2E. La pestaña Auto DJ debe separarse del módulo VIBRA.
+**Estado B1:** las etiquetas “Reproductor” y “Biblioteca” quedan en una sola línea con scroll horizontal en la barra inferior. “SUBIR LETRA / KARAOKE” ya estaba correctamente escrito y queda cubierto por test. La pestaña “Fiesta / Auto DJ” se conserva deliberadamente para no invadir B3.
 
 ## 8. BIBLIOTECA COMPARTIDA VIBRA ↔ AUTO DJ
 - [ ] Un store local compartido (localStorage/IndexedDB) consumido por ambos módulos.
@@ -116,14 +117,14 @@
 - [ ] Escucha/Apagar escucha y Stop/Pausar respuesta visibles.
 - [ ] PTT >3s: mantener, hablar, soltar, transcribir, completar input y enviar.
 - [ ] Fallback STT claro; TTS con ducking −12 dB sin pausar música.
-- [ ] Pestañas completas y desplazables: Core IA, Memoria, Mood, Recomendaciones, Nodos, Sincronización y Universo HBG.
-- [ ] Input completo y usable.
+- [x] Pestañas HBG CORE en una fila con scroll horizontal y palabras completas.
+- [x] Input HBG CORE con altura mínima 50px y padding vertical reforzado.
 
 **Estado:** código incorpora estado local-first, PTT en composer y ducking TTS −12 dB. No se han validado micrófono, STT/TTS ni continuidad en dispositivo. No se certifica LLM generativo instalado localmente.
 
 ## 11. QR RESTAURANT — T7 MVP LOCAL
 - [x] MVP local en código: Carta editable, Mesas, Pedidos con estados, Cocina/Caja, QR local y persistencia por dispositivo. Archivos: `qrRestaurant.tsx`, `qrRestaurantCore.ts`, tests y CSS.
-- [ ] Corregir cabecera/tabs para evitar texto cortado y permitir scroll horizontal.
+- [x] Eliminado el kicker duplicado “UNIVERSO HBG · T7”; tabs Carta/Mesas/Pedidos/Cocina-Caja conservan ancho intrínseco y scroll horizontal.
 - [ ] Módulo aislado: no quedar montado/encimado al navegar.
 - [ ] Mantener visible la limitación: pedido se guarda en el dispositivo que lo crea; no existe sync multi-dispositivo/backend.
 
@@ -184,5 +185,5 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Incrementar versión v2 → v3 en la próxima actualización.
+- Versión actual v3. Incrementar v3 → v4 en la próxima actualización.
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
