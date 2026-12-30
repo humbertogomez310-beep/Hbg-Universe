@@ -131,7 +131,7 @@ test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remot
   assert.equal(getAIStatusLabel("ready", false, "", "webllm", "SmolLM2-360M-Instruct-q4f32_1-MLC"), "IA LOCAL · SmolLM2-360M · WebGPU");
   assert.equal(getAIStatusLabel("idle", true, "gpt-model"), "IA REMOTA · gpt-model");
   assert.equal(getAIStatusLabel("loading", true, "gpt-model"), "IA LOCAL PREPARANDO · IA REMOTA · gpt-model");
-  assert.equal(getAIStatusLabel("idle", false), "HBG CORE LISTO · MOTOR GENERATIVO OPCIONAL");
+  assert.equal(getAIStatusLabel("idle", false), "HBG CORE LISTO · IA LIGERA LOCAL ACTIVA");
   assert.equal(getAIStatusLabel("loading", false), "IA LOCAL PREPARANDO");
   assert.equal(getAIStatusLabel("error", true, "gpt-model"), "IA REMOTA · gpt-model · IA LOCAL NO DISPONIBLE");
   assert.equal(getAIStatusLabel("error", false), "IA LOCAL ERROR");
