@@ -7,11 +7,11 @@ const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "
 const instinto = await readFile(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
 const instintoStyles = await readFile(new URL("./instinto-cosmic.css", import.meta.url), "utf8");
 
-test("visual rebuild provides mobile-first sans typography, glass surfaces and compact fixed primary navigation", () => {
+test("visual rebuild provides mobile-first sans typography, glass surfaces and compact in-flow primary navigation", () => {
   assert.match(styles, /Inter, ui-sans-serif, system-ui/);
   assert.match(styles, /backdrop-filter:\s*blur/);
   assert.match(styles, /@media\s*\(max-width:\s*600px\)/);
-  assert.match(styles, /position:fixed!important/);
+  assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\][\s\S]*?position:sticky!important/);
   assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\]/);
   assert.match(styles, /vibra-subscreen-header/);
 });
@@ -123,4 +123,15 @@ test("mobile Home removes the duplicate shell toolbar, separates the profile fro
   assert.match(css, /overflow:visible!important; padding:0!important/);
   assert.match(css, /\.hbg-home-core-bar \{\s*position:relative!important/);
   assert.match(css, /\.hbg-home-moon,\.hbg-home-mountains,\.hbg-home-lake \{ display:none/);
+});
+
+
+test("document and shell provide natural vertical scrolling on mobile and desktop", async () => {
+  const cyber = await readFile(new URL("./cyber.css", import.meta.url), "utf8");
+  const reference = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
+  assert.match(cyber, /html,[\s\S]*?overflow-y:\s*auto/);
+  assert.match(cyber, /\.hbg-shell[\s\S]*?height:\s*auto/);
+  assert.match(reference, /STRUCTURAL SCROLL CONTRACT/);
+  assert.match(reference, /\.hbg-main \{[\s\S]*?overflow:visible!important/);
+  assert.match(reference, /\.hbg-app-experience:not\(\.hbg-app-experience-core\)[\s\S]*?overflow:visible!important/);
 });

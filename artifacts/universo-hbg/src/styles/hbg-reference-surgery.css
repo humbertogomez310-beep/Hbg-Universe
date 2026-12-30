@@ -278,3 +278,22 @@
 @media(max-width:390px) {
   .hbg-home-app-grid,.hbg-home-info-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
 }
+
+
+/* === STRUCTURAL SCROLL CONTRACT — document owns vertical navigation === */
+html, body, #root { min-height:100%; height:auto!important; overflow-x:hidden!important; overflow-y:auto!important; }
+.hbg-shell { min-height:100dvh!important; height:auto!important; max-height:none!important; width:100%!important; overflow:visible!important; grid-template-rows:auto minmax(0,1fr)!important; }
+.hbg-main { min-width:0!important; min-height:0!important; height:auto!important; overflow:visible!important; overscroll-behavior:auto!important; touch-action:pan-y; }
+.hbg-panel:not(:has(.hbg-core-module-chat)) { height:auto!important; min-height:0!important; overflow:visible!important; }
+.module-enter,.hbg-app-experience:not(.hbg-app-experience-core) { height:auto!important; min-height:0!important; overflow:visible!important; }
+.hbg-main:has(.hbg-home-dashboard) { height:auto!important; min-height:0!important; overflow:visible!important; overscroll-behavior:auto!important; }
+.hbg-home-core-bar { position:relative!important; inset:auto!important; z-index:2!important; }
+.hbg-vibra-pro { height:auto!important; min-height:0!important; overflow:visible!important; padding-bottom:16px!important; }
+.hbg-scanlines { display:none!important; }
+.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] { position:sticky!important; left:auto!important; right:auto!important; bottom:0!important; transform:none!important; width:min(100%,760px)!important; margin:16px auto 0!important; z-index:20!important; }
+@media(max-width:800px) {
+ .hbg-shell { display:flex!important; flex-direction:column!important; min-height:100dvh!important; height:auto!important; }
+ .hbg-shell>.hbg-main { flex:1 0 auto!important; width:100%!important; height:auto!important; min-height:0!important; overflow:visible!important; }
+ .hbg-main>.hbg-panel { width:100%!important; height:auto!important; min-height:0!important; overflow:visible!important; }
+ .hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] { width:100%!important; border-radius:14px!important; }
+}

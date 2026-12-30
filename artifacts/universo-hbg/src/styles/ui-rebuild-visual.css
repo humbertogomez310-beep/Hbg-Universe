@@ -58,11 +58,11 @@
 .hbg-vibra-pro .vibra-party-entry { border-radius:17px!important;border:1px solid rgba(255,72,211,.42)!important;background:linear-gradient(105deg,rgba(90,29,131,.45),rgba(13,33,75,.66))!important;box-shadow:0 12px 28px rgba(88,40,168,.16)!important; }
 .hbg-vibra-pro .vibra-subnav { display:none!important; }
 .hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] {
-  position:fixed!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;
-  width:min(100vw,760px)!important;z-index:100!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  gap:4px!important;margin:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
-  border:1px solid rgba(98,184,255,.22)!important;border-radius:20px 20px 0 0!important;
-  background:rgba(5,9,25,.92)!important;backdrop-filter:blur(24px)!important;box-shadow:0 -12px 34px rgba(0,0,0,.35)!important;
+  position:sticky!important;left:auto!important;right:auto!important;bottom:0!important;transform:none!important;
+  width:min(100%,760px)!important;z-index:20!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:4px!important;margin:16px auto 0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
+  border:1px solid rgba(98,184,255,.22)!important;border-radius:16px!important;
+  background:rgba(5,9,25,.92)!important;backdrop-filter:blur(24px)!important;box-shadow:0 8px 24px rgba(0,0,0,.24)!important;
 }
 .hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] button {
   min-height:54px!important;padding:5px 2px!important;border-radius:12px!important;font-size:clamp(9px,2.5vw,11px)!important;font-weight:650!important;

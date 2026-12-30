@@ -31,14 +31,15 @@ test("one Modo Fiesta control contains the single DJ console; Auto DJ is an inte
   assert.doesNotMatch(modeGrid, /<strong>AUTO DJ<\/strong>/);
   assert.match(source, /AUTO DJ CONDUCE LA MEZCLA/);
   assert.match(source, /MODO FIESTA PRO/);
-  assert.match(source, /<VisualizerBars active=\{isPlaying\}/);
+  assert.match(source, /className="vibra-dj-stage-foot"/);
+  assert.doesNotMatch(source, /VisualizerBars|vibra-dj-spectrum|vibra-energy-wave/);
 });
 
 test("Auto DJ applies bounded tempo matching only after the next deck is prepared", () => {
   assert.match(source, /engine\.setIncomingTempoMatch\(currentBpm, nextBpm\)/);
   assert.match(source, /bpmConfidence \?\? 0\) >= 0\.4/);
   assert.match(source, /AJUSTE TEMPO/);
-  assert.match(source, /alineación de fase\/beat-grid.*no están implementados/);
+  assert.doesNotMatch(source, /alineación de fase\/beat-grid.*no están implementados/);
 });
 test("DJ stage telemetry wraps on mobile instead of overflowing", () => {
   assert.match(djStyles, /\.vibra-dj-stage-foot\s*\{[^}]*flex-wrap:\s*wrap/s);
@@ -57,15 +58,13 @@ test("VIBRA sub-screens stay isolated and return to Player instead of repeating 
   assert.doesNotMatch(source, /aria-label="Reproductor compacto"/);
 });
 
-test("Auto DJ has fixed 10-second back/play/forward controls above the visualizer", () => {
+test("Auto DJ has accessible 10-second back/play/forward controls inside the stage before its status footer", () => {
   const stageIndex = source.indexOf('<div className="vibra-dj-stage">');
-  const stageTopEnd = source.indexOf('</div>', source.indexOf('<div className="vibra-dj-stage-top">', stageIndex)) + '</div>'.length;
-  const controlsIndex = source.indexOf('aria-label="Controles de reproducción y navegación de Auto DJ"', stageTopEnd);
-  const spectrumIndex = source.indexOf('<div className="vibra-dj-spectrum">', stageTopEnd);
-  const controls = source.slice(controlsIndex, spectrumIndex);
+  const controlsIndex = source.indexOf('aria-label="Controles de reproducción y navegación de Auto DJ"', stageIndex);
+  const stageFootIndex = source.indexOf('<div className="vibra-dj-stage-foot">', stageIndex);
+  const controls = source.slice(controlsIndex, stageFootIndex);
   assert.ok(stageIndex >= 0, "DJ stage exists");
-  assert.ok(stageTopEnd > stageIndex, "player header exists");
-  assert.ok(controlsIndex > stageTopEnd && controlsIndex < spectrumIndex, "transport controls stay directly below the player header and before the visualizer");
+  assert.ok(controlsIndex > stageIndex && controlsIndex < stageFootIndex, "transport controls stay inside the stage before status telemetry");
   assert.match(controls, /aria-label="Retroceder 10 segundos"/);
   assert.match(controls, /aria-label=\{isPlaying \? "Pausar música" : "Reproducir música"\}/);
   assert.match(controls, /aria-label="Adelantar 10 segundos"/);

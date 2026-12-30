@@ -131,7 +131,7 @@ test("getAIStatusLabel devuelve etiqueta para cada estado y disponibilidad remot
   assert.equal(getAIStatusLabel("ready", false, "", "webllm", "SmolLM2-360M-Instruct-q4f32_1-MLC"), "IA LOCAL · SmolLM2-360M · WebGPU");
   assert.equal(getAIStatusLabel("idle", true, "gpt-model"), "IA REMOTA · gpt-model");
   assert.equal(getAIStatusLabel("loading", true, "gpt-model"), "IA LOCAL PREPARANDO · IA REMOTA · gpt-model");
-  assert.equal(getAIStatusLabel("idle", false), "IA NO CONFIGURADA");
+  assert.equal(getAIStatusLabel("idle", false), "HBG CORE LISTO · MOTOR GENERATIVO OPCIONAL");
   assert.equal(getAIStatusLabel("loading", false), "IA LOCAL PREPARANDO");
   assert.equal(getAIStatusLabel("error", true, "gpt-model"), "IA REMOTA · gpt-model · IA LOCAL NO DISPONIBLE");
   assert.equal(getAIStatusLabel("error", false), "IA LOCAL ERROR");
@@ -355,12 +355,13 @@ test("CORE header identifies the actual local model/engine or remote model", () 
   assert.match(source, /\{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
 });
 
-test("CORE IA uses a compact install banner and a viewport-flexible internal message scroller", () => {
+test("CORE IA keeps model preparation optional and the chat history independently scrollable", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
   const mobileCss = readFileSync(new URL("../styles/mobile.css", import.meta.url), "utf8");
-  assert.match(source, /className="hbg-ai-install-banner"/);
-  assert.match(source, /Puede consumir datos móviles/);
+  assert.match(source, /className="hbg-ai-optional-setup"/);
+  assert.match(source, /Preparar motor generativo/);
+  assert.doesNotMatch(source, /≈271 MB|≈880 MB|IA local sin preparar/);
   assert.doesNotMatch(source, /Descarga inicial por WiFi|Solo WiFi|WiFi obligatorio/i);
   assert.match(source, /className="hbg-ai-progress-banner"/);
   assert.match(source, /className="hbg-core-chat-messages"/);

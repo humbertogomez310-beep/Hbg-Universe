@@ -597,3 +597,47 @@ No implementar hasta el OK explícito del OWNER. Estas propuestas quedan registr
 - **P-030 — Centro de privacidad y permisos por módulo.** Mostrar estado del micrófono, IA local, fuentes remotas y sincronización; acción de revocar por función. Impacto alto en confianza y claridad; esfuerzo medio.
 - **P-031 — Diagnóstico de reproducción de un toque.** Reportar fuente, códec, permiso, pista/cola y motivo de error con diagnóstico local exportable, sin secretos. Impacto alto en soporte; esfuerzo medio.
 - **P-032 — Recuperación segura de sesión.** Guardar checkpoint local de cola/posición y ofrecer restaurar tras crash/actualización sin iniciar audio automáticamente. Impacto alto en continuidad y control; esfuerzo medio.
+
+
+## PLAN CORREGIDO DEFINITIVO — corrección estructural y evidencia (2026-12-30)
+
+- Rama: `hbg/ui-rebuild-real`; PR #240 Draft/open/unmerged. No tocar PR #194/#210, Neon compartido, Render ni Producción. Presupuesto incremental $0.
+- Base inspeccionada: `6eced21658f8d20a216d0c54d0b406f70467120e`.
+- Causa raíz confirmada: `cyber.css` bloqueaba scroll en `html/body/#root` con `height:100%; overflow:hidden`, y en `.hbg-shell` con `height:100vh; overflow:hidden`. El hotfix anterior solo alcanzaba Home.
+- Corrección incluida: documento como dueño del scroll vertical; shell, main, paneles y módulos con altura natural y overflow visible. Tabs VIBRA sticky en flujo, no fixed. Se conserva el scroll interno del chat HBG Core.
+- Navegación real ya existente en `Shell.tsx` mediante `selectModule`, `hbgCore.setModule`, `universe.navigate`; tabs de VIBRA mediante `PRIMARY_NAV_ITEMS`/ `setView`. Se actualizan pruebas estáticas, no se declara E2E táctil.
+- Overlay de scanlines se desactiva. No se encontró captura de referencia insertada como fondo/UI en los archivos inspeccionados. El círculo negro flotante de la captura no se atribuye a la app sin identificarlo.
+- HBG Core: estado idle `HBG CORE LISTO · MOTOR GENERATIVO OPCIONAL`; banner inicial 271/880 MB sustituido por disclosure cerrado para preparar generación bajo demanda. Esto no certifica LLM preinstalado; comandos y acciones locales funcionan separadamente del modelo generativo.
+- PWA: Service Worker pasa a `hbg-pwa-v20` para invalidar caché anterior.
+- CI previo SHA `6eced216...`: FALLÓ en tres aserciones obsoletas de VIBRA (visualizador retirado, nota beat-grid retirada y posición de controles antigua). Las pruebas se alinean con la implementación actual; no se altera el resultado histórico.
+
+### T1–T12: estado honesto
+| Tarea | Estado | Evidencia / bloqueo |
+|---|---|---|
+| T1 | PARCIAL / bloqueada | Infraestructura existente; Render Free sin tarjeta no verificado. Esta iteración no toca infraestructura. |
+| T2 | INTEGRADA / regresión CI pendiente | Authority integrada según historial; sin cambios aquí. |
+| T3 | INTEGRADA / E2E pendiente | Core/Mediador integrado; voz E2E pendiente. |
+| T4 | INTEGRADA / fuera de alcance | Terminador/Code Tools preservados. |
+| T5 | UI RECHAZADA / reconstrucción | VIBRA requiere E2E móvil, continuidad y Auto DJ real. |
+| T6 | UI RECHAZADA / reconstrucción | INSTINTO requiere recorrido/capturas. |
+| T7 | SOLO ESPECIFICACIÓN | QR Restaurant operativo no implementado. |
+| T8 | CONTRATO, NO E2E | STT/TTS físico, PTT >3s, Stop y sync consentido pendientes. |
+| T9 | UI RECHAZADA / reconstrucción | Home sigue en reconstrucción. |
+| T10 | BLOQUEADA | CI anterior rojo; APK congelado; QA y capturas reales pendientes. |
+| T11 | PENDIENTE | Borradores legales completos pendientes. |
+| T12 | PENDIENTE | Plan negocio/distribución pendiente; sin pagos ni servicios. |
+
+### Features obligatorias — continuidad
+| ID | Requisito | Estado | Evidencia |
+|---|---|---|---|
+| F-001 | Escucha/Apagar escucha visible | PENDIENTE E2E | `VoiceCommandBar.tsx`; control actual no certificado como toggle solicitado. |
+| F-008 | PTT >3s y envío automático | PENDIENTE | Composer `universo.tsx` sin handlers pointer down/up. |
+| F-009 | Una instancia de audio/continuidad | EN CÓDIGO, E2E pendiente | `audioManager.ts`, `vibra.tsx`. |
+| F-010 | Auto DJ/decks/crossfade | EN CÓDIGO, E2E pendiente | `djMixEngine.ts`, `vibra.tsx`. |
+| F-014 | STOP HBG Core | EN CÓDIGO, E2E pendiente | `VoiceCommandBar.tsx`, `handleStop`. |
+| F-004/005/006 | Audius/Jamendo/SoundCloud | EN CÓDIGO CON LÍMITES | Jamendo requiere client_id; SoundCloud es enlace externo. |
+| F-007 | Importar letras Karaoke | EN CÓDIGO, E2E pendiente | `karaokeLyrics.ts`, `vibra.tsx`. |
+| F-012 | IA ligera/lazy/sin reposo | PARCIAL, NO CERTIFICADA | motores lazy/Worker; no LLM empaquetado por defecto; ya no se exige descarga al abrir Core. |
+
+- Capturas reales Home/INSTINTO/VIBRA/Core, scroll táctil, PTT, fuentes, Auto DJ, Karaoke y STOP: pendientes E2E.
+- Sin APK, merge, deploy Production, servicios de pago ni cambios de Neon/Render.

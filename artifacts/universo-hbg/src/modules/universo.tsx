@@ -708,17 +708,14 @@ export function UniversoModule() {
             </Button>
           </div>
           {shouldShowInstallBanner(localAIStatus.state, installReminderChecked ? installReminderUntil : undefined) && (
-            <div className="hbg-ai-install-banner" role="status">
-              <span className="hbg-ai-install-mark" aria-hidden="true">◎</span>
-              <div className="hbg-ai-install-copy">
-                <strong>IA local sin preparar</strong>
-                <span>{localAICapability?.supported ? "≈880 MB · WebGPU" : "≈271 MB · CPU"} · Puede consumir datos móviles</span>
+            <details className="hbg-ai-optional-setup">
+              <summary>Motor generativo opcional · preparar solo si lo necesitas</summary>
+              <div className="hbg-ai-optional-setup-copy">
+                Las órdenes locales, navegación y controles de HBG CORE están disponibles sin descargar un modelo. La generación abierta se prepara únicamente cuando tú la solicitas.
+                <button type="button" className="hbg-btn hbg-btn-ghost" onClick={handleInstallLocalAI} disabled={localAIStatus.state === "loading"}>Preparar motor generativo</button>
+                <button type="button" className="hbg-btn hbg-btn-ghost" onClick={rememberInstallLater}>Recordar más tarde</button>
               </div>
-              <button type="button" className="hbg-btn hbg-btn-primary hbg-ai-install-action" onClick={handleInstallLocalAI} disabled={localAIStatus.state === "loading"}>
-                Instalar IA local
-              </button>
-              <button type="button" className="hbg-ai-dismiss" onClick={rememberInstallLater} aria-label="Recordar más tarde" title="Recordar más tarde">×</button>
-            </div>
+            </details>
           )}
           {localAIStatus.state === "ready" && localAIStatus.engine === "wllama" && (
             <div className="hbg-ai-ready-pill" role="status">● IA LOCAL ACTIVA · CPU <span>Generación puede ser lenta en este dispositivo.</span></div>
