@@ -111,3 +111,16 @@ test("Home does not present Logs HBG as a destination when no logs screen is imp
   assert.doesNotMatch(landing, /Logs HBG|Laboratorio HBG/);
   assert.match(landing, /NOVEDADES/);
 });
+
+
+test("mobile Home removes the duplicate shell toolbar, separates the profile from the hero, and never paints fake XP progress", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
+  assert.match(landing, /hbg-home-hero-row/);
+  assert.match(landing, /hbg-home-profile-no-progress/);
+  assert.doesNotMatch(landing, /hbg-home-xp-track/);
+  assert.match(css, /\.hbg-shell:has\(\.hbg-home-dashboard\) > \.hbg-topbar \{ display:none/);
+  assert.match(css, /overflow:visible!important; padding:0!important/);
+  assert.match(css, /\.hbg-home-core-bar \{\s*position:relative!important/);
+  assert.match(css, /\.hbg-home-moon,\.hbg-home-mountains,\.hbg-home-lake \{ display:none/);
+});
