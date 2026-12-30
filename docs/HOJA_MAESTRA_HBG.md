@@ -1,5 +1,5 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v3 · **Fecha:** 30-dic-2026  
+**Versión:** v4 · **Fecha:** 30-dic-2026  
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
 **HEAD de referencia al iniciar B1:** `9fad4fa9a22b5aefe019b45415a13c8441bdad71`.  
 **Evidencia B1:** los cambios de esta iteración y esta hoja se incorporan en el mismo commit consolidado; el SHA exacto de ese commit queda registrado en la entrega y en el encabezado del PR #240 (autorreferencia no embebida en el blob para evitar un segundo commit).
@@ -23,7 +23,7 @@
 - [ ] Eliminar ECG, ondas, barras de puntos y garabatos CSS/SVG decorativos.
 - [ ] Identidad Lobo Nocturno; eliminar avatar de gatito y texto “Humberto Gómez Pedro”.
 - [ ] Eliminar estados iniciales “IA NO CONFIGURADA” e “INSTALAR IA LOCAL 271 MB”.
-- [~] Retirado del DOM el único overlay de aplicación con anclaje fijo a la derecha localizado (`hbg-local-ai-toast`, `modules/universo.tsx`); sus reglas CSS también se eliminaron. No se localizó un FAB global adicional. Falta captura runtime para confirmar que corresponde al círculo observado.
+- [DESCARTADO — externo Vercel Preview Toolbar] El círculo negro flotante de Preview corresponde a la barra externa de Vercel; no es código HBG y no debe tocarse.
 - [ ] Títulos y cabeceras en una línea; `white-space: nowrap` donde corresponda.
 - [ ] Evitar botones gigantes apilados; usar grids compactos, chips y controles agrupados.
 - [ ] Corregir todo texto cortado: “Reprodu ctor”, “Bibliote ca”, “Selecciona mús...”, “RECOMEN DACIONE S”, “ENFOCA DO”.
@@ -57,7 +57,7 @@
 - [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
 - [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
 
-**Estado B1:** la tarjeta de progreso y los bloques vacíos repetidos fueron retirados/compactados. El perfil sigue siendo un ancla dentro de Home; su módulo independiente pertenece a B2. El XP real continúa sin fuente verificada.
+**Estado B1:** la tarjeta de progreso y los bloques vacíos repetidos fueron retirados/compactados. La barra HBG CORE permanece al final del Home sin cubrir contenido. QR Restaurant se integra como ficha de módulo en v4; el chip del footer se elimina. Perfil independiente pertenece a B2. XP real sigue sin fuente verificada.
 
 ## 5. PERFIL Y ADN DIGITAL
 - [ ] Perfil como módulo/pantalla independiente, no ancla dentro de Home.
@@ -86,7 +86,7 @@
 - [ ] Una sola instancia global de audio; nunca pausar automáticamente; persistir pista, posición, cola, volumen y mood.
 - [ ] “Escucha” y “Stop” integrados en controles; PTT >3s para comandos de voz.
 
-**Estado B1:** las etiquetas “Reproductor” y “Biblioteca” quedan en una sola línea con scroll horizontal en la barra inferior. “SUBIR LETRA / KARAOKE” ya estaba correctamente escrito y queda cubierto por test. La pestaña “Fiesta / Auto DJ” se conserva deliberadamente para no invadir B3.
+**Estado B1:** “SUBIR LETRA / KARAOKE”, “Recomendaciones”, “Enfocado”, “Reproductor” y “Biblioteca” están completos en código. El contrato v4 añade consola fullscreen y controles icon-only; Auto DJ como módulo sigue congelado para B3.
 
 ## 8. BIBLIOTECA COMPARTIDA VIBRA ↔ AUTO DJ
 - [ ] Un store local compartido (localStorage/IndexedDB) consumido por ambos módulos.
@@ -118,13 +118,14 @@
 - [ ] PTT >3s: mantener, hablar, soltar, transcribir, completar input y enviar.
 - [ ] Fallback STT claro; TTS con ducking −12 dB sin pausar música.
 - [x] Pestañas HBG CORE en una fila con scroll horizontal y palabras completas.
-- [x] Input HBG CORE con altura mínima 50px y padding vertical reforzado.
+- [x] Input HBG CORE reforzado a 58px en v4; placeholder PTT sin corte vertical.
 
-**Estado:** código incorpora estado local-first, PTT en composer y ducking TTS −12 dB. No se han validado micrófono, STT/TTS ni continuidad en dispositivo. No se certifica LLM generativo instalado localmente.
+**Estado:** código incorpora estado local-first, PTT en composer y ducking TTS −12 dB. TTS Preview muestra “SALIDA: síntesis de voz no disponible” por limitación Web Speech API del navegador; [~] pendiente de prueba en APK Android real. Micrófono, STT/TTS y continuidad E2E aún no validados. No se certifica LLM generativo instalado localmente.
 
 ## 11. QR RESTAURANT — T7 MVP LOCAL
 - [x] MVP local en código: Carta editable, Mesas, Pedidos con estados, Cocina/Caja, QR local y persistencia por dispositivo. Archivos: `qrRestaurant.tsx`, `qrRestaurantCore.ts`, tests y CSS.
-- [x] Eliminado el kicker duplicado “UNIVERSO HBG · T7”; tabs Carta/Mesas/Pedidos/Cocina-Caja conservan ancho intrínseco y scroll horizontal.
+- [x] Eliminado el kicker duplicado “UNIVERSO HBG · T7”; tab “Cocina” completa y grid responsive 2×2 móvil.
+- [x] QR Restaurant como ficha principal Home; chip de QR retirado del footer HBG CORE (contrato v4).
 - [ ] Módulo aislado: no quedar montado/encimado al navegar.
 - [ ] Mantener visible la limitación: pedido se guarda en el dispositivo que lo crea; no existe sync multi-dispositivo/backend.
 
@@ -141,7 +142,7 @@
 | T6 INSTINTO | [~] Parcial | Quick grid y cabecera en código; QA pendiente. |
 | T7 QR Restaurant | [~] MVP local | Funciones locales incorporadas; layout y pruebas reales pendientes. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
-| T9 Home | [~] Parcial | Topbar/grid/perfil visual; tarjeta de progreso y navegación Perfil pendientes. |
+| T9 Home | [~] Parcial | QR Restaurant en grid Home y tarjeta de progreso retirada; Perfil como módulo sigue congelado en B2. |
 | T10 QA/APK/publicación | [ ] Pendiente | CI queued; APK queued sin artefacto; capturas E2E no disponibles. |
 | T11 Legal | [~] Borrador | `docs/LEGAL/README.md`; requiere datos OWNER y revisión legal. |
 | T12 Negocio | [~] Borrador | `docs/NEGOCIO/README.md`; requiere validación del negocio. |
@@ -168,13 +169,17 @@
 | F-017 | Auto DJ como módulo independiente | [ ] Pendiente |
 | F-018 | Biblioteca compartida VIBRA ↔ Auto DJ | [ ] Pendiente de desacoplar/validar |
 | F-019 | Modo Radio Auto DJ | [ ] Pendiente |
+| F-020 | VIBRA fullscreen futurista sin bordes laterales | [~] Código v4; QA visual pendiente
+| F-021 | Botones icono VIBRA con aria-label/title en español | [~] Código v4; E2E accesible pendiente
+| F-022 | Animaciones suaves y prefers-reduced-motion | [~] CSS v4; FPS runtime no medido
 
 ## 14. EVIDENCIA Y CIERRE
 - [ ] SHA final con CI verde y URL de ejecución exitosa.
-- [ ] APK debug descargable, generado desde el mismo SHA.
+- [ ] APK debug descargable, generado desde el mismo SHA (run #1049 o actualizado).
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
 - [ ] Actualizar esta hoja y `ESTADO_HBG.md` con evidencias concretas.
+- [~] Capturas runtime Home/VIBRA/Core/QR no disponibles desde este entorno; QA visual pendiente.
 - [x] PR #240 permanece Draft y sin fusionar.
 - [x] Esperar la frase literal: `APRUEBO UI Y CIERRE: [SHA]`.
 
@@ -185,5 +190,21 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Versión actual v3. Incrementar v3 → v4 en la próxima actualización.
+- Versión actual v4 (contrato OWNER 30-dic-2026).
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
+
+## 16. CONTRATO OWNER — CIERRE B1 + REDISEÑO VIBRA v4 (2026-12-30)
+- [DESCARTADO — externo Vercel Preview Toolbar] Círculo negro flotante identificado por OWNER como toolbar externo de Preview; no es código HBG.
+- B1 confirmaciones OWNER preservadas: barra HBG CORE al final del flujo, tarjeta Progreso HBG retirada, artes Home consistentes, estados vacíos compactos, kicker QR retirado, labels Core/VIBRA completos, IA ligera local activa, Escucha/Stop y PTT >3s en código.
+- [x] Monograma HBG en una línea; avatar “Lobo Nocturno / Explorador HBG”; ajustes Home táctiles 44×44.
+- [x] QR Restaurant tarjeta Home; chip QR del footer eliminado. Grid desktop 3 columnas, móvil 2+2+1.
+- [~] Consola VIBRA single-piece, artwork radial, iconos con aria-label/title, accesos compactos sin duplicación Cola; código, QA visual runtime pendiente.
+- [x] Bordes laterales decorativos retirados con override en `src/styles/vibra-pro-polish.css`; border-left/right 0 en `.vibra-player-card` y `.vibra-visualizer-stage`.
+- [~] Motion solo en reproducción + pestaña visible + módulo activo; visibilitychange y prefers-reduced-motion considerados. FPS no medido.
+- [x] Input Core 58px y header chat [←] HBG CORE en fila.
+- [x] Tabs QR Carta/Mesas/Pedidos/Cocina en grid 2×2 móvil.
+- [~] TTS Preview limitado por Web Speech API; APK Android real pendiente.
+- [ ] CI verde y APK debug del SHA v4 pendientes de workflows.
+- B2/B3/B4/B5 congelados.
+
+**Versión actual: v4.**

@@ -247,3 +247,44 @@ test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder
  assert.doesNotMatch(source,/PENDIENTE/);
  assert.doesNotMatch(source,/0 PISTAS LOCALES/);
 });
+
+test("VIBRA v4 accessible console keeps controls and removes duplicate player queue", () => {
+ assert.match(source,/vibra-player-controls/);
+ assert.match(source,/aria-label=\{shuffleEnabled \? "Desactivar reproducción aleatoria"/);
+ assert.match(source,/aria-label="Reproducir pista anterior"/);
+ assert.match(source,/aria-label=\{isPlaying \? "Pausar música" : "Reproducir música"\}/);
+ assert.match(source,/aria-label="Reproducir pista siguiente"/);
+ assert.match(source,/aria-label=\{repeatMode === "off" \? "Activar repetición"/);
+ assert.match(source,/aria-label="Abrir Karaoke"/);
+ assert.match(source,/aria-label="Abrir Letra y detalles"/);
+ assert.match(source,/aria-label="Abrir Cola del reproductor"/);
+ assert.match(source,/aria-label="Abrir Favoritos e historial"/);
+ assert.doesNotMatch(source,/COLA DEL REPRODUCTOR/);
+ assert.match(source,/data-visualizer-active=\{isPlaying && visualizerVisible && vibraModuleActive/);
+});
+test("VIBRA v4 motion honors visibility and reduced motion", () => {
+ assert.ok(vibraStyles.includes('.vibra-visualizer-stage[data-visualizer-active="true"]::before'));
+ assert.match(vibraStyles,/vibra-play-pulse/);
+ assert.match(vibraStyles,/vibra-progress-shimmer/);
+ assert.match(vibraStyles,/prefers-reduced-motion:reduce/);
+ assert.match(vibraStyles,/max-width:560px/);
+ assert.match(vibraStyles,/border-left:0!important;border-right:0!important/);
+});
+test("Home v4 QR card and label remove the footer chip", () => {
+ const landing=readFileSync(new URL("../components/UniversoLanding.tsx",import.meta.url),"utf8");
+ const homeStyles=readFileSync(new URL("../styles/owner-clean-ui.css",import.meta.url),"utf8");
+ assert.match(landing,/id: "restaurant", title: "QR RESTAURANT"/);
+ assert.match(landing,/QrRestaurantArtwork/);
+ assert.match(landing,/Lobo Nocturno/);
+ assert.match(landing,/Explorador HBG/);
+ assert.doesNotMatch(landing,/hbg-home-restaurant-link/);
+ assert.match(homeStyles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+ assert.match(homeStyles,/hbg-home-app-restaurant/);
+ assert.match(homeStyles,/min-width:44px!important;min-height:44px!important/);
+});
+test("QR Cocina tab is complete and mobile tab grid is two by two", () => {
+ const qrSource=readFileSync(new URL("./qrRestaurant.tsx",import.meta.url),"utf8");
+ const qrStyles=readFileSync(new URL("../styles/qr-restaurant.css",import.meta.url),"utf8");
+ assert.match(qrSource,/\["kitchen","Cocina"\]/);
+ assert.match(qrStyles,/@media\(max-width:720px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});

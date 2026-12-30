@@ -693,7 +693,7 @@ export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
         <span className="mod-icon">◈</span>
         <div className="mod-title-group">
           <div className="mod-title">HBG CORE</div>
-          <div className="mod-subtitle">// orquestación local — comandos, memoria y módulos conectados</div>
+          <div className="mod-subtitle">CROSS-UNIVERSE INTELLIGENCE · comandos, memoria y módulos conectados</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           <span className="hbg-badge" role="status">

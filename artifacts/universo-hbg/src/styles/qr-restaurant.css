@@ -62,3 +62,8 @@
 .vibra-clean-disc{display:grid;place-items:center;width:116px;height:116px;margin:auto;border:1px solid rgba(34,211,238,.35);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(34,211,238,.24),rgba(124,58,237,.18) 58%,rgba(7,11,26,.9));box-shadow:0 0 28px rgba(34,211,238,.12)}
 .vibra-clean-disc span{font-size:56px;line-height:1;color:#d9faff;text-shadow:0 0 20px rgba(34,211,238,.55)}
 @media(max-width:720px){.hbg-qr-restaurant{padding:12px}.hbg-qr-columns{grid-template-columns:1fr}.hbg-qr-restaurant-name{align-items:stretch;flex-direction:column}.hbg-qr-menu-item{align-items:flex-start;flex-direction:column}.hbg-qr-menu-actions{justify-content:flex-start}.hbg-home-core-bar .hbg-home-restaurant-link{padding:7px 8px;font-size:9px}}
+
+@media(max-width:720px) {
+ .hbg-qr-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible; }
+ .hbg-qr-tabs button { width:100%;min-width:0;justify-content:center;text-align:center;padding:8px 9px;font-size:11px; }
+}

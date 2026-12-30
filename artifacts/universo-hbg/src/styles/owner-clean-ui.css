@@ -105,3 +105,24 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
   .hbg-core-subnav button { font-size:8px!important; padding:7px 8px!important; }
   .hbg-core-chat-input .hbg-core-composer-field { min-height:50px!important; padding:12px 13px!important; }
 }
+
+/* OWNER v4 — Home micro-fix, QR module card grid, Core header/composer. */
+.hbg-home-signature b { display:inline-block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;word-break:normal!important;overflow-wrap:normal!important;max-width:100%!important; }
+.hbg-home-signature { width:108px!important;min-width:108px!important;padding-inline:10px!important; }
+.hbg-home-top-actions .hbg-home-settings-trigger { width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;display:grid!important; }
+.hbg-home-user { gap:8px!important; }
+.hbg-home-user>span:first-child { display:flex!important;flex-direction:column!important;gap:3px!important;text-align:left!important; }
+.hbg-home-user strong { font-size:11px!important;white-space:nowrap!important; }
+.hbg-home-user small { font-size:9px!important;white-space:nowrap!important; }
+@media(min-width:651px) { .hbg-home-app-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; } }
+@media(max-width:650px) {
+ .hbg-home-app-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+ .hbg-home-app-restaurant { grid-column:1/-1;width:calc((100% - 8px)/2);justify-self:center; }
+ .hbg-home-top-actions .hbg-home-settings-trigger { width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important; }
+}
+@media(max-width:420px) { .hbg-home-user>span:first-child { display:flex!important; } .hbg-home-top-actions .hbg-home-user { gap:5px!important; } }
+.hbg-core-module-chat > .mod-header { min-height:52px!important;flex-wrap:nowrap!important; }
+.hbg-core-module-chat > .mod-header .mod-icon,.hbg-core-module-chat > .mod-header .mod-subtitle { display:none!important; }
+.hbg-core-module-chat > .mod-header .mod-title { font-size:16px!important;letter-spacing:.035em!important;white-space:nowrap!important; }
+.hbg-core-module-chat .hbg-core-chat-input .hbg-core-composer-field { min-height:58px!important;padding:14px 13px!important;line-height:1.45!important;box-sizing:border-box!important; }
+.hbg-topbar[data-active-module="vibra"] .hbg-topbar-tools-toggle { display:none!important; }

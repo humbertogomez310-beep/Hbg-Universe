@@ -128,7 +128,7 @@ export function QRRestaurantModule() {
     <header className="hbg-qr-header"><div><h1>QR RESTAURANT</h1><p>Menú, mesas y pedidos locales. Los datos permanecen en este dispositivo.</p></div><span className="hbg-qr-local-badge">● LOCAL</span></header>
     <div className="hbg-qr-restaurant-name"><label>Nombre del restaurante<input value={restaurantName} maxLength={80} onChange={(event) => setRestaurantName(event.target.value)} onBlur={() => setData((current) => ({ ...current, name: restaurantName.trim() || "Mi restaurante" }))}/></label><small>Sin pagos ni sincronización remota.</small></div>
     <nav className="hbg-qr-tabs" aria-label="Secciones QR Restaurant">
-      {([["menu","Carta"],["tables","Mesas"],["orders","Pedidos"],["kitchen","Cocina / Caja"]] as const).map(([id,label]) => <button key={id} type="button" className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}{id === "orders" && activeOrders.length > 0 ? ` · ${activeOrders.length}` : ""}</button>)}
+      {([["menu","Carta"],["tables","Mesas"],["orders","Pedidos"],["kitchen","Cocina"]] as const).map(([id,label]) => <button key={id} type="button" className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}{id === "orders" && activeOrders.length > 0 ? ` · ${activeOrders.length}` : ""}</button>)}
     </nav>
     {notice && <p className="hbg-qr-notice" role="status">{notice}</p>}
     {tab === "menu" && <>

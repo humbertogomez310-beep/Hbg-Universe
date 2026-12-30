@@ -72,6 +72,9 @@ function CoreArtwork() {
   </svg>;
 }
 
+function QrRestaurantArtwork() {
+ return <svg viewBox="0 0 240 190" role="img" aria-label="Símbolo QR Restaurant con cubiertos"><defs><linearGradient id="qr-home-glow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a5f3fc"/><stop offset=".55" stopColor="#22d3ee"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs><circle cx="120" cy="92" r="78" fill="url(#qr-home-glow)" opacity=".12"/><g fill="none" stroke="url(#qr-home-glow)" strokeWidth="8" strokeLinecap="round"><path d="M48 34h40v40H48zM58 44h20v20H58zM152 34h40v40h-40zM162 44h20v20h-20zM48 110h40v40H48zM58 120h20v20H58z"/><path d="M110 34h16v16h-16zM110 58h16v16h-16zM134 82h16v16h-16zM110 110h16v16h-16zM134 134h16v16h-16zM158 110h34v16h-34zM182 134h10v16h-10z"/></g><path d="M105 32v92m-9-82v28m18-28v28m-9 54v34m-9-34v34m18-34v34M218 30v118" stroke="#f8fafc" strokeWidth="5" strokeLinecap="round" opacity=".9"/></svg>;
+}
 function DnaArtwork() {
   return <svg viewBox="0 0 90 160" role="img" aria-label="Hélice de ADN neón"><defs><linearGradient id="dna-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f34dff"/><stop offset=".5" stopColor="#9c65ff"/><stop offset="1" stopColor="#27dfff"/></linearGradient><filter id="dna-glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
     <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="#a44cff" strokeWidth="9" opacity=".55" filter="url(#dna-glow)"/>
@@ -95,6 +98,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <EnergyCoreArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
+    { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", art: <QrRestaurantArtwork />, onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -124,9 +128,9 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
     <section className="hbg-home-workspace" id="hbg-home-top">
       <header className="hbg-home-topbar">
-        <div className="hbg-clean-brand" aria-label="Universo HBG"><span aria-hidden="true">HBG</span><strong>UNIVERSO HBG</strong></div>
+        <div className="hbg-clean-brand" aria-label="Universo HBG"><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Perfil HBG</strong><small>Identidad digital</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
       </header>
       {showHomeSettings && <div className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
         <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>
@@ -157,7 +161,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
         </section>
 
-        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button type="button" className="hbg-home-restaurant-link" onClick={() => onSelect("restaurant")} aria-label="Abrir QR Restaurant">▦ QR Restaurant</button><button onClick={() => setShowCore(true)} aria-label="Abrir chat HBG CORE">◖)))　Habla con HBG CORE</button></footer>
+        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse" aria-hidden="true">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button type="button" onClick={() => setShowCore(true)} aria-label="Habla con HBG CORE" title="Habla con HBG CORE">◖)))　Habla con HBG CORE</button></footer>
       </div>
     </section>
     {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}

@@ -547,3 +547,5 @@ body,
     background: linear-gradient(180deg, rgba(9,13,31,.98), rgba(5,9,23,1));
   }
 }
+
+@media(max-width:800px) { .hbg-core-module-chat .hbg-core-chat-input .hbg-core-composer-field { min-height:58px!important;padding:14px 13px!important;line-height:1.45!important; } }

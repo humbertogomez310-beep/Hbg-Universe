@@ -367,6 +367,15 @@ export function VibraModule() {
   const [recentTrackIds, setRecentTrackIds] = useState<string[]>(readStoredRecentTracks);
 
   const [view, setView] = useState<ViewMode>("player");
+  const [visualizerVisible, setVisualizerVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
+  const [vibraModuleActive, setVibraModuleActive] = useState(() => hbgCore.getModule() === "vibra");
+  useEffect(() => {
+    const syncVisibility = () => setVisualizerVisible(document.visibilityState === "visible");
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    const unsubscribe = hbgCore.subscribe((module) => setVibraModuleActive(module === "vibra"));
+    return () => { document.removeEventListener("visibilitychange", syncVisibility); unsubscribe(); };
+  }, []);
   const [tracks, setTracks] = useState<TrackMeta[]>([]);
   const [normalQueueIds, setNormalQueueIds] = useState<string[]>(() => {
     try {
@@ -3296,8 +3305,7 @@ export function VibraModule() {
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
-          <span className="hbg-badge vibra-current-mood" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
-          <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes" onClick={() => setView("perfil")}>⚙</button>
+          <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes de VIBRA" onClick={() => setView("perfil")}>⚙</button>
         </div>
       </div>
 
@@ -3855,18 +3863,16 @@ export function VibraModule() {
 
       {/* PLAYER */}
       {view === "player" && (
-        <div className="vibra-player-layout" style={{ width: "100%", maxWidth: 680, margin: "0 auto", boxSizing: "border-box" }}>
-          <div className="hbg-card hbg-card-accent vibra-player-card" style={{ "--card-color": mood.color, width: "100%", boxSizing: "border-box" } as React.CSSProperties}>
-            {/* Visualizer */}
-            <div className="vibra-visualizer-stage vibra-energy-stage" style={{ background: "var(--bg-deep)", borderRadius: 12, marginBottom: 14, overflow: "hidden" }}>
+        <div className="vibra-player-layout">
+          <div className="vibra-player-card" data-playing={isPlaying ? "true" : "false"}>
+            <div key={currentId ?? "empty-art"} className="vibra-visualizer-stage vibra-energy-stage" data-visualizer-active={isPlaying && visualizerVisible && vibraModuleActive ? "true" : "false"}>
               <VibraEnergyCore active={isPlaying} color={mood.color} />
-
             </div>
 
             {/* Track info */}
             {currentTrack ? (
-              <div className="vibra-track-info" style={{ textAlign: "center", marginBottom: 14 }}>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: isPlaying ? mood.color : "var(--text-primary)", textShadow: isPlaying ? `0 0 16px ${mood.color}` : "none", marginBottom: 4, letterSpacing: "0.06em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div key={currentId ?? "empty-track"} className="vibra-track-info" style={{ textAlign: "center", marginBottom: 14 }}>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: isPlaying ? mood.color : "var(--text-primary)", textShadow: isPlaying ? `0 0 16px ${mood.color}` : "none", marginBottom: 4, letterSpacing: "0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {currentTrack.title}
                 </div>
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-secondary)" }}>{currentTrack.artist || "Artista desconocido"}</div>
@@ -3895,6 +3901,7 @@ export function VibraModule() {
               </span>
               <input
                 type="range" min={0} max={100} value={progressPct}
+                className="vibra-progress-range" data-playing={isPlaying ? "true" : "false"} aria-label="Progreso de reproducción"
                 onChange={seek}
                 style={{ flex: 1, minWidth: 0, accentColor: mood.color, cursor: "pointer", height: 4 }}
                 disabled={!currentTrack || loading}
@@ -3904,48 +3911,12 @@ export function VibraModule() {
               </span>
             </div>
 
-            {/* Controls */}
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <button className="hbg-btn hbg-btn-ghost" style={{ padding: "7px 12px" }} onClick={() => void prevTrack()} disabled={!currentTrack || tracks.length < 2}>⏮</button>
-              <button
-                className="hbg-btn"
-                style={{ padding: "9px 22px", background: `${mood.color}20`, borderColor: mood.color, color: mood.color, fontSize: 20, boxShadow: isPlaying ? `0 0 20px ${mood.color}40` : "none", opacity: loading ? 0.6 : 1 }}
-                onClick={togglePlay}
-                disabled={loading}
-              >
-                {loading ? "◎" : isPlaying ? "⏸" : "▶"}
-              </button>
-              <button className="hbg-btn hbg-btn-ghost" style={{ padding: "7px 12px" }} onClick={() => void nextTrack()} disabled={!currentTrack || tracks.length < 2}>⏭</button>
-              <button className="hbg-btn hbg-btn-ghost" style={{ padding: "7px 12px" }} onClick={() => currentId && toggleFav(currentId)}>
-                <span style={{ color: currentId && favorites.has(currentId) ? "#ffd740" : undefined }}>
-                  {currentId && favorites.has(currentId) ? "★" : "☆"}
-                </span>
-              </button>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("queue")}>≡ COLA ({normalQueueIds.length})</button>
-              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("karaoke")} disabled={!currentTrack}>SUBIR LETRA / KARAOKE</button>
-              <button type="button" className="hbg-btn hbg-btn-ghost" onClick={() => setView("history")}>♡ FAVORITOS E HISTORIAL</button>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-              <button
-                className="hbg-btn hbg-btn-ghost"
-                aria-pressed={shuffleEnabled}
-                onClick={() => setShuffleEnabled((enabled) => !enabled)}
-                style={{ fontSize: 9, borderColor: shuffleEnabled ? mood.color : undefined, color: shuffleEnabled ? mood.color : undefined }}
-              >
-                🔀 ALEATORIO {shuffleEnabled ? "ON" : "OFF"}
-              </button>
-              <button
-                className="hbg-btn hbg-btn-ghost"
-                aria-pressed={repeatMode !== "off"}
-                onClick={() => setRepeatMode((mode) => mode === "off" ? "all" : mode === "all" ? "one" : "off")}
-                style={{ fontSize: 9, borderColor: repeatMode !== "off" ? mood.color : undefined, color: repeatMode !== "off" ? mood.color : undefined }}
-              >
-                {repeatMode === "off" ? "🔁 REPETIR OFF" : repeatMode === "all" ? "🔁 REPETIR TODO" : "🔂 REPETIR UNA"}
-              </button>
+            <div className="vibra-player-controls" aria-label="Controles de reproducción">
+              <button type="button" className={`vibra-icon-control vibra-state-control ${shuffleEnabled ? "is-active" : ""}`} aria-label={shuffleEnabled ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"} title={shuffleEnabled ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"} aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((enabled) => !enabled)} disabled={!currentTrack}>⤨</button>
+              <button type="button" className="vibra-icon-control" aria-label="Reproducir pista anterior" title="Reproducir pista anterior" onClick={() => void prevTrack()} disabled={!currentTrack || tracks.length < 2}>⏮</button>
+              <button type="button" className={`vibra-icon-control vibra-play-control ${isPlaying ? "is-playing" : ""}`} aria-label={isPlaying ? "Pausar música" : "Reproducir música"} title={isPlaying ? "Pausar música" : "Reproducir música"} onClick={togglePlay} disabled={!currentTrack || loading}>{loading ? "◎" : isPlaying ? "⏸" : "▶"}</button>
+              <button type="button" className="vibra-icon-control" aria-label="Reproducir pista siguiente" title="Reproducir pista siguiente" onClick={() => void nextTrack()} disabled={!currentTrack || tracks.length < 2}>⏭</button>
+              <button type="button" className={`vibra-icon-control vibra-state-control ${repeatMode !== "off" ? "is-active" : ""}`} aria-label={repeatMode === "off" ? "Activar repetición" : repeatMode === "all" ? "Cambiar a repetir una canción" : "Desactivar repetición"} title={repeatMode === "off" ? "Activar repetición" : repeatMode === "all" ? "Cambiar a repetir una canción" : "Desactivar repetición"} aria-pressed={repeatMode !== "off"} onClick={() => setRepeatMode((mode) => mode === "off" ? "all" : mode === "all" ? "one" : "off")} disabled={!currentTrack}>⟳</button>
             </div>
 
             {/* Volume */}
@@ -3956,42 +3927,18 @@ export function VibraModule() {
                 style={{ flex: 1, accentColor: mood.color, cursor: "pointer" }} />
               <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: mood.color, minWidth: 32 }}>{volume}%</span>
             </div>
-            {!autoDjEnabled && (
-              <div style={{ marginTop: 16, borderTop: "1px solid var(--border-dim)", paddingTop: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <span style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700 }}>COLA DEL REPRODUCTOR</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>{normalQueueTracks.length} CANCIONES</span>
-                </div>
-                <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5 }}>
-                  {normalQueueTracks.map((track, index) => (
-                    <div key={track.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 8px", borderRadius: 3, border: "1px solid var(--border-dim)", background: track.id === currentId ? "rgba(0, 220, 255, 0.08)" : "transparent" }}>
-                      <button type="button" className="hbg-btn hbg-btn-ghost" style={{ minWidth: 26, padding: "3px 5px", fontSize: 9 }} onClick={() => void playTrack(track.id)} aria-label={"Reproducir " + track.title}>▶</button>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: track.id === currentId ? mood.color : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{index + 1}. {track.title}</div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{track.artist || "Artista desconocido"}</div>
-                      </div>
-                      <button type="button" className="hbg-btn hbg-btn-ghost" style={{ minWidth: 27, padding: "3px 6px" }} onClick={() => moveNormalQueueTrack(track.id, -1)} disabled={index === 0} aria-label={"Subir " + track.title}>↑</button>
-                      <button type="button" className="hbg-btn hbg-btn-ghost" style={{ minWidth: 27, padding: "3px 6px" }} onClick={() => moveNormalQueueTrack(track.id, 1)} disabled={index === normalQueueTracks.length - 1} aria-label={"Bajar " + track.title}>↓</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+
           </div>
 
-          <div className="vibra-player-quick-links" aria-label="Accesos del reproductor">
-            <button type="button" onClick={() => setView("karaoke")}>♫ Karaoke</button>
-            <button type="button" onClick={() => setView("lyrics")}>▤ Letra / Detalles</button>
-            <button type="button" onClick={() => setView("queue")}>≡ Cola</button>
-            <button type="button" onClick={() => setView("history")}>♡ Favoritos / Historial</button>
+          <div className="vibra-player-quick-links" aria-label="Accesos rápidos del reproductor">
+            <button type="button" aria-label="Abrir Karaoke" title="Abrir Karaoke" onClick={() => setView("karaoke")} disabled={!currentTrack}>🎤</button>
+            <button type="button" aria-label="Abrir Letra y detalles" title="Abrir Letra y detalles" onClick={() => setView("lyrics")}>Aa</button>
+            <button type="button" aria-label="Abrir Cola del reproductor" title="Abrir Cola" onClick={() => setView("queue")}>☷</button>
+            <button type="button" aria-label="Abrir Favoritos e historial" title="Abrir Favoritos e historial" onClick={() => setView("history")}>♡</button>
           </div>
-          <div className="vibra-player-shortcuts">
-            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("library")}>
-              ♫ BIBLIOTECA <span>{tracks.length} pistas</span>
-            </button>
-            <button className="hbg-btn hbg-btn-ghost" onClick={() => setView("modes")}>
-              ◈ MOOD <span>{mood.label}</span>
-            </button>
+          <div className="vibra-player-shortcuts" aria-label="Chips de Biblioteca y Mood">
+            <button type="button" className="vibra-player-chip" aria-label="Abrir Biblioteca" title="Abrir Biblioteca" onClick={() => setView("library")}>♫ BIBLIOTECA · {tracks.length}</button>
+            <button type="button" className="vibra-player-chip" aria-label="Abrir Mood" title="Abrir Mood" onClick={() => setView("modes")}>◈ MOOD · {mood.label}</button>
           </div>
           <button
             type="button"
