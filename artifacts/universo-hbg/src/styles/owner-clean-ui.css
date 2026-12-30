@@ -72,3 +72,9 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 .hbg-home-hero::after,.hbg-landing-stars { content:none!important;display:none!important;background-image:none!important; }
 .vibra-library-source-link { display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 9px;border:1px solid rgba(34,211,238,.3);border-radius:9px;background:rgba(8,145,178,.1);color:#a5f3fc;text-decoration:none;font-size:10px;font-weight:700;white-space:nowrap; }
 .vibra-library-source-chips { display:flex;flex-wrap:wrap;gap:7px; }
+
+.hbg-home-workspace { position:relative; }
+.hbg-home-settings-trigger { display:grid!important;place-items:center;width:35px;height:35px;border:1px solid rgba(151,105,255,.35);border-radius:10px;background:#100c20;color:#d6b4ff;font-size:17px;cursor:pointer; }
+.hbg-home-settings-menu { position:absolute;top:58px;right:12px;z-index:40;display:grid;gap:5px;min-width:190px;padding:9px;border:1px solid var(--hbg-clean-line);border-radius:12px;background:rgba(5,8,22,.98);box-shadow:0 14px 34px rgba(0,0,0,.45); }
+.hbg-home-settings-menu button { min-height:38px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e7eaff;text-align:left;font-size:11px;cursor:pointer; }
+.hbg-home-settings-menu button:hover,.hbg-home-settings-menu button:focus-visible { background:rgba(124,58,237,.2);outline:1px solid rgba(167,139,250,.5); }
