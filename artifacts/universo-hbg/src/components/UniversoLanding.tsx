@@ -119,7 +119,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button type="button" onClick={() => setShowCore(true)}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
         <button onClick={() => jump("hbg-profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
         <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
-        <button onClick={() => jump("hbg-news")}><span>⌁</span><span>Logs HBG<small>Laboratorio HBG</small></span></button>
+        
         
         <button onClick={() => jump("hbg-news")}><span>✧</span><span>Novedades</span></button>
         

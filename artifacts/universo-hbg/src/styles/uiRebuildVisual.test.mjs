@@ -104,3 +104,10 @@ test("Home and application modules share the owner reference glass palette and k
   assert.match(reference, /hbg-app-experience \.hbg-card/);
   assert.match(reference, /focus-visible/);
 });
+
+
+test("Home does not present Logs HBG as a destination when no logs screen is implemented there", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(landing, /Logs HBG|Laboratorio HBG/);
+  assert.match(landing, /NOVEDADES/);
+});
