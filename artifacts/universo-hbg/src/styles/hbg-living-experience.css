@@ -119,7 +119,7 @@
   --app-accent-rgb: 35,229,255;
   --app-secondary: #ff3ca6;
 }
-.hbg-app-experience-vibra .mod-header::before { content: "HBG AUDIO ENGINE  /  LIVE SOUND EXPERIENCE"; }
+.hbg-app-experience-vibra .mod-header::before { content: none !important; display: none !important; }
 .hbg-app-experience-vibra .mod-icon {
   color: #ff58c5;
   text-shadow: 0 0 14px rgba(255,60,166,.72);
