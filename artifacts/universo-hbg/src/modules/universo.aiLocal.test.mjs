@@ -349,9 +349,10 @@ test("installed local AI is restored at boot and must pass a real inference smok
   assert.match(source, /saveLocalAIInstallRecord\(status\)/);
   assert.match(source, /clearLocalAIInstallRecord\(\)/);
 });
-test("CORE header identifies the actual local model/engine or remote model", () => {
+test("CORE header shows lightweight local status and keeps model progress available", () => {
   const source = readFileSync(new URL("./universo.tsx", import.meta.url), "utf8");
-  assert.match(source, /getAIStatusLabel\([\s\S]*localAIStatus\.engine[\s\S]*localAIStatus\.model/);
+  assert.match(source, /HBG CORE LISTO · IA ligera local activa/);
+  assert.doesNotMatch(source, /getAIStatusLabel\(/);
   assert.match(source, /\{Math\.round\(localAIStatus\.progress \* 100\)\}%/);
 });
 
