@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   beginVoiceAudioSession,
+  VOICE_DUCK_FACTOR,
   beginVoiceDuckingSession,
   calculateEffectiveAudioVolume,
   prepareAudioForUpdate,
@@ -19,10 +20,10 @@ test("HBG audio manager ducks registered outputs and restores their prior level"
   try {
     assert.equal(getCurrentAudioDuckingFactor(), 1);
     const release = beginVoiceAudioSession();
-    assert.equal(getCurrentAudioDuckingFactor(), 0.2);
+    assert.equal(getCurrentAudioDuckingFactor(), VOICE_DUCK_FACTOR);
     release();
     assert.equal(getCurrentAudioDuckingFactor(), 1);
-    assert.deepEqual(factors, [1, 0.2, 1]);
+    assert.deepEqual(factors, [1, VOICE_DUCK_FACTOR, 1]);
   } finally {
     unregister();
   }
@@ -45,7 +46,7 @@ test("overlapping voice sessions keep audio ducked until the final session ends"
 });
 
 test("effective output volume combines the persistent level and temporary ducking safely", () => {
-  assert.ok(Math.abs(calculateEffectiveAudioVolume(0.8, 0.2) - 0.16) < 1e-12);
+  assert.ok(Math.abs(calculateEffectiveAudioVolume(0.8, VOICE_DUCK_FACTOR) - (0.8 * VOICE_DUCK_FACTOR)) < 1e-12);
   assert.equal(calculateEffectiveAudioVolume(0.8, 1), 0.8);
   assert.equal(calculateEffectiveAudioVolume(2, 0.5), 0.5);
   assert.equal(calculateEffectiveAudioVolume(-1, 0.5), 0);
@@ -61,7 +62,7 @@ test("voice session release is idempotent and a late output receives current duc
     assert.deepEqual(factors, [0.2]);
     release();
     release();
-    assert.deepEqual(factors, [0.2, 1]);
+    assert.deepEqual(factors, [VOICE_DUCK_FACTOR, 1]);
   } finally {
     unregister();
   }
