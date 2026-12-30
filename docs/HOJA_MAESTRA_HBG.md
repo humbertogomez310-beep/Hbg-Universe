@@ -169,9 +169,9 @@
 | F-017 | Auto DJ como módulo independiente | [ ] Pendiente |
 | F-018 | Biblioteca compartida VIBRA ↔ Auto DJ | [ ] Pendiente de desacoplar/validar |
 | F-019 | Modo Radio Auto DJ | [ ] Pendiente |
-| F-020 | VIBRA fullscreen futurista sin bordes laterales | [~] Código v4; QA visual pendiente
-| F-021 | Botones icono VIBRA con aria-label/title en español | [~] Código v4; E2E accesible pendiente
-| F-022 | Animaciones suaves y prefers-reduced-motion | [~] CSS v4; FPS runtime no medido
+| F-020 | Player VIBRA estándar fullscreen sin marco/líneas laterales, portada circular limpia | [x] Código v5; captura/QA visual pendiente
+| F-021 | Acciones icon-only accesibles del player VIBRA | [x] Código v5; E2E accesible pendiente
+| F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [x] CSS v5; FPS runtime no medido
 
 ## 14. EVIDENCIA Y CIERRE
 - [ ] SHA final con CI verde y URL de ejecución exitosa.
@@ -198,13 +198,36 @@
 - B1 confirmaciones OWNER preservadas: barra HBG CORE al final del flujo, tarjeta Progreso HBG retirada, artes Home consistentes, estados vacíos compactos, kicker QR retirado, labels Core/VIBRA completos, IA ligera local activa, Escucha/Stop y PTT >3s en código.
 - [x] Monograma HBG en una línea; avatar “Lobo Nocturno / Explorador HBG”; ajustes Home táctiles 44×44.
 - [x] QR Restaurant tarjeta Home; chip QR del footer eliminado. Grid desktop 3 columnas, móvil 2+2+1.
-- [~] Consola VIBRA single-piece, artwork radial, iconos con aria-label/title, accesos compactos sin duplicación Cola; código, QA visual runtime pendiente.
-- [x] Bordes laterales decorativos retirados con override en `src/styles/vibra-pro-polish.css`; border-left/right 0 en `.vibra-player-card` y `.vibra-visualizer-stage`.
-- [~] Motion solo en reproducción + pestaña visible + módulo activo; visibilitychange y prefers-reduced-motion considerados. FPS no medido.
+- [x] Reproductor VIBRA estándar fullscreen y alineado: portada circular, título/artista, progreso, controles; QA visual runtime pendiente.
+- [x] Reglas CSS antiguas del marco de player, líneas laterales y pseudo-elipses retiradas físicamente; evidencia commit v5.
+- [x] Tab bar fija inferior a ancho completo, cinco tabs sin scroll horizontal: Reproductor, Biblioteca, Playlists, Moods, Auto DJ.
+- [x] Acciones icon-only accesibles: Favorito, Cola, Visualizador, Timer y Karaoke/letras; chips Manos libres, Modo Radio, EQ, Biblioteca y Mood.
+- [x] EQ PRO 10 bandas 31Hz–16kHz, presets, slider vertical, persistencia; Reverb y BASS vía Web Audio. Virtualizer local con limitación espacial documentada.
+- [~] Motion/visibility/reduced-motion; FPS y QA visual runtime no medidos.
 - [x] Input Core 58px y header chat [←] HBG CORE en fila.
 - [x] Tabs QR Carta/Mesas/Pedidos/Cocina en grid 2×2 móvil.
 - [~] TTS Preview limitado por Web Speech API; APK Android real pendiente.
-- [ ] CI verde y APK debug del SHA v4 pendientes de workflows.
+- [ ] CI verde y APK debug del SHA v5 pendientes de workflows.
 - B2/B3/B4/B5 congelados.
 
 **Versión actual: v4.**
+
+## 17. CONTRATO OWNER — VIBRA PLAYER FULLSCREEN + EQ PRO + MANOS LIBRES + RADIO v5 (2026-12-30)
+- [x] Player normal fullscreen, aligned on one axis and with common 16–18px inset; no nested player card/wrapper.
+- [x] Circular artwork with `border-radius:50%` and `overflow:hidden`; “EN PAUSA” removed from artwork; no cyan half-ring/pseudo overlay remains in player CSS.
+- [x] Physical CSS cleanup in `src/styles/vibra-pro-polish.css`: legacy `.vibra-player-card` frame rules, stage pseudo-elements (ellipse/ring/sweep), stage child wrapper skin, old energy-core artwork and old VIBRA tabbar rules removed. Old later-loaded sticky/scroll tabbar overrides and stage cyan pseudo-ellipse overrides were also removed; the final scoped CSS defines one standard player and tab bar. Historical line locations are reported in the contract delivery from the v4 base file.
+- [x] Five fixed full-width bottom tabs, no horizontal overflow: Reproductor, Biblioteca, Playlists, Moods, Auto DJ.
+- [x] Five primary transport controls, icon-only action row (favorite, queue, visualizer toggle, 30-minute sleep timer, Karaoke/letras) with Spanish aria-label/title.
+- [x] EQ PRO ten vertical frequency sliders: 31Hz/62Hz/125Hz/250Hz/500Hz/1kHz/2kHz/4kHz/8kHz/16kHz. Presets Custom, Normal, Clásico, Dance, Rock, Pop, Jazz, Bass, Vocal, Flat; saved locally.
+- [~] Reverb presets use a Web Audio Convolver impulse when AudioContext is available; absent Web Audio, local settings remain saved and the UI states the limitation.
+- [x] BASS uses a low-shelf filter in Web Audio. [~] Virtualizer value is local persistence only; no dedicated spatial processor currently.
+- [x] Manos libres shows existing VoiceCommandBar in the player with Escucha/Stop controls; mic activation remains an explicit action.
+- [x] Modo Radio on player toggles shuffle and repeat-all over existing playback queue. Does not create independent Auto DJ or shared library.
+- [x] Home topbar: gear placed first; avatar and “Lobo Nocturno / Explorador HBG” kept as a grouped block. QR Restaurant module card is retained from v4.
+- [~] HBG CORE v4 input/cabecera code remains 58px and [←] HBG CORE; visual capture unavailable in this execution.
+- [DESCARTADO — externo Vercel Preview Toolbar] Circle black floating item is external Preview toolbar, not HBG.
+- [ ] CI green and APK debug artifact for final v5 SHA. Runtime captures for Home, player, EQ, Core and touch E2E remain pending.
+- B2/B3/B4/B5 remain frozen [ ]; do not execute them in this contract.
+- PR #240 stays Draft and unmerged. Await literal OWNER approval: `APRUEBO UI Y CIERRE: [SHA]`.
+
+**Versión actual: v5.**

@@ -43,30 +43,14 @@
   background:linear-gradient(145deg,rgba(17,27,59,.74),rgba(9,11,31,.82))!important;
   backdrop-filter:blur(18px);box-shadow:inset 0 1px rgba(255,255,255,.06),0 16px 36px rgba(0,0,0,.24)!important;
 }
-.hbg-vibra-pro .vibra-player-card { padding:clamp(14px,3vw,28px)!important; }
-.hbg-vibra-pro .vibra-visualizer-stage { min-height:clamp(205px,58vw,300px)!important;border-radius:22px!important;border:1px solid rgba(100,173,255,.26);background:radial-gradient(ellipse at 50% 44%,rgba(104,54,228,.30),transparent 52%),linear-gradient(180deg,#080e27,#06091a)!important; }
-.hbg-vibra-pro .vibra-visualizer-stage::before { content:none!important; }
-.hbg-vibra-pro .vibra-visualizer-stage::after { width:min(75%,300px)!important;height:86px!important;top:48px!important;border:1px solid rgba(56,224,255,.5)!important;box-shadow:0 0 22px rgba(50,210,255,.18)!important; }
 .hbg-vibra-pro .vibra-energy-core { width:min(100%,300px);margin-inline:auto; }
 .hbg-vibra-pro .vibra-track-info>div:first-child { font-size:clamp(20px,5vw,28px)!important;letter-spacing:0!important;white-space:normal!important;overflow-wrap:anywhere; }
 .hbg-vibra-pro .vibra-track-info>div:nth-child(2) { font-size:14px!important;color:#c3d3f3!important; }
-.hbg-vibra-pro .vibra-player-card button.hbg-btn { min-height:46px;border-radius:14px!important; }
-.hbg-vibra-pro .vibra-player-card button[style*="font-size: 20px"] { min-width:64px!important;min-height:64px!important;border-radius:50%!important; }
 .hbg-vibra-pro .vibra-player-quick-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0; }
 .hbg-vibra-pro .vibra-player-quick-links button { min-width:0;min-height:52px;padding:11px;border:1px solid rgba(120,135,255,.28);border-radius:15px;background:linear-gradient(145deg,rgba(18,30,62,.76),rgba(27,13,48,.72));color:#e9e7ff;font-size:13px;font-weight:650;text-align:left;cursor:pointer; }
 .hbg-vibra-pro .vibra-player-shortcuts { display:flex;gap:8px;flex-wrap:wrap; }
 .hbg-vibra-pro .vibra-party-entry { border-radius:17px!important;border:1px solid rgba(255,72,211,.42)!important;background:linear-gradient(105deg,rgba(90,29,131,.45),rgba(13,33,75,.66))!important;box-shadow:0 12px 28px rgba(88,40,168,.16)!important; }
 .hbg-vibra-pro .vibra-subnav { display:none!important; }
-.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] {
-  position:sticky!important;left:auto!important;right:auto!important;bottom:0!important;transform:none!important;
-  width:min(100%,760px)!important;z-index:20!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  gap:4px!important;margin:16px auto 0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
-  border:1px solid rgba(98,184,255,.22)!important;border-radius:16px!important;
-  background:rgba(5,9,25,.92)!important;backdrop-filter:blur(24px)!important;box-shadow:0 8px 24px rgba(0,0,0,.24)!important;
-}
-.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] button {
-  min-height:54px!important;padding:5px 2px!important;border-radius:12px!important;font-size:clamp(9px,2.5vw,11px)!important;font-weight:650!important;
-}
 .hbg-vibra-pro .vibra-playlist-starters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
 .hbg-vibra-pro .vibra-playlist-starters>p { grid-column:1/-1;margin:0 0 3px;color:#e9e5ff;font-size:20px;font-weight:750; }
 .hbg-vibra-pro .vibra-playlist-starter { display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:150px;padding:15px;border:1px solid rgba(115,140,255,.28);border-radius:18px;background:radial-gradient(ellipse at 85% 12%,rgba(192,65,255,.24),transparent 48%),linear-gradient(145deg,rgba(16,31,69,.84),rgba(28,12,48,.76));color:#f4f0ff;text-align:left;cursor:pointer; }
@@ -102,8 +86,6 @@
   .hbg-vibra-pro .mod-subtitle { display:none; }
   .hbg-vibra-pro .mod-header>div:last-child { gap:4px!important; }
   .hbg-vibra-pro .vibra-header-icon { width:34px;height:34px;min-height:34px;flex-basis:34px;border-radius:10px; }
-  .hbg-vibra-pro .vibra-visualizer-stage { min-height:220px!important; }
-  .hbg-vibra-pro .vibra-player-card { padding:12px!important; }
   .hbg-vibra-pro .vibra-mood-card { min-height:104px!important; }
   .hbg-vibra-pro .vibra-playlist-starters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .hbg-vibra-pro .vibra-dj-stage-top { flex-wrap:wrap;gap:8px; }
@@ -116,7 +98,6 @@
 }
 @media(max-width:360px){
   .hbg-vibra-pro .vibra-player-quick-links { grid-template-columns:minmax(0,1fr); }
-  .hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] button { font-size:8px!important; }
   .hbg-vibra-pro .vibra-playlist-starters { grid-template-columns:minmax(0,1fr); }
 }
 /* Shell mobile header: compact single row with discrete navigation controls. */

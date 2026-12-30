@@ -130,7 +130,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       <header className="hbg-home-topbar">
         <div className="hbg-clean-brand" aria-label="Universo HBG"><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" title="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span className="hbg-home-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span></div></div>
       </header>
       {showHomeSettings && <div className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
         <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>

@@ -7,9 +7,9 @@ const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "
 const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", import.meta.url), "utf8");
 const rebuildStyles = readFileSync(new URL("../styles/ui-rebuild-visual.css", import.meta.url), "utf8");
 
-test("Modo Fiesta is the only DJ navigation entry", () => {
+test("Modo Fiesta is the only DJ screen and Auto DJ is the exact navigation label", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ", icon: "♛" \}/);
+  assert.match(source, /\{ id: "dj", label: "Auto DJ", icon: "♛" \}/);
   assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
@@ -148,7 +148,7 @@ test("VIBRA provides five primary tabs in a bottom navigation", () => {
   assert.match(nav, /PRIMARY_NAV_ITEMS\.map/);
   assert.match(nav, /data-vibra-tab=\{item\.id\}/);
   assert.match(nav, /aria-current=\{active \? "page" : undefined\}/);
-  assert.match(nav, /position: "sticky",\s*bottom: 0/);
+  assert.match(nav, /position:"fixed",left:0,right:0,bottom:0/);
 });
 
 test("VIBRA bottom navigation routes each tab to its primary screen", () => {
@@ -160,7 +160,7 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
   assert.match(source, /\{ id: "modes", label: "Moods"/);
-  assert.match(source, /\{ id: "dj", label: "Fiesta \/ Auto DJ"/);
+  assert.match(source, /\{ id: "dj", label: "Auto DJ"/);
 });
 
 
@@ -213,11 +213,11 @@ test("VIBRA reference screens exist for music upload, Focus and Relax with scope
 });
 
 test("secondary VIBRA screens are reached through screen-local player and DJ links", () => {
-  assert.match(source, /className="vibra-player-quick-links"/);
+  assert.match(source, /className="vibra-player-actions"/);
   for (const view of ["karaoke", "lyrics", "queue", "history"]) assert.ok(source.includes(`setView("${view}")`));
   assert.match(source, /className="vibra-dj-tools"/);
   for (const view of ["eq", "scan", "sources", "upload", "focus", "relax"]) assert.ok(source.includes(`setView("${view}")`));
-  assert.match(rebuildStyles, /vibra-player-quick-links/);
+  assert.match(vibraStyles, /vibra-player-actions/);
   assert.match(rebuildStyles, /vibra-dj-tools/);
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
   assert.match(app, /import "\.\/styles\/ui-rebuild-visual\.css";/);
@@ -248,26 +248,28 @@ test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder
  assert.doesNotMatch(source,/0 PISTAS LOCALES/);
 });
 
-test("VIBRA v4 accessible console keeps controls and removes duplicate player queue", () => {
+test("VIBRA standard full-screen player exposes aligned accessible icon controls without nested card", () => {
  assert.match(source,/vibra-player-controls/);
  assert.match(source,/aria-label=\{shuffleEnabled \? "Desactivar reproducción aleatoria"/);
  assert.match(source,/aria-label="Reproducir pista anterior"/);
  assert.match(source,/aria-label=\{isPlaying \? "Pausar música" : "Reproducir música"\}/);
  assert.match(source,/aria-label="Reproducir pista siguiente"/);
  assert.match(source,/aria-label=\{repeatMode === "off" \? "Activar repetición"/);
- assert.match(source,/aria-label="Abrir Karaoke"/);
- assert.match(source,/aria-label="Abrir Letra y detalles"/);
- assert.match(source,/aria-label="Abrir Cola del reproductor"/);
- assert.match(source,/aria-label="Abrir Favoritos e historial"/);
+ assert.match(source,/aria-label="Abrir Karaoke y letras"/);
+ assert.match(source,/aria-label="Añadir pista a Favoritos"/);
+ assert.match(source,/aria-label="Añadir pista a la Cola"/);
+ assert.match(source,/className="vibra-player-layout" data-playing/);
+ assert.doesNotMatch(source,/className="vibra-player-card"/);
  assert.doesNotMatch(source,/COLA DEL REPRODUCTOR/);
- assert.match(source,/data-visualizer-active=\{isPlaying && visualizerVisible && vibraModuleActive/);
+ assert.match(source,/data-visualizer-active=\{isPlaying&&visualizerVisible&&vibraModuleActive/);
 });
-test("VIBRA v4 motion honors visibility and reduced motion", () => {
- assert.ok(vibraStyles.includes('.vibra-visualizer-stage[data-visualizer-active="true"]::before'));
+test("VIBRA motion honors visibility and reduced motion with clean circular cover", () => {
+ assert.match(vibraStyles,/vibra-cover-soft-pulse/);
  assert.match(vibraStyles,/vibra-play-pulse/);
- assert.match(vibraStyles,/vibra-progress-shimmer/);
+ assert.doesNotMatch(vibraStyles,/\.vibra-visualizer-stage::after\s*\{/);
  assert.match(vibraStyles,/prefers-reduced-motion:reduce/);
  assert.match(vibraStyles,/max-width:560px/);
+ assert.match(vibraStyles,/nav\[aria-label="Navegación principal de VIBRA"\]\{[^}]*width:100%/s);
  assert.match(vibraStyles,/border-left:0!important;border-right:0!important/);
 });
 test("Home v4 QR card and label remove the footer chip", () => {
@@ -287,4 +289,22 @@ test("QR Cocina tab is complete and mobile tab grid is two by two", () => {
  const qrStyles=readFileSync(new URL("../styles/qr-restaurant.css",import.meta.url),"utf8");
  assert.match(qrSource,/\["kitchen","Cocina"\]/);
  assert.match(qrStyles,/@media\(max-width:720px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test("VIBRA EQ Pro includes the ten requested bands, vertical sliders, presets and saved effects", () => {
+ for (const band of ["31Hz","62Hz","125Hz","250Hz","500Hz","1kHz","2kHz","4kHz","8kHz","16kHz"]) assert.ok(source.includes(band), "band " + band);
+ for (const preset of ["Custom","Normal","Clásico","Dance","Rock","Pop","Jazz","Bass","Vocal","Flat"]) assert.ok(source.includes(preset), "preset " + preset);
+ assert.match(vibraStyles,/writing-mode:vertical-lr/);assert.match(source,/aria-label="Reverb"/);assert.match(source,/createVibraReverbImpulse/);assert.match(source,/hbg_vibra_eq_virtualizer/);
+});
+test("VIBRA player provides hands-free controls, sleep timer and Radio shuffle/repeat", () => {
+ assert.match(source,/VoiceCommandBar accentColor=\{mood\.color\}/);
+ assert.match(source,/aria-label=\{radioMode\?"Desactivar Modo Radio":"Activar Modo Radio"\}/);
+ assert.match(source,/setShuffleEnabled\(next\)/);assert.match(source,/setRepeatMode\(next\?"all":"off"\)/);assert.match(source,/sleepTimerMinutes\*60\*1000/);
+});
+test("Home topbar gear precedes a grouped avatar and explorer label", () => {
+ const landing=readFileSync(new URL("../components/UniversoLanding.tsx",import.meta.url),"utf8");
+ const head=landing.slice(landing.indexOf("hbg-home-top-actions"),landing.indexOf("</header>"));
+ assert.ok(head.indexOf("hbg-home-settings-trigger") < head.indexOf("hbg-home-user"));
+ assert.ok(head.indexOf("hbg-home-avatar") < head.indexOf("Lobo Nocturno"));
+ assert.match(head,/Explorador HBG/);
 });

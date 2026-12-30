@@ -41,6 +41,7 @@ import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./
 import { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
+import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
@@ -225,8 +226,22 @@ const MOODS: { mode: MoodMode; label: string; color: string; bpm: [number, numbe
   { mode: "workout", label: "Workout", color: "#ff6b35", bpm: [120, 170], icon: "🏃" },
 ];
 
-const EQ_BANDS = ["60Hz", "170Hz", "310Hz", "600Hz", "1kHz", "3kHz", "6kHz", "12kHz", "14kHz", "16kHz"];
-const EQ_FREQUENCIES = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+const EQ_BANDS = ["31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz"];
+const EQ_FREQUENCIES = [31,62,125,250,500,1000,2000,4000,8000,16000];
+const EQ_PRESETS: Record<string, number[]> = {
+ Custom:[50,50,50,50,50,50,50,50,50,50], Normal:[50,50,50,50,50,50,50,50,50,50],
+ "Clásico":[63,60,53,50,53,57,60,57,53,53], Dance:[67,63,57,50,47,57,63,67,63,60],
+ Rock:[63,60,53,50,43,57,63,60,57,57], Pop:[50,57,60,63,57,50,47,47,53,57],
+ Jazz:[60,57,50,53,47,53,57,60,57,53], Bass:[73,67,60,53,50,47,43,43,47,50],
+ Vocal:[43,47,50,60,67,63,57,53,50,47], Flat:[50,50,50,50,50,50,50,50,50,50],
+};
+type VibraReverb="none"|"small"|"medium"|"large";
+function createVibraReverbImpulse(context:AudioContext,mode:VibraReverb):AudioBuffer {
+ const seconds=mode==="small"?.55:mode==="medium"?1.25:mode==="large"?2.2:.08;
+ const length=Math.max(1,Math.floor(context.sampleRate*seconds));const buffer=context.createBuffer(2,length,context.sampleRate);
+ for(let channel=0;channel<buffer.numberOfChannels;channel++){const data=buffer.getChannelData(channel);if(mode==="none"){data[0]=1;continue;}for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,mode==="large"?2.1:mode==="medium"?2.8:3.6)*.28;}
+ return buffer;
+}
 
 function formatDjAnalysis(track: TrackMeta | null): string {
   if (!track) return "El análisis estará disponible al reproducir una canción";
@@ -303,12 +318,7 @@ async function acquireAmbientWakePause(): Promise<boolean> {
   });
 }
 
-function VibraEnergyCore({ active, color }: { active: boolean; color: string }) {
-  return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label={active ? "VIBRA reproduciendo" : "VIBRA en pausa"}>
-    <div className="vibra-clean-disc" aria-hidden="true"><span>♫</span></div>
-    <span className="vibra-energy-label">{active ? "ENERGÍA ACTIVA" : "EN PAUSA"}</span>
-  </div>;
-}
+function VibraEnergyCore({ active, color }: { active: boolean; color: string }) { return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label="Portada circular musical de VIBRA"><div className="vibra-clean-disc" aria-hidden="true"><span>♫</span></div></div>; }
 
 export function VibraModule() {
   // Restore persisted values without allowing blocked/corrupt browser storage to crash VIBRA.
@@ -410,6 +420,16 @@ export function VibraModule() {
     }
     return Object.fromEntries(EQ_BANDS.map((band) => [band, 50]));
   });
+  const [eqPreset,setEqPreset]=useState(()=>readStoredValue("hbg_vibra_eq_preset")??"Custom");
+  const [eqEnabled,setEqEnabled]=useState(()=>readStoredValue("hbg_vibra_eq_enabled")!=="false");
+  const [eqReverb,setEqReverb]=useState<VibraReverb>(()=>{const x=readStoredValue("hbg_vibra_eq_reverb");return x==="small"||x==="medium"||x==="large"?x:"none";});
+  const [eqBass,setEqBass]=useState(()=>Number(readStoredValue("hbg_vibra_eq_bass")??50));
+  const [eqVirtualizer,setEqVirtualizer]=useState(()=>Number(readStoredValue("hbg_vibra_eq_virtualizer")??50));
+  const [handsFreePanelOpen,setHandsFreePanelOpen]=useState(false);
+  const [radioMode,setRadioMode]=useState(()=>readStoredValue("hbg_vibra_radio_mode")==="true");
+  const [sleepTimerMinutes,setSleepTimerMinutes]=useState(0);
+  const sleepTimerRef=useRef<number|null>(null);
+  const [visualizerEnabled,setVisualizerEnabled]=useState(true);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [newPlaylistQuery, setNewPlaylistQuery] = useState("");
   const [libraryFilter, setLibraryFilter] = useState<"all" | "favorites" | "history">("all");
@@ -495,6 +515,8 @@ export function VibraModule() {
   const autoDjSessionWritePromiseRef = useRef<Promise<void> | null>(null);
   const autoDjQueueIdsRef = useRef<string[] | null>(null);
   const equalizerFiltersRef = useRef<BiquadFilterNode[]>([]);
+  const bassFilterRef=useRef<BiquadFilterNode|null>(null);
+  const reverbConvolverRef=useRef<ConvolverNode|null>(null);
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const ambientAnalyzerRef = useRef<PartyAmbientAnalyzer | null>(null);
   const ambientVoiceWakePauseHeldRef = useRef(false);
@@ -1276,16 +1298,10 @@ export function VibraModule() {
     if (!saved) setError("No se pudieron guardar las preferencias de sesión musical.");
   }, [autoDjEnabled, musicDirection, partyMode, recentTrackIds, repeatMode, shuffleEnabled]);
 
-  useEffect(() => {
-    if (!writeStoredValue(STORAGE_KEYS.equalizer, JSON.stringify(eqValues))) {
-      setError("No se pudo guardar la configuración del ecualizador.");
-    }
-    equalizerFiltersRef.current.forEach((filter, index) => {
-      const band = EQ_BANDS[index];
-      const value = eqValues[band] ?? 50;
-      filter.gain.value = ((value - 50) / 50) * 12;
-    });
-  }, [eqValues]);
+  useEffect(()=>{if(!writeStoredValue(STORAGE_KEYS.equalizer,JSON.stringify(eqValues)))setError("No se pudo guardar la configuración del ecualizador.");equalizerFiltersRef.current.forEach((filter,index)=>{const value=eqValues[EQ_BANDS[index]]??50;filter.gain.value=eqEnabled?((value-50)/50)*15:0;});if(bassFilterRef.current)bassFilterRef.current.gain.value=eqEnabled?((eqBass-50)/50)*12:0;},[eqValues,eqEnabled,eqBass]);
+  useEffect(()=>{writeStoredValue("hbg_vibra_eq_preset",eqPreset);writeStoredValue("hbg_vibra_eq_enabled",String(eqEnabled));writeStoredValue("hbg_vibra_eq_reverb",eqReverb);writeStoredValue("hbg_vibra_eq_bass",String(eqBass));writeStoredValue("hbg_vibra_eq_virtualizer",String(eqVirtualizer));},[eqPreset,eqEnabled,eqReverb,eqBass,eqVirtualizer]);
+  useEffect(()=>{const context=audioContextRef.current;const node=reverbConvolverRef.current;if(context&&node)node.buffer=createVibraReverbImpulse(context,eqReverb);},[eqReverb]);
+  useEffect(()=>{if(sleepTimerRef.current!==null)window.clearTimeout(sleepTimerRef.current);sleepTimerRef.current=null;if(sleepTimerMinutes<=0)return;sleepTimerRef.current=window.setTimeout(()=>{djMixEngineRef.current?.pauseAll();if(!djMixEngineRef.current)audioRef.current?.pause();setIsPlaying(false);setSleepTimerMinutes(0);},sleepTimerMinutes*60*1000);return()=>{if(sleepTimerRef.current!==null)window.clearTimeout(sleepTimerRef.current);sleepTimerRef.current=null;};},[sleepTimerMinutes]);
 
   // Load audio from IndexedDB and play
   const loadTrack = useCallback(async (id: string, autoPlay = false, startTime = 0): Promise<boolean> => {
@@ -1399,14 +1415,9 @@ export function VibraModule() {
     try {
       // Long-form music favors stable playback buffers over minimum interaction latency.
       context = new AudioContext({ latencyHint: "playback" });
-      filters = EQ_BANDS.map((band, index) => {
-        const filter = context!.createBiquadFilter();
-        filter.frequency.value = EQ_FREQUENCIES[index];
-        filter.type = index === 0 ? "lowshelf" : index === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
-        filter.Q.value = filter.type === "peaking" ? 1 : 0.7;
-        filter.gain.value = ((eqValues[band] - 50) / 50) * 12;
-        return filter;
-      });
+      filters=EQ_BANDS.map((band,index)=>{const filter=context!.createBiquadFilter();filter.frequency.value=EQ_FREQUENCIES[index];filter.type=index===0?"lowshelf":index===EQ_BANDS.length-1?"highshelf":"peaking";filter.Q.value=filter.type==="peaking"?1:.7;filter.gain.value=eqEnabled?((eqValues[band]-50)/50)*15:0;return filter;});
+      const bassFilter=context.createBiquadFilter();bassFilter.type="lowshelf";bassFilter.frequency.value=120;bassFilter.gain.value=eqEnabled?((eqBass-50)/50)*12:0;
+      const reverbConvolver=context.createConvolver();reverbConvolver.buffer=createVibraReverbImpulse(context,eqReverb);
       const analyser = context.createAnalyser();
       analyser.fftSize = 64;
       const outputGain = context.createGain();
@@ -1414,13 +1425,14 @@ export function VibraModule() {
 
       engine = new VibraDjMixEngine(context);
       engine.setMasterVolume(normalizeVibraVolumePercent(volumeRef.current));
-      engine.connectMusicChain([...filters, analyser, outputGain]);
+      engine.connectMusicChain([...filters, bassFilter, reverbConvolver, analyser, outputGain]);
       djMixEngineRef.current = engine;
       audio = engine.activeAudio;
       audio.volume = 1;
       playbackGainRef.current = outputGain;
       audioContextRef.current = context;
       equalizerFiltersRef.current = filters;
+      bassFilterRef.current=bassFilter;reverbConvolverRef.current=reverbConvolver;
       setAudioAnalyser(analyser);
     } catch {
       engine?.destroy();
@@ -1429,6 +1441,7 @@ export function VibraModule() {
       filters = [];
       playbackGainRef.current = null;
       equalizerFiltersRef.current = [];
+      bassFilterRef.current=null;reverbConvolverRef.current=null;
       setAudioAnalyser(null);
       audio = new Audio();
       audio.preload = "auto";
@@ -1529,6 +1542,7 @@ export function VibraModule() {
       djPreparingTrackIdRef.current = null;
       playbackGainRef.current = null;
       equalizerFiltersRef.current = [];
+      bassFilterRef.current=null;reverbConvolverRef.current=null;
       setAudioAnalyser(null);
       const activeContext = audioContextRef.current;
       audioContextRef.current = null;
@@ -3185,6 +3199,8 @@ export function VibraModule() {
   };
 
   const toggleFav = (id: string) => setFavorites((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleRadioMode=()=>{const next=!radioMode;setRadioMode(next);writeStoredValue("hbg_vibra_radio_mode",String(next));setShuffleEnabled(next);setRepeatMode(next?"all":"off");};
+  const enqueueCurrentTrack=()=>{if(!currentId)return;setNormalQueueIds((previous)=>[currentId,...previous.filter((id)=>id!==currentId)]);};
 
   const addPlaylist = () => {
     const name = newPlaylistName.trim();
@@ -3292,24 +3308,19 @@ export function VibraModule() {
     { id: "library", label: "Biblioteca", icon: "♫" },
     { id: "playlists", label: "Playlists", icon: "▤" },
     { id: "modes", label: "Moods", icon: "✦" },
-    { id: "dj", label: "Fiesta / Auto DJ", icon: "♛" },
+    { id: "dj", label: "Auto DJ", icon: "♛" },
   ];
 
   return (
     <div className="hbg-vibra-pro">
-      <div className="mod-header" style={{ "--mod-color": mood.color } as React.CSSProperties}>
-        <span className="mod-icon" style={{ color: mood.color, filter: `drop-shadow(0 0 12px ${mood.color})` }}>≋</span>
-        <div className="mod-title-group">
-          <div className="mod-title">VIBRA HBG</div>
-          <div className="mod-subtitle">Tu música, tu energía · {mood.label}</div>
-        </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-          {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
-          <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes de VIBRA" onClick={() => setView("perfil")}>⚙</button>
-        </div>
-      </div>
+      {view!=="eq"&&<div className="mod-header" style={{"--mod-color":mood.color} as React.CSSProperties}>
+        <button type="button" className="vibra-header-back" aria-label="Volver a Universo HBG" title="Volver a Universo HBG" onClick={()=>hbgCore.setModule("universo")}>←</button>
+        <span className="mod-icon" aria-hidden="true" style={{color:mood.color,filter:`drop-shadow(0 0 8px ${mood.color})`}}>≋</span>
+        <div className="mod-title-group"><div className="mod-title">VIBRA HBG</div></div>
+        <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>{importMsg&&<span style={{fontFamily:"var(--font-mono)",fontSize:9,color:importMsg.startsWith("✓")?"var(--neon-green)":"var(--neon-pink)"}}>{importMsg}</span>}<button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes de VIBRA" onClick={()=>setView("perfil")}>⚙</button></div>
+      </div>}
 
-      {!(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+      {!(["player", "library", "playlists", "modes", "dj", "eq"] as ViewMode[]).includes(view) && (
         <header className="vibra-subscreen-header">
           <button type="button" className="vibra-back-button" onClick={() => setView("player")}>← Volver</button>
           <h1>{({ karaoke: "Karaoke", lyrics: "Letra y detalles", queue: "Cola", history: "Favoritos e historial", eq: "EQ Pro", scan: "Análisis DJ", upload: "Subir música", sources: "Fuentes musicales", focus: "Focus", relax: "Relax", perfil: "Ajustes", universo: "Universo HBG" } as Record<ViewMode, string>)[view]}</h1>
@@ -3861,104 +3872,37 @@ export function VibraModule() {
         </section>
       )}
 
-      {/* PLAYER */}
-      {view === "player" && (
-        <div className="vibra-player-layout">
-          <div className="vibra-player-card" data-playing={isPlaying ? "true" : "false"}>
-            <div key={currentId ?? "empty-art"} className="vibra-visualizer-stage vibra-energy-stage" data-visualizer-active={isPlaying && visualizerVisible && vibraModuleActive ? "true" : "false"}>
-              <VibraEnergyCore active={isPlaying} color={mood.color} />
-            </div>
-
-            {/* Track info */}
-            {currentTrack ? (
-              <div key={currentId ?? "empty-track"} className="vibra-track-info" style={{ textAlign: "center", marginBottom: 14 }}>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: isPlaying ? mood.color : "var(--text-primary)", textShadow: isPlaying ? `0 0 16px ${mood.color}` : "none", marginBottom: 4, letterSpacing: "0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {currentTrack.title}
-                </div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-secondary)" }}>{currentTrack.artist || "Artista desconocido"}</div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>
-                  {formatDuration(currentTrack.duration)}
-                  {currentTrack.type && ` · ${currentTrack.type.replace("audio/", "").toUpperCase()}`}
-                </div>
-              </div>
-            ) : (
-              <div style={{ textAlign: "center", marginBottom: 14 }}>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 13, color: "var(--text-muted)", marginBottom: 6 }}>Sin música importada</div>
-              </div>
-            )}
-
-            {/* Error */}
-            {error && (
-              <div style={{ background: "rgba(255,64,129,0.08)", border: "1px solid rgba(255,64,129,0.3)", borderRadius: 3, padding: "8px 12px", fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--neon-pink)", marginBottom: 10 }}>
-                ⚠ {error}
-              </div>
-            )}
-
-            {/* Progress bar */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", minWidth: 32 }}>
-                {formatDuration(currentTime)}
-              </span>
-              <input
-                type="range" min={0} max={100} value={progressPct}
-                className="vibra-progress-range" data-playing={isPlaying ? "true" : "false"} aria-label="Progreso de reproducción"
-                onChange={seek}
-                style={{ flex: 1, minWidth: 0, accentColor: mood.color, cursor: "pointer", height: 4 }}
-                disabled={!currentTrack || loading}
-              />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", minWidth: 32 }}>
-                {formatDuration(duration > 0 ? duration : (currentTrack?.duration ?? 0))}
-              </span>
-            </div>
-
-            <div className="vibra-player-controls" aria-label="Controles de reproducción">
-              <button type="button" className={`vibra-icon-control vibra-state-control ${shuffleEnabled ? "is-active" : ""}`} aria-label={shuffleEnabled ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"} title={shuffleEnabled ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"} aria-pressed={shuffleEnabled} onClick={() => setShuffleEnabled((enabled) => !enabled)} disabled={!currentTrack}>⤨</button>
-              <button type="button" className="vibra-icon-control" aria-label="Reproducir pista anterior" title="Reproducir pista anterior" onClick={() => void prevTrack()} disabled={!currentTrack || tracks.length < 2}>⏮</button>
-              <button type="button" className={`vibra-icon-control vibra-play-control ${isPlaying ? "is-playing" : ""}`} aria-label={isPlaying ? "Pausar música" : "Reproducir música"} title={isPlaying ? "Pausar música" : "Reproducir música"} onClick={togglePlay} disabled={!currentTrack || loading}>{loading ? "◎" : isPlaying ? "⏸" : "▶"}</button>
-              <button type="button" className="vibra-icon-control" aria-label="Reproducir pista siguiente" title="Reproducir pista siguiente" onClick={() => void nextTrack()} disabled={!currentTrack || tracks.length < 2}>⏭</button>
-              <button type="button" className={`vibra-icon-control vibra-state-control ${repeatMode !== "off" ? "is-active" : ""}`} aria-label={repeatMode === "off" ? "Activar repetición" : repeatMode === "all" ? "Cambiar a repetir una canción" : "Desactivar repetición"} title={repeatMode === "off" ? "Activar repetición" : repeatMode === "all" ? "Cambiar a repetir una canción" : "Desactivar repetición"} aria-pressed={repeatMode !== "off"} onClick={() => setRepeatMode((mode) => mode === "off" ? "all" : mode === "all" ? "one" : "off")} disabled={!currentTrack}>⟳</button>
-            </div>
-
-            {/* Volume */}
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-muted)" }}>🔉</span>
-              <input type="range" min={0} max={100} value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                style={{ flex: 1, accentColor: mood.color, cursor: "pointer" }} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: mood.color, minWidth: 32 }}>{volume}%</span>
-            </div>
-
-          </div>
-
-          <div className="vibra-player-quick-links" aria-label="Accesos rápidos del reproductor">
-            <button type="button" aria-label="Abrir Karaoke" title="Abrir Karaoke" onClick={() => setView("karaoke")} disabled={!currentTrack}>🎤</button>
-            <button type="button" aria-label="Abrir Letra y detalles" title="Abrir Letra y detalles" onClick={() => setView("lyrics")}>Aa</button>
-            <button type="button" aria-label="Abrir Cola del reproductor" title="Abrir Cola" onClick={() => setView("queue")}>☷</button>
-            <button type="button" aria-label="Abrir Favoritos e historial" title="Abrir Favoritos e historial" onClick={() => setView("history")}>♡</button>
-          </div>
-          <div className="vibra-player-shortcuts" aria-label="Chips de Biblioteca y Mood">
-            <button type="button" className="vibra-player-chip" aria-label="Abrir Biblioteca" title="Abrir Biblioteca" onClick={() => setView("library")}>♫ BIBLIOTECA · {tracks.length}</button>
-            <button type="button" className="vibra-player-chip" aria-label="Abrir Mood" title="Abrir Mood" onClick={() => setView("modes")}>◈ MOOD · {mood.label}</button>
-          </div>
-          <button
-            type="button"
-            className="vibra-party-entry"
-            onClick={() => {
-              void hbgCore.dispatchAction("music.party", { enabled: true }).then((actionResult) => {
-                if (!actionResult.success) setError(actionResult.error ?? "No se pudo iniciar Modo Fiesta.");
-              });
-            }}
-          >
-            <span className="vibra-party-entry-crown" aria-hidden="true">♛</span>
-            <span className="vibra-party-entry-copy">
-              <strong>MODO FIESTA PRO</strong>
-              <small>Auto DJ · mezcla continua en una sola cabina</small>
-            </span>
-            <b aria-hidden="true">→</b>
-          </button>
+      {/* PLAYER · standard full screen */}
+      {view==="player"&&<div className="vibra-player-layout" data-playing={isPlaying?"true":"false"}>
+        <div key={currentId??"empty-art"} className="vibra-visualizer-stage vibra-energy-stage" data-visualizer-active={isPlaying&&visualizerVisible&&vibraModuleActive&&visualizerEnabled?"true":"false"}><VibraEnergyCore active={isPlaying&&visualizerEnabled&&visualizerVisible&&vibraModuleActive} color={mood.color}/></div>
+        <div key={currentId??"empty-track"} className="vibra-player-track-info"><div className="vibra-player-track-title" title={currentTrack?.title??"Sin música importada"}>{currentTrack?.title??"Sin música importada"}</div><div className="vibra-player-track-artist">{currentTrack?.artist||(currentTrack?"Artista desconocido":"Importa música a Biblioteca")}</div></div>
+        {error&&<div className="vibra-player-error" role="alert">⚠ {error}</div>}
+        <div className="vibra-player-progress" aria-label="Progreso de reproducción"><span>{formatDuration(currentTime)}</span><input type="range" min={0} max={100} value={progressPct} className="vibra-progress-range" data-playing={isPlaying?"true":"false"} aria-label="Progreso de reproducción" onChange={seek} disabled={!currentTrack||loading}/><span>{formatDuration(duration>0?duration:(currentTrack?.duration??0))}</span></div>
+        <div className="vibra-player-controls" aria-label="Controles principales de reproducción">
+          <button type="button" className={`vibra-icon-control vibra-state-control ${shuffleEnabled?"is-active":""}`} aria-label={shuffleEnabled?"Desactivar reproducción aleatoria":"Activar reproducción aleatoria"} title={shuffleEnabled?"Desactivar reproducción aleatoria":"Activar reproducción aleatoria"} aria-pressed={shuffleEnabled} onClick={()=>setShuffleEnabled((enabled)=>!enabled)} disabled={!currentTrack}>⤨</button>
+          <button type="button" className="vibra-icon-control" aria-label="Reproducir pista anterior" title="Reproducir pista anterior" onClick={()=>void prevTrack()} disabled={!currentTrack||tracks.length<2}>⏮</button>
+          <button type="button" className={`vibra-icon-control vibra-play-control ${isPlaying&&visualizerVisible&&vibraModuleActive?"is-playing":""}`} aria-label={isPlaying?"Pausar música":"Reproducir música"} title={isPlaying?"Pausar música":"Reproducir música"} onClick={togglePlay} disabled={!currentTrack||loading}>{loading?"◎":isPlaying?"⏸":"▶"}</button>
+          <button type="button" className="vibra-icon-control" aria-label="Reproducir pista siguiente" title="Reproducir pista siguiente" onClick={()=>void nextTrack()} disabled={!currentTrack||tracks.length<2}>⏭</button>
+          <button type="button" className={`vibra-icon-control vibra-state-control ${repeatMode!=="off"?"is-active":""}`} aria-label={repeatMode==="off"?"Activar repetición":repeatMode==="all"?"Cambiar a repetir una canción":"Desactivar repetición"} title={repeatMode==="off"?"Activar repetición":repeatMode==="all"?"Cambiar a repetir una canción":"Desactivar repetición"} aria-pressed={repeatMode!=="off"} onClick={()=>setRepeatMode((mode)=>mode==="off"?"all":mode==="all"?"one":"off")} disabled={!currentTrack}>⟳</button>
         </div>
-      )}
-
+        <div className="vibra-player-actions" aria-label="Acciones rápidas de pista">
+          <button type="button" className={favorites.has(currentId??"")?"is-active":""} aria-label={favorites.has(currentId??"")?"Quitar pista de Favoritos":"Añadir pista a Favoritos"} title={favorites.has(currentId??"")?"Quitar de Favoritos":"Añadir a Favoritos"} aria-pressed={favorites.has(currentId??"")} onClick={()=>currentId&&toggleFav(currentId)} disabled={!currentId}>♥</button>
+          <button type="button" aria-label="Añadir pista a la Cola" title="Añadir pista a la Cola" onClick={enqueueCurrentTrack} disabled={!currentId}>＋</button>
+          <button type="button" className={visualizerEnabled?"is-active":""} aria-label={visualizerEnabled?"Desactivar visualizador":"Activar visualizador"} title={visualizerEnabled?"Desactivar visualizador":"Activar visualizador"} aria-pressed={visualizerEnabled} onClick={()=>setVisualizerEnabled((enabled)=>!enabled)}>▥</button>
+          <button type="button" className={sleepTimerMinutes>0?"is-active":""} aria-label={sleepTimerMinutes>0?"Desactivar temporizador de apagado":"Activar temporizador de apagado de 30 minutos"} title={sleepTimerMinutes>0?"Desactivar temporizador":"Temporizador · 30 minutos"} aria-pressed={sleepTimerMinutes>0} onClick={()=>setSleepTimerMinutes((minutes)=>minutes>0?0:30)}>◷</button>
+          <button type="button" aria-label="Abrir Karaoke y letras" title="Abrir Karaoke y letras" onClick={()=>setView("karaoke")} disabled={!currentTrack}>🎤</button>
+        </div>
+        <div className="vibra-player-volume" aria-label="Volumen"><span aria-hidden="true">🔉</span><input type="range" min={0} max={100} value={volume} aria-label="Volumen de reproducción" onChange={(event)=>setVolume(Number(event.target.value))}/><span>{volume}%</span></div>
+        <div className="vibra-player-shortcuts" aria-label="Accesos del reproductor">
+          <button type="button" className={handsFreePanelOpen?"vibra-player-chip is-active":"vibra-player-chip"} aria-label={handsFreePanelOpen?"Cerrar panel Manos libres":"Abrir Manos libres"} title="Manos libres" aria-pressed={handsFreePanelOpen} onClick={()=>setHandsFreePanelOpen((open)=>!open)}>🎙️ Manos libres</button>
+          <button type="button" className={radioMode?"vibra-player-chip is-active":"vibra-player-chip"} aria-label={radioMode?"Desactivar Modo Radio":"Activar Modo Radio"} title={radioMode?"Modo Radio · desactivar":"Modo Radio · shuffle + repetir todo"} aria-pressed={radioMode} onClick={toggleRadioMode}>∞ Modo Radio</button>
+          <button type="button" className="vibra-player-chip" aria-label="Abrir Ecualizador de 10 bandas" title="Ecualizador de 10 bandas" onClick={()=>setView("eq")}>≋ EQ 10 bandas</button>
+          <button type="button" className="vibra-player-chip" aria-label={`Abrir Biblioteca, ${tracks.length} canciones`} title="Abrir Biblioteca" onClick={()=>setView("library")}>♫ Biblioteca · {tracks.length}</button>
+          <button type="button" className="vibra-player-chip" aria-label={`Abrir Moods, mood actual ${mood.label}`} title="Abrir Moods" onClick={()=>setView("modes")}>◈ Mood · {mood.label}</button>
+        </div>
+        {handsFreePanelOpen&&<div className="vibra-player-handsfree-panel" aria-label="Controles de voz HBG CORE"><VoiceCommandBar accentColor={mood.color}/></div>}
+        <button type="button" className="vibra-party-entry" aria-label="Abrir Modo Fiesta Pro y Auto DJ" onClick={()=>{void hbgCore.dispatchAction("music.party",{enabled:true}).then((r)=>{if(!r.success)setError(r.error??"No se pudo iniciar Modo Fiesta.");});}}><span className="vibra-party-entry-crown" aria-hidden="true">♛</span><span className="vibra-party-entry-copy"><strong>MODO FIESTA PRO</strong><small>Auto DJ · mezcla continua en una sola cabina</small></span><b aria-hidden="true">→</b></button>
+      </div>}
       {/* DUPLICADOS — herramienta independiente; no forma parte del análisis musical de Auto DJ. */}
       {view === "scan" && (
         <>
@@ -4308,40 +4252,19 @@ export function VibraModule() {
         </div>
       )}
 
-      {/* EQ PRO */}
-      {view === "eq" && (
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div className="section-title" style={{ marginBottom: 0 }}>Ecualizador de audio · 10 bandas</div>
-            <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => setEqValues(Object.fromEntries(EQ_BANDS.map((b) => [b, 50])))}>RESET</button>
-          </div>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>
-            {audioAnalyser ? "El ecualizador procesa el audio local mediante filtros Web Audio y conserva sus ajustes en este dispositivo." : "Este navegador no habilitó Web Audio; la reproducción sigue disponible, pero el ecualizador y el espectro no están activos."}
-          </div>
-          <div className="hbg-card" style={{ background: "var(--bg-deep)" }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-end", height: 180, padding: "16px 8px 8px" }}>
-              {EQ_BANDS.map((band) => {
-                const val = eqValues[band];
-                const db = ((val - 50) / 50 * 12).toFixed(1);
-                return (
-                  <div key={band} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: val !== 50 ? mood.color : "var(--text-muted)" }}>
-                      {Number(db) > 0 ? "+" : ""}{db}
-                    </span>
-                    <div style={{ flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <input type="range" min={0} max={100} value={val}
-                        onChange={(e) => setEqValues((prev) => ({ ...prev, [band]: Number(e.target.value) }))}
-                        style={{ writingMode: "vertical-lr", direction: "rtl", width: "100%", height: "100%", accentColor: mood.color, cursor: "pointer" } as React.CSSProperties} />
-                    </div>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)" }}>{band}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+      {/* EQ PRO 10 BANDAS */}
+      {view==="eq"&&<section className="vibra-eq-screen" aria-label="Ecualizador de audio EQ Pro">
+        <header className="vibra-eq-header"><button type="button" aria-label="Volver al Reproductor" title="Volver al Reproductor" onClick={()=>setView("player")}>←</button><h1>Ecualizador</h1><button type="button" className={eqEnabled?"is-active":""} aria-label={eqEnabled?"Apagar ecualizador":"Encender ecualizador"} title={eqEnabled?"Ecualizador ON":"Ecualizador OFF"} aria-pressed={eqEnabled} onClick={()=>setEqEnabled((enabled)=>!enabled)}>{eqEnabled?"ON":"OFF"}</button></header>
+        <div className="vibra-eq-presets" aria-label="Presets de ecualizador">{Object.keys(EQ_PRESETS).map((preset)=><button type="button" key={preset} className={eqPreset===preset?"is-active":""} aria-pressed={eqPreset===preset} onClick={()=>{setEqPreset(preset);setEqValues(Object.fromEntries(EQ_BANDS.map((band,index)=>[band,EQ_PRESETS[preset][index]??50])));}}>{preset}</button>)}</div>
+        <p className="vibra-eq-engine-status" role="status">{audioAnalyser?"EQ aplicado al audio local mediante Web Audio y guardado en este dispositivo.":"Web Audio no está disponible: preferencias se guardan localmente; procesamiento real queda limitado."}</p>
+        <div className="vibra-eq-bands" aria-label="Diez bandas verticales">{EQ_BANDS.map((band)=>{const val=eqValues[band]??50;const db=((val-50)/50*15).toFixed(1);return <div className="vibra-eq-band" key={band}><span className={val!==50?"vibra-eq-value is-adjusted":"vibra-eq-value"}>{Number(db)>0?"+":""}{db} dB</span><div className="vibra-eq-slider-track"><span className="vibra-eq-zero-line" aria-hidden="true"/><input type="range" min={0} max={100} value={val} aria-label={`Ganancia ${band}`} title={`Banda ${band}`} onChange={(event)=>{setEqPreset("Custom");setEqValues((prev)=>({...prev,[band]:Number(event.target.value)}));}}/></div><span className="vibra-eq-frequency">{band}</span></div>;})}</div>
+        <div className="vibra-eq-effects"><label className="vibra-eq-reverb">Reverb<select aria-label="Reverb" value={eqReverb} onChange={(event)=>setEqReverb(event.target.value as VibraReverb)}><option value="none">Ninguna</option><option value="small">Pequeña</option><option value="medium">Media</option><option value="large">Grande</option></select></label>
+          <div className="vibra-eq-knob-panel">
+            <label>BASS <span>{Math.round((eqBass-50)/50*12)} dB</span><div className="vibra-eq-knob-wrap"><button type="button" className="vibra-eq-knob" aria-label="Incrementar BASS" title="Incrementar BASS" onClick={()=>setEqBass((x)=>Math.min(100,x+5))}>◉</button><input type="range" min={0} max={100} value={eqBass} aria-label="BASS de mínimo a máximo" onChange={(e)=>setEqBass(Number(e.target.value))}/></div></label>
+            <label>VIRTUALIZER <span>{eqVirtualizer}%</span><div className="vibra-eq-knob-wrap"><button type="button" className="vibra-eq-knob" aria-label="Incrementar Virtualizer" title="Incrementar Virtualizer" onClick={()=>setEqVirtualizer((x)=>Math.min(100,x+5))}>◉</button><input type="range" min={0} max={100} value={eqVirtualizer} aria-label="Virtualizer de mínimo a máximo" onChange={(e)=>setEqVirtualizer(Number(e.target.value))}/></div></label>
+          </div><p className="vibra-eq-limitation">BASS aplica filtro shelf Web Audio. Virtualizer se guarda localmente; no hay efecto espacial dedicado en el motor actual.</p>
         </div>
-      )}
-
+      </section>}
       {/* PERFIL */}
       {view === "perfil" && (
         <div>
@@ -4447,14 +4370,9 @@ export function VibraModule() {
             display: "grid",
             gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
             gap: 6,
-            position: "sticky",
-            bottom: 0,
-            zIndex: 20,
-            marginTop: 24,
-            padding: "8px 8px calc(8px + env(safe-area-inset-bottom))",
-            background: "var(--bg-deep)",
-            borderTop: "1px solid var(--border-dim)",
-            boxShadow: "0 -8px 24px rgba(0,0,0,0.22)",
+            position:"fixed",left:0,right:0,bottom:0,width:"100%",zIndex:40,marginTop:0,
+            padding:"6px 8px calc(6px + env(safe-area-inset-bottom))",background:"rgba(4,6,19,.96)",
+            borderTop:"1px solid rgba(125,157,255,.18)",boxShadow:"0 -8px 24px rgba(0,0,0,.22)",
           }}
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
@@ -4473,10 +4391,7 @@ export function VibraModule() {
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 3,
-                  minWidth: 0,
-                  minHeight: 48,
-                  padding: "6px 4px",
+                  gap:2,minWidth:0,minHeight:54,padding:"5px 2px",
                   border: `1px solid ${active ? mood.color : "transparent"}`,
                   borderRadius: 6,
                   background: active ? `${mood.color}18` : "transparent",
@@ -4486,7 +4401,7 @@ export function VibraModule() {
                   cursor: "pointer",
                 }}
               >
-                <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{item.icon}</span>
+                <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             );

@@ -38,8 +38,7 @@
 .hbg-vibra-pro .mod-header{min-height:52px!important;gap:8px!important;padding:5px 3px 9px!important}.hbg-vibra-pro .mod-icon{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:21px!important}
 .hbg-vibra-pro .mod-title{font-size:18px!important;white-space:nowrap!important}.hbg-vibra-pro .mod-subtitle,.hbg-vibra-pro .vibra-current-mood{display:none!important}
 .hbg-vibra-pro .mod-header>div:last-child{display:flex!important;align-items:center!important;gap:5px!important;margin-left:auto!important}.hbg-vibra-pro .vibra-header-icon{width:34px!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important}
-.hbg-vibra-pro .vibra-energy-wave{display:none!important}.hbg-vibra-pro .vibra-visualizer-stage{display:grid!important;place-items:center!important;min-height:230px!important}
-.hbg-vibra-pro .vibra-visualizer-stage::after{content:none!important}.hbg-vibra-pro .vibra-dj-spectrum{display:none!important}
+.hbg-vibra-pro .vibra-energy-wave{display:none!important}.hbg-vibra-pro .vibra-dj-spectrum{display:none!important}
 .hbg-vibra-pro .vibra-player-quick-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}.hbg-vibra-pro .vibra-player-quick-links button{min-height:44px!important;padding:8px 10px!important;font-size:11px!important}
 .hbg-vibra-pro .vibra-karaoke-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}.hbg-vibra-pro .vibra-karaoke-controls button{min-width:0!important;min-height:44px!important;padding:7px 9px!important;font-size:10px!important}.hbg-vibra-pro .vibra-karaoke-rate{min-width:0!important;grid-column:1/-1}
 .hbg-vibra-pro .vibra-playlist-starters{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.hbg-vibra-pro .vibra-playlist-starter{min-height:140px!important;padding:12px!important}
@@ -288,12 +287,9 @@ html, body, #root { min-height:100%; height:auto!important; overflow-x:hidden!im
 .module-enter,.hbg-app-experience:not(.hbg-app-experience-core) { height:auto!important; min-height:0!important; overflow:visible!important; }
 .hbg-main:has(.hbg-home-dashboard) { height:auto!important; min-height:0!important; overflow:visible!important; overscroll-behavior:auto!important; }
 .hbg-home-core-bar { position:relative!important; inset:auto!important; z-index:2!important; }
-.hbg-vibra-pro { height:auto!important; min-height:0!important; overflow:visible!important; padding-bottom:16px!important; }
 .hbg-scanlines { display:none!important; }
-.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] { position:sticky!important; left:auto!important; right:auto!important; bottom:0!important; transform:none!important; width:min(100%,760px)!important; margin:16px auto 0!important; z-index:20!important; }
 @media(max-width:800px) {
  .hbg-shell { display:flex!important; flex-direction:column!important; min-height:100dvh!important; height:auto!important; }
  .hbg-shell>.hbg-main { flex:1 0 auto!important; width:100%!important; height:auto!important; min-height:0!important; overflow:visible!important; }
  .hbg-main>.hbg-panel { width:100%!important; height:auto!important; min-height:0!important; overflow:visible!important; }
- .hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] { width:100%!important; border-radius:14px!important; }
 }
