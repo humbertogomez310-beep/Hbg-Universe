@@ -56,13 +56,15 @@ function gfMultiply(x: number, y: number): number {
 }
 function reedSolomon(data: number[], degree: number): number[] {
   let generator = [1];
+  let alpha = 1;
   for (let i = 0; i < degree; i++) {
     const next = Array(generator.length + 1).fill(0) as number[];
     for (let j = 0; j < generator.length; j++) {
       next[j] ^= generator[j];
-      next[j + 1] ^= gfMultiply(generator[j], 2 ** i);
+      next[j + 1] ^= gfMultiply(generator[j], alpha);
     }
     generator = next;
+    alpha = gfMultiply(alpha, 2);
   }
   const remainder = [...data, ...Array(degree).fill(0)] as number[];
   for (let i = 0; i < data.length; i++) {
