@@ -394,25 +394,6 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   background: linear-gradient(145deg, rgba(12,218,255,.34), rgba(255,45,168,.23));
   box-shadow: inset 0 1px rgba(255,255,255,.28), 0 0 22px rgba(0,220,255,.25), 0 0 34px rgba(255,45,168,.13);
 }
-.hbg-landing-waveform {
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
-.hbg-landing-waveform i {
-  display: block;
-  width: 3px;
-  min-height: 7px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #fff, #31eaff 52%, #ff52bb);
-  box-shadow: 0 0 8px rgba(31,225,255,.8);
-  animation: hbg-wave-pulse 1.1s ease-in-out infinite alternate;
-}
-.hbg-landing-waveform i:nth-child(2n) { animation-delay: -.35s; }
-.hbg-landing-waveform i:nth-child(3n) { animation-delay: -.7s; }
-@keyframes hbg-wave-pulse { from { transform: scaleY(.62); opacity: .75; } to { transform: scaleY(1); opacity: 1; } }
 .hbg-landing-app-icon-instinto {
   color: #e8d9ff;
   border-color: rgba(188,139,255,.78);
@@ -465,13 +446,11 @@ button.hbg-landing-app:hover { transform: translateY(-3px); box-shadow: 0 0 24px
   background: linear-gradient(180deg, transparent, rgba(93,207,255,.35), transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .hbg-landing-waveform i { animation: none; }
   .hbg-landing-app { transition: none; }
 }
 @media (max-width: 800px) {
   .hbg-landing-app-icon { width: 52px; height: 52px; border-radius: 15px; }
   .hbg-landing-brain { width: 40px; height: 40px; }
-  .hbg-landing-waveform { height: 36px; }
   .hbg-landing-cutlery { width: 34px; height: 34px; }
 }
 
