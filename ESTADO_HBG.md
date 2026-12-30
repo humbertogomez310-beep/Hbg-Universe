@@ -641,3 +641,80 @@ No implementar hasta el OK explícito del OWNER. Estas propuestas quedan registr
 
 - Capturas reales Home/INSTINTO/VIBRA/Core, scroll táctil, PTT, fuentes, Auto DJ, Karaoke y STOP: pendientes E2E.
 - Sin APK, merge, deploy Production, servicios de pago ni cambios de Neon/Render.
+
+
+---
+
+# Estado vigente de ejecución — 2026-12-30 (actualización posterior a 0463bb1)
+
+**Rama:** `hbg/ui-rebuild-real` · **PR:** #240 Draft/open/unmerged · **Base de esta iteración:** `0463bb1da17e5752851c9833221b8fcdcb3914e8`.  
+Los commits descritos abajo están escritos directamente en la rama mediante GitHub Contents API. Esta sección prevalece sobre estados históricos anteriores cuando describan los mismos requisitos. No implica aprobación visual, E2E ni release.
+
+## Cambios de Bloque 1 aplicados
+
+- Home: identidad superior compacta HBG/UNIVERSO HBG; perfil rotulado Lobo Nocturno; estilos responsive para grid 2×2, paneles y barra HBG CORE. El XP real sigue sin fuente de datos y no se presenta como métrica verificada.
+- INSTINTO: accesos rápidos funcionales 2×2 para Notas, Letras, Ideas y Proyectos; acción de cabecera “Nueva nota”.
+- VIBRA: retirada la cabecera secundaria “HBG AUDIO ENGINE” inyectada por pseudo-elemento; títulos y cabeceras protegidos contra corte y salto de palabra.
+- HBG CORE: estado de interfaz local-first; VoiceCommandBar presenta controles textuales de Escucha/Apagar escucha y Stop; composer implementa pulsación mantenida de 3 s, captura y envío automático al soltar cuando el reconocimiento del navegador está soportado.
+- CSS: nuevo `owner-clean-ui.css`, importado desde `App.tsx`. Se conserva el contrato de scroll/navegación de `0463bb1`.
+- No se ha insertado una captura de referencia como UI. No se declara eliminado el círculo flotante hasta identificarlo en una captura/DOM del build actual; tampoco se certifica la retirada de todos los posibles elementos SVG decorativos sin inspección visual del runtime.
+
+## T1–T12 — estado actual honesto
+
+| Tarea | Estado | Evidencia / límite |
+|---|---|---|
+| T1 — Infraestructura | SIN CAMBIOS EN ESTA ITERACIÓN | Se conserva la decisión previa de no provisionar ni generar costos adicionales. |
+| T2 — HBG Authority | PRESERVADO | No se modificó Authority ni se relajaron guards. |
+| T3 — HBG Core/Mediador | PARCIAL | Estado local-first, controles Stop/voz y PTT añadidos; typecheck/CI y E2E pendientes. |
+| T4 — Code Tools/TERMINADOR | PRESERVADO | No se modificó el perímetro OWNER ni herramientas privilegiadas. |
+| T5 — VIBRA | UI PARCIAL | Se eliminó el encabezado CSS duplicado y se aplicaron estilos compactos; reproducción continua, Auto DJ, fuentes y Karaoke requieren E2E real. |
+| T6 — INSTINTO | UI PARCIAL | Accesos rápidos 2×2 funcionales; persistencia ya existente; revisión táctil/visual pendiente. |
+| T7 — QR Restaurant | SOLO ESPECIFICACIÓN | No existe todavía un MVP operativo de menú/mesas/pedidos/cocina/caja ni generación QR local. No marcar como completado. |
+| T8 — Voz y memoria | PARCIAL EN CÓDIGO | HBG Core persiste memoria local; sync de dispositivo requiere build disponible y consentimiento explícito, apagado por defecto. PTT >3 s implementado en composer; STT/TTS y memoria requieren pruebas en dispositivo. |
+| T9 — Home | UI PARCIAL | Topbar/identidad/perfil y estilos compactos aplicados; XP real, capturas y validación visual pendientes. |
+| T10 — CI/APK | PENDIENTE DE VALIDACIÓN | La ejecución CI del commit intermedio fue cancelada durante la secuencia de escrituras; comprobar CI del HEAD final. No se generó APK. |
+| T11 — Legal | DOCUMENTO CREADO · BORRADOR | `docs/LEGAL/README.md`; faltan datos del responsable, contacto, jurisdicciones, retención final y revisión jurídica. |
+| T12 — Negocio | DOCUMENTO CREADO · BORRADOR | `docs/NEGOCIO/README.md`; plan de $0/mes, sin pagos ni trials; precios y alianzas son hipótesis no aprobadas. |
+
+## Features obligatorias — delta de esta iteración
+
+| ID | Requisito | Estado actual |
+|---|---|---|
+| F-001 | Escucha / Apagar escucha visible | CONTROLES ETIQUETADOS EN CORE; E2E pendiente |
+| F-002 | Abrir Spotify oficialmente | CÓDIGO EXISTENTE; E2E pendiente |
+| F-003 | Abrir YouTube Music oficialmente | CÓDIGO EXISTENTE; E2E pendiente |
+| F-004 | Audius | CÓDIGO EXISTENTE; reproducción E2E pendiente |
+| F-005 | Jamendo | CÓDIGO EXISTENTE; requiere client_id; E2E pendiente |
+| F-006 | SoundCloud | ENLACE EXTERNO; no reproducción interna |
+| F-007 | Importar letras Karaoke | CÓDIGO EXISTENTE; E2E pendiente |
+| F-008 | PTT >3 s, transcribir y enviar al soltar | IMPLEMENTADO EN COMPOSER; typecheck/dispositivo pendiente |
+| F-009 | Una instancia de audio y continuidad | CÓDIGO EXISTENTE; E2E pendiente |
+| F-010 | Auto DJ/crossfade/decks | CÓDIGO EXISTENTE; E2E pendiente |
+| F-011 | Núcleo visual VIBRA | PARCIAL; inspección visual/FPS pendiente |
+| F-012 | IA ligera local por defecto | RUTAS LOCALES EXISTENTES; no se certifica modelo generativo instalado |
+| F-013 | Cierre de catálogo/overlays | PENDIENTE DE PRUEBA VISUAL |
+| F-014 | STOP/Pausar respuesta HBG Core | CONTROL PRESENTE; cancelación E2E pendiente |
+| F-015 | Home “Ahora mismo/Continuar” | PENDIENTE |
+| F-016 | Onboarding | PENDIENTE |
+| F-017 | Búsqueda/command palette global | PENDIENTE |
+| F-018 | Radio infinita por mood | PENDIENTE |
+| F-019 | Temporizador Modo Fiesta | PENDIENTE |
+| F-020 | Personalidades HBG Core | PENDIENTE |
+| F-021 | Wake word | CÓDIGO NATIVO EXISTENTE; configuración/privacidad E2E pendiente |
+| F-022 | Deep links hbg:// | PENDIENTE |
+| F-023 | Modos unificados Viaje/Estudio/Fiesta | PENDIENTE |
+| F-024 | Time Machine | PENDIENTE |
+| F-025 | Captura compartible VIBRA | PENDIENTE |
+| F-026 | Widget Android | PENDIENTE |
+| F-027 | Fondo cósmico reactivo al mood | PENDIENTE |
+| F-028 | XP/logros/streak | PENDIENTE; no inventar métricas |
+| F-029 | Acciones contextuales flotantes | PENDIENTE |
+
+## Bloque 2 — entregables documentales y pendientes
+
+- Creados: `docs/LEGAL/README.md` y `docs/NEGOCIO/README.md`.
+- T8: la implementación existente en `core/memory.ts` usa persistencia local versionada; el consentimiento de sync se interpreta como activo solo si el valor guardado es `enabled`, por tanto el estado inicial es desactivado. Hay tests unitarios de persistencia/migración/límites, pero falta ejecutar la suite actual y validar voz/memoria en dispositivo.
+- T7 sigue bloqueado como MVP real. La especificación existente está en `docs/T7-QR-RESTAURANT-MOBILE.md`; no presentar el documento como aplicación funcional.
+- CI debe comprobarse sobre el HEAD final después de todas las escrituras. Vercel success en un commit anterior no sustituye CI ni prueba visual del HEAD final.
+- PR #240 permanece Draft/open/unmerged. No merge, no Production, no Neon compartido, no Render, no APK sin build/QA vinculados al SHA.
+- La aceptación final requiere capturas reales, E2E móvil y la frase OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
