@@ -118,7 +118,7 @@ export function getAIStatusLabel(
   if (localState === "error") {
     return remoteAvailable ? `${remoteLabel} · IA LOCAL NO DISPONIBLE` : "IA LOCAL ERROR";
   }
-  return remoteAvailable ? remoteLabel : "HBG CORE LISTO · MOTOR GENERATIVO OPCIONAL";
+  return remoteAvailable ? remoteLabel : "HBG CORE LISTO · IA LIGERA LOCAL ACTIVA";
 }
 
 export function shouldShowInstallBanner(
