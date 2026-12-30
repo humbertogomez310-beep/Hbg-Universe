@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { qrMatrix } from "./qrRestaurantCore";
 
 type OrderStatus = "pending" | "preparing" | "ready" | "delivered";
@@ -89,7 +89,7 @@ export function QRRestaurantModule() {
   const statusLabel: Record<OrderStatus, string> = { pending: "Pendiente", preparing: "Preparando", ready: "Listo", delivered: "Entregado" };
 
   const resetItemForm = () => { setEditingId(null); setItemName(""); setItemCategory("Platillos"); setItemDescription(""); setItemPrice("0"); };
-  const saveMenuItem = (event: React.FormEvent) => {
+  const saveMenuItem = (event: FormEvent) => {
     event.preventDefault();
     const name = itemName.trim().slice(0, 80);
     const category = itemCategory.trim().slice(0, 40);
