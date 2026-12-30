@@ -782,7 +782,7 @@ export function InstintoModule() {
           {autoSaved && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--neon-green)", alignSelf: "center" }}>✓ borrador guardado</span>}
           {storageWarning && <span role="status" style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--neon-pink)", alignSelf: "center" }}>{storageWarning}</span>}
           <button className="hbg-btn hbg-btn-ghost" style={{ fontSize: 9 }} onClick={() => prepareRhymeDraft()}>♪ RIMA</button>
-          <button className="hbg-btn hbg-btn-primary" style={{ fontSize: 9 }} onClick={() => { setView("bloc"); setTimeout(() => textRef.current?.focus(), 100); }}>+ NOTA</button>
+          <button className="hbg-btn hbg-btn-primary" style={{ fontSize: 9 }} onClick={() => { setView("bloc"); setTimeout(() => textRef.current?.focus(), 100); }}>+ Nueva nota</button>
         </div>
       </div>
 
@@ -808,6 +808,14 @@ export function InstintoModule() {
             </div>
           )}
         </section>
+      )}
+      {view === "inicio" && (
+        <nav className="instinto-quick-grid" aria-label="Accesos rápidos">
+          <button type="button" onClick={() => setView("bloc")}><span>✎</span><strong>Notas</strong></button>
+          <button type="button" onClick={() => setView("letras")}><span>♫</span><strong>Letras</strong></button>
+          <button type="button" onClick={() => setView("ideas")}><span>✦</span><strong>Ideas</strong></button>
+          <button type="button" onClick={() => setView("proyectos")}><span>▣</span><strong>Proyectos</strong></button>
+        </nav>
       )}
       {/* INICIO */}
       {view === "inicio" && (
