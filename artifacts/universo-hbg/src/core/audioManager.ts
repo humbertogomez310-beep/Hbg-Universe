@@ -10,7 +10,7 @@ export interface AudioSessionLifecycle {
   onUpdateCancelled?: () => void | Promise<void>;
 }
 
-const VOICE_DUCK_FACTOR = 0.2;
+export const VOICE_DUCK_FACTOR = Math.pow(10, -12 / 20); // -12 dB, linear gain
 export interface VoiceInteractionAudioState {
   wakePending: boolean;
   browserWakeArmed: boolean;
