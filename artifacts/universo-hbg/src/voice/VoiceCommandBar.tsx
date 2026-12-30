@@ -712,15 +712,17 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             height: 52,
             borderRadius: "50%",
             cursor: supported ? "pointer" : "default",
-            border: `1px solid ${listening ? "var(--neon-pink)" : accentColor}`,
-            background: listening ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
-            boxShadow: listening ? `0 0 18px ${accentColor}50` : "none",
+            border: `1px solid ${listening || handsFreeEnabled ? "var(--neon-pink)" : accentColor}`,
+            background: listening || handsFreeEnabled ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
+            color: "var(--text-primary)",
             opacity: supported ? 1 : 0.4,
-            fontSize: 20,
+            fontSize: 10,
+            fontWeight: 700,
+            whiteSpace: "nowrap",
           }}
-          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres local") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Apagar escucha" : "Activar escucha") : (listening ? "Detener escucha" : "Activar comando de voz")}
         >
-          {useNativeVoice && handsFreeEnabled ? "●" : "🎙"}
+          {useNativeVoice && handsFreeEnabled ? "⏹️ Apagar escucha" : listening ? "⏹️ Detener escucha" : "🎙️ Escucha"}
         </button>
       </div>
       {isAndroidApp && (
