@@ -7,8 +7,8 @@ test("local table QR encoder creates a complete version 5 symbol", () => {
   assert.equal(matrix.length, 37);
   assert.ok(matrix.every((row) => row.length === 37));
   assert.equal(matrix[0][0], true, "top-left finder outer corner is dark");
-  assert.equal(matrix[1][1], true, "top-left finder inner square is dark");
-  assert.equal(matrix[2][2], false, "finder separator ring is light");
+  assert.equal(matrix[1][1], false, "top-left finder light ring is clear");
+  assert.equal(matrix[2][2], true, "finder inner square is dark");
   assert.equal(matrix[3][3], true, "finder center is dark");
   assert.equal(matrix[29][8], true, "fixed dark module is present");
   assert.ok(matrix.flat().some(Boolean), "symbol contains encoded data");
