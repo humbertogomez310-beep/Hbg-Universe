@@ -66,3 +66,20 @@ test("manual DJ blend has explicit start and deck-promotion actions", () => {
   assert.match(vibra, /Cambiar a Deck B/);
   assert.match(styles, /vibra-dj-manual-blend/);
 });
+
+
+test("reference Home shell avoids duplicate navigation and uses the clean cosmic HBG monogram", async () => {
+  const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(shell, /isLandingVisible && !isMobile/);
+  assert.match(shell, /!isMobile && !isLandingVisible/);
+  assert.match(landing, /aria-label="Monograma HBG"/);
+  assert.doesNotMatch(landing, /Trazo manuscrito abstracto/);
+});
+
+test("VIBRA removes waveform bars and numbered console copy while retaining the energy core", () => {
+  assert.match(vibra, /function VibraEnergyCore/);
+  assert.doesNotMatch(vibra, /function VisualizerBars|VisualizerBars|vibra-energy-wave|01 \/ DIRECCIÓN MUSICAL|02 \/ SONANDO AHORA|03 \/ SIGUIENTE CANDIDATA|Auto DJ usa la biblioteca/);
+  assert.match(vibra, /Dirección musical/);
+  assert.match(vibra, /className="vibra-dj-mixer-panel"/);
+});

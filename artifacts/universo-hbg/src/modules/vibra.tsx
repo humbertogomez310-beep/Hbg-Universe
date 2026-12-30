@@ -303,48 +303,6 @@ async function acquireAmbientWakePause(): Promise<boolean> {
   });
 }
 
-function VisualizerBars({ active, color, analyser }: { active: boolean; color: string; analyser: AnalyserNode | null }) {
-  const [heights, setHeights] = useState<number[]>(() => Array(24).fill(4));
-  useEffect(() => {
-    if (!active || !analyser) {
-      setHeights(Array(24).fill(4));
-      return;
-    }
-
-    const values = new Uint8Array(analyser.frequencyBinCount);
-    let frame = 0;
-    let lastUpdateAt = -80;
-    const draw = (timestamp: number) => {
-      // Keep the spectrum useful without forcing a React render on every
-      // display frame; mobile audio playback gets more main-thread headroom.
-      if (timestamp - lastUpdateAt >= 80) {
-        analyser.getByteFrequencyData(values);
-        const next = Array.from({ length: 24 }, (_, index) => {
-          const bin = Math.min(values.length - 1, Math.floor((index / 24) * values.length));
-          return 4 + (values[bin] / 255) * 50;
-        });
-        setHeights(next);
-        lastUpdateAt = timestamp;
-      }
-      frame = window.requestAnimationFrame(draw);
-    };
-    frame = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(frame);
-  }, [active, analyser]);
-
-  return (
-    <div
-      role="img"
-      aria-label={analyser ? (active ? "Visualizador de frecuencias de audio en tiempo real" : "Visualizador de audio inactivo") : "Visualizador de frecuencias no disponible en este navegador"}
-      style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 56, padding: "0 4px" }}
-    >
-      {heights.map((height, index) => (
-        <div key={index} style={{ flex: 1, height: `${height}px`, background: color, borderRadius: "1px 1px 0 0", boxShadow: active && analyser ? `0 0 4px ${color}` : "none", transition: "height 0.06s linear", opacity: 0.75 }} />
-      ))}
-    </div>
-  );
-}
-
 function VibraEnergyCore({ active, color }: { active: boolean; color: string }) {
   return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label={active ? "Núcleo de Energía VIBRA activo" : "Núcleo de Energía VIBRA en pausa"}>
     <svg viewBox="0 0 260 220" aria-hidden="true">
@@ -360,7 +318,7 @@ function VibraEnergyCore({ active, color }: { active: boolean; color: string }) 
       <circle cx="130" cy="104" r="16" fill="#efffff" filter="url(#vibra-energy-bloom)"/>
       <circle cx="130" cy="104" r="11" fill="#f4ffff"/>
       <path d="M130 17v26m0 122v26M43 104h27m120 0h27M68 42l18 18m88 88 18 18m0-124-18 18M86 148l-18 18" fill="none" stroke="#b8faff" strokeWidth="2.5" strokeLinecap="round"/>
-      <path className="vibra-energy-wave" d="M15 180q12-28 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0" fill="none" stroke="#42eaff" strokeWidth="2.5"/>
+
     </svg>
     <span className="vibra-energy-label">{active ? "ENERGÍA ACTIVA" : "EN PAUSA"}</span>
   </div>;
@@ -3353,7 +3311,6 @@ export function VibraModule() {
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           {importMsg && <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: importMsg.startsWith("✓") ? "var(--neon-green)" : "var(--neon-pink)" }}>{importMsg}</span>}
           <span className="hbg-badge vibra-current-mood" style={{ background: `${mood.color}15`, borderColor: `${mood.color}50`, color: mood.color }}>{mood.icon} {mood.label}</span>
-          <button type="button" className="vibra-header-icon" aria-label="Abrir controles de voz de HBG Core" title="Voz HBG Core" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉</button>
           <button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes" onClick={() => setView("perfil")}>⚙</button>
         </div>
       </div>
@@ -3491,9 +3448,7 @@ export function VibraModule() {
                 <small style={{ display: "block", marginTop: 6, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)" }}>Un toque salta 10 segundos; mantén presionado para repetir saltos de 10 segundos. Solo afecta la canción actual de Auto DJ.</small>
               </div>
             )}
-            <div className="vibra-dj-spectrum">
-              <VisualizerBars active={isPlaying} color={partyMode ? "var(--neon-pink)" : "var(--neon-cyan)"} analyser={audioAnalyser} />
-            </div>
+
             <div className="vibra-dj-stage-foot">
               <span>{isPlaying ? "Audio en reproducción" : "Audio pausado"}</span>
               <span>{audioAnalyser ? "Visualizador activo" : "Visualizador no disponible"}</span>
@@ -3533,7 +3488,7 @@ export function VibraModule() {
                           djMixStatus === "preloading" ? "◌ CARGANDO" : "◌ EN ESPERA"}
                   </span>
                 </div>
-                <strong title={deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}>
+                <strong title={deck.track?.title ?? (deck.active ? "Elige una pista" : "Añade una pista")}>
                   {deck.track?.title ?? (deck.active ? "Selecciona música para iniciar" : "Añade otra pista para mezclar")}
                 </strong>
                 <small>{deck.track?.artist || (deck.track ? "Artista desconocido" : "Carga música desde Biblioteca o Fuentes")}</small>
@@ -3700,12 +3655,12 @@ export function VibraModule() {
           </div>
 
           <div className="vibra-dj-direction-panel">
-            <div className="vibra-dj-section-label">01 / DIRECCIÓN MUSICAL</div>
+            <div className="vibra-dj-section-label">Dirección musical</div>
             <div className="vibra-dj-direction">
               <input
                 className="hbg-input"
                 aria-label="Objetivo musical"
-                placeholder="Ej.: más para cantar, música viejita, más bailable..."
+                placeholder="Ej.: cantar, música bailable…"
                 value={directionInput}
                 onChange={(event) => setDirectionInput(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter") applyMusicDirection(); }}
@@ -3767,14 +3722,14 @@ export function VibraModule() {
 
           <div className="vibra-dj-track-grid">
             <div className="vibra-dj-track">
-              <span className="vibra-dj-section-label">02 / SONANDO AHORA</span>
+              <span className="vibra-dj-section-label">Ahora suena</span>
               <strong title={currentTrack?.title ?? "Sin canción"}>{currentTrack?.title ?? "Sin canción seleccionada"}</strong>
               <small>{currentTrack?.artist || (currentTrack ? "Artista desconocido" : "Importa música para iniciar")}</small>
               <small>{formatDjAnalysis(currentTrack)}</small>
             </div>
             <div className="vibra-dj-track vibra-dj-track-next">
-              <span className="vibra-dj-section-label">03 / SIGUIENTE CANDIDATA</span>
-              <strong title={plannedNextTrack?.title ?? "Buscando alternativa"}>{plannedNextTrack?.title ?? (tracks.length <= 1 ? "Agrega otra canción" : "Buscando alternativa rítmica")}</strong>
+              <span className="vibra-dj-section-label">Siguiente pista</span>
+              <strong title={plannedNextTrack?.title ?? "Buscando alternativa"}>{plannedNextTrack?.title ?? (tracks.length <= 1 ? "Agrega otra canción" : "Buscando alternativa")}</strong>
               <small>{plannedNextTrack?.artist || (plannedNextTrack ? "Artista desconocido" : tracks.length <= 1 ? "Se necesitan dos pistas para evitar repetir" : "Auto DJ amplía la búsqueda dentro de tu biblioteca")}</small>
               <small>{formatDjAnalysis(plannedNextTrack)}</small>
             </div>
@@ -3789,9 +3744,6 @@ export function VibraModule() {
             </button>
           </div>
 
-          <p className="vibra-dj-footnote">
-            Auto DJ usa la biblioteca del reproductor, estima BPM, fuerza del pulso, energía e impacto y prioriza compatibilidad rítmica. Cuando ambos BPM tienen confianza suficiente, ajusta el deck entrante hasta ±6% antes del crossfade y conserva el tono cuando el navegador lo soporta. La alineación de fase/beat-grid y la separación inteligente de señales del ambiente no están implementados. El análisis ambiental básico mide intensidad sonora local con permiso del micrófono; no graba ni interpreta conversaciones.
-          </p>
         </section>
       )}
 
@@ -3884,7 +3836,7 @@ export function VibraModule() {
         <section className="hbg-card vibra-karaoke-screen" aria-label="Karaoke local">
           <header className="vibra-screen-header"><div><small>KARAOKE · LETRA LOCAL SIN SUBIDA</small><h2>{currentTrack?.title ?? "Karaoke"}</h2><p>{currentTrack?.artist ?? "Selecciona una pista en Biblioteca"} · {lyricsStatus}</p></div></header>
           <VibraEnergyCore active={isPlaying} color={mood.color}/>
-          <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser}/>
+
           <div className={"vibra-karaoke-lyrics "+(karaokeDuet?"is-duet":"")} aria-live="polite">
             {lyricLines.length ? (()=>{const active=findActiveLyricIndex(lyricLines,currentTime);const start=active<0?0:Math.max(0,active-1);return lyricLines.slice(start,start+5).map((line,index)=><p key={line.timeMs+"-"+index} className={start+index===active?"is-current":""} style={{"--karaoke-line-color":start+index===active?mood.color:(karaokeDuet&&index%2===1?"#e879ff":"#77eaff")} as React.CSSProperties}>{line.text}</p>);})() :
             <div className="vibra-karaoke-empty"><strong>Letra no disponible</strong><p>Sube una letra local (.lrc, .txt o .srt) o créala manualmente. Se guarda solo en este dispositivo.</p></div>}
@@ -3922,7 +3874,7 @@ export function VibraModule() {
             {/* Visualizer */}
             <div className="vibra-visualizer-stage vibra-energy-stage" style={{ background: "var(--bg-deep)", borderRadius: 12, marginBottom: 14, overflow: "hidden" }}>
               <VibraEnergyCore active={isPlaying} color={mood.color} />
-              <VisualizerBars active={isPlaying} color={mood.color} analyser={audioAnalyser} />
+
             </div>
 
             {/* Track info */}

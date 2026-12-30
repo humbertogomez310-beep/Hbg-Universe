@@ -556,39 +556,39 @@ Opciones:
 
 ## FEATURES OBLIGATORIAS — NO OLVIDAR
 
-Regla de aceptación: antes de merge, recorrer F-001…F-029; si una feature falta, desapareció o tiene regresión, bloquear merge. Estado “EN PR” significa presente parcial/en código, no aceptación E2E. SHA de referencia de inspección: `80d52f4d7eb671096d2d97bf484e776ec4f76334`; PR #240 Draft. Evidencia visual real aún pendiente salvo Preview anterior no equivalente; no atribuir capturas al HEAD.
+Regla de aceptación: antes de merge, recorrer F-001…F-029; si una feature falta, desapareció o tiene regresión, bloquear merge. Estado “EN PR” significa presente parcial/en código, no aceptación E2E. SHA de referencia de inspección: `dba8bc948ab01b219904bb37bbe02f0441467ff4`; PR #240 Draft. Evidencia visual real aún pendiente salvo Preview anterior no equivalente; no atribuir capturas al HEAD.
 
 | ID | Feature | Estado | Archivo / PR / SHA | Evidencia visual / nota |
 |---|---|---|---|---|
-| F-001 | F-001 | PENDIENTE | Shell.tsx / VoiceCommandBar.tsx · PR #240 · SHA 80d52f4 | No existe control escucha OFF/ON siempre visible y con estado real fuera de controles expandibles. |
-| F-002 | F-002 | EN PR | vibra.tsx · PR #240 · SHA 80d52f4 | Deep link Spotify visible; falta comprobar comportamiento manual en Preview. |
-| F-003 | F-003 | EN PR | vibra.tsx · PR #240 · SHA 80d52f4 | Deep link YouTube Music; falta comprobación manual. |
-| F-004 | F-004 | EN PR | musicSources.ts + vibra.tsx · PR #240 · SHA 80d52f4 | Búsqueda Audius integrada en código; playback E2E pendiente. |
-| F-005 | F-005 | EN PR | musicSources.ts + vibra.tsx · PR #240 · SHA 80d52f4 | Jamendo integrado, condicionado a client_id de lectura configurado; playback E2E pendiente. |
-| F-006 | F-006 | EN PR | vibra.tsx · PR #240 · SHA 80d52f4 | SoundCloud queda como enlace/app externo; API no habilitada. |
-| F-007 | F-007 | EN PR | karaokeLyrics.ts + vibra.tsx · PR #240 · SHA 80d52f4 | Parser LRC/TXT/SRT presente; evidencia visual/manual de carga aún pendiente. |
-| F-008 | F-008 | PENDIENTE | VoiceCommandBar.tsx + useVoiceCapture.ts · PR #240 · SHA 80d52f4 | Botón actual es click/toggle; no acredita press-to-talk sostenido >3 s con transcribir y enviar al soltar. |
-| F-009 | F-009 | PENDIENTE | vibra.tsx + audioManager.ts · PR #240 · SHA 80d52f4 | Persistencia y gestión audio existen; continuidad E2E sin pausa automática no verificada. |
-| F-010 | F-010 | EN PR | djMixEngine.ts + vibra.tsx · PR #240 · SHA 80d52f4 | Motor tiene equal-power crossfade de 8 s y dos decks; Auto DJ real conectado en dispositivo no comprobado. |
-| F-011 | F-011 | PENDIENTE | vibra.tsx · PR #240 · SHA 80d52f4 | SVG plasma/energy core presente; efectos 3D reactivos y target FPS no demostrados. |
-| F-012 | F-012 | PENDIENTE | aiLocalEngine*.ts · PR #240 · SHA 80d52f4 | Motores locales y lazy loading existen; instalado por defecto, cuantizado y perfil de CPU móvil no certificado. |
-| F-013 | F-013 | PENDIENTE | VoiceCommandBar.tsx · PR #240 · SHA 80d52f4 | Catálogo overlay tiene X; tap-outside para cierre no verificado. |
-| F-014 | F-014 | EN PR | VoiceCommandBar.tsx + hbgCore.ts + requestProcessor.ts · PR #240 · SHA 80d52f4 | Se agrega control visible Stop en este commit; cancelPending puede abortar handlers activos, pero E2E y respuesta cancelada deben probarse. |
-| F-015 | F-015 | PENDIENTE | UniversoLanding.tsx · PR #240 · SHA 80d52f4 | Home Ahora mismo/Continuar donde dejaste no comprobado como ambos widgets. |
-| F-016 | F-016 | PENDIENTE | Home · PR #240 · SHA 80d52f4 | Onboarding de tres pasos no localizado. |
-| F-017 | F-017 | PENDIENTE | Shell/Home · PR #240 · SHA 80d52f4 | Command palette Cmd/Ctrl+K y búsqueda global real no localizadas. |
-| F-018 | F-018 | PENDIENTE | vibra.tsx + musicDirector.ts · PR #240 · SHA 80d52f4 | Auto DJ por mood tiene selección; Radio infinita sin elegir pista no validada. |
-| F-019 | F-019 | PENDIENTE | VIBRA Modo Fiesta · PR #240 · SHA 80d52f4 | Temporizador de sesión 30m/1h/2h y aviso 5 min no localizado. |
-| F-020 | F-020 | PENDIENTE | HBG Core Settings · PR #240 · SHA 80d52f4 | Selector de personalidad Directo/Chill/Poeta/DJ no localizado. |
-| F-021 | F-021 | EN PR | VoiceCommandBar.tsx + Android VoiceWake · PR #240 · SHA 80d52f4 | Wake functionality native/browser existente; wake word exacto y desactivado por defecto requieren revisión de configuración. |
-| F-022 | F-022 | PENDIENTE | App routing · PR #240 · SHA 80d52f4 | Deep links hbg:// no localizados. |
-| F-023 | F-023 | PENDIENTE | Home/VIBRA/INSTINTO · PR #240 · SHA 80d52f4 | Modo unificado Viaje/Estudio/Fiesta no localizado. |
-| F-024 | F-024 | PENDIENTE | VIBRA History · PR #240 · SHA 80d52f4 | Time Machine de hace un año no localizado. |
-| F-025 | F-025 | PENDIENTE | VIBRA share capture · PR #240 · SHA 80d52f4 | Captura bonita para compartir momento no localizada. |
-| F-026 | F-026 | PENDIENTE | Android native · PR #240 · SHA 80d52f4 | Widget Android Ahora suena/Habla/Nueva nota no localizado; se conserva como especificación. |
-| F-027 | F-027 | PENDIENTE | Home cosmic styles · PR #240 · SHA 80d52f4 | Fondo cósmico que reaccione al mood activo no validado. |
-| F-028 | F-028 | PENDIENTE | Home achievements · PR #240 · SHA 80d52f4 | XP/logros existen en parte del dashboard; streak y animación neón no confirmados. |
-| F-029 | F-029 | PENDIENTE | UniversoLanding.tsx · PR #240 · SHA 80d52f4 | Botones flotantes contextuales de Nueva nota/último mix/HBG Core no localizados. |
+| F-001 | Escucha / Apagar escucha visible | PENDIENTE | Shell.tsx / VoiceCommandBar.tsx · PR #240 · padre dba8bc9 | No existe control OFF/ON siempre visible en HBG Core. |
+| F-002 | F-002 | EN PR | vibra.tsx · PR #240 · padre dba8bc9 | Deep link Spotify visible; falta comprobar comportamiento manual en Preview. |
+| F-003 | F-003 | EN PR | vibra.tsx · PR #240 · padre dba8bc9 | Deep link YouTube Music; falta comprobación manual. |
+| F-004 | F-004 | EN PR | musicSources.ts + vibra.tsx · PR #240 · padre dba8bc9 | Búsqueda Audius integrada en código; playback E2E pendiente. |
+| F-005 | F-005 | EN PR | musicSources.ts + vibra.tsx · PR #240 · padre dba8bc9 | Jamendo integrado, condicionado a client_id de lectura configurado; playback E2E pendiente. |
+| F-006 | F-006 | EN PR | vibra.tsx · PR #240 · padre dba8bc9 | SoundCloud queda como enlace/app externo; API no habilitada. |
+| F-007 | F-007 | EN PR | karaokeLyrics.ts + vibra.tsx · PR #240 · padre dba8bc9 | Parser LRC/TXT/SRT presente; evidencia visual/manual de carga aún pendiente. |
+| F-008 | Push-to-talk HBG Core >3s | PENDIENTE | VoiceCommandBar.tsx + useVoiceCapture.ts · PR #240 · padre dba8bc9 | No implementado; falta mantener, transcribir y enviar automáticamente al soltar. |
+| F-009 | F-009 | PENDIENTE | vibra.tsx + audioManager.ts · PR #240 · padre dba8bc9 | Persistencia y gestión audio existen; continuidad E2E sin pausa automática no verificada. |
+| F-010 | F-010 | EN PR | djMixEngine.ts + vibra.tsx · PR #240 · padre dba8bc9 | Motor tiene equal-power crossfade de 8 s y dos decks; Auto DJ real conectado en dispositivo no comprobado. |
+| F-011 | Núcleo de Energía VIBRA | EN PR | vibra.tsx + hbg-reference-surgery.css · PR #240 · padre dba8bc9 | Se conserva esfera radial y anillos; medición de FPS/audio-reactividad aún pendiente. |
+| F-012 | F-012 | PENDIENTE | aiLocalEngine*.ts · PR #240 · padre dba8bc9 | Motores locales y lazy loading existen; instalado por defecto, cuantizado y perfil de CPU móvil no certificado. |
+| F-013 | F-013 | PENDIENTE | VoiceCommandBar.tsx · PR #240 · padre dba8bc9 | Catálogo overlay tiene X; tap-outside para cierre no verificado. |
+| F-014 | STOP/Pausa HBG Core | EN PR | VoiceCommandBar.tsx + hbgCore.ts + requestProcessor.ts · PR #240 · padre dba8bc9 | Botón visible agregado en commit previo; cancelación E2E aún no probada. |
+| F-015 | F-015 | PENDIENTE | UniversoLanding.tsx · PR #240 · padre dba8bc9 | Home Ahora mismo/Continuar donde dejaste no comprobado como ambos widgets. |
+| F-016 | F-016 | PENDIENTE | Home · PR #240 · padre dba8bc9 | Onboarding de tres pasos no localizado. |
+| F-017 | F-017 | PENDIENTE | Shell/Home · PR #240 · padre dba8bc9 | Command palette Cmd/Ctrl+K y búsqueda global real no localizadas. |
+| F-018 | F-018 | PENDIENTE | vibra.tsx + musicDirector.ts · PR #240 · padre dba8bc9 | Auto DJ por mood tiene selección; Radio infinita sin elegir pista no validada. |
+| F-019 | F-019 | PENDIENTE | VIBRA Modo Fiesta · PR #240 · padre dba8bc9 | Temporizador de sesión 30m/1h/2h y aviso 5 min no localizado. |
+| F-020 | F-020 | PENDIENTE | HBG Core Settings · PR #240 · padre dba8bc9 | Selector de personalidad Directo/Chill/Poeta/DJ no localizado. |
+| F-021 | F-021 | EN PR | VoiceCommandBar.tsx + Android VoiceWake · PR #240 · padre dba8bc9 | Wake functionality native/browser existente; wake word exacto y desactivado por defecto requieren revisión de configuración. |
+| F-022 | F-022 | PENDIENTE | App routing · PR #240 · padre dba8bc9 | Deep links hbg:// no localizados. |
+| F-023 | F-023 | PENDIENTE | Home/VIBRA/INSTINTO · PR #240 · padre dba8bc9 | Modo unificado Viaje/Estudio/Fiesta no localizado. |
+| F-024 | F-024 | PENDIENTE | VIBRA History · PR #240 · padre dba8bc9 | Time Machine de hace un año no localizado. |
+| F-025 | F-025 | PENDIENTE | VIBRA share capture · PR #240 · padre dba8bc9 | Captura bonita para compartir momento no localizada. |
+| F-026 | F-026 | PENDIENTE | Android native · PR #240 · padre dba8bc9 | Widget Android Ahora suena/Habla/Nueva nota no localizado; se conserva como especificación. |
+| F-027 | F-027 | PENDIENTE | Home cosmic styles · PR #240 · padre dba8bc9 | Fondo cósmico que reaccione al mood activo no validado. |
+| F-028 | F-028 | PENDIENTE | Home achievements · PR #240 · padre dba8bc9 | XP/logros existen en parte del dashboard; streak y animación neón no confirmados. |
+| F-029 | F-029 | PENDIENTE | UniversoLanding.tsx · PR #240 · padre dba8bc9 | Botones flotantes contextuales de Nueva nota/último mix/HBG Core no localizados. |
 
 ## PROPUESTAS PENDIENTES DE APROBACIÓN
 

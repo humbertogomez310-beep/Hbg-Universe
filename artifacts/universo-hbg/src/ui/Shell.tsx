@@ -261,7 +261,7 @@ export function Shell() {
       <div className="hbg-scanlines" />
 
       <div className="hbg-shell">
-        <header className="hbg-topbar" data-active-module={activeModule}>
+        <header className={`hbg-topbar${isLandingVisible && !isMobile ? " hbg-topbar-landing-hidden" : ""}`} data-active-module={activeModule}>
           <img
             className="hbg-logo"
             src="/icons/hbg.svg"
@@ -326,7 +326,7 @@ export function Shell() {
           </div>
         </header>
 
-        {!isMobile && (
+        {!isMobile && !isLandingVisible && (
           <Suspense fallback={null}>
             <LazySidebar
               active={activeModule}
