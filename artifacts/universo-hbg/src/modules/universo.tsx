@@ -695,14 +695,7 @@ export function UniversoModule() {
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
           <span className="hbg-badge" role="status">
-            {getAIStatusLabel(
-              localAIStatus.state,
-              remoteApiEnabled() && remoteAIStatus.available,
-              remoteAIStatus.model,
-              localAIStatus.engine,
-              localAIStatus.model ?? localAIStatus.modelId,
-              preferRemoteForSession,
-            )}
+            HBG CORE LISTO · IA ligera local activa
           </span>
           {localAIStatus.state === "loading" && <span className="hbg-badge" role="status">{Math.round(localAIStatus.progress * 100)}%</span>}
           <span className="hbg-badge" style={{ background: `${moodProfile.color}15`, borderColor: `${moodProfile.color}50`, color: moodProfile.color }}>
@@ -726,7 +719,7 @@ export function UniversoModule() {
         <div className="hbg-core-chat">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
             <div className="section-title hbg-core-chat-status" style={{ marginBottom: 0 }}>
-              // HBG CORE — {getAIStatusLabel(localAIStatus.state, remoteApiEnabled() && remoteAIStatus.available, remoteAIStatus.model, localAIStatus.engine, localAIStatus.model ?? localAIStatus.modelId, preferRemoteForSession)}
+              HBG CORE LISTO · IA ligera local activa
             </div>
             <Button
               size="sm"
