@@ -128,3 +128,30 @@ test("visible STOP control requests cancellation, stops native/browser TTS, and 
   assert.match(source, /window\.speechSynthesis\?\.cancel\(\)/);
   assert.match(source, /stopRequestedRef\.current/);
 });
+
+test("HBG Core composer requires a three-second hold and sends the final transcript on release", () => {
+  const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  assert.match(core, /pttHoldTimerRef/);
+  assert.match(core, /}, 3000\)/);
+  assert.match(core, /onPointerDown=\{\(event\) => \{ if \(event\.button === 0\) beginPttHold\(\); \}\}/);
+  assert.match(core, /onPointerUp=\{finishPttHold\}/);
+  assert.match(core, /pttVoice\.stop\(\)/);
+  assert.match(core, /sendMessage\(transcript\)/);
+});
+
+test("TTS attenuates music without pausing the global player and exposes Stop", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const manager = readFileSync(new URL("../core/audioManager.ts", import.meta.url), "utf8");
+  assert.match(source, /beginVoiceDuckingSession/);
+  assert.match(source, /releaseTtsDucking\(\)/);
+  assert.match(manager, /Math\.pow\(10, -12 \/ 20\)/);
+  assert.match(manager, /beginVoiceDuckingSession/);
+  assert.match(source, /⏹️ Stop/);
+});
+
+test("Shell keeps one VIBRA module instance mounted across module navigation", () => {
+  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /VIBRA se conserva montada después de la primera apertura/);
+  assert.match(shell, /vibraMounted/);
+  assert.match(shell, /activeModule === "vibra" && !\(isMobile && showMenu\)/);
+});
