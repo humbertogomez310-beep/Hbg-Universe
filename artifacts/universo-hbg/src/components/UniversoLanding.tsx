@@ -134,6 +134,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
     <section className="hbg-home-workspace" id="hbg-home-top">
       <header className="hbg-home-topbar">
+        <div className="hbg-clean-brand" aria-label="Universo HBG"><span aria-hidden="true">HBG</span><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
         <div className="hbg-home-top-actions"><button type="button" className="hbg-home-install-action" onClick={() => setShowUnifiedInstall(true)} aria-label="Instalar Universo HBG" title="Instalar Universo HBG">↓ Instalar Universo</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Perfil HBG</strong><small>Identidad digital</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
       </header>
