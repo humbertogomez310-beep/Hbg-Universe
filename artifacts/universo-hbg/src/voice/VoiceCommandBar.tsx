@@ -5,7 +5,7 @@ import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocal
 import { interpretUtterance } from "./lingua";
 import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
-import { beginVoiceAudioSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
+import { beginVoiceAudioSession, beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
@@ -141,6 +141,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const speak = useCallback(
     (text: string): Promise<void> => {
       if (stopRequestedRef.current || !speechEnabled || typeof window === "undefined") return Promise.resolve();
+      const releaseTtsDucking = beginVoiceDuckingSession();
       const bridge = getAndroidBridge();
       if (bridge) {
         let nativeStarted = false;
@@ -174,7 +175,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             resolve();
           }
         });
-        if (nativeStarted && nativeSpeech) return nativeSpeech;
+        if (nativeStarted && nativeSpeech) return nativeSpeech.finally(releaseTtsDucking);
         try {
           bridge.pauseVoiceWake();
         } catch {
@@ -183,6 +184,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       }
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
         try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
+        releaseTtsDucking();
         return Promise.resolve();
       }
       const browserRecognitionPaused = browserVoicePauseForTtsRef.current();
@@ -208,6 +210,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           if (watchdog !== null) window.clearTimeout(watchdog);
           try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
           if (browserRecognitionPaused) browserVoiceResumeAfterTtsRef.current(650);
+          releaseTtsDucking();
           resolve();
         };
         utterance.onend = finish;
