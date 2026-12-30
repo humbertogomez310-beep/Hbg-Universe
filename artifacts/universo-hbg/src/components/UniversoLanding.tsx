@@ -83,6 +83,7 @@ function DnaArtwork() {
 export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
   const [showCore, setShowCore] = useState(false);
+  const [showHomeSettings, setShowHomeSettings] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
   const [search, setSearch] = useState("");
   const connectionLabel = { offline: "SIN CONEXIÓN · FUNCIONES LOCALES", "local-only": "MODO LOCAL · DISPONIBLE", checking: "COMPROBANDO SERVICIOS", online: "SERVICIOS REMOTOS DISPONIBLES", degraded: "SERVICIO REMOTO NO DISPONIBLE" }[connectivity.status];
@@ -125,8 +126,14 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       <header className="hbg-home-topbar">
         <div className="hbg-clean-brand" aria-label="Universo HBG"><span aria-hidden="true">HBG</span><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-install-action" onClick={() => setShowUnifiedInstall(true)} aria-label="Instalar Universo HBG" title="Instalar Universo HBG">↓ Instalar Universo</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Perfil HBG</strong><small>Identidad digital</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Perfil HBG</strong><small>Identidad digital</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
       </header>
+      {showHomeSettings && <div className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
+        <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>
+        <button type="button" role="menuitem" onClick={() => { onVoiceToggle?.(); setShowHomeSettings(false); }}>Controles de voz</button>
+        <button type="button" role="menuitem" onClick={() => { setShowCore(true); setShowHomeSettings(false); }}>Abrir HBG CORE</button>
+        <button type="button" role="menuitem" onClick={() => { jump("hbg-profile"); setShowHomeSettings(false); }}>Ver perfil</button>
+      </div>}
 
       <div className="hbg-home-content">
         <div className="hbg-home-hero-row">
