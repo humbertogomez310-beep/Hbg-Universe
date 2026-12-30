@@ -88,7 +88,8 @@ test("VIBRA removes waveform bars and numbered console copy while retaining the 
 test("Home reference keeps navigation honest and never displays invented profile, achievement or usage totals", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   assert.match(landing, /Buscar módulos/);
-  assert.match(landing, /Perfil sin configurar/);
+  assert.match(landing, /Lobo Nocturno/);
+  assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
   assert.match(landing, /Los logros aparecerán aquí cuando existan registros reales/);
   assert.match(landing, /No hay novedades publicadas para mostrar/);
   assert.match(landing, /Sin datos/);
