@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useVoiceCapture } from "../voice/useVoiceCapture";
+import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 import { hbgCore, MODULES, type ModuleId } from "../core/hbgCore";
 import { inferExplicitUserMood, hasExplicitMusicIntent } from "../core/moodEngine";
 import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig";
@@ -854,6 +855,8 @@ export function UniversoModule() {
               </div>
             )}
           </div>
+
+          <VoiceCommandBar accentColor="#9565ff" />
 
           {/* Quick commands */}
           <div className="hbg-core-quick-commands" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
