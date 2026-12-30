@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useVoiceCapture } from "../voice/useVoiceCapture";
 import { hbgCore, MODULES, type ModuleId } from "../core/hbgCore";
 import { inferExplicitUserMood, hasExplicitMusicIntent } from "../core/moodEngine";
 import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig";
@@ -109,6 +110,40 @@ export function UniversoModule() {
   const localAIAbortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const learningProfileRef = useRef<Awaited<ReturnType<typeof loadSharedLearningProfile>> | null>(null);
+
+  const pttHoldTimerRef = useRef<number | null>(null);
+  const pttActiveRef = useRef(false);
+  const pttTranscriptRef = useRef("");
+  const pttVoice = useVoiceCapture((transcript) => {
+    pttTranscriptRef.current = [pttTranscriptRef.current, transcript].filter(Boolean).join(" ").trim();
+    setChatInput(pttTranscriptRef.current);
+  });
+  const beginPttHold = () => {
+    if (!pttVoice.supported || processing || pttHoldTimerRef.current !== null) return;
+    pttTranscriptRef.current = "";
+    pttHoldTimerRef.current = window.setTimeout(() => {
+      pttHoldTimerRef.current = null;
+      pttActiveRef.current = true;
+      pttVoice.start();
+    }, 3000);
+  };
+  const finishPttHold = () => {
+    if (pttHoldTimerRef.current !== null) {
+      window.clearTimeout(pttHoldTimerRef.current);
+      pttHoldTimerRef.current = null;
+    }
+    if (!pttActiveRef.current) return;
+    pttActiveRef.current = false;
+    pttVoice.stop();
+    window.setTimeout(() => {
+      const transcript = pttTranscriptRef.current.trim();
+      if (transcript) sendMessage(transcript);
+    }, 450);
+  };
+  useEffect(() => () => {
+    if (pttHoldTimerRef.current !== null) window.clearTimeout(pttHoldTimerRef.current);
+    if (pttActiveRef.current) pttVoice.cancel();
+  }, []);
 
   const moodProfile = MOOD_PROFILES[mood];
   const memoryEntries = Object.entries(memory);
@@ -841,7 +876,7 @@ export function UniversoModule() {
               ref={inputRef}
               className="hbg-input hbg-core-composer-field"
               aria-label="Mensaje para HBG CORE"
-              placeholder="Escribe a HBG CORE..."
+              placeholder={pttVoice.supported ? "Escribe o mantén 3 s para hablar..." : "Escribe a HBG CORE..."}
               value={chatInput}
               rows={1}
               onChange={(event) => {
@@ -849,6 +884,11 @@ export function UniversoModule() {
                 event.currentTarget.style.height = "auto";
                 event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 116)}px`;
               }}
+              onPointerDown={(event) => { if (event.button === 0) beginPttHold(); }}
+              onPointerUp={finishPttHold}
+              onPointerLeave={finishPttHold}
+              onPointerCancel={finishPttHold}
+              onContextMenu={(event) => { if (pttActiveRef.current) event.preventDefault(); }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
