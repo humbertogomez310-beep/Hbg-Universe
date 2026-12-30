@@ -103,7 +103,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", art: <WolfArtwork />, onClick: () => onSelect("instinto" as ModuleId) },
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <EnergyCoreArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
-    { id: "music", title: "UNIVERSO MUSICAL", description: "Escucha mis canciones y nuevos lanzamientos.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
+    { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
@@ -120,10 +120,10 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button onClick={() => jump("hbg-profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
         <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
         <button onClick={() => jump("hbg-news")}><span>⌁</span><span>Logs HBG<small>Laboratorio HBG</small></span></button>
-        <button onClick={() => jump("hbg-community")}><span>♧</span><span>Comunidad</span></button>
+        
         <button onClick={() => jump("hbg-news")}><span>✧</span><span>Novedades</span></button>
-        <a href="https://twitter.com/" target="_blank" rel="noreferrer"><span>𝕏</span><span>Twitter</span></a>
-        <a href="https://tiktok.com/" target="_blank" rel="noreferrer"><span>♪</span><span>TikTok</span></a>
+        
+        
       </nav>
       <div className="hbg-home-sidebar-bottom">
         <div className="hbg-home-socials" aria-label="Accesos rápidos">
@@ -134,15 +134,15 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
 
     <section className="hbg-home-workspace" id="hbg-home-top">
       <header className="hbg-home-topbar">
-        <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar en el universo HBG..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-install-action" onClick={() => setShowUnifiedInstall(true)} aria-label="Instalar Universo HBG" title="Instalar Universo HBG">↓ Instalar Universo</button><button aria-label="Notificaciones" title="Notificaciones">♧<i className="hbg-home-notification-dot"/></button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
+        <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-install-action" onClick={() => setShowUnifiedInstall(true)} aria-label="Instalar Universo HBG" title="Instalar Universo HBG">↓ Instalar Universo</button><button aria-label="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span><strong>Perfil HBG</strong><small>Identidad digital</small></span><span className="hbg-home-avatar"><WolfArtwork/></span></div></div>
       </header>
 
       <div className="hbg-home-content">
         <section className="hbg-home-hero" aria-label="Bienvenida a Universo HBG">
           <div className="hbg-home-hero-scene" aria-hidden="true"><span className="hbg-home-nebula"/><span className="hbg-home-moon"/><span className="hbg-home-mountains"/><span className="hbg-home-lake"/></div>
           <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Monograma HBG"><b>HBG</b><i aria-hidden="true"/></span></div>
-          <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12 - Explorador</small></span></div><div className="hbg-home-xp-label"><span>1,250 / 2,000 XP</span><span>62%</span></div><div className="hbg-home-xp-track"><i/></div><button onClick={() => jump("hbg-dna")}>Ver mi perfil →</button></section>
+          <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Perfil sin configurar</strong><small>Completa tu identidad HBG</small></span></div><div className="hbg-home-xp-label"><span>Progreso HBG</span><span>Sin datos</span></div><div className="hbg-home-xp-track" aria-label="Progreso no disponible"><i/></div><button onClick={() => jump("hbg-dna")}>Ver ADN Digital →</button></section>
         </section>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
@@ -151,10 +151,10 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         </section>
 
         <section className="hbg-home-info-grid">
-          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>⌘</span> ADN DIGITAL</h2><div className="hbg-home-adn-visual"><DnaArtwork/></div><div className="hbg-home-dna-rows"><p><i>◈</i><span>Instinto Dominante<small>Lobo Nocturno</small></span></p><p><i>♫</i><span>Vibra Principal<small>Motivado</small></span></p><p><i>✦</i><span>Creador de Ideas<small>Constructor</small></span></p><p><i>★</i><span>Nivel Actual<small>Explorador</small></span></p></div></article>
-          <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><div className="hbg-home-achievement"><i>◉</i><span><b>Primer Instinto</b><small>Desbloqueaste tu primer instinto</small></span><em>+50 XP</em></div><div className="hbg-home-achievement"><i>♫</i><span><b>Explorador Musical</b><small>Escuchaste 50 canciones</small></span><em>+100 XP</em></div><div className="hbg-home-achievement"><i>✧</i><span><b>Creador de Ideas</b><small>Creaste tu primer proyecto en IA</small></span><em>+150 XP</em></div><div className="hbg-home-achievement"><i>♫</i><span><b>Vibra Activa</b><small>Usaste VIBRA por 7 días seguidos</small></span><em>+200 XP</em></div><button className="hbg-home-text-action" onClick={() => jump("hbg-achievements")}>Ver todos los logros →</button></article>
-          <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><div className="hbg-home-news-item"><i className="hbg-home-news-art news-purple">✦</i><span><b>Nuevo en HBG</b><small>Mejoras en HBG Core. Más potencia y control.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-blue">♫</i><span><b>Actualización de VIBRA</b><small>Nuevo modo Fiesta PRO con Auto DJ Inteligente.</small></span></div><div className="hbg-home-news-item"><i className="hbg-home-news-art news-cyan">◉</i><span><b>Laboratorio HBG</b><small>Experimenta las nuevas funciones antes que todos.</small></span></div><button className="hbg-home-text-action" onClick={() => jump("hbg-news")}>Ver todas las novedades →</button></article>
-          <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><div className="hbg-home-stat-row"><span>▦　Apps usadas</span><b>4 / 5</b></div><div className="hbg-home-stat-row"><span>♫　Canciones escuchadas</span><b>342</b></div><div className="hbg-home-stat-row"><span>▣　Proyectos creados</span><b>12</b></div><div className="hbg-home-stat-row"><span>◇　Días en el universo</span><b>28</b></div><button className="hbg-home-text-action" onClick={() => jump("hbg-community")}>Ver estadísticas completas →</button></article>
+          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>⌘</span> ADN DIGITAL</h2><div className="hbg-home-adn-visual"><DnaArtwork/></div><div className="hbg-home-dna-rows"><p><i>◈</i><span>Instinto dominante<small>Se mostrará con datos registrados</small></span></p><p><i>♫</i><span>Perfil musical<small>Se mostrará con datos registrados</small></span></p><p><i>✦</i><span>Actividad creativa<small>Se mostrará con datos registrados</small></span></p><p><i>★</i><span>Progreso HBG<small>Sin datos disponibles</small></span></p></div></article>
+          <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><p className="hbg-home-empty-state">Los logros aparecerán aquí cuando existan registros reales de actividad.</p></article>
+          <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><p className="hbg-home-empty-state">No hay novedades publicadas para mostrar.</p></article>
+          <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><div className="hbg-home-stat-row"><span>Apps utilizadas</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Canciones escuchadas</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Proyectos creados</span><b>Sin datos</b></div><div className="hbg-home-stat-row"><span>Actividad en Universo</span><b>Sin datos</b></div></article>
         </section>
 
         <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button onClick={() => setShowCore(true)} aria-label="Abrir chat HBG CORE">◖)))　Habla con HBG CORE</button></footer>

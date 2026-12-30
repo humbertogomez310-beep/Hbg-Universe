@@ -83,3 +83,24 @@ test("VIBRA removes waveform bars and numbered console copy while retaining the 
   assert.match(vibra, /Dirección musical/);
   assert.match(vibra, /className="vibra-dj-mixer-panel"/);
 });
+
+
+test("Home reference keeps navigation honest and never displays invented profile, achievement or usage totals", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(landing, /Buscar módulos/);
+  assert.match(landing, /Perfil sin configurar/);
+  assert.match(landing, /Los logros aparecerán aquí cuando existan registros reales/);
+  assert.match(landing, /No hay novedades publicadas para mostrar/);
+  assert.match(landing, /Sin datos/);
+  for (const invented of ["1,250 / 2,000 XP", "342", "Desbloqueaste tu primer instinto", "Usaste VIBRA por 7 días seguidos"]) {
+    assert.doesNotMatch(landing, new RegExp(invented.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+});
+
+test("Home and application modules share the owner reference glass palette and keep mobile cards in a two-column grid", async () => {
+  const reference = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
+  assert.match(reference, /hbg-home-info-grid \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(reference, /hbg-app-experience \.mod-header/);
+  assert.match(reference, /hbg-app-experience \.hbg-card/);
+  assert.match(reference, /focus-visible/);
+});
