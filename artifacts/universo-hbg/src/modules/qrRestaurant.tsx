@@ -70,7 +70,7 @@ export function QRRestaurantModule() {
   const [restaurantName, setRestaurantName] = useState(data.name);
   const [qrError, setQrError] = useState("");
   const [qrParam] = useState(() => new URLSearchParams(window.location.search).get("hbgqr") ?? "");
-  const guestTable = qrParam ? data.tables.find((table) => table.id === qrParam.split(".").at(-1)) : undefined;
+  const guestTable = qrParam ? data.tables.find((table) => table.id === qrParam.split(".").pop()) : undefined;
 
   useEffect(() => {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
