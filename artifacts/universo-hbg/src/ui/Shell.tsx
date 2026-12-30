@@ -15,6 +15,7 @@ const LazyPWAUpdateButton = lazy(() => import("../components/PWAUpdateButton").t
 const LazyOwnerGate = lazy(() => import("./OwnerGate").then((module) => ({ default: module.OwnerGate })));
 const LazyInstintoModule = lazy(() => import("../modules/instinto").then((module) => ({ default: module.InstintoModule })));
 const LazyVibraModule = lazy(() => import("../modules/vibra").then((module) => ({ default: module.VibraModule })));
+const LazyRestaurantModule = lazy(() => import("../modules/qrRestaurant").then((module) => ({ default: module.QRRestaurantModule })));
 const LazyTerminadorModule = lazy(() => import("../modules/terminador").then((module) => ({ default: module.TerminadorModule })));
 const LazyTerminadorAppsSection = lazy(() => import("../modules/terminador-apps").then((module) => ({ default: module.TerminadorAppsSection })));
 const LazyVoiceCommandBar = lazy(() => import("../voice/VoiceCommandBar").then((module) => ({ default: module.VoiceCommandBar })));
@@ -124,6 +125,11 @@ function ModulePanel({
         <div className="hbg-app-experience hbg-app-experience-vibra"><LazyVibraModule /></div>
       </Suspense>
     ),
+    restaurant: (
+      <Suspense fallback={<div className="hbg-card">CARGANDO QR RESTAURANT…</div>}>
+        <div className="hbg-app-experience hbg-app-experience-restaurant"><LazyRestaurantModule /></div>
+      </Suspense>
+    ),
     terminador: (
       <Suspense fallback={<div className="hbg-card">CARGANDO TERMINADOR…</div>}>
         <div className="hbg-app-experience hbg-app-experience-terminador">
@@ -192,7 +198,7 @@ export function Shell() {
   useEffect(() => {
     const unregister = hbgCore.registerAction("universe.navigate", (payload) => {
       const module = payload?.module;
-      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "terminador") {
+      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "restaurant" && module !== "terminador") {
         return { success: false, error: "El módulo solicitado no existe." };
       }
       if (module === "terminador" && (!isOwner || checking)) {
