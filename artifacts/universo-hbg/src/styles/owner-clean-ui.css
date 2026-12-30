@@ -1,0 +1,52 @@
+/* Owner-requested clean UI corrections. Keeps the 0463bb1 scroll/navigation behavior. */
+:root { --hbg-clean-bg:#050816; --hbg-clean-card:rgba(13,20,43,.78); --hbg-clean-line:rgba(132,153,255,.2); }
+html, body, #root { overflow-x:hidden; overflow-y:auto; }
+.hbg-universe-landing.hbg-home-dashboard { min-height:100dvh; height:auto; overflow:visible!important; }
+.hbg-home-dashboard { grid-template-columns:minmax(0,1fr)!important; min-height:0!important; border-radius:0!important; border:0!important; }
+.hbg-home-sidebar { display:none!important; }
+.hbg-home-workspace { min-width:0; width:100%; }
+.hbg-home-topbar { min-height:52px!important; height:auto!important; flex-wrap:nowrap!important; gap:8px!important; padding:7px 12px!important; }
+.hbg-home-search { min-width:0; flex:1 1 auto; }
+.hbg-home-top-actions { min-width:0; flex:0 0 auto; gap:6px!important; }
+.hbg-home-install-action { display:none!important; }
+.hbg-home-user { gap:6px!important; }
+.hbg-home-content { min-width:0; padding:12px!important; padding-bottom:calc(90px + env(safe-area-inset-bottom))!important; }
+.hbg-home-hero-row { display:grid!important; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important; gap:10px!important; }
+.hbg-home-hero, .hbg-home-profile { min-width:0; min-height:0!important; padding:12px!important; }
+.hbg-home-profile-main { gap:9px!important; }
+.hbg-home-profile-avatar { width:52px!important; height:52px!important; flex:0 0 52px; }
+.hbg-home-profile button { min-height:34px!important; padding:7px 10px!important; white-space:nowrap; }
+.hbg-home-app-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+.hbg-home-app-card { min-width:0; min-height:112px!important; padding:12px!important; }
+.hbg-home-app-art { max-width:64px; max-height:64px; }
+.hbg-home-info-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+.hbg-home-info-card { min-width:0; padding:12px!important; }
+.hbg-home-core-bar { position:sticky!important; bottom:env(safe-area-inset-bottom,0px); z-index:20; display:flex!important; flex-wrap:nowrap!important; align-items:center; gap:8px!important; min-height:54px!important; padding:8px 10px!important; }
+.hbg-home-core-bar>span:not(.hbg-home-core-pulse) { display:none!important; }
+.hbg-home-core-bar button { min-height:36px!important; margin-left:auto; white-space:nowrap; }
+.hbg-instinto-cosmic .mod-header, .hbg-vibra-pro .mod-header { display:flex!important; flex-wrap:nowrap!important; align-items:center!important; min-width:0; gap:8px!important; }
+.hbg-instinto-cosmic .mod-title, .hbg-vibra-pro .mod-title { white-space:nowrap!important; overflow:visible!important; word-break:normal!important; overflow-wrap:normal!important; }
+.hbg-instinto-cosmic .mod-title-group, .hbg-vibra-pro .mod-title-group { min-width:0; flex:1 1 auto; }
+.hbg-instinto-cosmic .instinto-cosmic-header>div:last-child { flex:0 0 auto; white-space:nowrap; }
+.hbg-instinto-cosmic .hbg-grid-4 { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px!important; }
+.hbg-instinto-cosmic .hbg-grid-4>.hbg-card { min-height:64px!important; padding:8px!important; }
+.hbg-instinto-cosmic .instinto-home-summary { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+.hbg-app-experience-vibra .mod-header::before, .hbg-vibra-pro .mod-header::before { content:none!important; display:none!important; }
+.hbg-vibra-pro .mod-header { min-height:52px!important; }
+.hbg-vibra-pro .mod-title-group { overflow:visible!important; }
+.hbg-vibra-pro .mod-title { line-height:1.2!important; }
+.hbg-vibra-pro .vibra-subscreen-header h1 { white-space:nowrap; }
+.hbg-vibra-pro .vibra-tab-bar, .hbg-vibra-pro .vibra-tabs { display:flex!important; flex-wrap:nowrap!important; overflow-x:auto; }
+.hbg-vibra-pro .vibra-tab-bar button, .hbg-vibra-pro .vibra-tabs button { flex:1 0 auto; white-space:nowrap; }
+.hbg-app-experience, .hbg-app-experience-instinto, .hbg-app-experience-vibra { min-width:0; overflow:visible!important; }
+@media(max-width:640px) {
+ .hbg-home-hero-row { grid-template-columns:minmax(0,1fr)!important; }
+ .hbg-home-hero { min-height:138px!important; }
+ .hbg-home-info-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+ .hbg-home-core-bar { position:fixed!important; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); border:1px solid var(--hbg-clean-line); border-radius:14px; background:rgba(5,8,22,.96); backdrop-filter:blur(14px); }
+ .hbg-instinto-cosmic .mod-header, .hbg-vibra-pro .mod-header { gap:6px!important; }
+ .hbg-instinto-cosmic .mod-subtitle, .hbg-vibra-pro .mod-subtitle { display:none!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
