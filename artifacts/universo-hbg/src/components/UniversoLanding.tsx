@@ -14,34 +14,46 @@ interface UniversoLandingProps {
 }
 
 function WolfArtwork() {
-  return <svg viewBox="0 0 240 190" role="img" aria-label="Lobo místico violeta" className="hbg-wolf-art">
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Retrato geométrico premium del Lobo Nocturno" className="hbg-wolf-art">
     <defs>
-      <linearGradient id="wolf-main" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f4eaff"/><stop offset=".25" stopColor="#b78cff"/><stop offset=".62" stopColor="#6938b5"/><stop offset="1" stopColor="#111a3d"/></linearGradient>
-      <linearGradient id="wolf-side" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8beaff"/><stop offset=".45" stopColor="#7545d7"/><stop offset="1" stopColor="#17102f"/></linearGradient>
-      <radialGradient id="wolf-eye"><stop stopColor="#fff"/><stop offset=".25" stopColor="#d9fbff"/><stop offset=".58" stopColor="#72dfff"/><stop offset="1" stopColor="#9b36ff"/></radialGradient>
-      <filter id="wolf-bloom"><feGaussianBlur stdDeviation="8"/></filter>
-      <filter id="wolf-soft"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <linearGradient id="wolf-main" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e7edf8"/><stop offset=".28" stopColor="#aab8d1"/><stop offset=".62" stopColor="#52617d"/><stop offset="1" stopColor="#151d31"/></linearGradient>
+      <linearGradient id="wolf-side" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b5f4ff"/><stop offset=".45" stopColor="#647dba"/><stop offset="1" stopColor="#252c46"/></linearGradient>
+      <linearGradient id="wolf-eye" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f8ffff"/><stop offset=".45" stopColor="#78e8ff"/><stop offset="1" stopColor="#2b8dff"/></linearGradient>
+      <filter id="wolf-bloom"><feGaussianBlur stdDeviation="9"/></filter>
     </defs>
-    <ellipse cx="120" cy="158" rx="88" ry="18" fill="#8b35ff" opacity=".65" filter="url(#wolf-bloom)"/>
-    <path d="M43 91 22 13 83 49 120 32 157 49 218 13 197 91 205 126 168 169 120 181 72 169 35 126Z" fill="#4e25a5" opacity=".65" filter="url(#wolf-bloom)"/>
-    <path d="M43 91 22 13 83 49 120 32 157 49 218 13 197 91 205 126 168 169 120 181 72 169 35 126Z" fill="url(#wolf-main)" stroke="#d6a8ff" strokeWidth="2.5"/>
-    <path d="m43 91 36-39 41 18 41-18 36 39-30 24-18-16-29 10-29-10-18 16Z" fill="#171638" stroke="#8e63ec" strokeWidth="2"/>
-    <path d="m34 37 44 27-27 43ZM206 37l-44 27 27 43Z" fill="url(#wolf-side)" opacity=".9"/>
-    <path d="m65 113 34-16 21 17 21-17 34 16-20 40-35 20-35-20Z" fill="#0a1029" stroke="#a879ff" strokeWidth="2"/>
-    <path d="m75 105 34 7-22 13ZM165 105l-34 7 22 13Z" fill="url(#wolf-eye)"/>
-    <path d="m110 151 10-9 10 9-10 12Z" fill="#f4eaff"/>
-    <path d="m89 153 31 21 31-21" fill="none" stroke="#7de8ff" strokeWidth="2" opacity=".85"/>
-    <path d="M52 76 35 38m153 38 17-38M78 56l42 15 42-15" fill="none" stroke="#e2c4ff" strokeWidth="2" opacity=".8"/>
-    <path d="M76 128 57 146m107-18 19 18" stroke="#55dfff" strokeWidth="2" opacity=".8"/>
+    <ellipse cx="122" cy="151" rx="75" ry="13" fill="#48c9ff" opacity=".18" filter="url(#wolf-bloom)"/>
+    <path d="M36 111 18 24 78 57 111 36 143 48 188 18 184 88 211 119 177 155 126 174 76 157 42 132Z" fill="#0a1223" stroke="#7b91b5" strokeWidth="1.6"/>
+    <path d="M36 111 18 24 78 57 111 36 143 48 188 18 184 88 211 119 177 155 126 174 76 157 42 132Z" fill="url(#wolf-main)" opacity=".88"/>
+    <path d="M18 24 78 57 60 103 36 111Z M188 18 143 48 159 91 184 88Z" fill="url(#wolf-side)" opacity=".82"/>
+    <path d="M60 103 92 71 119 82 146 64 174 93 153 111 128 102 103 111 82 121Z" fill="#10182a" stroke="#8798b9" strokeWidth="1.2"/>
+    <path d="M64 112 96 98 119 113 142 98 171 109 158 139 126 158 94 143Z" fill="#101827" stroke="#627b9f" strokeWidth="1.3"/>
+    <path d="m77 108 30 4-22 10Z M162 107l-30 5 22 10Z" fill="url(#wolf-eye)"/>
+    <path d="m112 140 14-7 13 7-13 11Z" fill="#d7e8f5"/>
+    <path d="m95 146 31 15 31-15" fill="none" stroke="#7b9dbf" strokeWidth="1.5" opacity=".8"/>
+    <path d="M46 82 31 45m145 44 12-42M79 58l40 24 25-34" fill="none" stroke="#d9e5f4" strokeWidth="1.2" opacity=".65"/>
   </svg>;
 }
 
 function EnergyCoreArtwork() {
-  return <svg viewBox="0 0 240 190" role="img" aria-label="Icono limpio de música VIBRA">
-    <defs><radialGradient id="vibra-home-clean"><stop stopColor="#f4ffff"/><stop offset=".38" stopColor="#38dff5"/><stop offset="1" stopColor="#7c3aed"/></radialGradient></defs>
-    <circle cx="120" cy="88" r="62" fill="url(#vibra-home-clean)" opacity=".22"/>
-    <circle cx="120" cy="88" r="42" fill="url(#vibra-home-clean)" opacity=".9"/>
-    <path d="M137 55v57a17 17 0 1 1-8-14V68l37-9v44a17 17 0 1 1-8-14V48z" fill="#f4ffff"/>
+  return <svg viewBox="0 0 240 190" role="img" aria-label="Esfera de energía musical y espectro VIBRA" className="hbg-vibra-art">
+    <defs>
+      <radialGradient id="vibra-home-clean"><stop stopColor="#f8ffff"/><stop offset=".22" stopColor="#7cf7ff"/><stop offset=".55" stopColor="#22c8ed"/><stop offset="1" stopColor="#8b5cf6"/></radialGradient>
+      <linearGradient id="vibra-spectrum" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d8fbff"/><stop offset=".48" stopColor="#42dff8"/><stop offset="1" stopColor="#a16bff"/></linearGradient>
+    </defs>
+    <circle cx="120" cy="88" r="76" fill="url(#vibra-home-clean)" opacity=".12"/>
+    <circle cx="120" cy="88" r="55" fill="none" stroke="#62e9ff" strokeWidth="1.2" opacity=".3"/>
+    <circle cx="120" cy="88" r="42" fill="url(#vibra-home-clean)" opacity=".86"/>
+    <circle cx="120" cy="88" r="30" fill="none" stroke="#f3ffff" strokeWidth="1" opacity=".6"/>
+    <g fill="url(#vibra-spectrum)" opacity=".98">
+      <rect x="48" y="82" width="5" height="12" rx="2.5"/><rect x="58" y="68" width="5" height="40" rx="2.5"/>
+      <rect x="68" y="57" width="5" height="62" rx="2.5"/><rect x="78" y="72" width="5" height="32" rx="2.5"/>
+      <rect x="88" y="46" width="5" height="84" rx="2.5"/><rect x="98" y="64" width="5" height="48" rx="2.5"/>
+      <rect x="108" y="34" width="5" height="108" rx="2.5"/><rect x="118" y="54" width="5" height="68" rx="2.5"/>
+      <rect x="128" y="40" width="5" height="96" rx="2.5"/><rect x="138" y="63" width="5" height="50" rx="2.5"/>
+      <rect x="148" y="49" width="5" height="78" rx="2.5"/><rect x="158" y="72" width="5" height="32" rx="2.5"/>
+      <rect x="168" y="59" width="5" height="58" rx="2.5"/><rect x="178" y="77" width="5" height="22" rx="2.5"/>
+    </g>
+    <path d="M120 57v58a17 17 0 1 1-8-14V70l37-9v44a17 17 0 1 1-8-14V52z" fill="#f6ffff" opacity=".92"/>
   </svg>;
 }
 
