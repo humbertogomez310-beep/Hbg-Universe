@@ -35,29 +35,47 @@ function WolfArtwork() {
 }
 
 function EnergyCoreArtwork() {
-  return <svg viewBox="0 0 240 190" role="img" aria-label="Esfera de energía musical y espectro VIBRA" className="hbg-vibra-art">
+  return <svg viewBox="0 0 320 210" role="img" aria-label="Identidad VIBRA: símbolo musical y ondas de audio" className="hbg-vibra-art">
     <defs>
-      <radialGradient id="vibra-home-clean"><stop stopColor="#f8ffff"/><stop offset=".22" stopColor="#7cf7ff"/><stop offset=".55" stopColor="#22c8ed"/><stop offset="1" stopColor="#8b5cf6"/></radialGradient>
-      <linearGradient id="vibra-spectrum" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d8fbff"/><stop offset=".48" stopColor="#42dff8"/><stop offset="1" stopColor="#a16bff"/></linearGradient>
+      <linearGradient id="vibra-mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#eafaff"/><stop offset=".42" stopColor="#49ddff"/><stop offset=".78" stopColor="#9b75ff"/><stop offset="1" stopColor="#ed8cff"/></linearGradient>
+      <linearGradient id="vibra-wave" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#24cfff" stopOpacity=".12"/><stop offset=".48" stopColor="#6beaff"/><stop offset="1" stopColor="#c16bff" stopOpacity=".16"/></linearGradient>
+      <filter id="vibra-halo"><feGaussianBlur stdDeviation="12"/></filter>
     </defs>
-    <circle cx="120" cy="88" r="76" fill="url(#vibra-home-clean)" opacity=".12"/>
-    <circle cx="120" cy="88" r="55" fill="none" stroke="#62e9ff" strokeWidth="1.2" opacity=".3"/>
-    <circle cx="120" cy="88" r="42" fill="url(#vibra-home-clean)" opacity=".86"/>
-    <circle cx="120" cy="88" r="30" fill="none" stroke="#f3ffff" strokeWidth="1" opacity=".6"/>
-    <g fill="url(#vibra-spectrum)" opacity=".98">
-      <rect x="48" y="82" width="5" height="12" rx="2.5"/><rect x="58" y="68" width="5" height="40" rx="2.5"/>
-      <rect x="68" y="57" width="5" height="62" rx="2.5"/><rect x="78" y="72" width="5" height="32" rx="2.5"/>
-      <rect x="88" y="46" width="5" height="84" rx="2.5"/><rect x="98" y="64" width="5" height="48" rx="2.5"/>
-      <rect x="108" y="34" width="5" height="108" rx="2.5"/><rect x="118" y="54" width="5" height="68" rx="2.5"/>
-      <rect x="128" y="40" width="5" height="96" rx="2.5"/><rect x="138" y="63" width="5" height="50" rx="2.5"/>
-      <rect x="148" y="49" width="5" height="78" rx="2.5"/><rect x="158" y="72" width="5" height="32" rx="2.5"/>
-      <rect x="168" y="59" width="5" height="58" rx="2.5"/><rect x="178" y="77" width="5" height="22" rx="2.5"/>
-    </g>
-    <path d="M120 57v58a17 17 0 1 1-8-14V70l37-9v44a17 17 0 1 1-8-14V52z" fill="#f6ffff" opacity=".92"/>
+    <circle cx="160" cy="91" r="75" fill="none" stroke="#36cfff" strokeWidth="2" opacity=".2"/>
+    <circle cx="160" cy="91" r="62" fill="none" stroke="#a76cff" strokeWidth="1.5" opacity=".35"/>
+    <circle cx="160" cy="91" r="55" fill="#31cfff" opacity=".1" filter="url(#vibra-halo)"/>
+    <path d="M35 111 Q75 110 93 82 T128 91 T160 70 T192 91 T227 82 T285 111" fill="none" stroke="url(#vibra-wave)" strokeWidth="3" strokeLinecap="round"/>
+    <path d="M35 126 Q75 125 93 108 T128 114 T160 99 T192 114 T227 108 T285 126" fill="none" stroke="url(#vibra-wave)" strokeWidth="1.5" opacity=".65"/>
+    <path d="M104 40 160 153 216 40" fill="none" stroke="#061226" strokeWidth="23" strokeLinejoin="round"/>
+    <path d="M104 40 160 153 216 40" fill="none" stroke="url(#vibra-mark)" strokeWidth="14" strokeLinejoin="round"/>
+    <path d="M160 18v25m0 97v20" stroke="#b9f7ff" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
   </svg>;
 }
 
-function RocketArtwork() {
+function AutoDjArtwork() {
+  return <svg viewBox="0 0 320 210" role="img" aria-label="AUTO DJ: audífonos y consola de mezcla" className="hbg-autodj-art">
+    <defs>
+      <linearGradient id="dj-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f4fbff"/><stop offset=".35" stopColor="#82dfff"/><stop offset=".72" stopColor="#6477c9"/><stop offset="1" stopColor="#e58bff"/></linearGradient>
+      <linearGradient id="dj-deck" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#1c3157"/><stop offset="1" stopColor="#070d1d"/></linearGradient>
+      <filter id="dj-glow"><feGaussianBlur stdDeviation="8"/></filter>
+    </defs>
+    <ellipse cx="160" cy="176" rx="126" ry="17" fill="#19cfff" opacity=".16" filter="url(#dj-glow)"/>
+    <path d="M28 126 160 92 292 126 160 166Z" fill="url(#dj-deck)" stroke="#3bcfff" strokeWidth="2"/>
+    <path d="M28 126v22l132 39v-21Zm264 0v22l-132 39v-21Z" fill="#091326" stroke="#324c79" strokeWidth="1.2"/>
+    <ellipse cx="112" cy="126" rx="42" ry="15" fill="#0a1428" stroke="#75eaff" strokeWidth="2"/>
+    <ellipse cx="112" cy="126" rx="27" ry="9" fill="none" stroke="#a978ff" strokeWidth="2"/>
+    <circle cx="112" cy="126" r="5" fill="#dffaff"/>
+    <g stroke="#7deaff" strokeWidth="3" strokeLinecap="round"><path d="M178 119v27m18-32v30m18-34v27"/></g>
+    <g fill="#a8f1ff"><rect x="171" y="151" width="13" height="5" rx="2"/><rect x="190" y="147" width="13" height="5" rx="2"/><rect x="209" y="143" width="13" height="5" rx="2"/></g>
+    <path d="M104 86V62a56 56 0 0 1 112 0v24" fill="none" stroke="url(#dj-metal)" strokeWidth="16" strokeLinecap="round"/>
+    <rect x="89" y="70" width="31" height="61" rx="14" fill="#101a32" stroke="url(#dj-metal)" strokeWidth="4"/>
+    <rect x="200" y="70" width="31" height="61" rx="14" fill="#101a32" stroke="url(#dj-metal)" strokeWidth="4"/>
+    <path d="M96 91h17m-17 9h17m94-9h17m-17 9h17" stroke="#69eaff" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M145 52h30" stroke="#d8faff" strokeWidth="2" strokeLinecap="round" opacity=".8"/>
+  </svg>;
+}
+
+function RocketArtwork()() {
   return <svg viewBox="0 0 240 190" role="img" aria-label="Cohete despegando entre nubes"><defs>
     <linearGradient id="rocket-shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".55" stopColor="#9dbbe9"/><stop offset="1" stopColor="#405a91"/></linearGradient>
     <linearGradient id="rocket-fire" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d9ffff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#9d3cff" stopOpacity="0"/></linearGradient>
@@ -113,7 +131,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", art: <WolfArtwork />, onClick: () => onSelect("instinto" as ModuleId) },
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <EnergyCoreArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
     { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", art: <RocketArtwork />, onClick: () => { hbgCore.setContext("vibra.initialView", "library"); onSelect("vibra" as ModuleId); } },
-    { id: "autodj", title: "AUTO DJ", description: "Mezcla y continuidad musical.", action: "Abrir cabina", art: <EnergyCoreArtwork />, onClick: () => onSelect("autodj") },
+    { id: "autodj", title: "AUTO DJ", description: "Mezcla y continuidad musical.", action: "Abrir cabina", art: <AutoDjArtwork />, onClick: () => onSelect("autodj") },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
     { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", art: <QrRestaurantArtwork />, onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
