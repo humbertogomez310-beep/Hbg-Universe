@@ -417,3 +417,167 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
   .hbg-home-dashboard .hbg-home-top-actions { gap:5px!important; }
   .hbg-home-dashboard .hbg-home-profile button { font-size:10px!important; }
 }
+
+ 
+/* === OWNER VISUAL TRIAL — full artwork cards, cyan / violet / chrome ===
+   Overrides the earlier compact-card rules that reduced artwork to 56px. */
+.hbg-home-dashboard .hbg-home-app-card {
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  min-width:0!important;
+  min-height:258px!important;
+  height:auto!important;
+  gap:0!important;
+  padding:12px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(103,177,232,.32)!important;
+  border-radius:21px!important;
+  background:
+    radial-gradient(ellipse at 50% 24%,rgba(37,177,239,.13),transparent 54%),
+    linear-gradient(155deg,rgba(17,30,55,.98),rgba(6,12,27,.98) 62%,rgba(20,12,42,.98))!important;
+  color:#f4f8ff!important;
+  box-shadow:0 16px 34px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.09)!important;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease!important;
+}
+.hbg-home-dashboard .hbg-home-app-card:before {
+  content:""!important;
+  position:absolute!important;
+  inset:auto 8% -34px!important;
+  height:82px!important;
+  border-radius:50%!important;
+  background:var(--card-glow,#20cfff)!important;
+  filter:blur(38px)!important;
+  opacity:.22!important;
+  pointer-events:none!important;
+}
+.hbg-home-dashboard .hbg-home-app-card:hover {
+  transform:translateY(-3px)!important;
+  border-color:rgba(126,218,255,.72)!important;
+  box-shadow:0 20px 42px rgba(0,0,0,.42),0 0 24px rgba(59,190,255,.12)!important;
+}
+.hbg-home-dashboard .hbg-home-app-instinto { --card-glow:#7b82ff; border-color:rgba(127,155,202,.4)!important; }
+.hbg-home-dashboard .hbg-home-app-vibra { --card-glow:#16cfff; border-color:rgba(48,196,235,.42)!important; }
+.hbg-home-dashboard .hbg-home-app-autodj { --card-glow:#b36cff; border-color:rgba(164,116,245,.44)!important; }
+.hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art,
+.hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art,
+.hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art {
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  order:0!important;
+  width:100%!important;
+  max-width:none!important;
+  height:145px!important;
+  max-height:none!important;
+  margin:0 0 10px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(127,183,225,.14)!important;
+  border-radius:15px!important;
+  background:
+    radial-gradient(ellipse at 50% 55%,rgba(35,164,221,.2),transparent 68%),
+    linear-gradient(145deg,#0a172b,#080d1b 65%,#130d27)!important;
+}
+.hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art {
+  background:
+    radial-gradient(ellipse at 50% 55%,rgba(148,83,232,.2),transparent 68%),
+    linear-gradient(145deg,#10152f,#080d1b 65%,#1a0d2d)!important;
+}
+.hbg-home-dashboard .hbg-home-app-art:after {
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  background:linear-gradient(125deg,rgba(255,255,255,.07),transparent 42%,rgba(157,104,255,.07))!important;
+  pointer-events:none!important;
+}
+.hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art svg,
+.hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art svg,
+.hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art svg {
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:min(100%,300px)!important;
+  height:100%!important;
+  max-height:145px!important;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.34))!important;
+}
+.hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art svg { filter:drop-shadow(0 0 14px rgba(44,207,255,.22))!important; }
+.hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art svg { filter:drop-shadow(0 0 14px rgba(174,112,255,.22))!important; }
+.hbg-home-dashboard .hbg-home-app-copy {
+  position:relative!important;
+  z-index:1!important;
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  order:1!important;
+  min-height:58px!important;
+  padding:2px 3px 8px!important;
+  gap:5px!important;
+  text-align:left!important;
+}
+.hbg-home-dashboard .hbg-home-app-copy strong {
+  color:#f6f8ff!important;
+  font-size:14px!important;
+  font-weight:760!important;
+  letter-spacing:.075em!important;
+  line-height:1.2!important;
+}
+.hbg-home-dashboard .hbg-home-app-copy small {
+  display:block!important;
+  max-width:34ch!important;
+  color:#b9c9df!important;
+  font-size:11px!important;
+  line-height:1.45!important;
+}
+.hbg-home-dashboard .hbg-home-app-cta {
+  position:relative!important;
+  z-index:1!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  order:2!important;
+  min-height:38px!important;
+  margin-top:auto!important;
+  padding:8px 11px!important;
+  border:1px solid rgba(151,191,225,.2)!important;
+  border-radius:11px!important;
+  background:rgba(255,255,255,.035)!important;
+  color:#e6f0ff!important;
+  font-size:11px!important;
+  font-weight:650!important;
+}
+.hbg-home-dashboard .hbg-home-app-cta b { color:#91eaff!important;font-size:17px!important; }
+.hbg-home-dashboard .hbg-home-app-card:focus-visible { outline:3px solid #72dfff!important;outline-offset:3px!important; }
+@media(max-width:650px) {
+  .hbg-home-dashboard .hbg-home-app-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important; }
+  .hbg-home-dashboard .hbg-home-app-card { min-height:220px!important;padding:9px!important;border-radius:17px!important; }
+  .hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art,
+  .hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art,
+  .hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art { height:112px!important;max-height:none!important;margin-bottom:8px!important; }
+  .hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art svg,
+  .hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art svg,
+  .hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art svg { width:100%!important;height:100%!important;max-height:112px!important; }
+  .hbg-home-dashboard .hbg-home-app-copy { min-height:58px!important;padding:1px 2px 7px!important;gap:4px!important; }
+  .hbg-home-dashboard .hbg-home-app-copy strong { font-size:12px!important; }
+  .hbg-home-dashboard .hbg-home-app-copy small { display:block!important;font-size:10px!important;line-height:1.35!important; }
+  .hbg-home-dashboard .hbg-home-app-cta { min-height:34px!important;padding:7px 8px!important;font-size:10px!important; }
+}
+@media(max-width:420px) {
+  .hbg-home-dashboard .hbg-home-app-card { min-height:202px!important;padding:8px!important; }
+  .hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art,
+  .hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art,
+  .hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art { height:96px!important; }
+  .hbg-home-dashboard .hbg-home-app-instinto .hbg-home-app-art svg,
+  .hbg-home-dashboard .hbg-home-app-vibra .hbg-home-app-art svg,
+  .hbg-home-dashboard .hbg-home-app-autodj .hbg-home-app-art svg { max-height:96px!important; }
+  .hbg-home-dashboard .hbg-home-app-copy { min-height:57px!important; }
+  .hbg-home-dashboard .hbg-home-app-copy small { font-size:9px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hbg-home-dashboard .hbg-home-app-card { transition:none!important; }
+  .hbg-home-dashboard .hbg-home-app-card:hover { transform:none!important; }
+}
