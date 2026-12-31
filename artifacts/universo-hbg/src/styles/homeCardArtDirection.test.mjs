@@ -8,7 +8,7 @@ const overrides = readFileSync(new URL("./owner-clean-ui.css", import.meta.url),
 
 test("Home module cards use premium Lobo Nocturno and VIBRA spectrum artwork", () => {
   assert.match(landing, /Retrato geométrico premium del Lobo Nocturno/);
-  assert.match(landing, /Esfera de energía musical y espectro VIBRA/);
+  assert.match(landing, /Identidad VIBRA: símbolo musical y ondas de audio/);
   assert.match(landing, /hbg-home-app-card/);
 });
 
