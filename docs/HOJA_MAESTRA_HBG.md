@@ -1,8 +1,8 @@
 # HOJA MAESTRA — UNIVERSO HBG
 **Versión:** v6 · **Fecha de revisión:** cierre de B1–B3 y T7/T10/T11/T12
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**HEAD base de esta ejecución:** `642ef6131bb835973d85ea3d7f3a8c345b09e37d`.
-**Evidencia local v6:** TypeScript, build de producción y suite Universo HBG pasan en el árbol de trabajo; SHA de commit, URL CI y artefacto APK se completarán tras publicar el cambio. Las pruebas físicas y capturas OWNER permanecen pendientes.
+**Commit de aplicación v6:** `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`.
+**Evidencia:** CI [#52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185) y APK debug [#52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204) completados en ese SHA. Pruebas físicas y capturas OWNER pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -11,12 +11,12 @@
 - [~] Alcance de código sin pagos/trials/APIs de pago: no se activaron servicios en esta ejecución; el costo mensual efectivo requiere confirmación OWNER.
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
-- [~] Cambios B1–B3/T7–T12 agrupados para un commit consolidado en `hbg/ui-rebuild-real`; SHA pendiente de creación.
-- [~] Typecheck, suite y build locales verdes; CI remoto del SHA final pendiente.
-- [ ] Evidencia real vinculada al mismo SHA: CI, APK debug y capturas; no declarar “listo” por tener código o Preview.
+- [x] Cambios B1–B3/T7–T12 consolidados en `f712aee` en `hbg/ui-rebuild-real`.
+- [x] Typecheck, suite y build locales verdes; CI remoto verde en el SHA de aplicación v6.
+- [~] CI y APK debug vinculados al mismo SHA; capturas y pruebas físicas OWNER todavía pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado; head remoto verificado antes del commit: `642ef6131bb835973d85ea3d7f3a8c345b09e37d`. Los workflows visibles para el HEAD anterior terminaron en fallo; no son evidencia del árbol v6. El build local pasa; CI y APK del SHA final están pendientes. Un Preview anterior no sustituye pruebas ni es un APK descargable.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. CI y APK debug del SHA de aplicación v6 pasan; un Preview anterior no sustituye las pruebas físicas pendientes.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -136,7 +136,7 @@
 | T7 QR Restaurant | [~] MVP local | Código/tests verifican Carta/Mesas/Pedidos/Cocina y grid móvil; lectura táctil/visual física pendiente. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
 | T9 Home | [~] Validación local | Perfil/ADN y QR se enrutan desde Home; inspección física pendiente. |
-| T10 QA/APK/publicación | [~] Validación local | `pnpm run typecheck`, `pnpm test`, `pnpm run build` pasan localmente; CI, APK del SHA final y capturas OWNER pendientes. |
+| T10 QA/APK/publicación | [~] CI/APK verdes; prueba física pendiente | Suite local 587/587, typecheck y build pasan; CI #52887440185 y APK #52887442204 corresponden a `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`; capturas OWNER pendientes. |
 | T11 Legal | [~] Borrador ampliado | Privacidad, términos, almacenamiento, micrófono, licencias, credenciales e incidentes documentados; faltan responsable/contacto, inventario final y revisión jurídica. |
 | T12 Negocio | [~] Propuesta no activada | Modelo, escenarios de precios no aprobados, límite de gasto $0, distribución, soporte, beta, alianzas y crecimiento documentados; validación OWNER pendiente. |
 
@@ -167,11 +167,11 @@
 | F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [~] CSS; FPS runtime no medido |
 
 ## 14. EVIDENCIA Y CIERRE
-- [ ] SHA final con CI verde y URL de ejecución exitosa.
-- [ ] APK debug descargable, generado desde el mismo SHA.
+- [x] SHA de aplicación `f712aee1a1c441c9f90f2b41d92c5e3ebad12749` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185.
+- [x] APK debug descargable del mismo SHA: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204.
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
-- [ ] Actualizar esta hoja y `ESTADO_HBG.md` con evidencias concretas.
+- [x] Actualizar esta hoja v6 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
 - [x] `pnpm run typecheck`, `pnpm test` y `pnpm run build` pasan localmente en el checkout v6.
 - [~] Capturas runtime Home/VIBRA/Core/QR no disponibles desde este entorno; QA visual OWNER pendiente.
 - [x] PR #240 permanece Draft y sin fusionar.

@@ -47,8 +47,9 @@
 
 ## Evidencia por SHA
 
-- CI: [ ] verde · URL de Actions: **pendiente**
-- APK debug del mismo SHA: [ ] generado · artefacto: **pendiente**
-- SHA probado: **pendiente**
+- CI: [x] verde · [run #52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185)
+- APK debug: [x] generado desde el mismo commit · [run #52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204)
+- Artefacto: `Universo-HBG-debug.apk` · SHA-256 `56401bf609482b2f9cbaccfcd804042db38cfc1ebac70d4ff7da006766ab6b4f`
+- SHA de aplicación probado: `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`
 - Dispositivo/versión Android y fecha: **pendiente OWNER**
 - Capturas reales Home, VIBRA, Auto DJ, QR, INSTINTO, Perfil, ADN y HBG CORE: **pendientes OWNER**
