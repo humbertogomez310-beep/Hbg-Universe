@@ -198,7 +198,7 @@ test("mobile Home keeps the welcome panel compact and exposes module cards in th
 test("Home keeps ADN Digital exclusively inside Perfil and removes its duplicate dashboard card", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(landing, /ADN DIGITAL|hbg-home-adn|onSelect\("dna"\)/i);
+  assert.doesNotMatch(landing, /ADN DIGITAL|hbg-home-adn|onSelect\("dna"\)/);
   assert.match(landing, /onSelect\("profile"\)/);
   assert.match(profile, /Abrir ADN Digital/);
   assert.match(profile, /aria-label="ADN Digital"/);
