@@ -3,21 +3,22 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const styles = await readFile(new URL("./ui-rebuild-visual.css", import.meta.url), "utf8");
+const vibraStyles = await readFile(new URL("./vibra-pro-polish.css", import.meta.url), "utf8");
 const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
 const instinto = await readFile(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
 const instintoStyles = await readFile(new URL("./instinto-cosmic.css", import.meta.url), "utf8");
 
-test("visual rebuild provides mobile-first sans typography, glass surfaces and compact in-flow primary navigation", () => {
+test("visual rebuild provides mobile-first sans typography, glass surfaces and fixed primary navigation", () => {
   assert.match(styles, /Inter, ui-sans-serif, system-ui/);
   assert.match(styles, /backdrop-filter:\s*blur/);
   assert.match(styles, /@media\s*\(max-width:\s*600px\)/);
-  assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\][\s\S]*?position:sticky!important/);
-  assert.match(styles, /nav\[aria-label="Navegación principal de VIBRA"\]/);
+  assert.match(vibraStyles, /nav\[aria-label="Navegación principal de VIBRA"\][\s\S]*?position:fixed/);
+  assert.match(vibraStyles, /nav\[aria-label="Navegación principal de VIBRA"\]/);
   assert.match(styles, /vibra-subscreen-header/);
 });
 
 test("VIBRA keeps the five primary tabs only on primary screens and uses a return header on sub-screens", () => {
-  assert.match(vibra, /\["player", "library", "playlists", "modes", "dj"\] as ViewMode\[\]/);
+  assert.match(vibra, /\["player", "library", "playlists", "modes", "dj", "karaoke"\] as ViewMode\[\]/);
   assert.match(vibra, /className="vibra-back-button" onClick=\{\(\) => setView\("player"\)\}/);
   assert.doesNotMatch(vibra, /className="vibra-subnav"/);
 });
@@ -28,12 +29,12 @@ test("VIBRA moods are localized and library source chips are visible in their ow
   }
   assert.match(vibra, /vibra-library-source-chips/);
   assert.match(vibra, /Auto DJ y mezcla están disponibles en Local, Audius y Jamendo/);
-  assert.match(vibra, /Spotify y YouTube Music abren sus servicios oficiales/);
+  assert.match(vibra, /Se abre en la app oficial; no se reproduce dentro de HBG/);
 });
 
 test("DJ-only tool launchers and player quick links are not a repeated global menu", () => {
   assert.match(vibra, /className="vibra-dj-tools"/);
-  assert.match(vibra, /className="vibra-player-quick-links"/);
+  assert.match(vibra, /className="vibra-player-shortcuts"/);
 });
 
 test("INSTINTO keeps all eight sections reachable from a collapsible Home picker and subpages return Home", () => {
@@ -87,11 +88,17 @@ test("VIBRA removes waveform bars and numbered console copy while retaining the 
 
 test("Home reference keeps navigation honest and never displays invented profile, achievement or usage totals", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
+  const profileState = await readFile(new URL("../modules/profileState.ts", import.meta.url), "utf8");
   assert.match(landing, /Buscar módulos/);
   assert.match(landing, /Lobo Nocturno/);
+  assert.match(landing, /onSelect\("profile"\)/);
+  assert.match(landing, /onSelect\("dna"\)/);
   assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
-  assert.match(landing, /Los logros aparecerán aquí cuando existan registros reales/);
-  assert.match(landing, /No hay novedades publicadas para mostrar/);
+  assert.match(profile, /Nivel 12 · Explorador/);
+  assert.match(profileState, /xp:\s*1250/);
+  assert.match(profile, /Medallas y logros/);
+  assert.match(landing, /Sin novedades aún/);
   assert.match(landing, /Sin datos/);
   for (const invented of ["1,250 / 2,000 XP", "342", "Desbloqueaste tu primer instinto", "Usaste VIBRA por 7 días seguidos"]) {
     assert.doesNotMatch(landing, new RegExp(invented.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

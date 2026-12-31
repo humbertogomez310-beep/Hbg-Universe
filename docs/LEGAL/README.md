@@ -54,3 +54,14 @@ El equipo debe conservar inventario de dependencias, licencias de modelos, atrib
 ## 9. Condiciones de publicación
 
 Antes de publicar: completar identidad del responsable, correo de privacidad, jurisdicciones, plazos de retención, proveedores, derechos de titulares, términos de uso, política de cookies/analítica si aplica, proceso de soporte y revisión jurídica. Este documento es una base de trabajo, no una aprobación legal.
+
+## 10. Criterios de producto y licencias para la beta
+
+- **Permisos de micrófono:** se solicitan por acción explícita. Escucha y Stop deben permanecer visibles mientras una función de voz está disponible; no se habilita escucha permanente por defecto. El usuario puede revocar el permiso desde Android o el navegador.
+- **Audio y contenido:** archivos, letras y notas importados permanecen locales salvo que una función futura explique el destino y obtenga consentimiento. No subir, distribuir ni extraer música protegida; enlaces de Spotify/YouTube Music abren el servicio oficial y no constituyen reproducción dentro de HBG.
+- **Creative Commons y código:** antes de incorporar una obra CC, confirmar la licencia concreta, atribución, restricciones comerciales y compatibilidad con redistribución. Mantener inventario de licencias de dependencias, fuentes, modelos y recursos gráficos. No asumir que una licencia de música permite sublicenciar o empaquetar el audio.
+- **Términos de uso:** la beta no garantiza disponibilidad continua, recuperación de datos borrados del dispositivo ni compatibilidad de catálogos externos. El uso de archivos importados requiere que el usuario tenga los derechos correspondientes. El texto contractual final queda pendiente de OWNER y revisión jurídica.
+- **Credenciales e incidentes:** no almacenar secretos en cliente, APK, documentación o logs. Para incidentes, limitar acceso, preservar evidencia minimizada, revocar credenciales, evaluar alcance y registrar la corrección y las notificaciones que correspondan.
+- **Retención y derechos:** no se habilita sincronización nueva por esta fase. Antes de activar servicios remotos se deben completar responsables, contacto, regiones, retención, borrado y solicitudes de titulares.
+
+**Pendiente de aprobación:** identidad y contacto del responsable, jurisdicciones, inventario final de proveedores/licencias y revisión jurídica. Este añadido no declara cumplimiento legal.

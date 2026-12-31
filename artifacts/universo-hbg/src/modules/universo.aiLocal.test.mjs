@@ -387,7 +387,7 @@ test("unified splash install remains reachable from the HBG dashboard", () => {
   const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const install = readFileSync(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
   const selector = readFileSync(new URL("../core/aiLocalEngineSelector.ts", import.meta.url), "utf8");
-  assert.match(landing, /Instalar Universo/i);
+  assert.match(landing, /Instalar aplicación/i);
   assert.match(landing, /setShowUnifiedInstall\(true\)/);
   assert.match(landing, /UNIVERSO HBG/i);
   assert.match(landing, /<LazyInstallUnified/);

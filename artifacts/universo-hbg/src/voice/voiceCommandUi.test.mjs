@@ -149,9 +149,10 @@ test("TTS attenuates music without pausing the global player and exposes Stop", 
   assert.match(source, /⏹️ Stop/);
 });
 
-test("Shell keeps one VIBRA module instance mounted across module navigation", () => {
+test("Shell unmounts inactive modules while shared audio runtime survives", () => {
   const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
-  assert.match(shell, /VIBRA se conserva montada después de la primera apertura/);
-  assert.match(shell, /vibraMounted/);
-  assert.match(shell, /activeModule === "vibra" && !\(isMobile && showMenu\)/);
+  const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+  assert.match(shell, /<ModulePanel\s+module=\{activeModule\}/);
+  assert.doesNotMatch(shell, /vibraMounted|display:\s*activeModule === "vibra"/);
+  assert.match(vibra, /let sharedVibraAudioRuntime: SharedVibraAudioRuntime \| null = null/);
 });

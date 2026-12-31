@@ -58,6 +58,20 @@ import {
 
 type MoodMode = "party" | "focus" | "creative" | "chill" | "nostalgia" | "sad" | "happy" | "romantic" | "dance" | "sing" | "ambient" | "normal" | "sleep" | "workout";
 
+interface SharedVibraAudioRuntime {
+  context: AudioContext | null;
+  engine: VibraDjMixEngine | null;
+  fallbackAudio: HTMLAudioElement | null;
+  filters: BiquadFilterNode[];
+  bassFilter: BiquadFilterNode | null;
+  reverbConvolver: ConvolverNode | null;
+  analyser: AnalyserNode | null;
+  outputGain: GainNode | null;
+}
+
+let sharedVibraAudioRuntime: SharedVibraAudioRuntime | null = null;
+let removeSharedVibraAudioListeners: (() => void) | null = null;
+
 const CORE_MOOD_TO_VIBRA_MODE: Record<string, MoodMode> = {
   relajado: "chill",
   feliz: "happy",
@@ -320,7 +334,7 @@ async function acquireAmbientWakePause(): Promise<boolean> {
 
 function VibraEnergyCore({ active, color }: { active: boolean; color: string }) { return <div className={"vibra-energy-core " + (active ? "is-active" : "is-paused")} style={{ "--vibra-core-color": color } as React.CSSProperties} role="img" aria-label="Portada circular musical de VIBRA"><div className="vibra-clean-disc" aria-hidden="true"><span>♫</span></div></div>; }
 
-export function VibraModule() {
+export function VibraModule({ initialView, standaloneAutoDj = false }: { initialView?: ViewMode; standaloneAutoDj?: boolean } = {}) {
   // Restore persisted values without allowing blocked/corrupt browser storage to crash VIBRA.
   const [activeMode, setActiveMode] = useState<MoodMode>(readStoredMode);
   const [volume, setVolume] = useState<number>(readStoredVolume);
@@ -376,14 +390,17 @@ export function VibraModule() {
   });
   const [recentTrackIds, setRecentTrackIds] = useState<string[]>(readStoredRecentTracks);
 
-  const [view, setView] = useState<ViewMode>("player");
+  const [view, setView] = useState<ViewMode>(() => initialView ?? (hbgCore.recall("vibra.initialView") === "library" ? "library" : "player"));
+  useEffect(() => {
+    if (!initialView && hbgCore.recall("vibra.initialView") === "library") hbgCore.setContext("vibra.initialView", null);
+  }, [initialView]);
   const [visualizerVisible, setVisualizerVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
-  const [vibraModuleActive, setVibraModuleActive] = useState(() => hbgCore.getModule() === "vibra");
+  const [vibraModuleActive, setVibraModuleActive] = useState(() => ["vibra", "autodj"].includes(hbgCore.getModule()));
   useEffect(() => {
     const syncVisibility = () => setVisualizerVisible(document.visibilityState === "visible");
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
-    const unsubscribe = hbgCore.subscribe((module) => setVibraModuleActive(module === "vibra"));
+    const unsubscribe = hbgCore.subscribe((module) => setVibraModuleActive(module === "vibra" || module === "autodj"));
     return () => { document.removeEventListener("visibilitychange", syncVisibility); unsubscribe(); };
   }, []);
   const [tracks, setTracks] = useState<TrackMeta[]>([]);
@@ -1411,18 +1428,31 @@ export function VibraModule() {
     let engine: VibraDjMixEngine | null = null;
     let audio: HTMLAudioElement;
     let filters: BiquadFilterNode[] = [];
+    let bassFilter: BiquadFilterNode | null = null;
+    let reverbConvolver: ConvolverNode | null = null;
+    let analyser: AnalyserNode | null = null;
+    let outputGain: GainNode | null = null;
 
-    try {
+    removeSharedVibraAudioListeners?.();
+    removeSharedVibraAudioListeners = null;
+
+    if (sharedVibraAudioRuntime) {
+      ({ context, engine, filters, bassFilter, reverbConvolver, analyser, outputGain } = sharedVibraAudioRuntime);
+      audio = engine?.activeAudio ?? sharedVibraAudioRuntime.fallbackAudio ?? new Audio();
+    } else try {
       // Long-form music favors stable playback buffers over minimum interaction latency.
       context = new AudioContext({ latencyHint: "playback" });
       filters=EQ_BANDS.map((band,index)=>{const filter=context!.createBiquadFilter();filter.frequency.value=EQ_FREQUENCIES[index];filter.type=index===0?"lowshelf":index===EQ_BANDS.length-1?"highshelf":"peaking";filter.Q.value=filter.type==="peaking"?1:.7;filter.gain.value=eqEnabled?((eqValues[band]-50)/50)*15:0;return filter;});
-      const bassFilter=context.createBiquadFilter();bassFilter.type="lowshelf";bassFilter.frequency.value=120;bassFilter.gain.value=eqEnabled?((eqBass-50)/50)*12:0;
-      const reverbConvolver=context.createConvolver();reverbConvolver.buffer=createVibraReverbImpulse(context,eqReverb);
-      const analyser = context.createAnalyser();
+      bassFilter=context.createBiquadFilter();bassFilter.type="lowshelf";bassFilter.frequency.value=120;bassFilter.gain.value=eqEnabled?((eqBass-50)/50)*12:0;
+      reverbConvolver=context.createConvolver();reverbConvolver.buffer=createVibraReverbImpulse(context,eqReverb);
+      analyser = context.createAnalyser();
       analyser.fftSize = 64;
-      const outputGain = context.createGain();
+      outputGain = context.createGain();
       outputGain.gain.value = getCurrentAudioDuckingFactor();
 
+      if (!bassFilter || !reverbConvolver || !analyser || !outputGain) {
+        throw new Error("No se pudo completar la cadena de procesamiento de audio.");
+      }
       engine = new VibraDjMixEngine(context);
       engine.setMasterVolume(normalizeVibraVolumePercent(volumeRef.current));
       engine.connectMusicChain([...filters, bassFilter, reverbConvolver, analyser, outputGain]);
@@ -1450,7 +1480,24 @@ export function VibraModule() {
       if (context) void context.close().catch(() => undefined);
     }
 
+    sharedVibraAudioRuntime = {
+      context,
+      engine,
+      fallbackAudio: engine ? null : audio,
+      filters,
+      bassFilter,
+      reverbConvolver,
+      analyser,
+      outputGain,
+    };
     audioRef.current = audio;
+    djMixEngineRef.current = engine;
+    audioContextRef.current = context;
+    playbackGainRef.current = outputGain;
+    equalizerFiltersRef.current = filters;
+    bassFilterRef.current = bassFilter;
+    reverbConvolverRef.current = reverbConvolver;
+    setAudioAnalyser(analyser);
     const managedAudios = engine ? [...engine.allAudios] : [audio];
     const onTimeUpdate = (target: HTMLAudioElement) => {
       if (target !== audioRef.current) return;
@@ -1523,7 +1570,7 @@ export function VibraModule() {
       return { target, time, duration, ended, error, play, pause };
     });
 
-    return () => {
+    const removeListeners = () => {
       for (const listener of listeners) {
         listener.target.removeEventListener("timeupdate", listener.time);
         listener.target.removeEventListener("durationchange", listener.duration);
@@ -1532,21 +1579,17 @@ export function VibraModule() {
         listener.target.removeEventListener("play", listener.play);
         listener.target.removeEventListener("pause", listener.pause);
       }
-      if (engine) engine.destroy();
-      else audio.pause();
-      if (currentUrlRef.current) URL.revokeObjectURL(currentUrlRef.current);
-      currentUrlRef.current = null;
-      audioRef.current = null;
-      djMixEngineRef.current = null;
-      djPreparedTrackIdRef.current = null;
-      djPreparingTrackIdRef.current = null;
-      playbackGainRef.current = null;
-      equalizerFiltersRef.current = [];
-      bassFilterRef.current=null;reverbConvolverRef.current=null;
-      setAudioAnalyser(null);
-      const activeContext = audioContextRef.current;
-      audioContextRef.current = null;
-      if (activeContext) void activeContext.close().catch(() => undefined);
+    };
+    removeSharedVibraAudioListeners = removeListeners;
+    if (!audio.paused) {
+      setIsPlaying(true);
+      setCurrentTime(audio.currentTime);
+      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+      playbackPositionRef.current = audio.currentTime;
+    }
+
+    return () => {
+      if (audioRef.current) persistPlaybackCheckpoint(audioRef.current, true);
     };
 
   }, []);
@@ -3199,7 +3242,7 @@ export function VibraModule() {
   };
 
   const toggleFav = (id: string) => setFavorites((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleRadioMode=()=>{const next=!radioMode;setRadioMode(next);writeStoredValue("hbg_vibra_radio_mode",String(next));setShuffleEnabled(next);setRepeatMode(next?"all":"off");};
+  const toggleRadioMode=()=>{const next=!radioMode;setRadioMode(next);writeStoredValue("hbg_vibra_radio_mode",String(next));setShuffleEnabled(next);setRepeatMode(next?"all":"off");setAutoDjEnabled(next);writeStoredValue(STORAGE_KEYS.autoDj,String(next));};
   const enqueueCurrentTrack=()=>{if(!currentId)return;setNormalQueueIds((previous)=>[currentId,...previous.filter((id)=>id!==currentId)]);};
 
   const addPlaylist = () => {
@@ -3308,15 +3351,15 @@ export function VibraModule() {
     { id: "library", label: "Biblioteca", icon: "♫" },
     { id: "playlists", label: "Playlists", icon: "▤" },
     { id: "modes", label: "Moods", icon: "✦" },
-    { id: "dj", label: "Auto DJ", icon: "♛" },
+    { id: "karaoke", label: "Karaoke", icon: "♫" },
   ];
 
   return (
-    <div className="hbg-vibra-pro">
+    <div className={standaloneAutoDj ? "hbg-vibra-pro hbg-auto-dj-standalone" : "hbg-vibra-pro"}>
       {view!=="eq"&&<div className="mod-header" style={{"--mod-color":mood.color} as React.CSSProperties}>
         <button type="button" className="vibra-header-back" aria-label="Volver a Universo HBG" title="Volver a Universo HBG" onClick={()=>hbgCore.setModule("universo")}>←</button>
         <span className="mod-icon" aria-hidden="true" style={{color:mood.color,filter:`drop-shadow(0 0 8px ${mood.color})`}}>≋</span>
-        <div className="mod-title-group"><div className="mod-title">VIBRA HBG</div></div>
+        <div className="mod-title-group"><div className="mod-title">{standaloneAutoDj ? "AUTO DJ" : "VIBRA HBG"}</div></div>
         <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>{importMsg&&<span style={{fontFamily:"var(--font-mono)",fontSize:9,color:importMsg.startsWith("✓")?"var(--neon-green)":"var(--neon-pink)"}}>{importMsg}</span>}<button type="button" className="vibra-header-icon" aria-label="Abrir ajustes de VIBRA" title="Ajustes de VIBRA" onClick={()=>setView("perfil")}>⚙</button></div>
       </div>}
 
@@ -3349,7 +3392,9 @@ export function VibraModule() {
             <button type="button" onClick={() => setView("upload")}>↑ Música local</button>
             <button type="button" onClick={() => setView("focus")}>◎ Focus</button>
             <button type="button" onClick={() => setView("relax")}>☾ Relax</button>
+            <button type="button" aria-expanded={handsFreePanelOpen} onClick={() => setHandsFreePanelOpen((open) => !open)}>🎙️ Escucha / Stop</button>
           </div>
+          {handsFreePanelOpen && <div className="vibra-player-handsfree-panel" aria-label="Escucha, Stop y manos libres"><VoiceCommandBar accentColor={mood.color}/></div>}
 
           {savedAutoDjSession && (
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
@@ -3631,6 +3676,9 @@ export function VibraModule() {
               <span className="vibra-dj-mode-state">{partyMode ? "ACTIVO" : "INICIAR"}</span>
             </button>
           </div>
+          <button type="button" className={radioMode ? "vibra-player-chip is-active" : "vibra-player-chip"} aria-pressed={radioMode} onClick={toggleRadioMode}>
+            {radioMode ? "∞ Modo Radio activo" : "∞ Activar Modo Radio"}
+          </button>
 
           <div className="hbg-card" style={{ marginTop: 12, marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <div>
@@ -3823,7 +3871,7 @@ export function VibraModule() {
           </label>}
           {sourceProvider==="local" ? <div className="vibra-source-empty"><strong>Biblioteca local</strong><p>Los archivos del usuario se reproducen desde IndexedDB, con cola, Auto DJ, análisis local y letras asociadas.</p><button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setView("library")}>ABRIR BIBLIOTECA</button></div> :
           sourceProvider==="soundcloud" ? <div className="vibra-source-empty"><strong>SoundCloud · enlace externo</strong><p>La API oficial necesita aprobación de la aplicación. VIBRA no usa API no autorizada ni extrae audio.</p><a className="hbg-btn hbg-btn-primary" href={"https://soundcloud.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR BÚSQUEDA OFICIAL</a></div> :
-          sourceProvider==="streaming" ? <div className="vibra-source-empty"><strong>Streaming · deep links oficiales</strong><p>Se abre en la app oficial; no se reproduce dentro de VIBRA.</p><div className="vibra-source-deep-links"><a className="hbg-btn hbg-btn-primary" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN SPOTIFY</a><a className="hbg-btn hbg-btn-ghost" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN YOUTUBE MUSIC</a></div></div> :
+          sourceProvider==="streaming" ? <div className="vibra-source-empty"><strong>Streaming · deep links oficiales</strong><p>Se abre en la app oficial; no se reproduce dentro de HBG.</p><div className="vibra-source-deep-links"><a className="hbg-btn hbg-btn-primary" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN SPOTIFY</a><a className="hbg-btn hbg-btn-ghost" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN YOUTUBE MUSIC</a></div></div> :
           <div className="vibra-source-search">
             <label>Buscar canciones o artistas<input className="hbg-input" value={sourceQuery} onChange={(event)=>setSourceQuery(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter")void searchMusicSource();}} placeholder="Canción, artista, mood…" aria-label="Buscar catálogo musical"/></label>
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void searchMusicSource()} disabled={sourceLoading||!sourceQuery.trim()}>{sourceLoading?"BUSCANDO…":"BUSCAR CATÁLOGO"}</button>
@@ -3886,8 +3934,8 @@ export function VibraModule() {
           <button type="button" className={`vibra-icon-control vibra-state-control ${repeatMode!=="off"?"is-active":""}`} aria-label={repeatMode==="off"?"Activar repetición":repeatMode==="all"?"Cambiar a repetir una canción":"Desactivar repetición"} title={repeatMode==="off"?"Activar repetición":repeatMode==="all"?"Cambiar a repetir una canción":"Desactivar repetición"} aria-pressed={repeatMode!=="off"} onClick={()=>setRepeatMode((mode)=>mode==="off"?"all":mode==="all"?"one":"off")} disabled={!currentTrack}>⟳</button>
         </div>
         <div className="vibra-player-actions" aria-label="Acciones rápidas de pista">
-          <button type="button" className={favorites.has(currentId??"")?"is-active":""} aria-label={favorites.has(currentId??"")?"Quitar pista de Favoritos":"Añadir pista a Favoritos"} title={favorites.has(currentId??"")?"Quitar de Favoritos":"Añadir a Favoritos"} aria-pressed={favorites.has(currentId??"")} onClick={()=>currentId&&toggleFav(currentId)} disabled={!currentId}>♥</button>
-          <button type="button" aria-label="Añadir pista a la Cola" title="Añadir pista a la Cola" onClick={enqueueCurrentTrack} disabled={!currentId}>＋</button>
+          <button type="button" className={favorites.has(currentId??"")?"is-active":""} aria-label={favorites.has(currentId??"")?"Quitar pista de Favoritos":"Añadir pista a Favoritos"} title={favorites.has(currentId??"")?"Quitar de Favoritos":"Añadir a Favoritos"} aria-pressed={favorites.has(currentId??"")} onClick={()=>{if(currentId){toggleFav(currentId);setView("history");}}} disabled={!currentId}>♥</button>
+          <button type="button" aria-label="Añadir pista a la Cola" title="Añadir pista a la Cola" onClick={()=>{enqueueCurrentTrack();setView("queue");}} disabled={!currentId}>＋</button>
           <button type="button" className={visualizerEnabled?"is-active":""} aria-label={visualizerEnabled?"Desactivar visualizador":"Activar visualizador"} title={visualizerEnabled?"Desactivar visualizador":"Activar visualizador"} aria-pressed={visualizerEnabled} onClick={()=>setVisualizerEnabled((enabled)=>!enabled)}>▥</button>
           <button type="button" className={sleepTimerMinutes>0?"is-active":""} aria-label={sleepTimerMinutes>0?"Desactivar temporizador de apagado":"Activar temporizador de apagado de 30 minutos"} title={sleepTimerMinutes>0?"Desactivar temporizador":"Temporizador · 30 minutos"} aria-pressed={sleepTimerMinutes>0} onClick={()=>setSleepTimerMinutes((minutes)=>minutes>0?0:30)}>◷</button>
           <button type="button" aria-label="Abrir Karaoke y letras" title="Abrir Karaoke y letras" onClick={()=>setView("karaoke")} disabled={!currentTrack}>🎤</button>
@@ -4018,7 +4066,7 @@ export function VibraModule() {
             <a className="vibra-library-source-link" href={"https://open.spotify.com/search/"+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir Spotify</a>
             <a className="vibra-library-source-link" href={"https://music.youtube.com/search?q="+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir YouTube Music</a>
           </div>
-          <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Spotify y YouTube Music abren sus servicios oficiales; no reproducen dentro de VIBRA.</p>
+          <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Se abre en la app oficial; no se reproduce dentro de HBG.</p>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <input className="hbg-input" style={{ flex: 1 }} placeholder="Buscar canciones, artistas, playlists…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
@@ -4363,7 +4411,7 @@ export function VibraModule() {
         <UniversoScreen currentApp="vibra" appColor={mood.color} mood={activeMode} />
       )}
 
-      {(["player", "library", "playlists", "modes", "dj"] as ViewMode[]).includes(view) && (
+      {!standaloneAutoDj && (["player", "library", "playlists", "modes", "dj", "karaoke"] as ViewMode[]).includes(view) && (
         <nav
           aria-label="Navegación principal de VIBRA"
           style={{

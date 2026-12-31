@@ -22,7 +22,15 @@ No se afirma validación de mercado ni demanda pagada: requiere entrevistas y be
 - **QR Restaurant:** evaluar tarifa por local/mes solo cuando exista MVP probado, operación confiable y soporte definido.
 - **Pagos:** no implementados ni habilitados en este alcance. No mostrar paywall, trial, checkout o precio como si estuvieran activos.
 
-Cualquier precio futuro será una hipótesis que requiere aprobación OWNER; no es una oferta vigente.
+Hipótesis internas de referencia (no aprobadas, no publicadas y no activas):
+
+| Oferta futura | Hipótesis de precio | Condición previa |
+|---|---:|---|
+| Base local | $0 | Se mantiene sin cuenta obligatoria en lo posible. |
+| HBG PRO | $4.99 USD/mes o $39 USD/año | Validar demanda, costos marginales, soporte y derechos; sin trial ni paywall en esta versión. |
+| QR Restaurant | $9.99 USD/local/mes | Solo después de validar operación multi-dispositivo, soporte, privacidad y costos. |
+
+Estos importes son escenarios para entrevistas, no precios vigentes, promesas ni autorización para integrar pagos. No construir checkout ni activar una suscripción en esta fase.
 
 ## 4. Costos y sostenibilidad
 
@@ -73,3 +81,10 @@ Medir solo con consentimiento y minimización de datos:
 - Dependencia de proveedores externos.
 
 Cada expansión de costos, pagos, sincronización, backend o tratamiento de datos requiere decisión OWNER y actualización de documentación. No se autoriza producción ni monetización con este plan.
+
+## 10. Puertas operativas antes de cobrar o distribuir
+
+- Mantener en esta fase gasto operativo incremental de **$0 USD/mes**; no provisionar infraestructura, servicios de catálogo de pago, anuncios ni IA remota facturable.
+- Distribuir beta únicamente con SHA, CI y APK debug identificados; el APK debug no equivale a aprobación de producción.
+- Publicar precios solo con aprobación OWNER, revisión de impuestos/comisiones, costos reales de soporte y términos legales.
+- El canal de soporte y los responsables de alianzas siguen pendientes del OWNER; no se anuncian SLAs ni acuerdos.

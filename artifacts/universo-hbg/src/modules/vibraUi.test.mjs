@@ -1,27 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { readProfileProgress, recordProfileVisit } from "./profileState.ts";
+import "./profileState.test.mjs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
 const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
 const vibraStyles = readFileSync(new URL("../styles/vibra-pro-polish.css", import.meta.url), "utf8");
 const rebuildStyles = readFileSync(new URL("../styles/ui-rebuild-visual.css", import.meta.url), "utf8");
 
-test("Modo Fiesta is the only DJ screen and Auto DJ is the exact navigation label", () => {
+test("Auto DJ is an independent shell module while its mixer view remains available", () => {
   assert.match(source, /type ViewMode = [^;]*"dj"/);
-  assert.match(source, /\{ id: "dj", label: "Auto DJ", icon: "♛" \}/);
+  assert.match(source, /standaloneAutoDj = false/);
+  const autoDj = readFileSync(new URL("./autoDj.tsx", import.meta.url), "utf8");
+  assert.match(autoDj, /VibraModule initialView="dj" standaloneAutoDj/);
   assert.match(source, /<h2 className="vibra-dj-title">DJ VIBRA<\/h2>/);
 });
 
 test("one Modo Fiesta control contains the single DJ console; Auto DJ is an internal engine", () => {
   const panelIndex = source.indexOf('aria-label="Cabina única DJ VIBRA · Modo Fiesta"');
   const djGateIndex = source.lastIndexOf('{view === "dj" && (', panelIndex);
-  const panelCloseIndex = source.indexOf("</section>", panelIndex);
-  const gateCloseIndex = source.indexOf("      )}", panelCloseIndex);
-  const playerIndex = source.indexOf('{/* PLAYER */}');
+  const gateCloseIndex = source.indexOf("\n      )}", panelIndex);
+  const playerIndex = source.indexOf('{view==="player"');
   assert.ok(panelIndex >= 0, "unified DJ console exists");
   assert.ok(djGateIndex >= 0 && djGateIndex < panelIndex, "console is gated by DJ view");
-  assert.ok(panelCloseIndex > panelIndex && gateCloseIndex > panelCloseIndex, "console closes inside its conditional");
+  assert.ok(gateCloseIndex > panelIndex, "console closes inside its conditional");
   assert.ok(gateCloseIndex < playerIndex, "console closes before player view");
   const modeGridStart = source.indexOf('<div className="vibra-dj-mode-grid">', panelIndex);
   const modeGridEnd = source.indexOf('</div>', source.indexOf('</button>', modeGridStart)) + '</div>'.length;
@@ -136,7 +139,7 @@ test("VIBRA provides five primary tabs in a bottom navigation", () => {
   const itemsEnd = source.indexOf("];", itemsStart);
   const items = source.slice(itemsStart, itemsEnd);
   assert.ok(itemsStart >= 0 && itemsEnd > itemsStart, "primary navigation items are defined");
-  for (const id of ["player", "library", "playlists", "modes", "dj"]) {
+  for (const id of ["player", "library", "playlists", "modes", "karaoke"]) {
     assert.match(items, new RegExp(`id: "${id}"`), `tab ${id} exists`);
   }
   assert.equal((items.match(/id: "/g) ?? []).length, 5, "exactly five primary tabs exist");
@@ -160,7 +163,66 @@ test("VIBRA bottom navigation routes each tab to its primary screen", () => {
   assert.match(source, /\{ id: "library", label: "Biblioteca"/);
   assert.match(source, /\{ id: "playlists", label: "Playlists"/);
   assert.match(source, /\{ id: "modes", label: "Moods"/);
-  assert.match(source, /\{ id: "dj", label: "Auto DJ"/);
+  assert.match(source, /\{ id: "karaoke", label: "Karaoke"/);
+});
+
+test("VIBRA wrapper frame is removed and the player tabs are fixed to five items", () => {
+  const cleanStyles = readFileSync(new URL("../styles/owner-clean-ui.css", import.meta.url), "utf8");
+  assert.match(cleanStyles, /\.hbg-vibra-pro\s*\{\s*border:0!important;\s*outline:0!important;\s*box-shadow:none!important;/);
+  assert.doesNotMatch(rebuildStyles, /\.hbg-vibra-pro\s*\{[^}]*border:1px solid rgba\(100,154,255/);
+  assert.ok(cleanStyles.includes("grid-template-columns:repeat(5,minmax(0,1fr))!important; overflow:hidden"));
+});
+
+test("shell renders only its selected module and has independent Profile and ADN routes", () => {
+  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(shell, /vibraMounted|display:\s*["']none["']/);
+  assert.match(shell, /profile:\s*\(/);
+  assert.match(shell, /dna:\s*\(/);
+  assert.match(shell, /autodj:\s*\(/);
+});
+
+test("profile starts at 1,250 XP and evolves from actual visits", () => {
+  const values = new Map();
+  globalThis.window = { localStorage: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } };
+  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 1250, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordProfileVisit(), { visits: 1, xp: 1250, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordProfileVisit(), { visits: 2, xp: 1275, avatarColor: "#8b5cf6" });
+});
+
+test("VIBRA actions open the existing Cola and Favoritos screens without duplicate chips", () => {
+  const actionStart = source.indexOf('<div className="vibra-player-actions"');
+  const actionEnd = source.indexOf("</div>", actionStart);
+  const shortcutStart = source.indexOf('<div className="vibra-player-shortcuts"');
+  const shortcutEnd = source.indexOf("</div>", shortcutStart);
+  const actions = source.slice(actionStart, actionEnd);
+  const shortcuts = source.slice(shortcutStart, shortcutEnd);
+  assert.equal((actions.match(/aria-label="Añadir pista a la Cola"/g) ?? []).length, 1);
+  assert.equal((actions.match(/aria-label=\{favorites\.has\(currentId/g) ?? []).length, 1);
+  assert.match(actions, /setView\("queue"\)/);
+  assert.match(actions, /setView\("history"\)/);
+  assert.doesNotMatch(shortcuts, /Cola|Favoritos/);
+  assert.equal((shortcuts.match(/<button/g) ?? []).length, 5);
+  assert.match(shortcuts, /Manos libres/);
+  assert.match(shortcuts, /Modo Radio/);
+  assert.match(shortcuts, /EQ 10 bandas/);
+  assert.match(shortcuts, /Biblioteca/);
+  assert.match(shortcuts, /Mood/);
+});
+
+test("Auto DJ shares VIBRA audio runtime and offers hands-free listening and stop", () => {
+  assert.match(source, /let sharedVibraAudioRuntime: SharedVibraAudioRuntime \| null = null/);
+  assert.match(source, /removeSharedVibraAudioListeners\?\.\(\)/);
+  assert.match(source, /if \(audioRef\.current\) persistPlaybackCheckpoint\(audioRef\.current, true\)/);
+  const autoDj = readFileSync(new URL("./autoDj.tsx", import.meta.url), "utf8");
+  assert.match(autoDj, /VibraModule initialView="dj" standaloneAutoDj/);
+  assert.match(source, /aria-label="Escucha, Stop y manos libres"/);
+  const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(voice, /⏹️ Stop/);
+  assert.match(voice, /🎙️ Escucha/);
+  assert.match(voice, /!isAndroidApp && voiceMode === "push-to-talk"/);
+  assert.match(voice, /setTimeout\([\s\S]*?3_001/);
+  assert.match(voice, /onPointerDown=\{\(event\) => \{ event\.preventDefault\(\); beginPushToTalk\(\); \}\}/);
+  assert.match(voice, /onPointerUp=\{endPushToTalk\}/);
 });
 
 
@@ -184,7 +246,7 @@ test("Karaoke is controlled by its own persistent toggle inside the single party
 
 test("player exposes the single integrated Party Pro entry without creating a second DJ screen", () => {
   assert.equal((source.match(/className="vibra-party-entry"/g) ?? []).length, 1);
-  assert.match(source, /dispatchAction\("music\.party", \{ enabled: true \}\)/);
+  assert.match(source, /dispatchAction\("music\.party",\{enabled:true\}\)/);
   assert.match(source, /<strong>MODO FIESTA PRO<\/strong>/);
   assert.match(source, /Auto DJ · mezcla continua en una sola cabina/);
   assert.equal((source.match(/aria-label="Cabina única DJ VIBRA · Modo Fiesta"/g) ?? []).length, 1);
@@ -229,7 +291,7 @@ test("VIBRA includes legal source search and official deep links without pretend
  assert.match(source,/SoundCloud permanece como enlace externo/);
  assert.match(source,/https:\/\/open\.spotify\.com\/search/);
  assert.match(source,/https:\/\/music\.youtube\.com\/search/);
- assert.match(source,/Se abre en la app oficial; no se reproduce dentro de VIBRA/);
+ assert.match(source, /Se abre en la app oficial; no se reproduce dentro de HBG/);
 });
 test("VIBRA karaoke supports local LRC TXT and SRT with explicit local persistence",()=>{
  assert.match(source,/accept="\.lrc,\.txt,\.srt,text\/plain,application\/x-subrip"/);
@@ -242,7 +304,7 @@ test("VIBRA karaoke supports local LRC TXT and SRT with explicit local persisten
 });
 test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder labels",()=>{
  assert.match(source,/function VibraEnergyCore/);
- assert.match(source,/vibra-energy-core-pulse/);
+ assert.match(source, /vibra-clean-disc/);
  assert.doesNotMatch(source,/Sin pista activa/);
  assert.doesNotMatch(source,/PENDIENTE/);
  assert.doesNotMatch(source,/0 PISTAS LOCALES/);
@@ -250,13 +312,13 @@ test("VIBRA uses cosmic Energy Core artwork and avoids empty console placeholder
 
 test("VIBRA standard full-screen player exposes aligned accessible icon controls without nested card", () => {
  assert.match(source,/vibra-player-controls/);
- assert.match(source,/aria-label=\{shuffleEnabled \? "Desactivar reproducción aleatoria"/);
+ assert.match(source,/aria-label=\{shuffleEnabled\s*\?\s*"Desactivar reproducción aleatoria"/);
  assert.match(source,/aria-label="Reproducir pista anterior"/);
  assert.match(source,/aria-label=\{isPlaying \? "Pausar música" : "Reproducir música"\}/);
  assert.match(source,/aria-label="Reproducir pista siguiente"/);
- assert.match(source,/aria-label=\{repeatMode === "off" \? "Activar repetición"/);
+ assert.match(source,/aria-label=\{repeatMode==="off"\?"Activar repetición"/);
  assert.match(source,/aria-label="Abrir Karaoke y letras"/);
- assert.match(source,/aria-label="Añadir pista a Favoritos"/);
+ assert.match(source,/aria-label=\{favorites\.has\(currentId\?\?"".*Añadir pista a Favoritos/);
  assert.match(source,/aria-label="Añadir pista a la Cola"/);
  assert.match(source,/className="vibra-player-layout" data-playing/);
  assert.doesNotMatch(source,/className="vibra-player-card"/);
@@ -299,6 +361,7 @@ test("VIBRA EQ Pro includes the ten requested bands, vertical sliders, presets a
 test("VIBRA player provides hands-free controls, sleep timer and Radio shuffle/repeat", () => {
  assert.match(source,/VoiceCommandBar accentColor=\{mood\.color\}/);
  assert.match(source,/aria-label=\{radioMode\?"Desactivar Modo Radio":"Activar Modo Radio"\}/);
+ assert.match(source,/setAutoDjEnabled\(next\)/);
  assert.match(source,/setShuffleEnabled\(next\)/);assert.match(source,/setRepeatMode\(next\?"all":"off"\)/);assert.match(source,/sleepTimerMinutes\*60\*1000/);
 });
 test("Home topbar gear precedes a grouped avatar and explorer label", () => {

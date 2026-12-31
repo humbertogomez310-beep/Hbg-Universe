@@ -40,8 +40,8 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 .hbg-vibra-pro .mod-title-group { overflow:visible!important; }
 .hbg-vibra-pro .mod-title { line-height:1.2!important; }
 .hbg-vibra-pro .vibra-subscreen-header h1 { white-space:nowrap; }
-.hbg-vibra-pro .vibra-tab-bar, .hbg-vibra-pro .vibra-tabs { display:flex!important; flex-wrap:nowrap!important; overflow-x:auto; }
-.hbg-vibra-pro .vibra-tab-bar button, .hbg-vibra-pro .vibra-tabs button { flex:1 0 auto; white-space:nowrap; }
+.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] { grid-template-columns:repeat(5,minmax(0,1fr))!important; overflow:hidden!important; }
+.hbg-vibra-pro nav[aria-label="Navegación principal de VIBRA"] button { min-width:0!important; flex:1 1 0!important; white-space:nowrap!important; }
 .hbg-app-experience, .hbg-app-experience-instinto, .hbg-app-experience-vibra { min-width:0; overflow:visible!important; }
 @media(max-width:640px) {
  .hbg-home-hero-row { grid-template-columns:minmax(0,1fr)!important; }
@@ -54,6 +54,41 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 @media(prefers-reduced-motion:reduce) {
  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.hbg-profile-module,.hbg-dna-module { display:grid;gap:14px;max-width:900px;margin:0 auto;padding:clamp(12px,3vw,24px);color:#f4f1ff; }
+.hbg-profile-heading { display:flex;align-items:center;gap:14px; }
+.hbg-profile-heading p,.hbg-dna-module header p { margin:0;color:#9daed0;font-size:11px;letter-spacing:.08em; }
+.hbg-profile-heading h1,.hbg-dna-module h1 { margin:3px 0;font-size:clamp(23px,5vw,32px); }
+.hbg-profile-heading span:not(.hbg-profile-avatar) { color:#b9c9ed; }
+.hbg-profile-avatar { display:grid;place-items:center;width:68px;height:68px;flex:0 0 68px;border:2px solid var(--profile-avatar-color);border-radius:50%;background:rgba(15,23,48,.8);box-shadow:0 0 24px color-mix(in srgb,var(--profile-avatar-color) 30%,transparent);font-size:35px; }
+.hbg-profile-xp { padding:16px!important; }
+.hbg-profile-xp>div { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px; }
+.hbg-profile-xp progress { width:100%;height:12px;accent-color:#8b5cf6; }
+.hbg-profile-module h2 { margin:0 0 12px;font-size:17px; }
+.hbg-profile-achievements { display:grid;gap:8px; }
+.hbg-profile-achievements article { display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px;border:1px solid var(--hbg-clean-line);border-radius:12px;background:rgba(5,8,22,.55); }
+.hbg-profile-achievements article.is-earned { border-color:rgba(139,92,246,.55); }
+.hbg-profile-achievements article>span:first-child { color:#a78bfa;font-size:20px; }
+.hbg-profile-achievements article>span:last-child,.hbg-profile-achievements small { color:#9daed0;font-size:11px; }
+.hbg-profile-achievements small { display:block;margin-top:3px; }
+.hbg-profile-customize { display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px!important; }
+.hbg-profile-customize h2 { margin:0 0 5px; }
+.hbg-profile-customize p { margin:0;color:#b9c9ed;font-size:12px; }
+.hbg-profile-customize [role=group] { display:flex;gap:10px; }
+.hbg-profile-customize [role=group] button { width:34px;height:34px;border:2px solid var(--profile-avatar-color);border-radius:50%;background:var(--profile-avatar-color);cursor:pointer; }
+.hbg-profile-customize [role=group] button[aria-pressed=true] { outline:2px solid #fff;outline-offset:3px; }
+.hbg-dna-module>header,.hbg-dna-privacy { color:#b9c9ed; }
+.hbg-dna-module>header h1 { color:#f4f1ff; }
+.hbg-dna-overview { display:grid;grid-template-columns:minmax(140px,.7fr) minmax(0,1.3fr);align-items:center;gap:16px;padding:18px;border:1px solid var(--hbg-clean-line);border-radius:18px;background:var(--hbg-clean-card); }
+.hbg-dna-visual { display:grid;place-items:center;min-height:220px; }
+.hbg-dna-visual svg { height:210px;width:120px; }
+.hbg-dna-overview dl { display:grid;gap:10px;margin:0; }
+.hbg-dna-overview dl>div { padding:12px;border:1px solid var(--hbg-clean-line);border-radius:12px;background:rgba(5,8,22,.56); }
+.hbg-dna-overview dt { color:#9daed0;font-size:11px; }
+.hbg-dna-overview dd { margin:4px 0 0;font-size:15px;font-weight:700; }
+.hbg-dna-privacy { margin:0;font-size:12px;line-height:1.5; }
+.hbg-auto-dj-standalone nav[aria-label="Navegación principal de VIBRA"] { display:none!important; }
+@media(max-width:560px) { .hbg-dna-overview { grid-template-columns:minmax(0,1fr); }.hbg-dna-visual { min-height:160px; }.hbg-dna-visual svg { height:150px; }.hbg-profile-achievements article { grid-template-columns:26px minmax(0,1fr); }.hbg-profile-achievements article>span:last-child { grid-column:2; } }
 
 .hbg-clean-brand { display:flex; align-items:center; gap:7px; flex:0 0 auto; min-width:0; color:#f4f1ff; white-space:nowrap; }
 .hbg-clean-brand>span { display:grid; place-items:center; width:32px; height:32px; border:1px solid rgba(133,112,255,.55); border-radius:10px; background:linear-gradient(145deg,rgba(124,58,237,.24),rgba(34,211,238,.1)); color:#d9c5ff; font-size:10px; font-weight:900; letter-spacing:.08em; }
@@ -79,6 +114,9 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 .hbg-home-settings-menu { position:absolute;top:58px;right:12px;z-index:40;display:grid;gap:5px;min-width:190px;padding:9px;border:1px solid var(--hbg-clean-line);border-radius:12px;background:rgba(5,8,22,.98);box-shadow:0 14px 34px rgba(0,0,0,.45); }
 .hbg-home-settings-menu button { min-height:38px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#e7eaff;text-align:left;font-size:11px;cursor:pointer; }
 .hbg-home-settings-menu button:hover,.hbg-home-settings-menu button:focus-visible { background:rgba(124,58,237,.2);outline:1px solid rgba(167,139,250,.5); }
+
+/* The VIBRA module root is the unwanted outer frame; keep its radius and surface. */
+.hbg-vibra-pro { border:0!important; outline:0!important; box-shadow:none!important; }
 
 
 /* B1 — compact headers, readable tabs, and in-flow Home footer. */

@@ -8,13 +8,15 @@ import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
 
-// Cada aplicación se descarga solo cuando el usuario la abre.
-// VIBRA se conserva montada después de la primera apertura para no interrumpir audio.
+// Cada aplicación se descarga solo cuando el usuario la abre y se desmonta al cambiar de módulo.
 const LazySidebar = lazy(() => import("./Sidebar").then((module) => ({ default: module.Sidebar })));
 const LazyPWAUpdateButton = lazy(() => import("../components/PWAUpdateButton").then((module) => ({ default: module.PWAUpdateButton })));
 const LazyOwnerGate = lazy(() => import("./OwnerGate").then((module) => ({ default: module.OwnerGate })));
 const LazyInstintoModule = lazy(() => import("../modules/instinto").then((module) => ({ default: module.InstintoModule })));
 const LazyVibraModule = lazy(() => import("../modules/vibra").then((module) => ({ default: module.VibraModule })));
+const LazyAutoDjModule = lazy(() => import("../modules/autoDj").then((module) => ({ default: module.AutoDjModule })));
+const LazyProfileModule = lazy(() => import("../modules/profile").then((module) => ({ default: module.ProfileModule })));
+const LazyDnaModule = lazy(() => import("../modules/profile").then((module) => ({ default: module.DnaModule })));
 const LazyRestaurantModule = lazy(() => import("../modules/qrRestaurant").then((module) => ({ default: module.QRRestaurantModule })));
 const LazyTerminadorModule = lazy(() => import("../modules/terminador").then((module) => ({ default: module.TerminadorModule })));
 const LazyTerminadorAppsSection = lazy(() => import("../modules/terminador-apps").then((module) => ({ default: module.TerminadorAppsSection })));
@@ -100,16 +102,8 @@ function ModulePanel({
   onVoiceToggle: () => void;
   voiceControlsVisible: boolean;
 }) {
-  const [key, setKey] = useState(0);
-  const [displayModule, setDisplayModule] = useState(module);
-
-  useEffect(() => {
-    setKey((current) => current + 1);
-    setDisplayModule(module);
-  }, [module]);
-
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
-  if (displayModule === "terminador" && (!isOwner || checking)) {
+  if (module === "terminador" && (!isOwner || checking)) {
     return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />;
   }
 
@@ -123,6 +117,21 @@ function ModulePanel({
     vibra: (
       <Suspense fallback={<div className="hbg-card">CARGANDO VIBRA…</div>}>
         <div className="hbg-app-experience hbg-app-experience-vibra"><LazyVibraModule /></div>
+      </Suspense>
+    ),
+    autodj: (
+      <Suspense fallback={<div className="hbg-card">CARGANDO AUTO DJ…</div>}>
+        <div className="hbg-app-experience hbg-app-experience-vibra"><LazyAutoDjModule /></div>
+      </Suspense>
+    ),
+    profile: (
+      <Suspense fallback={<div className="hbg-card">CARGANDO PERFIL…</div>}>
+        <LazyProfileModule />
+      </Suspense>
+    ),
+    dna: (
+      <Suspense fallback={<div className="hbg-card">CARGANDO ADN DIGITAL…</div>}>
+        <LazyDnaModule />
       </Suspense>
     ),
     restaurant: (
@@ -141,8 +150,8 @@ function ModulePanel({
   };
 
   return (
-    <div key={key} className="module-enter">
-      {panels[displayModule]}
+    <div key={module} className="module-enter">
+      {panels[module]}
     </div>
   );
 }
@@ -152,8 +161,6 @@ export function Shell() {
     hbgCore.init();
     return hbgCore.getModule();
   });
-  const [vibraMounted, setVibraMounted] = useState(() => hbgCore.getModule() === "vibra");
-
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
   const [showHeaderTools, setShowHeaderTools] = useState(false);
@@ -190,15 +197,11 @@ export function Shell() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, [isMobile, showMenu]);
 
-  useEffect(() => {
-    if (activeModule === "vibra") setVibraMounted(true);
-  }, [activeModule]);
-
   // CORE navigation is routed through the shell to preserve the OWNER gate.
   useEffect(() => {
     const unregister = hbgCore.registerAction("universe.navigate", (payload) => {
       const module = payload?.module;
-      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "restaurant" && module !== "terminador") {
+      if (module !== "universo" && module !== "instinto" && module !== "vibra" && module !== "autodj" && module !== "profile" && module !== "dna" && module !== "restaurant" && module !== "terminador") {
         return { success: false, error: "El módulo solicitado no existe." };
       }
       if (module === "terminador" && (!isOwner || checking)) {
@@ -342,26 +345,9 @@ export function Shell() {
         <main className="hbg-main">
           <div className="hbg-panel">
 
-            {/* VIBRA permanece montada incluso cuando se abre el menú móvil. */}
-            {vibraMounted && (
-              <div
-                className="hbg-app-experience hbg-app-experience-vibra"
-                style={{
-                  display:
-                    activeModule === "vibra" && !(isMobile && showMenu)
-                      ? "block"
-                      : "none",
-                }}
-              >
-                <Suspense fallback={<div className="hbg-card">CARGANDO VIBRA…</div>}>
-                  <LazyVibraModule />
-                </Suspense>
-              </div>
-            )}
-
             {isMobile && showMenu ? (
               <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} voiceControlsVisible={showVoiceControls} />
-            ) : activeModule !== "vibra" ? (
+            ) : (
               <ModulePanel
                 module={activeModule}
                 isOwner={isOwner}
@@ -370,7 +356,7 @@ export function Shell() {
                 onVoiceToggle={() => setShowVoiceControls((open) => !open)}
                 voiceControlsVisible={showVoiceControls}
               />
-            ) : null}
+            )}
 
           </div>
         </main>

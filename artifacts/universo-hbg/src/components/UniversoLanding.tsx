@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { type ModuleId } from "../core/hbgCore";
+import { hbgCore } from "../core/hbgCore";
 
 const LazyUniversoModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
@@ -75,7 +76,7 @@ function CoreArtwork() {
 function QrRestaurantArtwork() {
  return <svg viewBox="0 0 240 190" role="img" aria-label="Símbolo QR Restaurant con cubiertos"><defs><linearGradient id="qr-home-glow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a5f3fc"/><stop offset=".55" stopColor="#22d3ee"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs><circle cx="120" cy="92" r="78" fill="url(#qr-home-glow)" opacity=".12"/><g fill="none" stroke="url(#qr-home-glow)" strokeWidth="8" strokeLinecap="round"><path d="M48 34h40v40H48zM58 44h20v20H58zM152 34h40v40h-40zM162 44h20v20h-20zM48 110h40v40H48zM58 120h20v20H58z"/><path d="M110 34h16v16h-16zM110 58h16v16h-16zM134 82h16v16h-16zM110 110h16v16h-16zM134 134h16v16h-16zM158 110h34v16h-34zM182 134h10v16h-10z"/></g><path d="M105 32v92m-9-82v28m18-28v28m-9 54v34m-9-34v34m18-34v34M218 30v118" stroke="#f8fafc" strokeWidth="5" strokeLinecap="round" opacity=".9"/></svg>;
 }
-function DnaArtwork() {
+export function DnaArtwork() {
   return <svg viewBox="0 0 90 160" role="img" aria-label="Hélice de ADN neón"><defs><linearGradient id="dna-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f34dff"/><stop offset=".5" stopColor="#9c65ff"/><stop offset="1" stopColor="#27dfff"/></linearGradient><filter id="dna-glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
     <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="#a44cff" strokeWidth="9" opacity=".55" filter="url(#dna-glow)"/>
     <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="url(#dna-gradient)" strokeWidth="4" strokeLinecap="round"/>
@@ -96,7 +97,8 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", art: <WolfArtwork />, onClick: () => onSelect("instinto" as ModuleId) },
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", art: <EnergyCoreArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
-    { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", art: <RocketArtwork />, onClick: () => onSelect("vibra" as ModuleId) },
+    { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", art: <RocketArtwork />, onClick: () => { hbgCore.setContext("vibra.initialView", "library"); onSelect("vibra" as ModuleId); } },
+    { id: "autodj", title: "AUTO DJ", description: "Mezcla y continuidad musical.", action: "Abrir cabina", art: <EnergyCoreArtwork />, onClick: () => onSelect("autodj") },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", art: <CoreArtwork />, onClick: () => setShowCore(true) },
     { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", art: <QrRestaurantArtwork />, onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -111,8 +113,8 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
         <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
         <button type="button" onClick={() => setShowCore(true)}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
-        <button onClick={() => jump("hbg-profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
-        <button onClick={() => jump("hbg-dna")}><span>⌘</span><span>ADN Digital</span></button>
+        <button onClick={() => onSelect("profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
+        <button onClick={() => onSelect("dna")}><span>⌘</span><span>ADN Digital</span></button>
         
         
         <button onClick={() => jump("hbg-news")}><span>✧</span><span>Novedades</span></button>
@@ -136,7 +138,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>
         <button type="button" role="menuitem" onClick={() => { onVoiceToggle?.(); setShowHomeSettings(false); }}>Controles de voz</button>
         <button type="button" role="menuitem" onClick={() => { setShowCore(true); setShowHomeSettings(false); }}>Abrir HBG CORE</button>
-        <button type="button" role="menuitem" onClick={() => { jump("hbg-profile"); setShowHomeSettings(false); }}>Ver perfil</button>
+        <button type="button" role="menuitem" onClick={() => { onSelect("profile"); setShowHomeSettings(false); }}>Ver perfil</button>
       </div>}
 
       <div className="hbg-home-content">
@@ -146,7 +148,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Monograma HBG"><b>HBG</b><i aria-hidden="true"/></span></div>
           
         </section>
-        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12</small></span></div><button onClick={() => jump("hbg-dna")}>Ver mi perfil →</button></section>
+        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12</small></span></div><button onClick={() => onSelect("profile")}>Ver mi perfil →</button><button onClick={() => onSelect("dna")}>ADN Digital →</button></section>
       </div>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">

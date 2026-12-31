@@ -16,11 +16,9 @@
     radial-gradient(ellipse at 100% 38%, rgba(0, 196, 255, .10), transparent 35%),
     radial-gradient(ellipse at 0% 82%, rgba(218, 44, 255, .10), transparent 38%),
     linear-gradient(180deg, #050713 0%, #070b1d 48%, #030611 100%);
-  border: 1px solid rgba(92, 190, 255, .20);
   border-radius: 24px;
   padding: clamp(10px, 2.3vw, 24px);
   overflow: hidden;
-  box-shadow: 0 22px 70px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.055);
 }
 .hbg-vibra-pro::before {
   content: "";

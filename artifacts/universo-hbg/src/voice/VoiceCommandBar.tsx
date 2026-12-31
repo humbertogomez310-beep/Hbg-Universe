@@ -78,6 +78,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const wakeSessionTimeoutRef = useRef<number | null>(null);
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => readVoiceMode());
   const browserButtonCommandRef = useRef(false);
+  const pttHoldTimeoutRef = useRef<number | null>(null);
+  const pttAuthorizationTimeoutRef = useRef<number | null>(null);
+  const pttActiveRef = useRef(false);
+  const [pttActive, setPttActive] = useState(false);
   const browserDuckTimeoutRef = useRef<number | null>(null);
   const voiceSessionReleaseRef = useRef<(() => void) | null>(null);
   const browserCancelRef = useRef<() => void>(() => undefined);
@@ -364,6 +368,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     const buttonAuthorized = browserButtonCommandRef.current;
     if (isBrowserRoute) {
       browserButtonCommandRef.current = false;
+      if (pttAuthorizationTimeoutRef.current !== null) {
+        window.clearTimeout(pttAuthorizationTimeoutRef.current);
+        pttAuthorizationTimeoutRef.current = null;
+      }
       if (!shouldAcceptBrowserVoiceResult({ voiceMode, buttonAuthorized, wakePhrasePresent: interpretation.wakePhrasePresent, sessionActive: wakeSessionActiveRef.current })) {
         if (voiceMode === "push-to-talk") browserCancelRef.current();
         return;
@@ -651,6 +659,44 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   };
 
+  const endPushToTalk = useCallback(() => {
+    if (pttHoldTimeoutRef.current !== null) {
+      window.clearTimeout(pttHoldTimeoutRef.current);
+      pttHoldTimeoutRef.current = null;
+    }
+    if (!pttActiveRef.current) return;
+    pttActiveRef.current = false;
+    setPttActive(false);
+    browserVoice.stop();
+    releaseVoiceAudioSession();
+  }, [browserVoice.stop, releaseVoiceAudioSession]);
+
+  const beginPushToTalk = useCallback(() => {
+    if (voiceMode !== "push-to-talk" || isAndroidApp || !supported || pttHoldTimeoutRef.current !== null || pttActiveRef.current) return;
+    pttHoldTimeoutRef.current = window.setTimeout(() => {
+      pttHoldTimeoutRef.current = null;
+      pttActiveRef.current = true;
+      browserButtonCommandRef.current = true;
+      if (pttAuthorizationTimeoutRef.current !== null) window.clearTimeout(pttAuthorizationTimeoutRef.current);
+      pttAuthorizationTimeoutRef.current = window.setTimeout(() => {
+        browserButtonCommandRef.current = false;
+        pttAuthorizationTimeoutRef.current = null;
+      }, 10_000);
+      setPttActive(true);
+      setPersistentError(null);
+      setDismissedError(false);
+      ensureVoiceAudioSession();
+      browserVoice.start();
+    }, 3_001);
+  }, [voiceMode, isAndroidApp, supported, ensureVoiceAudioSession, browserVoice.start]);
+
+  useEffect(() => () => {
+    if (pttHoldTimeoutRef.current !== null) window.clearTimeout(pttHoldTimeoutRef.current);
+    if (pttAuthorizationTimeoutRef.current !== null) window.clearTimeout(pttAuthorizationTimeoutRef.current);
+    browserButtonCommandRef.current = false;
+    if (pttActiveRef.current) browserVoice.cancel();
+  }, [browserVoice.cancel]);
+
   const handleStop = useCallback(() => {
     stopRequestedRef.current = true;
     commandQueueRef.current.length = 0;
@@ -727,6 +773,33 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         >
           {useNativeVoice && handsFreeEnabled ? "⏹️ Apagar escucha" : listening ? "⏹️ Detener escucha" : "🎙️ Escucha"}
         </button>
+        {!isAndroidApp && voiceMode === "push-to-talk" && (
+          <button
+            type="button"
+            aria-label="Pulsar para hablar: mantener más de 3 segundos"
+            aria-pressed={pttActive}
+            title="Mantén pulsado más de 3 segundos para hablar; suelta para enviar"
+            onPointerDown={(event) => { event.preventDefault(); beginPushToTalk(); }}
+            onPointerUp={endPushToTalk}
+            onPointerLeave={endPushToTalk}
+            onPointerCancel={endPushToTalk}
+            onKeyDown={(event) => {
+              if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+                event.preventDefault();
+                beginPushToTalk();
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === " " || event.key === "Enter") {
+                event.preventDefault();
+                endPushToTalk();
+              }
+            }}
+            style={{ minHeight: 36, borderRadius: 18, border: `1px solid ${pttActive ? "var(--neon-pink)" : accentColor}`, background: pttActive ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", cursor: supported ? "pointer" : "default", opacity: supported ? 1 : 0.4, padding: "0 10px", fontSize: 10, fontWeight: 700 }}
+          >
+            {pttActive ? "🎙️ Habla ahora" : "🎙️ PTT · >3 s"}
+          </button>
+        )}
       </div>
       {isAndroidApp && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>

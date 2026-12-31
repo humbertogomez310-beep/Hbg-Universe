@@ -68,6 +68,27 @@ export const MODULES: ModuleConfig[] = [
     color: "#FF4081",
   },
   {
+    id: "autodj",
+    label: "AUTO DJ",
+    icon: "♛",
+    description: "Mezcla y continuidad musical",
+    color: "#22D3EE",
+  },
+  {
+    id: "profile",
+    label: "PERFIL",
+    icon: "🐺",
+    description: "Tu identidad y evolución HBG",
+    color: "#A78BFA",
+  },
+  {
+    id: "dna",
+    label: "ADN DIGITAL",
+    icon: "⌘",
+    description: "Tu perfil creativo y musical",
+    color: "#D946EF",
+  },
+  {
     id: "restaurant",
     label: "QR RESTAURANT",
     icon: "▦",
@@ -132,6 +153,9 @@ const VALID_MODULES = new Set<ModuleId>([
   "universo",
   "instinto",
   "vibra",
+  "autodj",
+  "profile",
+  "dna",
   "restaurant",
   "terminador",
 ]);

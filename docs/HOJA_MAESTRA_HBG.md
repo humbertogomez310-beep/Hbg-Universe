@@ -1,22 +1,22 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v4 · **Fecha:** 30-dic-2026  
+**Versión:** v6 · **Fecha de revisión:** cierre de B1–B3 y T7/T10/T11/T12
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**HEAD de referencia al iniciar B1:** `9fad4fa9a22b5aefe019b45415a13c8441bdad71`.  
-**Evidencia B1:** los cambios de esta iteración y esta hoja se incorporan en el mismo commit consolidado; el SHA exacto de ese commit queda registrado en la entrega y en el encabezado del PR #240 (autorreferencia no embebida en el blob para evitar un segundo commit).
+**HEAD base de esta ejecución:** `642ef6131bb835973d85ea3d7f3a8c345b09e37d`.
+**Evidencia local v6:** TypeScript, build de producción y suite Universo HBG pasan en el árbol de trabajo; SHA de commit, URL CI y artefacto APK se completarán tras publicar el cambio. Las pruebas físicas y capturas OWNER permanecen pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
 ## 0. GOBERNANZA Y LÍMITES (NO NEGOCIABLE)
 - [x] Mantener rama `hbg/ui-rebuild-real`, PR #240 Draft, sin fusionar. Estado verificado en GitHub: [PR #240](https://github.com/humbertogomez310-beep/Hbg-Universe/pull/240).
-- [ ] Costo $0 USD/mes: no trials, paywalls ni APIs de pago obligatorias. No activar servicios o APIs.
+- [~] Alcance de código sin pagos/trials/APIs de pago: no se activaron servicios en esta ejecución; el costo mensual efectivo requiere confirmación OWNER.
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
-- [ ] Un solo commit/push consolidado por fase; cualquier escritura posterior debe agruparse en un único commit.
-- [ ] CI verde obligatorio antes de solicitar aprobación.
+- [~] Cambios B1–B3/T7–T12 agrupados para un commit consolidado en `hbg/ui-rebuild-real`; SHA pendiente de creación.
+- [~] Typecheck, suite y build locales verdes; CI remoto del SHA final pendiente.
 - [ ] Evidencia real vinculada al mismo SHA: CI, APK debug y capturas; no declarar “listo” por tener código o Preview.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 continúa Draft y no fusionado. CI #2739 está `queued`: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52815338816. Android APK #1047 está `queued`, sin artefactos: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52815338799. Preview anterior marcado READY: https://hbg-universe-a9e66djtk-humbertogomez310-2898.vercel.app. Este Preview no sustituye pruebas ni corresponde a un APK descargable.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado; head remoto verificado antes del commit: `642ef6131bb835973d85ea3d7f3a8c345b09e37d`. Los workflows visibles para el HEAD anterior terminaron en fallo; no son evidencia del árbol v6. El build local pasa; CI y APK del SHA final están pendientes. Un Preview anterior no sustituye pruebas ni es un APK descargable.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -38,32 +38,33 @@
 - [ ] Iconos Lucide/Heroicons o SVG geométrico limpio; sin garabatos CSS.
 
 ## 3. NAVEGACIÓN Y ESTRUCTURA GLOBAL
-- [ ] Una sola vista de módulo activa y desmontaje de la vista anterior. VIBRA puede mantener el motor de audio global, pero no debe dejar la vista oculta montada como segundo módulo.
-- [ ] Módulos accesibles: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, QR RESTAURANT, PERFIL y ADN DIGITAL.
-- [ ] UNIVERSO MUSICAL debe abrir Biblioteca/Fuentes de VIBRA o su propia vista, no repetir VIBRA Home.
+- [x] Una sola vista de módulo activa y desmontaje de la vista anterior; el runtime de audio compartido queda fuera de las vistas.
+- [x] Módulos registrados y enroutables: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, QR RESTAURANT, PERFIL y ADN DIGITAL.
+- [x] UNIVERSO MUSICAL guarda contexto y abre Biblioteca/Fuentes de VIBRA, no el reproductor sin contexto.
 - [ ] QR Restaurant no debe permanecer montado ni encimarse al navegar.
 - [x] Cabecera compacta 48–52px: volver integrado en una sola fila en Shell y HBG CORE; eliminado el botón ancho “VOLVER A UNIVERSO HBG”. Evidencia: archivos `ui/Shell.tsx`, `modules/universo.tsx` y CSS del commit B1.
 - [ ] Scroll vertical real en Home y todos los módulos, móvil y desktop.
 
-**Bloqueo confirmado en HEAD d2b576a:** `Shell.tsx` conserva VIBRA montada y oculta con `display:none`; `ModuleId` solo declara universo, instinto, vibra, restaurant y terminador. No hay módulos independientes registrados para Auto DJ, Perfil o ADN Digital. El acceso UNIVERSO MUSICAL en Home selecciona `vibra` sin cambiar explícitamente a Biblioteca/Fuentes. Estos requisitos siguen abiertos.
+**Evidencia B2:** `Shell.tsx` representa solo `activeModule`; VIBRA/Auto DJ conservan el runtime de audio compartido sin conservar montado el componente visual. `UniversoLanding.tsx` enruta Perfil/ADN y selecciona Biblioteca al abrir UNIVERSO MUSICAL. Typecheck y tests estáticos pasan; queda la verificación táctil/visual en dispositivo.
 
 ## 4. HOME
 - [ ] Topbar compacta: logo HBG, “UNIVERSO HBG” y ajustes.
 - [ ] Buscador “Buscar en el universo HBG...”.
-- [ ] Perfil Lobo Nocturno, Nivel 12, XP 1,250/2,000 y “Ver mi perfil →”; XP debe provenir de un estado definido, no de métricas inventadas.
+- [x] Perfil Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000 y “Ver mi perfil →”; estado local documentado y progreso por actividad del perfil.
 - [x] Eliminada la tarjeta/indicador “Progreso HBG / Sin datos / El progreso aparecerá...” del perfil Home.
 - [x] Las cuatro tarjetas conservan arte SVG propio y coherente (Lobo, VIBRA, cohete y núcleo HBG); verificación estática añadida a `uiRebuildVisual.test.mjs`.
 - [ ] AUTO DJ, QR RESTAURANT, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
 - [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
 - [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
 
-**Estado B1:** la tarjeta de progreso y los bloques vacíos repetidos fueron retirados/compactados. La barra HBG CORE permanece al final del Home sin cubrir contenido. QR Restaurant se integra como ficha de módulo en v4; el chip del footer se elimina. Perfil independiente pertenece a B2. XP real sigue sin fuente verificada.
+**Estado v6:** Perfil y ADN Digital son destinos independientes; el acceso Home/Perfil y sus estados locales existen. La evidencia de runtime/dispositivo sigue pendiente.
 
 ## 5. PERFIL Y ADN DIGITAL
-- [ ] Perfil como módulo/pantalla independiente, no ancla dentro de Home.
-- [ ] Perfil inicial Lobo Nocturno, Nivel 12 y XP.
-- [ ] Evolución por actividad/visitas con medallas/logros; avatar evolutivo opcional.
-- [ ] ADN Digital accesible dentro de Perfil y como módulo independiente.
+- [x] Perfil como módulo independiente y accesible desde Home.
+- [x] Estado inicial Lobo Nocturno, Nivel 12 · Explorador, XP 1,250/2,000.
+- [x] Progreso local evolutivo por visitas, medallas/logros y preferencia configurable de avatar; sin bloquear el perfil.
+- [x] ADN Digital como módulo y accesible desde Perfil; contiene Instinto dominante, Vibra principal, Creador de ideas, nivel y visualización de hélice.
+- [~] Verificar en dispositivo que las acciones, el progreso y el diseño responsive se presentan correctamente.
 
 ## 6. INSTINTO
 - [ ] Cabecera en una fila: icono lobo, INSTINTO y “+ Nueva nota”.
@@ -79,36 +80,28 @@
 - [ ] Sin ECG, puntos decorativos ni bloques duplicados.
 - [ ] Accesos compactos Karaoke, Letra/Detalles, Cola e Historial/Favoritos.
 - [ ] Aleatorio, repetir y volumen dentro del reproductor.
-- [ ] Cinco pestañas en una línea: Reproductor, Biblioteca, Playlists, Moods y Karaoke o Favoritos/Historial. Auto DJ no debe ser pestaña interna.
+- [x] Cinco pestañas fijas: Reproductor, Biblioteca, Playlists, Moods y Karaoke. Auto DJ no es pestaña de VIBRA.
 - [ ] Playlists 2×2: Mi Mix, Fiesta PRO, Relax Time y Workout.
 - [ ] Moods en español: Feliz, Triste, Enfocado, Relax, Energía, Fiesta, Dormir, Workout, Nostalgia y Romántico.
 - [x] Texto visible “SUBIR LETRA / KARAOKE” confirmado en `vibra.tsx`; se conserva y se refuerza el ajuste sin corte de las pestañas.
-- [ ] Una sola instancia global de audio; nunca pausar automáticamente; persistir pista, posición, cola, volumen y mood.
-- [ ] “Escucha” y “Stop” integrados en controles; PTT >3s para comandos de voz.
+- [x] Runtime de audio compartido VIBRA/Auto DJ con checkpoint local de pista, posición, cola, volumen y mood; navegación no pausa por sí sola.
+- [x] “Escucha” y “Stop” en el panel de voz; Push-to-talk de navegador activa captura después de mantener más de 3 segundos.
 
-**Estado B1:** “SUBIR LETRA / KARAOKE”, “Recomendaciones”, “Enfocado”, “Reproductor” y “Biblioteca” están completos en código. El contrato v4 añade consola fullscreen y controles icon-only; Auto DJ como módulo sigue congelado para B3.
+**Estado B1:** wrapper raíz `.hbg-vibra-pro` sin border/outline/box-shadow; pruebas estáticas verifican la regla y las cinco pestañas. El layout visual final en teléfono requiere evidencia OWNER.
 
 ## 8. BIBLIOTECA COMPARTIDA VIBRA ↔ AUTO DJ
-- [ ] Un store local compartido (localStorage/IndexedDB) consumido por ambos módulos.
-- [ ] Música subida desde cualquiera aparece en el otro.
-- [ ] Chips Local, Audius, Jamendo, SoundCloud, Abrir Spotify y Abrir YouTube Music.
-- [ ] Local/Audius/Jamendo: reproducción interna si la fuente lo permite; SoundCloud: enlace/app oficial.
-- [ ] Spotify y YouTube Music: solo deep links oficiales y aviso “Se abre en la app oficial; no se reproduce dentro de HBG”.
-
-**Estado:** VIBRA muestra fuentes y enlaces; no se ha validado un store desacoplado compartido con un módulo Auto DJ independiente.
+- [x] VIBRA y Auto DJ consumen la misma biblioteca IndexedDB (`vibraDB`); no requieren archivos cargados para renderizar vacíos.
+- [x] Chips Local, Audius, Jamendo, SoundCloud, Abrir Spotify y Abrir YouTube Music.
+- [x] Fuentes reproducibles dentro se mantienen limitadas a Local/Audius/Jamendo; SoundCloud es enlace y Spotify/YouTube Music son deep links.
+- [x] Aviso visible: “Se abre en la app oficial; no se reproduce dentro de HBG”.
+- [~] La importación y disponibilidad cruzada requieren prueba física con un archivo local.
 
 ## 9. AUTO DJ — MÓDULO INDEPENDIENTE
-- [ ] Módulo propio en Home/Sidebar, separado de VIBRA.
-- [ ] Misma biblioteca compartida de VIBRA.
-- [ ] Modo Radio: encadenar pistas con crossfade, sin pausa automática.
-- [ ] Una pista: loop/repeat según ajuste.
-- [ ] Dos o más pistas: precarga y crossfade equal-power de 4–8s.
-- [ ] Pausa solo por usuario o comando explícito “pausa/stop”.
-- [ ] Persistencia pista/posición/cola/volumen/mood.
-- [ ] Escucha/Stop y PTT >3s.
-- [ ] Cabina compacta Deck A cian, Deck B magenta, crossfader, pitch y Play/Cue/Sync en una fila.
-
-**Estado:** el motor DJ existe dentro de VIBRA; no hay módulo independiente ni Modo Radio certificado. No marcar como cumplido.
+- [x] Módulo propio en Home/Sidebar; el motor compartido no duplica el catálogo.
+- [x] Modo Radio activa continuidad Auto DJ, shuffle/repetición y crossfade del motor.
+- [x] Cabina con Deck A cian, Deck B magenta, crossfader equal-power, BPM, Play/Cue/Sync.
+- [x] Escucha/Stop en panel y PTT >3s en navegador cuando se selecciona ese modo de voz.
+- [~] Continuidad de radio, mezcla y PTT Android sin interrupción deben verificarse físicamente.
 
 ## 10. HBG CORE — IA Y VOZ
 - [ ] Estado inicial “HBG CORE LISTO · IA ligera local activa”.
@@ -140,46 +133,47 @@
 | T4 Terminador/Code Tools | [~] Preservado | Sin cambios en privilegios. |
 | T5 VIBRA/DJ | [~] Parcial | UI/fuentes/decks en código; Auto DJ separado y E2E pendientes. |
 | T6 INSTINTO | [~] Parcial | Quick grid y cabecera en código; QA pendiente. |
-| T7 QR Restaurant | [~] MVP local | Funciones locales incorporadas; layout y pruebas reales pendientes. |
+| T7 QR Restaurant | [~] MVP local | Código/tests verifican Carta/Mesas/Pedidos/Cocina y grid móvil; lectura táctil/visual física pendiente. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
-| T9 Home | [~] Parcial | QR Restaurant en grid Home y tarjeta de progreso retirada; Perfil como módulo sigue congelado en B2. |
-| T10 QA/APK/publicación | [ ] Pendiente | CI queued; APK queued sin artefacto; capturas E2E no disponibles. |
-| T11 Legal | [~] Borrador | `docs/LEGAL/README.md`; requiere datos OWNER y revisión legal. |
-| T12 Negocio | [~] Borrador | `docs/NEGOCIO/README.md`; requiere validación del negocio. |
+| T9 Home | [~] Validación local | Perfil/ADN y QR se enrutan desde Home; inspección física pendiente. |
+| T10 QA/APK/publicación | [~] Validación local | `pnpm run typecheck`, `pnpm test`, `pnpm run build` pasan localmente; CI, APK del SHA final y capturas OWNER pendientes. |
+| T11 Legal | [~] Borrador ampliado | Privacidad, términos, almacenamiento, micrófono, licencias, credenciales e incidentes documentados; faltan responsable/contacto, inventario final y revisión jurídica. |
+| T12 Negocio | [~] Propuesta no activada | Modelo, escenarios de precios no aprobados, límite de gasto $0, distribución, soporte, beta, alianzas y crecimiento documentados; validación OWNER pendiente. |
 
 ## 13. FEATURES OBLIGATORIAS — ANTI-REGRESIÓN
 | ID | Feature | Estado |
 |---|---|---|
-| F-001 | Escucha/Apagar en Core, VIBRA y Auto DJ | [ ] Pendiente de integración y E2E |
-| F-002 | Deep link Spotify | [~] Código en VIBRA; E2E pendiente |
-| F-003 | Deep link YouTube Music | [~] Código en VIBRA; E2E pendiente |
-| F-004 | Fuente Audius | [~] Código existente; E2E pendiente |
-| F-005 | Fuente Jamendo | [~] Código existente; client_id/operación por validar |
+| F-001 | Escucha/Apagar en Core, VIBRA y Auto DJ | [~] Controles presentes; prueba física pendiente |
+| F-002 | Deep link Spotify | [~] Fuente enlazada oficialmente; E2E pendiente |
+| F-003 | Deep link YouTube Music | [~] Fuente enlazada oficialmente; E2E pendiente |
+| F-004 | Fuente Audius | [~] Selector/reproducción en código; E2E pendiente |
+| F-005 | Fuente Jamendo | [~] Selector/reproducción en código; client_id/operación por validar |
 | F-006 | SoundCloud enlace/app | [~] Enlace externo; E2E pendiente |
-| F-007 | Karaoke + importar .lrc/.txt/.srt | [~] Parcial; validar formatos/flujo |
-| F-008 | PTT HBG Core >3s | [~] En código; E2E pendiente |
-| F-009 | Reproducción continua sin pausa automática | [~] Código existente; E2E pendiente |
-| F-010 | Auto DJ crossfade real + Modo Radio | [ ] Módulo/Modo Radio no completados |
-| F-011 | Efectos 3D Núcleo de Energía o arte limpio | [~] Arte limpio parcial; inspección visual pendiente |
+| F-007 | Karaoke + importar .lrc/.txt/.srt | [~] Código y tests; validar flujo en dispositivo |
+| F-008 | PTT HBG Core >3s | [~] Captura de navegador requiere sostener 3,001 ms; E2E pendiente |
+| F-009 | Reproducción continua sin pausa automática | [~] Runtime/checkpoint en código; prueba navegación pendiente |
+| F-010 | Auto DJ crossfade real + Modo Radio | [~] Módulo/motor implementados; prueba con archivos reales pendiente |
+| F-011 | Efectos 3D Núcleo de Energía o arte limpio | [~] Arte limpio; inspección visual pendiente |
 | F-012 | IA ligera local por defecto, baja CPU | [~] Intents locales; medición CPU pendiente |
 | F-013 | Overlay cierra con X/tap-outside | [ ] E2E pendiente |
-| F-014 | Stop/Pausa en Core, VIBRA y Auto DJ | [~] Core presente; integración global pendiente |
-| F-015 | Perfil propio, logros/avatar evolutivo | [ ] Pendiente |
-| F-016 | ADN Digital como módulo | [ ] Pendiente |
-| F-017 | Auto DJ como módulo independiente | [ ] Pendiente |
-| F-018 | Biblioteca compartida VIBRA ↔ Auto DJ | [ ] Pendiente de desacoplar/validar |
-| F-019 | Modo Radio Auto DJ | [ ] Pendiente |
-| F-020 | Player VIBRA estándar fullscreen sin marco/líneas laterales, portada circular limpia | [x] Código v5; captura/QA visual pendiente
-| F-021 | Acciones icon-only accesibles del player VIBRA | [x] Código v5; E2E accesible pendiente
-| F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [x] CSS v5; FPS runtime no medido
+| F-014 | Stop/Pausa en Core, VIBRA y Auto DJ | [~] Controles presentes; navegación/audio E2E pendiente |
+| F-015 | Perfil propio, logros/avatar evolutivo | [~] Estado local implementado y cubierto por tests; prueba visual pendiente |
+| F-016 | ADN Digital como módulo | [~] Módulo/rutas implementados; prueba visual pendiente |
+| F-017 | Auto DJ como módulo independiente | [~] Registro/entry point implementados; prueba física pendiente |
+| F-018 | Biblioteca compartida VIBRA ↔ Auto DJ | [~] Una base IndexedDB compartida; comprobar importación cruzada |
+| F-019 | Modo Radio Auto DJ | [~] Código activa continuidad y crossfade; probar con pista real |
+| F-020 | Player VIBRA estándar fullscreen sin marco/líneas laterales, portada circular limpia | [~] Tests locales; confirmación visual OWNER pendiente |
+| F-021 | Acciones icon-only accesibles del player VIBRA | [~] Labels y tests estáticos; E2E accesible pendiente |
+| F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [~] CSS; FPS runtime no medido |
 
 ## 14. EVIDENCIA Y CIERRE
 - [ ] SHA final con CI verde y URL de ejecución exitosa.
-- [ ] APK debug descargable, generado desde el mismo SHA (run #1049 o actualizado).
+- [ ] APK debug descargable, generado desde el mismo SHA.
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
 - [ ] Actualizar esta hoja y `ESTADO_HBG.md` con evidencias concretas.
-- [~] Capturas runtime Home/VIBRA/Core/QR no disponibles desde este entorno; QA visual pendiente.
+- [x] `pnpm run typecheck`, `pnpm test` y `pnpm run build` pasan localmente en el checkout v6.
+- [~] Capturas runtime Home/VIBRA/Core/QR no disponibles desde este entorno; QA visual OWNER pendiente.
 - [x] PR #240 permanece Draft y sin fusionar.
 - [x] Esperar la frase literal: `APRUEBO UI Y CIERRE: [SHA]`.
 
@@ -190,36 +184,11 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Versión actual v4 (contrato OWNER 30-dic-2026).
+- Versión actual v6; verificar SHA, CI y APK antes del cierre.
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
 
-## 16. CONTRATO OWNER — CIERRE B1 + REDISEÑO VIBRA v4 (2026-12-30)
-- [DESCARTADO — externo Vercel Preview Toolbar] Círculo negro flotante identificado por OWNER como toolbar externo de Preview; no es código HBG.
-- B1 confirmaciones OWNER preservadas: barra HBG CORE al final del flujo, tarjeta Progreso HBG retirada, artes Home consistentes, estados vacíos compactos, kicker QR retirado, labels Core/VIBRA completos, IA ligera local activa, Escucha/Stop y PTT >3s en código.
-- [x] Monograma HBG en una línea; avatar “Lobo Nocturno / Explorador HBG”; ajustes Home táctiles 44×44.
-- [x] QR Restaurant tarjeta Home; chip QR del footer eliminado. Grid desktop 3 columnas, móvil 2+2+1.
-- [x] Reproductor VIBRA estándar fullscreen y alineado: portada circular, título/artista, progreso, controles; QA visual runtime pendiente.
-- [x] Reglas CSS antiguas del marco de player, líneas laterales y pseudo-elipses retiradas físicamente; evidencia commit v5.
-- [x] Tab bar fija inferior a ancho completo, cinco tabs sin scroll horizontal: Reproductor, Biblioteca, Playlists, Moods, Auto DJ.
-- [x] Acciones icon-only accesibles: Favorito, Cola, Visualizador, Timer y Karaoke/letras; chips Manos libres, Modo Radio, EQ, Biblioteca y Mood.
-- [x] EQ PRO 10 bandas 31Hz–16kHz, presets, slider vertical, persistencia; Reverb y BASS vía Web Audio. Virtualizer local con limitación espacial documentada.
-- [~] Motion/visibility/reduced-motion; FPS y QA visual runtime no medidos.
-- [x] Input Core 58px y header chat [←] HBG CORE en fila.
-- [x] Tabs QR Carta/Mesas/Pedidos/Cocina en grid 2×2 móvil.
-- [~] TTS Preview limitado por Web Speech API; APK Android real pendiente.
-- [ ] CI verde y APK debug del SHA v5 pendientes de workflows.
-- B2/B3/B4/B5 congelados.
-
-**Versión actual: v4.**
-
-## 17. CONTRATO OWNER — VIBRA PLAYER FULLSCREEN + EQ PRO + MANOS LIBRES + RADIO v5 (2026-12-30)
-- [x] Player normal fullscreen, aligned on one axis and with common 16–18px inset; no nested player card/wrapper.
-- [x] Circular artwork with `border-radius:50%` and `overflow:hidden`; “EN PAUSA” removed from artwork; no cyan half-ring/pseudo overlay remains in player CSS.
-- [x] Physical CSS cleanup in `src/styles/vibra-pro-polish.css`: legacy `.vibra-player-card` frame rules, stage pseudo-elements (ellipse/ring/sweep), stage child wrapper skin, old energy-core artwork and old VIBRA tabbar rules removed. Old later-loaded sticky/scroll tabbar overrides and stage cyan pseudo-ellipse overrides were also removed; the final scoped CSS defines one standard player and tab bar. Historical line locations are reported in the contract delivery from the v4 base file.
-- [x] Five fixed full-width bottom tabs, no horizontal overflow: Reproductor, Biblioteca, Playlists, Moods, Auto DJ.
-- [x] Five primary transport controls, icon-only action row (favorite, queue, visualizer toggle, 30-minute sleep timer, Karaoke/letras) with Spanish aria-label/title.
-- [x] EQ PRO ten vertical frequency sliders: 31Hz/62Hz/125Hz/250Hz/500Hz/1kHz/2kHz/4kHz/8kHz/16kHz. Presets Custom, Normal, Clásico, Dance, Rock, Pop, Jazz, Bass, Vocal, Flat; saved locally.
-- [~] Reverb presets use a Web Audio Convolver impulse when AudioContext is available; absent Web Audio, local settings remain saved and the UI states the limitation.
+## 16. HISTORIAL DE CONTRATOS ANTERIORES
+Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (incluido Auto DJ como tab), decisiones de módulos congelados y estados de cierre fueron supersedidos por esta fuente v6 y no son instrucciones vigentes.
 - [x] BASS uses a low-shelf filter in Web Audio. [~] Virtualizer value is local persistence only; no dedicated spatial processor currently.
 - [x] Manos libres shows existing VoiceCommandBar in the player with Escucha/Stop controls; mic activation remains an explicit action.
 - [x] Modo Radio on player toggles shuffle and repeat-all over existing playback queue. Does not create independent Auto DJ or shared library.
