@@ -222,3 +222,198 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
   .hbg-home-top-actions>button:first-child { display:grid!important; }
   .hbg-home-top-actions>button:nth-child(2) { display:none!important; }
 }
+
+
+/* === OWNER MOBILE HOME COMPOSITION 2026-12 === */
+/* Compact the first viewport so the real module dashboard is visible without
+   forcing the welcome artwork and profile to consume the entire screen. */
+@media (max-width:800px) {
+  .hbg-shell:has(.hbg-home-dashboard) > .hbg-topbar {
+    display:none!important;
+  }
+  .hbg-home-dashboard .hbg-home-topbar {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-areas:"brand actions" "search search"!important;
+    grid-template-rows:auto auto!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-height:0!important;
+    height:auto!important;
+    padding:10px 12px!important;
+  }
+  .hbg-home-dashboard .hbg-clean-brand { grid-area:brand!important; }
+  .hbg-home-dashboard .hbg-home-search {
+    grid-area:search!important;
+    width:100%!important;
+    max-width:none!important;
+    min-height:42px!important;
+    height:42px!important;
+  }
+  .hbg-home-dashboard .hbg-home-top-actions {
+    grid-area:actions!important;
+    width:auto!important;
+    min-height:40px!important;
+    justify-content:flex-end!important;
+  }
+  .hbg-home-dashboard .hbg-home-user {
+    width:auto!important;
+    min-height:40px!important;
+  }
+  .hbg-home-dashboard .hbg-home-content {
+    display:flex!important;
+    flex-direction:column!important;
+    gap:10px!important;
+    padding:10px 12px 24px!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero-row {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:9px!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero-row > .hbg-home-hero {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    height:164px!important;
+    min-height:164px!important;
+    max-height:164px!important;
+    padding:12px!important;
+    overflow:hidden!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero-copy {
+    padding:8px 4px!important;
+    text-align:center!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero-copy > small {
+    font-size:9px!important;
+    letter-spacing:.16em!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero h1 {
+    margin:7px 0!important;
+    font-size:clamp(24px,7vw,32px)!important;
+    line-height:1.12!important;
+  }
+  .hbg-home-dashboard .hbg-home-hero-copy p {
+    margin:5px 0!important;
+    font-size:12px!important;
+  }
+  .hbg-home-dashboard .hbg-home-signature {
+    width:76px!important;
+    min-width:76px!important;
+    height:30px!important;
+    margin:7px auto 0!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:center!important;
+    gap:8px 12px!important;
+    width:100%!important;
+    max-width:none!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:11px!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile-heading {
+    grid-column:1/-1!important;
+    margin:0!important;
+    font-size:10px!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile-main {
+    grid-column:1/-1!important;
+    margin:0!important;
+    gap:9px!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile-avatar {
+    width:44px!important;
+    height:44px!important;
+    flex:0 0 44px!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile-main strong { font-size:16px!important; }
+  .hbg-home-dashboard .hbg-home-profile-main small { font-size:11px!important; }
+  .hbg-home-dashboard .hbg-home-xp-label {
+    grid-column:1/-1!important;
+    margin:0!important;
+    font-size:10px!important;
+  }
+  .hbg-home-dashboard .hbg-home-xp-track {
+    grid-column:1/-1!important;
+    height:7px!important;
+    margin:0!important;
+  }
+  .hbg-home-dashboard .hbg-home-profile button {
+    min-height:36px!important;
+    padding:7px 9px!important;
+    font-size:11px!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-grid {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-card {
+    display:grid!important;
+    grid-template-rows:auto 56px auto!important;
+    align-content:stretch!important;
+    min-height:142px!important;
+    height:auto!important;
+    padding:9px!important;
+    gap:5px!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-art {
+    width:100%!important;
+    height:56px!important;
+    max-width:100%!important;
+    max-height:56px!important;
+    justify-self:center!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-art svg {
+    width:58px!important;
+    height:56px!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-copy {
+    min-height:0!important;
+    gap:3px!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-copy strong {
+    font-size:11px!important;
+    line-height:1.2!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-copy small {
+    display:none!important;
+  }
+  .hbg-home-dashboard .hbg-home-app-cta {
+    min-height:29px!important;
+    padding:5px 7px!important;
+    font-size:10px!important;
+  }
+  .hbg-home-dashboard .hbg-home-info-grid {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  .hbg-home-dashboard .hbg-home-info-card {
+    min-height:112px!important;
+    padding:10px!important;
+  }
+  .hbg-home-dashboard .hbg-home-empty-state {
+    min-height:62px!important;
+    padding:8px!important;
+    font-size:10px!important;
+  }
+  .hbg-home-dashboard .hbg-home-core-bar {
+    display:flex!important;
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    margin:0!important;
+    padding:10px!important;
+  }
+}
+@media (max-width:420px) {
+  .hbg-home-dashboard .hbg-home-user>span:last-child { display:none!important; }
+  .hbg-home-dashboard .hbg-home-top-actions { gap:5px!important; }
+  .hbg-home-dashboard .hbg-home-profile button { font-size:10px!important; }
+}

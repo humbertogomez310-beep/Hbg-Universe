@@ -182,3 +182,14 @@ test("B1 Home uses consistent SVG artwork, compact empty states and a static Cor
   assert.match(clean, /\.hbg-core-subnav \{ display:flex!important; flex-wrap:nowrap!important/);
   assert.match(clean, /min-height:50px!important; padding:12px 13px!important/);
 });
+
+
+test("mobile Home keeps the welcome panel compact and exposes module cards in the first dashboard flow", async () => {
+  const clean = await readFile(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
+  assert.match(clean, /OWNER MOBILE HOME COMPOSITION 2026-12/);
+  assert.match(clean, /grid-template-areas:"brand actions" "search search"/);
+  assert.match(clean, /height:164px!important;\s*min-height:164px!important;\s*max-height:164px!important/);
+  assert.match(clean, /grid-template-rows:auto 56px auto!important/);
+  assert.match(clean, /min-height:142px!important/);
+  assert.match(clean, /hbg-home-info-grid[\s\S]*?repeat\(2,minmax\(0,1fr\)\)/);
+});
