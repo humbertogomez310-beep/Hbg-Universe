@@ -90,7 +90,7 @@ function QrRestaurantArtwork() {
  return <svg viewBox="0 0 240 190" role="img" aria-label="Símbolo QR Restaurant con cubiertos"><defs><linearGradient id="qr-home-glow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a5f3fc"/><stop offset=".55" stopColor="#22d3ee"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs><circle cx="120" cy="92" r="78" fill="url(#qr-home-glow)" opacity=".12"/><g fill="none" stroke="url(#qr-home-glow)" strokeWidth="8" strokeLinecap="round"><path d="M48 34h40v40H48zM58 44h20v20H58zM152 34h40v40h-40zM162 44h20v20h-20zM48 110h40v40H48zM58 120h20v20H58z"/><path d="M110 34h16v16h-16zM110 58h16v16h-16zM134 82h16v16h-16zM110 110h16v16h-16zM134 134h16v16h-16zM158 110h34v16h-34zM182 134h10v16h-10z"/></g><path d="M105 32v92m-9-82v28m18-28v28m-9 54v34m-9-34v34m18-34v34M218 30v118" stroke="#f8fafc" strokeWidth="5" strokeLinecap="round" opacity=".9"/></svg>;
 }
 export function DnaArtwork() {
-  return <svg viewBox="0 0 90 160" role="img" aria-label="Hélice de ADN neón"><defs><linearGradient id="dna-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f34dff"/><stop offset=".5" stopColor="#9c65ff"/><stop offset="1" stopColor="#27dfff"/></linearGradient><filter id="dna-glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  return <svg viewBox="0 0 90 160" role="img" aria-label="Hélice de ADN neón" className="hbg-dna"><defs><linearGradient id="dna-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f34dff"/><stop offset=".5" stopColor="#9c65ff"/><stop offset="1" stopColor="#27dfff"/></linearGradient><filter id="dna-glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
     <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="#a44cff" strokeWidth="9" opacity=".55" filter="url(#dna-glow)"/>
     <path d="M15 8C78 35 12 112 75 152M75 8C12 35 78 112 15 152" fill="none" stroke="url(#dna-gradient)" strokeWidth="4" strokeLinecap="round"/>
     {Array.from({length:8},(_,i)=><path key={i} d={`M${18+i*1.8} ${17+i*18}L${72-i*1.8} ${17+i*18}`} stroke="#c7a4ff" strokeWidth="2.5" opacity=".9"/>)}
@@ -166,14 +166,14 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div>
           <div className="hbg-home-profile-main">
             <span className="hbg-home-profile-avatar"><WolfArtwork/></span>
-            <span><strong>Lobo Nocturno</strong><small>Nivel {profileLevel.level} · Explorador</small></span>
+            <span><strong>Lobo Nocturno</strong><small>Nivel {profileLevel.level} · Explorador</small><small>XP acumulados: {profileProgress.xp.toLocaleString("es-MX")} XP</small></span>
           </div>
           <div className="hbg-home-xp-label">
             <span>Experiencia</span>
             <strong>{profileLevel.currentXp.toLocaleString("es-MX")} / {profileLevel.xpForNextLevel.toLocaleString("es-MX")} XP</strong>
           </div>
-          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia del perfil" aria-valuemin={0} aria-valuemax={profileLevel.xpForNextLevel} aria-valuenow={profileLevel.currentXp}>
-            <i style={{ width: `${(profileLevel.currentXp / profileLevel.xpForNextLevel) * 100}%` }} />
+          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia acumulada del perfil" aria-valuemin={0} aria-valuemax={profileProgress.xp + (profileLevel.xpForNextLevel - profileLevel.currentXp)} aria-valuenow={profileProgress.xp}>
+            <i style={{ width: `${(profileProgress.xp / (profileProgress.xp + (profileLevel.xpForNextLevel - profileLevel.currentXp))) * 100}%` }} />
           </div>
           <button type="button" onClick={() => onSelect("profile")}>Ver mi perfil →</button>
         </section>
@@ -185,6 +185,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         </section>
 
         <section className="hbg-home-info-grid">
+          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>✧</span> ADN HBG</h2><div className="hbg-home-adn-visual"><DnaArtwork /></div><div className="hbg-home-dna-rows"><p><i>◇</i><span><b>IDENTIDAD</b><small>Construye tu propio camino.</small></span></p><p><i>⌘</i><span><b>CREATIVIDAD</b><small>Convierte ideas en proyectos.</small></span></p><p><i>↗</i><span><b>EVOLUCIÓN</b><small>Aprende y avanza con cada paso.</small></span></p></div></article>
           <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
           <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><p className="hbg-home-empty-state">Sin novedades aún</p></article>
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
