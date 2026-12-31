@@ -808,3 +808,12 @@ Funciones implementadas:
 - No se afirma APK disponible hasta que el workflow Android publique el artefacto descargable asociado al SHA final.
 - No se solicita aprobación de cierre mientras falten CI/APK y QA visual/táctil real.
 - Cierre exclusivo tras aprobación OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
+
+
+## Checkpoint OWNER — Home sin ADN duplicado y nivel evolutivo
+- Fecha: 2026-12-31.
+- ADN Digital se conserva dentro de Perfil HBG; se elimina del Home: panel informativo, acceso lateral y botón duplicado en la tarjeta Home. El acceso a ADN permanece dentro de Perfil.
+- Progresión: nivel calculado desde XP acumulado, inicia en Nivel 1; cada 2,000 XP acumulados avanza un nivel y el excedente se conserva para el siguiente. Se elimina el límite anterior de 2,000 XP totales.
+- Se conserva el XP local existente; no se reinicia el progreso.
+- Validación automatizada pendiente para el SHA de este checkpoint; QA visual física sigue pendiente.
+- Gobernanza: rama hbg/ui-rebuild-real, PR #240 Draft, sin merge ni Production.

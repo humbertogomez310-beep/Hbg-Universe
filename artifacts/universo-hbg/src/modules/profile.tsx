@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { hbgCore } from "../core/hbgCore";
 import { getSharedLearningProfile } from "../core/learning";
 import { DnaArtwork } from "../components/UniversoLanding";
-import { readProfileProgress, recordProfileVisit, saveProfileProgress, type HBGProfileProgress } from "./profileState";
+import { getProfileLevel, readProfileProgress, recordProfileVisit, saveProfileProgress, type HBGProfileProgress } from "./profileState";
 
 const AVATAR_COLORS = [
   { value: "#8b5cf6", label: "Violeta" },
@@ -37,6 +37,7 @@ function useProfileProgress() {
 
 export function ProfileModule() {
   const { progress, storageError, update } = useProfileProgress();
+  const level = getProfileLevel(progress.xp);
   const achievements = [
     { title: "Explorador nocturno", detail: "Primer recorrido de Perfil", earned: progress.visits >= 1 },
     { title: "Creador constante", detail: "Cinco visitas a Perfil", earned: progress.visits >= 5 },
@@ -47,11 +48,11 @@ export function ProfileModule() {
     <main className="hbg-profile-module" aria-label="Perfil HBG">
       <header className="hbg-profile-heading">
         <span className="hbg-profile-avatar" style={{ "--profile-avatar-color": progress.avatarColor } as React.CSSProperties} aria-label="Avatar Lobo Nocturno">🐺</span>
-        <div><p>PERFIL HBG</p><h1>Lobo Nocturno</h1><span>Nivel 12 · Explorador</span></div>
+        <div><p>PERFIL HBG</p><h1>Lobo Nocturno</h1><span>Nivel {level.level} · Explorador</span></div>
       </header>
       <section className="hbg-card hbg-profile-xp" aria-label="Experiencia del perfil">
-        <div><strong>Experiencia</strong><span>{progress.xp.toLocaleString("es-MX")} / 2,000 XP</span></div>
-        <progress value={progress.xp} max={2000} aria-label={`${progress.xp} de 2000 XP`} />
+        <div><strong>Experiencia</strong><span>{level.currentXp.toLocaleString("es-MX")} / {level.xpForNextLevel.toLocaleString("es-MX")} XP</span></div>
+        <progress value={level.currentXp} max={level.xpForNextLevel} aria-label={`${level.currentXp} de ${level.xpForNextLevel} XP`} />
       </section>
       <section className="hbg-card" aria-labelledby="hbg-profile-achievements">
         <h2 id="hbg-profile-achievements">Medallas y logros</h2>
@@ -94,6 +95,7 @@ const MOOD_NAMES: Record<string, string> = {
 
 export function DnaModule() {
   const progress = readProfileProgress();
+  const level = getProfileLevel(progress.xp);
   const moodContext = hbgCore.recall<{ mood?: unknown }>("core.moodContext");
   const mood = typeof moodContext?.mood === "string" ? MOOD_NAMES[moodContext.mood] ?? "En evolución" : "En evolución";
   const learning = getSharedLearningProfile();
@@ -108,7 +110,7 @@ export function DnaModule() {
           <div><dt>Instinto dominante</dt><dd>Explorador</dd></div>
           <div><dt>Vibra principal</dt><dd>{mood}</dd></div>
           <div><dt>Creador de ideas</dt><dd>{ideaCount > 0 ? `${ideaCount} conceptos aprendidos` : "En evolución"}</dd></div>
-          <div><dt>Nivel actual</dt><dd>Nivel 12 · {progress.xp.toLocaleString("es-MX")} / 2,000 XP</dd></div>
+          <div><dt>Nivel actual</dt><dd>Nivel {level.level} · {level.currentXp.toLocaleString("es-MX")} / {level.xpForNextLevel.toLocaleString("es-MX")} XP</dd></div>
         </dl>
       </section>
       <p className="hbg-dna-privacy">Este resumen usa preferencias y aprendizaje guardados localmente en este dispositivo.</p>

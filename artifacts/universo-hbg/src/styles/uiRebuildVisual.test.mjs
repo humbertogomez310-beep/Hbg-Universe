@@ -93,9 +93,9 @@ test("Home reference keeps navigation honest and never displays invented profile
   assert.match(landing, /Buscar módulos/);
   assert.match(landing, /Lobo Nocturno/);
   assert.match(landing, /onSelect\("profile"\)/);
-  assert.match(landing, /onSelect\("dna"\)/);
+  assert.doesNotMatch(landing, /onSelect\("dna"\)/);
   assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
-  assert.match(profile, /Nivel 12 · Explorador/);
+  assert.match(profile, /Nivel \{level\.level\} · Explorador/);
   assert.match(profileState, /xp:\s*1250/);
   assert.match(profile, /Medallas y logros/);
   assert.match(landing, /Sin novedades aún/);
@@ -192,4 +192,24 @@ test("mobile Home keeps the welcome panel compact and exposes module cards in th
   assert.match(clean, /grid-template-rows:auto 56px auto!important/);
   assert.match(clean, /min-height:142px!important/);
   assert.match(clean, /hbg-home-info-grid[\s\S]*?repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+
+test("Home keeps ADN Digital exclusively inside Perfil and removes its duplicate dashboard card", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(landing, /ADN DIGITAL|hbg-home-adn|onSelect\("dna"\)/i);
+  assert.match(landing, /onSelect\("profile"\)/);
+  assert.match(profile, /Abrir ADN Digital/);
+  assert.match(profile, /aria-label="ADN Digital"/);
+});
+
+test("Home, Perfil and ADN Digital display the level derived from cumulative profile XP", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
+  const state = await readFile(new URL("../modules/profileState.ts", import.meta.url), "utf8");
+  assert.match(state, /Math\.floor\(safeXp \/ XP_PER_LEVEL\) \+ 1/);
+  assert.match(landing, /getProfileLevel\(profileProgress\.xp\)/);
+  assert.match(profile, /getProfileLevel\(progress\.xp\)/);
+  assert.doesNotMatch(landing + profile, /Nivel 12/);
 });

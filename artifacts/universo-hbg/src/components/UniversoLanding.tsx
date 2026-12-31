@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { type ModuleId } from "../core/hbgCore";
 import { hbgCore } from "../core/hbgCore";
-import { readProfileProgress } from "../modules/profileState";
+import { getProfileLevel, readProfileProgress } from "../modules/profileState";
 
 const LazyUniversoModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
@@ -88,6 +88,7 @@ export function DnaArtwork() {
 export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
   const [profileProgress] = useState(readProfileProgress);
+  const profileLevel = getProfileLevel(profileProgress.xp);
   const [showCore, setShowCore] = useState(false);
   const [showHomeSettings, setShowHomeSettings] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
@@ -116,7 +117,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
         <button type="button" onClick={() => setShowCore(true)}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
         <button onClick={() => onSelect("profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
-        <button onClick={() => onSelect("dna")}><span>⌘</span><span>ADN Digital</span></button>
         
         
         <button onClick={() => jump("hbg-news")}><span>✧</span><span>Novedades</span></button>
@@ -154,17 +154,16 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div>
           <div className="hbg-home-profile-main">
             <span className="hbg-home-profile-avatar"><WolfArtwork/></span>
-            <span><strong>Lobo Nocturno</strong><small>Nivel 12 · Explorador</small></span>
+            <span><strong>Lobo Nocturno</strong><small>Nivel {profileLevel.level} · Explorador</small></span>
           </div>
           <div className="hbg-home-xp-label">
             <span>Experiencia</span>
-            <strong>{profileProgress.xp.toLocaleString("es-MX")} / 2,000 XP</strong>
+            <strong>{profileLevel.currentXp.toLocaleString("es-MX")} / {profileLevel.xpForNextLevel.toLocaleString("es-MX")} XP</strong>
           </div>
-          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia del perfil" aria-valuemin={0} aria-valuemax={2000} aria-valuenow={profileProgress.xp}>
-            <i style={{ width: `${(profileProgress.xp / 2000) * 100}%` }} />
+          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia del perfil" aria-valuemin={0} aria-valuemax={profileLevel.xpForNextLevel} aria-valuenow={profileLevel.currentXp}>
+            <i style={{ width: `${(profileLevel.currentXp / profileLevel.xpForNextLevel) * 100}%` }} />
           </div>
           <button type="button" onClick={() => onSelect("profile")}>Ver mi perfil →</button>
-          <button type="button" onClick={() => onSelect("dna")}>ADN Digital →</button>
         </section>
       </div>
 
@@ -174,7 +173,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         </section>
 
         <section className="hbg-home-info-grid">
-          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>⌘</span> ADN DIGITAL</h2><div className="hbg-home-adn-visual"><DnaArtwork/></div><p className="hbg-home-empty-state">Sin datos aún</p></article>
           <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
           <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><p className="hbg-home-empty-state">Sin novedades aún</p></article>
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
