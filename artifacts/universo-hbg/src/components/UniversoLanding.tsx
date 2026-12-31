@@ -75,7 +75,7 @@ function AutoDjArtwork() {
   </svg>;
 }
 
-function RocketArtwork()() {
+function RocketArtwork() {
   return <svg viewBox="0 0 240 190" role="img" aria-label="Cohete despegando entre nubes"><defs>
     <linearGradient id="rocket-shell" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".55" stopColor="#9dbbe9"/><stop offset="1" stopColor="#405a91"/></linearGradient>
     <linearGradient id="rocket-fire" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d9ffff"/><stop offset=".45" stopColor="#278cff"/><stop offset="1" stopColor="#9d3cff" stopOpacity="0"/></linearGradient>
