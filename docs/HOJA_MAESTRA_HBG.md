@@ -1,5 +1,5 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v6 · **Fecha de revisión:** cierre de B1–B3 y T7/T10/T11/T12
+**Versión:** v7 · **Fecha de revisión:** T13-A — Home inicial, navegación responsive y XP persistente
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
 **Commit de aplicación v6:** `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`.
 **Evidencia:** CI [#52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185) y APK debug [#52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204) completados en ese SHA. Pruebas físicas y capturas OWNER pendientes.
@@ -58,6 +58,16 @@
 - [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
 
 **Estado v6:** Perfil y ADN Digital son destinos independientes; el acceso Home/Perfil y sus estados locales existen. La evidencia de runtime/dispositivo sigue pendiente.
+
+## 4-A. T13 — HOME COMO PANTALLA INICIAL
+- [~] Cada apertura en frío inicia en Home en móvil, tablet y escritorio; la navegación a módulos sigue disponible tras entrar.
+- [~] Shell deja de reservar una columna lateral vacía cuando Home está activa; el dashboard ocupa el ancho completo.
+- [~] Navegación lateral visible en escritorio y navegación horizontal compacta en móvil/tablet (hasta 800px).
+- [~] Tarjeta de perfil Home lee XP desde `readProfileProgress()` y muestra valor/porcentaje accesible; sin porcentaje CSS fijo.
+- [~] Añadir `profileState.test.mjs` al comando oficial `pnpm test` y cubrir el contrato Home/Shell/responsive.
+- [ ] Validación visual real en escritorio, tablet y teléfono; prueba física OWNER pendiente.
+
+**Estado T13-A:** cambios de código y pruebas estáticas incorporados en el checkpoint v7; CI/typecheck/build del nuevo SHA y validación visual OWNER aún pendientes.
 
 ## 5. PERFIL Y ADN DIGITAL
 - [x] Perfil como módulo independiente y accesible desde Home.
@@ -184,7 +194,7 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Versión actual v6; verificar SHA, CI y APK antes del cierre.
+- Versión actual v7; verificar SHA, CI y APK antes del cierre.
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
 
 ## 16. HISTORIAL DE CONTRATOS ANTERIORES

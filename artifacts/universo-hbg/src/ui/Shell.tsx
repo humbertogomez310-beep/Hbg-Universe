@@ -159,7 +159,10 @@ function ModulePanel({
 export function Shell() {
   const [activeModule, setActiveModule] = useState<ModuleId>(() => {
     hbgCore.init();
-    return hbgCore.getModule();
+    // A cold application launch always opens the Home dashboard on every viewport.
+    // Module navigation remains available after the user enters the application.
+    hbgCore.setModule("universo");
+    return "universo";
   });
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { type ModuleId } from "../core/hbgCore";
 import { hbgCore } from "../core/hbgCore";
+import { readProfileProgress } from "../modules/profileState";
 
 const LazyUniversoModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
@@ -86,6 +87,7 @@ export function DnaArtwork() {
 
 export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
+  const [profileProgress] = useState(readProfileProgress);
   const [showCore, setShowCore] = useState(false);
   const [showHomeSettings, setShowHomeSettings] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
@@ -148,7 +150,22 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <div className="hbg-home-hero-copy"><small>BIENVENIDO A</small><h1>UNIVERSO <strong>HBG</strong></h1><p>Explora. Conecta. Crea. Evoluciona.</p><span className="hbg-home-signature" aria-label="Monograma HBG"><b>HBG</b><i aria-hidden="true"/></span></div>
           
         </section>
-        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG"><div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div><div className="hbg-home-profile-main"><span className="hbg-home-profile-avatar"><WolfArtwork/></span><span><strong>Lobo Nocturno</strong><small>Nivel 12</small></span></div><button onClick={() => onSelect("profile")}>Ver mi perfil →</button><button onClick={() => onSelect("dna")}>ADN Digital →</button></section>
+        <section className="hbg-home-profile" id="hbg-profile" aria-label="Perfil HBG">
+          <div className="hbg-home-profile-heading"><span>✦</span>TU PERFIL HBG</div>
+          <div className="hbg-home-profile-main">
+            <span className="hbg-home-profile-avatar"><WolfArtwork/></span>
+            <span><strong>Lobo Nocturno</strong><small>Nivel 12 · Explorador</small></span>
+          </div>
+          <div className="hbg-home-xp-label">
+            <span>Experiencia</span>
+            <strong>{profileProgress.xp.toLocaleString("es-MX")} / 2,000 XP</strong>
+          </div>
+          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia del perfil" aria-valuemin={0} aria-valuemax={2000} aria-valuenow={profileProgress.xp}>
+            <i style={{ width: `${(profileProgress.xp / 2000) * 100}%` }} />
+          </div>
+          <button type="button" onClick={() => onSelect("profile")}>Ver mi perfil →</button>
+          <button type="button" onClick={() => onSelect("dna")}>ADN Digital →</button>
+        </section>
       </div>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">

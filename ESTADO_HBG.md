@@ -1,3 +1,14 @@
+## CHECKPOINT T13-A — Home inicial y navegación responsive (2026-12-30)
+
+- Base verificada: `hbg/ui-rebuild-real`, PR #240 Draft, HEAD anterior `3064933a292a0d4e8e10dd0978f0abcb91d45b9a`.
+- Alcance de esta fase: Home como pantalla inicial en cada apertura en frío; navegación lateral en escritorio y navegación horizontal compacta hasta 800px; XP Home conectado a `readProfileProgress()`; pruebas de perfil añadidas al script oficial.
+- Sin cambios a Authority, permisos, credenciales, Neon compartido, Render, producción, PR #194/#210 ni ramas.
+- Sin merge ni despliegue. PR #240 debe permanecer Draft.
+- Estado de validación: implementación incorporada en checkpoint T13-A; CI, typecheck/build del nuevo SHA y QA visual/físico OWNER deben comprobarse antes de marcar los puntos como [x].
+- La prueba física en Android y las capturas reales de escritorio/tablet/móvil siguen pendientes; no se consideran aprobadas por pruebas estáticas.
+
+---
+
 ## T1-A1 — Evaluación de despliegue API Render (bloqueada por sostenibilidad del stack gratuito)
 
 **Resultado:** NO desplegado. No se creó servicio ni se inició un deploy.

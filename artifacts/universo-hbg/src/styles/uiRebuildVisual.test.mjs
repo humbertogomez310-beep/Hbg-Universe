@@ -121,16 +121,29 @@ test("Home does not present Logs HBG as a destination when no logs screen is imp
 });
 
 
-test("mobile Home removes the duplicate shell toolbar, separates the profile from the hero, and never paints fake XP progress", async () => {
+test("Home shows persisted profile XP and remains the initial application screen", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
   const css = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
-  assert.match(landing, /hbg-home-hero-row/);
-  assert.doesNotMatch(landing, /Progreso HBG|hbg-home-profile-no-progress|El progreso aparecerá/);
-  assert.doesNotMatch(landing, /hbg-home-xp-track/);
+  assert.match(landing, /readProfileProgress/);
+  assert.match(landing, /profileProgress\.xp\.toLocaleString\("es-MX"\)/);
+  assert.match(landing, /role="progressbar"/);
+  assert.match(landing, /aria-valuenow=\{profileProgress\.xp\}/);
+  assert.doesNotMatch(landing, /width:\s*62%|1,250\s*\/\s*2,000 XP/);
+  assert.match(shell, /hbgCore\.setModule\("universo"\);\s*return "universo";/);
   assert.match(css, /\.hbg-shell:has\(\.hbg-home-dashboard\) > \.hbg-topbar \{ display:none/);
   assert.match(css, /overflow:visible!important; padding:0!important/);
   assert.match(css, /\.hbg-home-core-bar \{\s*position:relative!important/);
   assert.match(css, /\.hbg-home-moon,\.hbg-home-mountains,\.hbg-home-lake \{ display:none/);
+});
+
+test("Home restores the desktop sidebar and uses compact horizontal navigation through tablet widths", async () => {
+  const clean = await readFile(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
+  assert.match(clean, /grid-template-columns:clamp\(190px,20vw,240px\) minmax\(0,1fr\)!important/);
+  assert.match(clean, /\.hbg-home-sidebar \{ display:flex!important; \}/);
+  assert.match(clean, /@media \(max-width:800px\)[\s\S]*?\.hbg-home-sidebar \{[\s\S]*?flex-direction:row!important/);
+  assert.match(clean, /\.hbg-home-topbar \{[\s\S]*?flex-wrap:wrap!important/);
+  assert.match(clean, /\.hbg-home-search \{ order:3!important; flex:1 0 100%!important/);
 });
 
 
