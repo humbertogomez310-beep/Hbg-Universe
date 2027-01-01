@@ -976,7 +976,8 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
       const catalogQuery = normalizeMusicText(normalizeMusicDiscoveryQuery(query));
       const local = tracksRef.current.filter((track) => {
         const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
-        return metadata.includes(normalizedQuery) || (catalogQuery && metadata.includes(catalogQuery));
+        const queryTokens = catalogQuery.split(" ").filter((token) => token.length > 1);
+        return metadata.includes(normalizedQuery) || (queryTokens.length > 0 && queryTokens.every((token) => metadata.includes(token)));
       });
       const catalog = await searchFreeMusicCatalog(query, jamendoClientId);
       const remoteOnly = catalog.tracks.filter((track) =>
@@ -2639,14 +2640,15 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         const catalogQuery = normalizeMusicText(normalizeMusicDiscoveryQuery(rawQuery));
         const localMatches = tracksRef.current.filter((track) => {
           const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
-          return metadata.includes(query) || (catalogQuery && metadata.includes(catalogQuery));
+          const queryTokens = catalogQuery.split(" ").filter((token) => token.length > 1);
+          return metadata.includes(query) || (queryTokens.length > 0 && queryTokens.every((token) => metadata.includes(token)));
         });
         const catalog = await searchFreeMusicCatalog(rawQuery, jamendoClientId);
         const remoteMatches: TrackMeta[] = catalog.tracks.map((track) => ({
           id: `source:${track.source}:${track.id}`,
           title: track.title,
           artist: track.artist,
-          album: track.source === "audius" ? "Audius" : "Jamendo",
+          album: "Música online",
           duration: track.duration,
           size: 0,
           type: "audio/mpeg",
