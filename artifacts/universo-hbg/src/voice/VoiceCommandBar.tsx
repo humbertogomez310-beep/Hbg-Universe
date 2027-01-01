@@ -65,6 +65,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   });
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(() => getAndroidBridge()?.isVoiceWakeRequested?.() ?? false);
+  const [commandCaptureActive, setCommandCaptureActive] = useState(false);
   const [nativeVoiceUserPaused, setNativeVoiceUserPaused] = useState(() => getAndroidBridge()?.isVoiceWakeUserPaused?.() ?? false);
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState(() => getAndroidBridge()?.isVoiceWakeTemporarilyPaused?.() ? "temporarily-paused" : "idle");
@@ -437,7 +438,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
   const listening = isAndroidApp
-    ? nativeVoiceSupported && (handsFreeEnabled || wakePending)
+    ? nativeVoiceSupported && (handsFreeEnabled || wakePending || commandCaptureActive)
     : browserVoice.listening;
   const error = isAndroidApp
     ? nativeVoiceSupported ? null : "Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."
@@ -469,6 +470,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
       }
+      if (status === "listening-command-once") setCommandCaptureActive(true);
+      if (status === "command-once-complete" || status === "command-once-empty" || status === "stopped" || status === "offline-recognition-unavailable" || status === "offline-language-unavailable" || status === "start-failed") setCommandCaptureActive(false);
+      if (status === "command-once-empty") setLastResponseText("No detecté ninguna orden. Pulsa ESCUCHA e inténtalo de nuevo.");
       if (status === "user-paused") {
         setHandsFreeEnabled(true);
         setNativeVoiceUserPaused(true);
@@ -591,48 +595,53 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   }, [speechEnabled]);
 
-  const handleMicClick = () => {
+  const handleListenClick = () => {
     if (!supported) return;
-    // Let the user interrupt a long spoken answer instead of disabling the
-    // microphone control for the entire TTS/action lifecycle.
     if (processingRef.current) {
-      try { androidBridge?.stopSpeaking(); } catch { /* optional native bridge */ }
+      try { androidBridge?.stopSpeaking(); } catch { /* native TTS may be idle */ }
       try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
-      if (isAndroidApp && nativeVoiceSupported) {
-        try { androidBridge?.resumeVoiceWake(); } catch { /* older native bridge */ }
-      }
-      // Browser recognition is deliberately left running; cancelling and
-      // immediately restarting the same SpeechRecognition instance can race
-      // its asynchronous onend callback and leave capture inactive.
       return;
     }
     setBrowserWakeArmed(false);
     setPersistentError(null);
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
-      if (!nativeVoiceSupported) {
-        setPersistentError("El reconocedor local disponible en Android no tiene un modelo de idioma ya instalado. HBG no descargará paquetes ni enviará audio a servicios externos.");
+      if (!nativeVoiceSupported || !androidBridge.startVoiceCommandOnce) {
+        setPersistentError("La captura local de una orden no está disponible en este dispositivo.");
         return;
       }
-      if (handsFreeEnabled) {
-        androidBridge.stopVoiceWake();
-        setHandsFreeEnabled(false);
-        setNativeVoiceUserPaused(false);
-        setWakePending(false);
-      } else {
-        const started = androidBridge.startVoiceWake();
-        if (!started) setLastResponseText("Solicité el permiso de micrófono. Cuando lo concedas, Manos Libres se activará.");
-        else {
-          setHandsFreeEnabled(true);
-          setNativeVoiceUserPaused(false);
-        }
+      if (commandCaptureActive) {
+        if (androidBridge.cancelVoiceCommandOnce?.()) setCommandCaptureActive(false);
+        return;
       }
+      const started = androidBridge.startVoiceCommandOnce();
+      if (started) setCommandCaptureActive(true);
+      else setLastResponseText("Solicité el permiso del micrófono o Android no pudo iniciar la captura local.");
       return;
     }
     if (browserVoice.listening) browserVoice.cancel();
     else {
       browserButtonCommandRef.current = true;
       browserVoice.start();
+    }
+  };
+
+  const handleHandsFreeClick = () => {
+    if (!isAndroidApp || !androidBridge || !nativeVoiceSupported) return;
+    setPersistentError(null);
+    setDismissedError(false);
+    if (handsFreeEnabled) {
+      androidBridge.stopVoiceWake();
+      setHandsFreeEnabled(false);
+      setNativeVoiceUserPaused(false);
+      setWakePending(false);
+    } else {
+      const started = androidBridge.startVoiceWake();
+      if (!started) setLastResponseText("Solicité el permiso del micrófono. Cuando lo concedas, Manos Libres se activará.");
+      else {
+        setHandsFreeEnabled(true);
+        setNativeVoiceUserPaused(false);
+      }
     }
   };
 
@@ -731,26 +740,26 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           ⏹️ Stop
         </button>
         <button
-          onClick={handleMicClick}
+          type="button"
+          onClick={handleListenClick}
           disabled={!supported}
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: "50%",
-            cursor: supported ? "pointer" : "default",
-            border: `1px solid ${listening || handsFreeEnabled ? "var(--neon-pink)" : accentColor}`,
-            background: listening || handsFreeEnabled ? "rgba(255,64,129,0.18)" : processing ? "rgba(255,209,64,0.18)" : `${accentColor}18`,
-            color: "var(--text-primary)",
-            opacity: supported ? 1 : 0.4,
-            fontSize: 10,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-          }}
-          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres") : (listening ? "Detener escucha" : "Activar comando de voz")}
-          aria-pressed={useNativeVoice ? handsFreeEnabled && !nativeVoiceUserPaused : listening}
-          title={useNativeVoice ? "Activa o desactiva completamente la escucha manos libres" : "Iniciar o detener la captura de voz"}
+          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: supported ? "pointer" : "default", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: supported ? 1 : 0.4, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+          aria-label={commandCaptureActive ? "Cancelar escucha de una orden" : "Escuchar una orden"}
+          aria-pressed={commandCaptureActive || (!isAndroidApp && listening)}
+          title="Captura local de una sola orden; no activa la escucha continua"
         >
-          {useNativeVoice ? (handsFreeEnabled ? "⏹ Manos Libres · APAGAR" : "🎙 Manos Libres · ACTIVAR") : listening ? "⏹️ Detener escucha" : "🎙️ Escucha"}
+          {commandCaptureActive ? "⏹ DETENER ESCUCHA" : "🎙 ESCUCHA"}
+        </button>
+        <button
+          type="button"
+          onClick={handleHandsFreeClick}
+          disabled={!isAndroidApp || !nativeVoiceSupported}
+          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: isAndroidApp && nativeVoiceSupported ? "pointer" : "not-allowed", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : "var(--border-dim)"}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", opacity: isAndroidApp && nativeVoiceSupported ? 1 : 0.5, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+          aria-label={handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres"}
+          aria-pressed={handsFreeEnabled && !nativeVoiceUserPaused}
+          title={isAndroidApp ? "Activa o desactiva la detección local de la palabra de activación" : "Manos Libres continuo requiere la aplicación Android"}
+        >
+          {handsFreeEnabled ? "⏹ MANOS LIBRES · APAGAR" : "🎙 MANOS LIBRES · ACTIVAR"}
         </button>
         {!isAndroidApp && voiceMode === "push-to-talk" && (
           <button
@@ -783,7 +792,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       {isAndroidApp && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
           <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: nativeVoiceUserPaused ? "var(--text-muted)" : handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
-            {handsFreeEnabled ? nativeVoiceUserPaused ? "ESCUCHA PAUSADA" : nativeVoiceStatus === "temporarily-paused" ? "ESCUCHA TEMPORALMENTE PAUSADA" : "ESCUCHA EN ESPERA" : "ESCUCHA DESACTIVADA"}
+            {commandCaptureActive ? "ESCUCHA ACTIVA · ORDEN ÚNICA" : handsFreeEnabled ? nativeVoiceUserPaused ? "MANOS LIBRES EN PAUSA" : nativeVoiceStatus === "temporarily-paused" ? "MANOS LIBRES TEMPORALMENTE PAUSADO" : "MANOS LIBRES EN ESPERA" : "ESCUCHA DESACTIVADA"}
           </span>
           {handsFreeEnabled && (
             <button
