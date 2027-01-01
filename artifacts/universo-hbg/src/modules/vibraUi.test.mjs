@@ -417,3 +417,12 @@ test("offers official external services only when free search is empty", () => {
   assert.match(discovery, /music\.youtube\.com\/search/);
   assert.match(discovery, /!sourceLoading && sourceQuery\.trim\(\)/);
 });
+
+
+test("voice can start a permission-aware full-device scan", () => {
+  assert.match(source, /pendingAndroidScanResolveRef/);
+  assert.match(source, /hbgCore\.registerAction\("music\.scanLibrary"/);
+  assert.match(source, /await startAndroidDeviceScan\(\)/);
+  assert.match(source, /bridge\.requestAudioPermission\(\)/);
+  assert.match(source, /tracksRef\.current = refreshed/);
+});
