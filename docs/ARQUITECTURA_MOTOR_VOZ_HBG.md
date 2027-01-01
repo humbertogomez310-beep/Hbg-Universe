@@ -1,0 +1,295 @@
+# Arquitectura del Motor de Voz HBG
+**Documento maestro de diseño — v1.0**  
+**Estado:** diseño inicial; no autoriza publicación ni despliegue.  
+**Repositorio:** `humbertogomez310-beep/Hbg-Universe`  
+**Rama de trabajo:** `hbg/ui-rebuild-real`  
+**PR:** #240 (Draft; no merge / no producción).
+
+---
+
+## 1. Propósito
+
+Diseñar e integrar un motor de reconocimiento de voz propio de HBG para Android que sea **mucho más ligero y rápido que un modelo generativo generalista**, funcione sin conexión, procese el audio en el dispositivo y no dependa del reconocedor de voz de Samsung, Google ni de otro servicio del sistema.
+
+El objetivo no es reducir el tamaño a cero ni prometer la misma capacidad universal de un modelo grande con unos pocos megabytes. El objetivo es conseguir la capacidad necesaria para las tareas reales de HBG con el menor coste posible de almacenamiento, RAM, CPU, batería y latencia.
+
+## 2. Objetivos obligatorios
+
+1. Reconocimiento de voz 100 % local durante la operación: el audio no se envía a servidores.
+2. Funcionamiento sin conexión después de instalar la aplicación.
+3. Motor y modelos incluidos en el paquete instalable de HBG; no pedir al usuario que descargue modelos o paquetes de idioma manualmente.
+4. No delegar el reconocimiento a `SpeechRecognizer.createSpeechRecognizer()`, servicios Samsung/Google ni APIs cloud.
+5. Activación expresa de Manos Libres; no mantener el micrófono escuchando desde el arranque de la aplicación.
+6. Soporte multilingüe con detección automática entre los idiomas que HBG haya validado.
+7. Ejecución viable en equipos modestos, tomando como dispositivo de referencia de pruebas el Samsung Galaxy A05s (SM-A057M, Android 15).
+8. Separación estricta entre idioma de entrada (STT) e idioma de salida (TTS).
+9. Presupuesto de software y operación: 0 USD; sin APIs pagadas, trials ni servicios cloud.
+10. Permisos y controles claros: si falta permiso de micrófono o el interruptor global de privacidad del micrófono está desactivado, explicar el bloqueo y dirigir al ajuste Android pertinente cuando el sistema permita abrirlo.
+
+## 3. Fuera de alcance / decisiones que no se deben tomar
+
+- No usar Whisper ni otro modelo generativo como motor principal de reconocimiento.
+- No afirmar que `EXTRA_PREFER_OFFLINE=true` garantiza procesamiento local: es solo una preferencia del reconocedor del sistema.
+- No descargar modelos después de instalar la aplicación.
+- No forzar `es-MX` ni inferir que el idioma del teléfono es necesariamente el idioma hablado.
+- No activar escucha permanente o grabación oculta.
+- No mezclar STT con TTS: son subsistemas independientes.
+- No añadir dependencias, binarios nativos ni modelos al APK hasta revisar licencia, ABI, tamaño, compatibilidad y pruebas.
+- No cambiar permisos, guards, roles, autenticación, HBG Authority, Neon compartido ni Render como parte de este trabajo.
+- No fusionar PR ni desplegar a producción sin aprobación expresa del OWNER.
+
+## 4. Principio de diseño: dos niveles de reconocimiento
+
+La expresión «misma potencia» debe traducirse en cobertura funcional medible, no en intentar replicar un modelo generativo completo con un modelo diminuto.
+
+### Nivel A — Comandos HBG (prioridad y ruta ligera)
+
+Reconoce acciones y expresiones relacionadas con las aplicaciones y funciones reales de Universo HBG: abrir módulos, navegar, controlar reproducción, iniciar/detener funciones y ejecutar operaciones permitidas.
+
+- Vocabulario y gramática de dominio HBG.
+- Diccionario de nombres de aplicaciones, módulos y acciones, con variantes pronunciadas.
+- Normalización de frases equivalentes y resolución de intención separada del reconocimiento acústico.
+- Un resultado de voz nunca debe ejecutar una acción sensible sin pasar por los permisos, confirmaciones y guards existentes.
+- Evaluar keyword spotting (KWS) para palabras/frases de activación y un ASR compacto para interpretar el comando completo.
+
+### Nivel B — Dictado libre (capacidad ampliada)
+
+Transcribe lenguaje natural no limitado al catálogo de comandos. Es un requisito distinto y más exigente en tamaño, memoria y precisión.
+
+- Se carga solo cuando una función solicita dictado o entrada de texto por voz.
+- No debe permanecer ejecutándose en segundo plano.
+- Puede usar un modelo distinto al de comandos.
+- Su tamaño y calidad se medirán de forma independiente; no se sacrificará la respuesta de comandos para mantener un modelo grande siempre residente.
+
+**Regla de producto:** comandos HBG rápidos y ligeros son la primera entrega. El dictado libre se habilita cuando exista un modelo que supere los criterios de tamaño, calidad y rendimiento en los dispositivos objetivo.
+
+## 5. Arquitectura lógica propuesta
+
+```text
+Usuario activa Manos Libres / Dictado
+                |
+        Permiso + privacidad
+                |
+       Captura PCM local (16 kHz)
+                |
+       VAD: ¿hay voz útil?
+          /           \
+        no             sí
+        |               |
+     esperar       KWS / contexto
+                        |
+              Identificación de idioma
+                        |
+             Selección del modelo local
+                        |
+             ASR compacto CTC / RNN-T
+                        |
+             Texto + confianza + idioma
+                        |
+             Normalización lingüística
+                        |
+            Intérprete de intención HBG
+                        |
+           Guards / permisos / confirmación
+                        |
+              Acción autorizada o texto
+```
+
+### Componentes
+
+| Componente | Responsabilidad | Requisito |
+|---|---|---|
+| AudioCapture | Captura PCM del micrófono | Local; ciclo de vida ligado a la sesión |
+| VAD | Detectar segmentos con voz | Ligero; evita ejecutar ASR sobre silencio |
+| KWS | Detectar palabras o frases relevantes | Modelo pequeño o reglas acústicas verificadas |
+| LID | Estimar idioma hablado | Ligero; solo declarar idiomas realmente probados |
+| ModelRouter | Elegir el modelo disponible | Sin descargas; modelos empaquetados |
+| ASR Engine | Convertir voz en texto | CTC o Transducer/RNN-T; preferencia INT8 |
+| HBG NLU | Interpretar el texto como intención | Reglas/gramática y contexto del producto |
+| PermissionGate | Validar permisos y acciones | Reutilizar guards actuales; nunca saltárselos |
+| VoiceSessionManager | Controlar escucha, pausa y parada | Activación expresa y cierre fiable |
+
+## 6. Tecnología candidata: evaluación, no selección definitiva
+
+### Primera línea de investigación: sherpa-onnx
+
+Se evaluará sherpa-onnx como runtime local Android, por ofrecer ejecución offline, interfaces Android/ARM y componentes de ASR, VAD y KWS. Permite probar arquitecturas CTC y Transducer/Zipformer, incluyendo modelos cuantizados.
+
+Documentación consultada:
+- Repositorio y capacidades/plataformas: https://github.com/k2-fsa/sherpa-onnx
+- Modelos CTC offline: https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-ctc/index.html
+- Ejemplos Android/Flutter y paquetes de modelos: https://github.com/k2-fsa/sherpa-onnx/tree/master/flutter/sherpa_onnx
+
+La existencia del runtime no demuestra que ya exista un modelo pequeño que cumpla todos los idiomas requeridos. La lista pública consultada muestra modelos especializados por idioma y algunos modelos multilingües con cobertura limitada; por tanto, la detección automática multilingüe sigue siendo un punto de investigación.
+
+### Comparación que debe ejecutarse
+
+| Candidato | Qué evaluar | Riesgo / limitación |
+|---|---|---|
+| Zipformer Transducer/RNN-T INT8 | Streaming, latencia, tamaño y precisión | Muchos modelos publicados son por idioma |
+| Zipformer CTC INT8 | Simplicidad y coste de inferencia | Cobertura lingüística y calidad dependen del modelo |
+| KWS + gramática HBG | Tamaño mínimo para comandos | No sirve por sí solo para dictado abierto |
+| Vosk | Alternativa offline y gramática/vocabulario | Modelos por idioma y consumo deben medirse |
+| Modelo LID compacto independiente | Detección automática de idioma | Debe probarse que sea realmente ligero y fiable |
+
+No se seleccionará un candidato por marketing, número de parámetros o tamaño comprimido solamente. Se medirá el modelo real empaquetado y en ejecución.
+
+## 7. Idiomas y detección automática
+
+La meta de producto es que el usuario hable con naturalidad y HBG identifique el idioma sin pedirle que navegue por ajustes.
+
+La implementación debe avanzar de forma verificable:
+
+1. Crear un conjunto de pruebas de español con acentos y ruido cotidianos.
+2. Identificar modelos adicionales y comprobar su licencia, calidad y tamaño.
+3. Comparar detección de idioma independiente frente a selección contextual entre modelos.
+4. Añadir un idioma solo cuando el conjunto de pruebas lo valide.
+5. Cuando la confianza sea insuficiente, solicitar que se repita la frase; no inventar una transcripción ni cambiar silenciosamente de idioma.
+
+La detección automática debe distinguir entre idiomas soportados. No se prometerá identificación universal de cualquier idioma hasta que exista evidencia técnica.
+
+## 8. Presupuesto de recursos y criterios de aceptación
+
+Los siguientes valores son **objetivos iniciales de ingeniería**, no resultados medidos ni promesas. Se ajustarán después de obtener una línea base en el Galaxy A05s y otros equipos modestos.
+
+| Métrica | Objetivo de diseño |
+|---|---|
+| Red durante reconocimiento | 0 solicitudes; comprobable con prueba offline |
+| Descargas posteriores | 0; modelos incluidos en instalación |
+| Activación | Solo tras acción expresa del usuario |
+| Modelo de comandos | Tan pequeño como permita la precisión; medir bytes reales |
+| RAM | Medir pico y memoria sostenida; minimizar modelos residentes |
+| Latencia | Medir desde fin de frase hasta texto/intención |
+| CPU y batería | Medir en sesiones cortas y prolongadas |
+| Precisión | Medir WER para dictado y tasa de acierto/error para comandos |
+| Falsas activaciones | Medir falsos positivos por hora de audio no dirigido |
+| Robustez | Ruido ambiente, pausas, acentos, nombres HBG y pronunciaciones alternativas |
+
+Cada informe de benchmark registrará: modelo y versión, licencia, idioma, ABI, tamaño del archivo, tamaño instalado, RAM pico, tiempo de carga, latencia p50/p95, CPU, batería, WER/tasa de acierto y condiciones del ensayo.
+
+## 9. Integración Android prevista
+
+- Mantener la captura y el ciclo de vida del micrófono en Kotlin nativo.
+- Sustituir gradualmente la dependencia del reconocedor del sistema por una interfaz propia `HbgSpeechEngine`.
+- Implementar adaptadores para el runtime elegido, sin acoplar la lógica de producto a una librería concreta.
+- Incluir modelos y bibliotecas nativas únicamente para las ABI realmente soportadas.
+- Mantener los modelos como assets locales de solo lectura y verificar integridad/versionado.
+- Evitar cargar todos los modelos simultáneamente; cargar bajo demanda y liberar recursos al finalizar.
+- Respetar el foreground service y las restricciones Android vigentes para micrófono.
+- La voz reconocida debe entrar al mismo enrutamiento y autorización de acciones HBG que la entrada táctil o textual.
+- Los errores de permisos deben ser explicables y recuperables; Android puede limitar qué ajustes concretos se pueden abrir directamente.
+
+### Contrato de interfaz sugerido
+
+```kotlin
+interface HbgSpeechEngine {
+    suspend fun initialize(config: SpeechEngineConfig): EngineStatus
+    fun startSession(mode: SpeechMode, languagePolicy: LanguagePolicy)
+    fun stopSession()
+    fun release()
+}
+
+enum class SpeechMode { HBG_COMMANDS, FREE_DICTATION }
+
+sealed interface SpeechEvent {
+    data class Partial(val text: String, val language: String?, val confidence: Float?) : SpeechEvent
+    data class Final(val text: String, val language: String?, val confidence: Float?) : SpeechEvent
+    data class Error(val code: String, val recoverable: Boolean) : SpeechEvent
+}
+```
+
+Este contrato es una propuesta de diseño; todavía no está implementado en el código.
+
+## 10. Seguridad, privacidad y comportamiento
+
+- Indicador visible de sesión activa y control de parada inmediato.
+- Ningún audio se almacena de forma persistente por defecto.
+- No registrar audio, transcripciones sensibles ni datos personales en logs.
+- No enviar audio, muestras, transcripciones ni telemetría a servicios externos.
+- La falta de red no debe degradar ni bloquear el reconocimiento.
+- El modelo solo produce texto/intenciones candidatas; la autorización pertenece a HBG.
+- Acciones sensibles requieren el mismo nivel de autorización y confirmación que cualquier otro canal.
+- Si el usuario desactiva Manos Libres, se detiene captura, VAD y ASR y se libera el recurso del micrófono.
+
+## 11. Plan de trabajo por fases
+
+### Fase 0 — Especificación y línea base
+- Inventariar los comandos reales de HBG que deben reconocerse.
+- Definir idiomas prioritarios y muestras de prueba representativas.
+- Medir tamaño actual del APK y recursos nativos.
+- Establecer pruebas reproducibles en Galaxy A05s.
+
+**Salida:** catálogo de comandos, corpus de evaluación y métricas base.
+
+### Fase 1 — Prueba de concepto local
+- Integrar una rama experimental del runtime candidato en un módulo aislado.
+- Probar un modelo español adecuado; no asumir que un modelo chino/inglés sirve para español.
+- Medir VAD + ASR en dispositivo real.
+- Confirmar modo avión, ausencia de tráfico y funcionamiento después de reiniciar.
+
+**Salida:** informe de viabilidad con mediciones reales.
+
+### Fase 2 — Motor de comandos HBG
+- Implementar KWS/VAD y ASR especializado.
+- Crear normalizador de frases y catálogo de intenciones.
+- Conectar el intérprete a los guards actuales sin ejecutar acciones por fuera de ellos.
+- Probar falsos positivos, nombres de módulos y frases equivalentes.
+
+**Salida:** comandos HBG locales verificables.
+
+### Fase 3 — Multilingüe y detección automática
+- Añadir idiomas/modelos validados.
+- Medir LID y selección de modelo.
+- Verificar memoria al cambiar idioma y liberar modelos anteriores.
+- Mantener los paquetes incluidos en la instalación.
+
+**Salida:** matriz de idiomas soportados con precisión y recursos medidos.
+
+### Fase 4 — Dictado libre
+- Evaluar modelo compacto independiente.
+- Activarlo solo bajo demanda.
+- No incorporarlo si incumple límites de recursos o precisión.
+
+**Salida:** dictado offline opcional y medido.
+
+### Fase 5 — Integración y liberación
+- Eliminar el fallback no confiable al reconocedor de sistema.
+- Actualizar permisos, documentación y pruebas.
+- Ejecutar CI, pruebas Android y pruebas físicas.
+- Revisar licencias de runtime, modelos, vocabularios y assets.
+- Solicitar aprobación del OWNER antes de cualquier merge/publicación.
+
+## 12. Puertas de aprobación
+
+No se pasa de fase sin evidencia:
+
+- [ ] El audio permanece en el dispositivo y la prueba de red no detecta tráfico de voz.
+- [ ] Funciona en modo avión después de la instalación.
+- [ ] Los modelos necesarios están incluidos; no hay descargas ni pasos manuales.
+- [ ] No depende de SpeechRecognizer del sistema.
+- [ ] Manos Libres no escucha antes de activación expresa.
+- [ ] Stop detiene captura y libera recursos.
+- [ ] Los comandos pasan por autorización HBG.
+- [ ] Español probado en Galaxy A05s con métricas reproducibles.
+- [ ] Tamaño APK, RAM, latencia, CPU y batería documentados.
+- [ ] Licencias y redistribución aprobadas.
+- [ ] CI y pruebas Android satisfactorias.
+- [ ] Aprobación expresa del OWNER para integrar/liberar.
+
+## 13. Estado de implementación al crear este documento
+
+**Implementado en este cambio:** únicamente este documento de arquitectura y planificación.
+
+**No implementado todavía:** runtime sherpa/Vosk, bibliotecas JNI, modelos ASR, VAD/KWS, LID, nueva interfaz Kotlin, eliminación del reconocedor Android, benchmarks, APK o pruebas físicas.
+
+El código existente de voz todavía utiliza el reconocedor on-device de Android y su mecanismo de disponibilidad/modelos. No se debe considerar cumplido el requisito de motor propio hasta reemplazarlo y demostrarlo mediante pruebas.
+
+## 14. Próxima tarea técnica concreta
+
+1. Inspeccionar el estado actual de `VoiceWakeService.kt`, `SpeechLocaleSelector.kt`, `MainActivity.kt`, `build.gradle.kts` y el manifiesto en el HEAD real de la rama.
+2. Inventariar los comandos HBG existentes, sin inventar capacidades.
+3. Obtener un modelo ASR español candidato con licencia redistribuible y artefactos verificables.
+4. Crear una prueba de concepto aislada de sherpa-onnx con un solo modelo español, medirla en Galaxy A05s y comparar con un baseline.
+5. Decidir si el primer motor será CTC o Transducer solo con resultados de precisión, tamaño y latencia.
+
+**Regla final:** primero demostrar que reconoce bien y rápido en el teléfono objetivo; después integrar en la aplicación. No añadir un modelo pesado al APK por intuición ni declarar una arquitectura terminada sin medirla.
