@@ -193,21 +193,22 @@ test("VIBRA actions open the existing Cola and Favoritos screens without duplica
   assert.match(actions, /setView\("queue"\)/);
   assert.match(actions, /setView\("history"\)/);
   assert.doesNotMatch(shortcuts, /Cola|Favoritos/);
-  assert.equal((shortcuts.match(/<button/g) ?? []).length, 5);
-  assert.match(shortcuts, /Manos libres/);
+  assert.equal((shortcuts.match(/<button/g) ?? []).length, 4);
+  assert.doesNotMatch(shortcuts, /Manos libres/);
   assert.match(shortcuts, /Modo Radio/);
   assert.match(shortcuts, /EQ 10 bandas/);
   assert.match(shortcuts, /Biblioteca/);
   assert.match(shortcuts, /Mood/);
 });
 
-test("Auto DJ shares VIBRA audio runtime and offers hands-free listening and stop", () => {
+test("Auto DJ shares VIBRA audio runtime while HBG Core remains globally available", () => {
   assert.match(source, /let sharedVibraAudioRuntime: SharedVibraAudioRuntime \| null = null/);
   assert.match(source, /removeSharedVibraAudioListeners\?\.\(\)/);
   assert.match(source, /if \(audioRef\.current\) persistPlaybackCheckpoint\(audioRef\.current, true\)/);
   const autoDj = readFileSync(new URL("./autoDj.tsx", import.meta.url), "utf8");
   assert.match(autoDj, /VibraModule initialView="dj" standaloneAutoDj/);
-  assert.match(source, /aria-label="Escucha, Stop y manos libres"/);
+  assert.match(source, /hbg\\.ui\\.core\\.open/);
+  assert.doesNotMatch(source, /VoiceCommandBar|Manos Libres · Voz ON\\/OFF/);
   const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(voice, /⏹️ Stop/);
   assert.match(voice, /🎙️ Escucha/);
