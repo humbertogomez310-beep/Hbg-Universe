@@ -1,6 +1,7 @@
 package com.hbg.universe
 
 import android.Manifest
+import android.media.AudioManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -98,6 +99,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Hardware volume keys must adjust media playback, not ringtone volume.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC)
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
