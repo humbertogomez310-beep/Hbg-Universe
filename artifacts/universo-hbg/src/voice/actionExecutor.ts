@@ -222,7 +222,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       if (!res.success) {
         const message = res.error ?? "No se pudo actualizar el objetivo musical.";
         return /No encontré música local ni resultados disponibles/i.test(message)
-          ? message + " ¿Quieres que abra Spotify o YouTube Music, o prefieres probar otro estilo?"
+          ? message + " En VIBRA tienes enlaces oficiales a Spotify y YouTube Music, o puedes probar otro estilo."
           : message;
       }
       const data = res.data as { goal?: string; trackCount?: number; source?: string } | undefined;
@@ -340,7 +340,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const count = (res.data as { count?: number } | undefined)?.count ?? 0;
       return count
         ? `Encontré ${count} coincidencias para ${action.query}. Te las muestro en VIBRA; puedes elegir una o decirme el título y el artista.`
-        : `No encontré coincidencias para ${action.query} en tu biblioteca ni en los catálogos gratuitos disponibles. ¿Quieres que abra Spotify o YouTube Music para continuar la búsqueda?`;
+        : `No encontré coincidencias para ${action.query} en tu biblioteca ni en los catálogos gratuitos disponibles. Puedes continuar en Spotify o YouTube Music desde los enlaces oficiales de VIBRA.`;
     }
 
     case "PLAY_TRACK": {
@@ -359,7 +359,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const rawResults = (searchRes.data as { results?: unknown } | undefined)?.results;
       const results = Array.isArray(rawResults) ? rawResults : [];
       if (results.length === 0) {
-        return `No encontré ninguna canción que coincida con ${action.query} en tu biblioteca ni en los catálogos gratuitos. ¿Quieres que abra Spotify o YouTube Music?`;
+        return `No encontré ninguna canción que coincida con ${action.query} en tu biblioteca ni en los catálogos gratuitos. Puedes continuar en Spotify o YouTube Music desde los enlaces oficiales de VIBRA.`;
       }
       const selected = selectVerifiedTrack(results, action.query);
       if (!selected) {
