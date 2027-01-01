@@ -162,6 +162,7 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
    assert.match(shell, /assistant\.activeModule/);
+   assert.match(shell, /setActiveModule\(module\);[\s\S]*setShowCoreAssistant\(false\);[\s\S]*setShowMenu\(false\)/);
    assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
  });
 
