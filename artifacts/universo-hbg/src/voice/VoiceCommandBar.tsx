@@ -585,7 +585,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem("hbg_vibra_voice_speech_enabled", String(speechEnabled));
+      localStorage.setItem("hbg_voice_speech_enabled", String(speechEnabled));
     } catch {
       /* unavailable */
     }
