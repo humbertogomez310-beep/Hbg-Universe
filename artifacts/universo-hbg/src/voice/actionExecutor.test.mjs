@@ -267,7 +267,7 @@ test("unknown voice requests receive contextual clarification instead of a gener
   assert.match(audio, /subirlo, bajarlo o dejarlo en un nivel concreto/i);
 
   const navigation = await executeVoiceAction({ type: "UNKNOWN", raw: "abre una aplicación" });
-  assert.match(navigation, /UNIVERSO, INSTINTO o VIBRA/i);
+  assert.match(navigation, /UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL, ADN DIGITAL o QR RESTAURANT/i);
 });
 
 test("voice PLAY dispatches the same VIBRA action as the visible player control", async () => {
