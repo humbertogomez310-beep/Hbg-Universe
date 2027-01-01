@@ -24,7 +24,7 @@ export async function searchJamendoTracks(query:string,clientId:string,fetcher:F
 export function normalizeMusicDiscoveryQuery(query: string): string {
   const normalized = normalizeCatalogText(query);
   const tokens = normalized.split(" ").filter((token) =>
-    token && !["musica", "cancion", "canciones", "para", "quiero", "busca", "buscame", "gratis", "gratuita", "gratuito", "pon", "ponme"].includes(token)
+    token && !["musica", "cancion", "canciones", "para", "quiero", "busca", "buscame", "gratis", "gratuita", "gratuito", "pon", "ponme", "de", "del", "la", "el", "los", "las", "por", "the", "by"].includes(token)
   );
   const has = (...terms: string[]) => terms.some((term) => tokens.includes(term));
   const era = has("noventa", "noventas", "90s", "1990", "1990s") ? "90s"
