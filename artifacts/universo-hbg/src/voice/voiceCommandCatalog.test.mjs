@@ -61,3 +61,15 @@ test("regional Mexican music requests are advertised and classified as style dir
   assert.deepEqual(parseIntent("Ponme corridos"), { type: "SET_DIRECTION", text: "Ponme corridos" });
   assert.deepEqual(parseIntent("Pon corridos tumbados"), { type: "SET_DIRECTION", text: "Pon corridos tumbados" });
 });
+
+
+test("HBG wake examples require an explicit agreed prefix and never use HBG alone", () => {
+  const general = VOICE_COMMAND_CATALOG.find((group) => group.id === "general");
+  const wake = general?.commands.find((command) => command.label === "Despertar y abrir una aplicación");
+  assert.ok(wake?.phrases.includes("Oye HBG"));
+  assert.ok(wake?.phrases.includes("Hey HBG"));
+  assert.ok(wake?.phrases.includes("Hola HBG"));
+  assert.ok(wake?.phrases.includes("OK HBG"));
+  assert.ok(!wake?.phrases.includes("HBG"));
+  assert.ok(!wake?.phrases.some((phrase) => /^HBG[, ]/i.test(phrase)));
+});
