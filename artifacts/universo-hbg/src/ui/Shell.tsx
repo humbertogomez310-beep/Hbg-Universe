@@ -8,6 +8,7 @@ import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
 import { recordUniverseVisit } from "../modules/profileState";
+import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 
 // Cada aplicación se descarga solo cuando el usuario la abre y se desmonta al cambiar de módulo.
 const LazySidebar = lazy(() => import("./Sidebar").then((module) => ({ default: module.Sidebar })));
@@ -280,7 +281,7 @@ export function Shell() {
       <div className="hbg-scanlines" />
 
       <div className="hbg-shell">
-        <header className={`hbg-topbar${isLandingVisible && !isMobile ? " hbg-topbar-landing-hidden" : ""}`} data-active-module={activeModule}>
+        <header className={`hbg-topbar${isLandingVisible && !isMobile && !showCoreAssistant ? " hbg-topbar-landing-hidden" : ""}`} data-active-module={activeModule}>
           {activeModule !== "universo" && !showMenu && (
             <button
               type="button"
@@ -309,6 +310,10 @@ export function Shell() {
           <span className="hbg-topbar-module">
             {config.icon} {config.label}
           </span>
+
+          <div className="hbg-topbar-voice">
+            <VoiceCommandBar accentColor="#9565ff" />
+          </div>
 
           <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)} aria-label="Menú de sistema" title="Menú de sistema">{showHeaderTools ? "×" : "⚙"}</button>
           <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
