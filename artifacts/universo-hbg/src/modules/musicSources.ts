@@ -7,7 +7,7 @@ export async function searchAudiusTracks(query:string,fetcher:Fetcher=fetch):Pro
  const q=query.trim();if(!q)return [];const url=new URL("https://api.audius.co/v1/tracks/search");url.searchParams.set("query",q);url.searchParams.set("limit","12");
  const res=await fetcher(url.toString(),{headers:{Accept:"application/json"}});if(!res.ok)throw new Error(`Audius no disponible (HTTP ${res.status}).`);
  const p:unknown=await res.json(),data=p&&typeof p==="object"&&"data"in p?(p as {data?:unknown}).data:null;if(!Array.isArray(data))throw new Error("Audius devolvió una respuesta de catálogo no válida.");
- return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,u=t.user&&typeof t.user==="object"?t.user as Record<string,unknown>:{},a=t.artwork&&typeof t.artwork==="object"?t.artwork as Record<string,unknown>:{},id=textValue(t.id,"");if(!id)return [];
+ return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,u=t.user&&typeof t.user==="object"?t.user as Record<string,unknown>:{},a=t.artwork&&typeof t.artwork==="object"?t.artwork as Record<string,unknown>:{},id=textValue(t.id,""),streamable=t.is_streamable??t.isStreamable??t.streamable;if(!id||streamable===false||streamable==="false")return [];
  return [{id,source:"audius",title:textValue(t.title,"Pista Audius"),artist:textValue(u.name,"Artista Audius"),duration:durationValue(t.duration),streamUrl:`https://api.audius.co/v1/tracks/${encodeURIComponent(id)}/stream`,artworkUrl:textValue(a["150x150"],"")||undefined,externalUrl:textValue(t.permalink,"")||undefined}];});
 }
 export async function searchJamendoTracks(query:string,clientId:string,fetcher:Fetcher=fetch):Promise<VIBRASourceTrack[]>{
