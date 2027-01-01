@@ -210,7 +210,7 @@ test("Auto DJ shares VIBRA audio runtime while HBG Core remains globally availab
   assert.doesNotMatch(source, /VoiceCommandBar|Manos Libres · Voz ON\/OFF/);
   const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(voice, /⏹️ Stop/);
-  assert.match(voice, /🎙️ Escucha/);
+  assert.match(voice, /🎙 ESCUCHA/);
   assert.match(voice, /!isAndroidApp && voiceMode === "push-to-talk"/);
   assert.match(voice, /setTimeout\([\s\S]*?3_001/);
   assert.match(voice, /onPointerDown=\{\(event\) => \{ event\.preventDefault\(\); beginPushToTalk\(\); \}\}/);
