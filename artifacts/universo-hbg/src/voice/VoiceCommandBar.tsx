@@ -69,7 +69,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [wakePending, setWakePending] = useState(false);
   const [nativeVoiceStatus, setNativeVoiceStatus] = useState(() => getAndroidBridge()?.isVoiceWakeTemporarilyPaused?.() ? "temporarily-paused" : "idle");
   const [nativeVoiceLanguage, setNativeVoiceLanguage] = useState<string | null>(null);
-  const [nativeVoiceDownloadProgress, setNativeVoiceDownloadProgress] = useState<number | null>(null);
   const [nativeTtsStatus, setNativeTtsStatus] = useState<NativeTtsStatus>(() => readNativeTtsStatus());
   const [browserSpeechVoices, setBrowserSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserWakeArmed, setBrowserWakeArmed] = useState(false);
@@ -469,28 +468,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       setNativeVoiceStatus(status || "unknown");
       if (status.startsWith("offline-language-ready-")) {
         setNativeVoiceLanguage(status.slice("offline-language-ready-".length));
-        setNativeVoiceDownloadProgress(null);
-      }
-      if (status.startsWith("offline-language-download-requested-")) {
-        setNativeVoiceDownloadProgress(0);
-        setLastResponseText("Android está preparando la descarga del modelo de voz sin conexión. El audio permanece en el dispositivo.");
-      }
-      const downloadProgress = status.match(/^offline-language-download-progress-(\d{1,3})$/);
-      if (downloadProgress) {
-        const progress = Math.max(0, Math.min(100, Number(downloadProgress[1])));
-        setNativeVoiceDownloadProgress(progress);
-        setLastResponseText(`Descargando modelo de voz local · ${progress}%`);
-      }
-      if (status.startsWith("offline-language-download-scheduled-")) {
-        setNativeVoiceDownloadProgress(null);
-        setHandsFreeEnabled(false);
-        setNativeVoiceUserPaused(false);
-        setLastResponseText("Android programó la descarga del modelo de voz. Cuando termine, vuelve a activar MANOS LIBRES.");
-      }
-      if (status.startsWith("offline-language-download-failed")) {
-        setNativeVoiceDownloadProgress(null);
-        setHandsFreeEnabled(false);
-        setPersistentError("Android no pudo descargar el modelo de voz sin conexión. Revisa la conexión y los servicios de voz del sistema; HBG no enviará tu audio a servicios externos.");
       }
       if (status === "user-paused") {
         setHandsFreeEnabled(true);
@@ -533,7 +510,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       if (status === "wake-timeout" || status === "command-received") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
-        setPersistentError("Este dispositivo no ofrece reconocimiento de voz local disponible o no tiene un modelo de idioma instalado. Revisa los servicios e idiomas de voz del sistema. HBG no enviará tu audio a servicios externos.");
+        setPersistentError("El reconocedor local de Android no tiene un modelo de idioma ya instalado. Esta versión no descargará paquetes ni enviará tu audio a servicios externos.");
       }
       if (status.startsWith("recognition-failed")) {
         setDismissedError(false);
@@ -634,7 +611,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
       if (!nativeVoiceSupported) {
-        setPersistentError("El reconocimiento de voz local no está disponible o no hay un modelo de idioma instalado. Revisa los idiomas de voz del dispositivo. HBG no enviará el audio a un servicio externo.");
+        setPersistentError("El reconocedor local disponible en Android no tiene un modelo de idioma ya instalado. HBG no descargará paquetes ni enviará audio a servicios externos.");
         return;
       }
       if (handsFreeEnabled) {
@@ -710,7 +687,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const visibleError = persistentError ?? error;
   const statusText = visibleError
     ? (dismissedError ? null : visibleError)
-    : processing || nativeVoiceDownloadProgress !== null || nativeVoiceStatus.startsWith("offline-language-download-scheduled-") || nativeVoiceStatus === "offline-language-download-cancelled"
+    : processing
       ? lastResponseText
       : null;
 
@@ -918,31 +895,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
               </button>
             )}
           </div>
-          {isAndroidApp && nativeVoiceDownloadProgress !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                try { androidBridge?.stopVoiceWake(); } catch { /* optional native bridge */ }
-                setNativeVoiceDownloadProgress(null);
-                setNativeVoiceStatus("offline-language-download-cancelled");
-                setHandsFreeEnabled(false);
-                setLastResponseText("Descarga del modelo de voz cancelada desde Universo HBG.");
-              }}
-              style={{
-                marginTop: 8,
-                border: "1px solid var(--neon-pink)",
-                borderRadius: 6,
-                padding: "7px 10px",
-                background: "var(--bg-card)",
-                color: "var(--neon-pink)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                cursor: "pointer",
-              }}
-            >
-              CANCELAR DESCARGA · {nativeVoiceDownloadProgress}%
-            </button>
-          )}
           {!handsFreeEnabled && !dismissedError && (
             <button
               type="button"
