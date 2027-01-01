@@ -223,6 +223,7 @@ export function Shell() {
         return { success: false, error: "TERMINADOR requiere una sesión OWNER confirmada." };
       }
       hbgCore.setModule(module);
+      setShowCoreAssistant(false);
       setShowMenu(false);
       return { success: true, data: { module } };
     });
