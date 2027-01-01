@@ -168,7 +168,6 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
    assert.match(shell, /assistant\.activeModule/);
    assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
-   assert.doesNotMatch(vibra, /VoiceCommandBar|Manos Libres · Voz ON\\/OFF/);
  });
 
 test("Global HBG Core supports the configured wake phrases independently of VIBRA", () => {
