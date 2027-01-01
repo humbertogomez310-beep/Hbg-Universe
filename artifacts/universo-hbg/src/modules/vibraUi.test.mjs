@@ -398,3 +398,11 @@ test("voice mood requests fall back to free catalogs and keep the queue continuo
   assert.match(direct, /setRepeatMode\("all"\)/);
   assert.match(direct, /playSequenceFrom\(remoteMeta\.map/);
 });
+
+
+test("bare music-style responses trigger catalog playback", () => {
+  const directStart = source.indexOf('registerCancellableAction("music.direct"');
+  const directEnd = source.indexOf('registerCancellableAction("music.autoDj"', directStart);
+  const direct = source.slice(directStart, directEnd);
+  assert.match(direct, /bareStyleRequest|\|\| \/\^\(\?:musica/);
+});
