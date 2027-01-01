@@ -49,3 +49,15 @@ test("VIBRA catalog playlist and party examples map to supported actions", async
     enabled: true,
   });
 });
+
+
+test("regional Mexican music requests are advertised and classified as style directions", async () => {
+  const vibra = VOICE_COMMAND_CATALOG.find((group) => group.id === "vibra");
+  const direction = vibra?.commands.find((command) => command.label === "Dirección musical");
+  for (const phrase of ["Ponme corridos", "Pon corridos tumbados", "Pon regional mexicano"]) {
+    assert.ok(direction?.phrases.includes(phrase));
+  }
+  const { parseIntent } = await import("./lingua.ts");
+  assert.deepEqual(parseIntent("Ponme corridos"), { type: "SET_DIRECTION", text: "Ponme corridos" });
+  assert.deepEqual(parseIntent("Pon corridos tumbados"), { type: "SET_DIRECTION", text: "Pon corridos tumbados" });
+});
