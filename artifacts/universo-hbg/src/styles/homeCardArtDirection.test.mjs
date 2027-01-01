@@ -6,11 +6,12 @@ const landing = readFileSync(new URL("../components/UniversoLanding.tsx", import
 const styles = readFileSync(new URL("./hbg-home-dashboard.css", import.meta.url), "utf8");
 const overrides = readFileSync(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
 
-test("Home module cards use premium Lobo Nocturno and VIBRA spectrum artwork", () => {
-  assert.match(landing, /Retrato geométrico premium del Lobo Nocturno/);
-  assert.match(landing, /Identidad VIBRA: símbolo musical y ondas de audio/);
+test("Home module cards use the dedicated app artwork assets", () => {
+  assert.match(landing, /hbg-home-app-image/);
+  assert.match(landing, /hbg-apps/);
   assert.match(landing, /hbg-home-app-card/);
 });
+
 
 test("Home cards retain keyboard focus and accessible reduced-motion support", () => {
   assert.match(styles, /\.hbg-home-app-card:focus-visible/);
@@ -25,11 +26,12 @@ test("Home module cards use restrained premium surfaces and mobile layouts", () 
   assert.match(styles, /hbg-home-app-vibra/);
 });
 
-test("VIBRA and AUTO DJ have distinct premium artwork, not a reused generic icon", () => {
-  assert.match(landing, /Identidad VIBRA: símbolo musical y ondas de audio/);
-  assert.match(landing, /AUTO DJ: audífonos y consola de mezcla/);
-  assert.match(landing, /art: <AutoDjArtwork \/>/);
+test("HBG Core and QR Restaurant retain distinct cards at the end of the aligned grid", () => {
+  assert.match(landing, /id: "core", title: "HBG CORE"/);
+  assert.match(landing, /id: "restaurant", title: "QR RESTAURANT"/);
+  assert.match(styles, /grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
 });
+
 
 test("Owner visual overrides restore full-size card artwork and visible copy on mobile", () => {
   assert.match(overrides, /hbg-home-dashboard \.hbg-home-app-card[\s\S]*?min-height:258px/);
