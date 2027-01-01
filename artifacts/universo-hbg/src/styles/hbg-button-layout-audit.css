@@ -95,3 +95,187 @@
 .instinto-core-voice .hbg-voice-console button { max-width:100%; }
 .vibra-player-handsfree-panel { min-width:0; max-width:100%; overflow:hidden; }
 .vibra-player-handsfree-panel .hbg-voice-console>div:first-child { display:flex; flex-wrap:wrap; gap:8px; }
+
+
+/* Global HBG voice dock: compact by default, expandable on demand, and safe-area aware. */
+.hbg-global-voice-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 1180;
+  width: min(720px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  max-height: min(48dvh, 420px);
+  box-sizing: border-box;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  overflow: visible;
+  border: 1px solid rgba(149,101,255,.38);
+  border-radius: 15px;
+  background: rgba(5,10,26,.97);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.38);
+}
+.hbg-global-voice-dock[data-active-module="vibra"],
+.hbg-global-voice-dock[data-active-module="autodj"] {
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+}
+.hbg-global-voice-dock[data-core-open="true"] { z-index: 1201; }
+.hbg-global-voice-dock .hbg-voice-console {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.hbg-global-voice-dock .hbg-voice-primary-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px !important;
+  width: 100%;
+  min-width: 0;
+}
+.hbg-global-voice-dock .hbg-voice-primary-row button {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 40px !important;
+  max-width: 100%;
+  touch-action: manipulation;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) .hbg-voice-advanced-control,
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) .hbg-voice-advanced-detail {
+  display: none !important;
+}
+.hbg-global-voice-dock .hbg-voice-listen-control,
+.hbg-global-voice-dock .hbg-voice-handsfree-control {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px !important;
+  padding-inline: 7px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(8px, 2.2vw, 10px) !important;
+}
+.hbg-global-voice-dock .hbg-voice-core-open,
+.hbg-global-voice-dock .hbg-voice-more-toggle {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  min-width: 38px;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(125,150,255,.34);
+  border-radius: 11px;
+  background: rgba(17,26,55,.92);
+  color: #e8edff;
+  font-size: 17px !important;
+  cursor: pointer;
+}
+.hbg-global-voice-dock .hbg-voice-more-toggle { flex-basis: 34px; width: 34px; min-width: 34px; font-size: 20px !important; }
+.hbg-global-voice-dock .hbg-voice-status-row {
+  justify-content: center !important;
+  min-height: 13px;
+  gap: 5px !important;
+  overflow: hidden;
+}
+.hbg-global-voice-dock .hbg-voice-status-row > span {
+  max-width: 100%;
+  overflow: hidden;
+  color: #aebbd4;
+  font: 600 8px/1.3 var(--font-mono);
+  letter-spacing: .04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) .hbg-voice-status-row button { display: none !important; }
+.hbg-global-voice-dock .hbg-voice-feedback {
+  max-height: 34px;
+  overflow: hidden;
+  padding: 5px 8px !important;
+  font-size: 9px !important;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) .hbg-voice-advanced-detail { display: none !important; }
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded {
+  max-height: min(42dvh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded .hbg-voice-primary-row {
+  flex-wrap: wrap !important;
+  justify-content: flex-start;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded .hbg-voice-advanced-control {
+  display: inline-flex !important;
+}
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded .hbg-voice-status-row button { display: inline-flex !important; }
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded .hbg-voice-advanced-detail { display: block !important; }
+.hbg-global-voice-dock .hbg-voice-console-compact.is-expanded > label { display: flex !important; }
+.hbg-global-voice-dock #hbg-voice-command-catalog {
+  position: static !important;
+  width: 100% !important;
+  max-height: min(30dvh, 260px) !important;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.hbg-global-voice-dock button:focus-visible {
+  outline: 2px solid #8deaff;
+  outline-offset: 2px;
+}
+
+/* Reserve real scroll space for the dock instead of covering module actions. */
+.hbg-main {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.hbg-panel:not(:has(.hbg-vibra-pro)) {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.hbg-panel:has(.hbg-vibra-pro) { padding-bottom: 0 !important; }
+
+/* VIBRA and AUTO DJ have their own fixed five-item bottom navigation. */
+.hbg-vibra-pro {
+  padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* The system menu opens below the complete safe-area-aware header, never over it. */
+.hbg-topbar-status.is-open {
+  top: calc(100% + 6px) !important;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Keep HBG CORE's dialog above the compact dock with a dedicated bottom lane. */
+.hbg-global-core-overlay.is-open {
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+.hbg-global-core-overlay.is-open .hbg-global-core-dialog {
+  max-height: min(calc(92dvh - 74px), 900px);
+}
+@media (max-width: 650px) {
+  .hbg-global-voice-dock {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 5px 6px;
+    border-radius: 13px;
+  }
+  .hbg-global-voice-dock .hbg-voice-listen-control,
+  .hbg-global-voice-dock .hbg-voice-handsfree-control {
+    padding-inline: 4px !important;
+    font-size: 8px !important;
+  }
+  .hbg-global-voice-dock .hbg-voice-core-open { flex-basis: 34px; width: 34px; min-width: 34px; }
+  .hbg-global-voice-dock .hbg-voice-more-toggle { flex-basis: 30px; width: 30px; min-width: 30px; }
+  .hbg-global-core-overlay.is-open { padding: 8px 8px calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .hbg-global-core-overlay.is-open .hbg-global-core-dialog { max-height: calc(94dvh - 74px); }
+}
+@media (max-width: 360px) {
+  .hbg-global-voice-dock .hbg-voice-primary-row { gap: 4px !important; }
+  .hbg-global-voice-dock .hbg-voice-listen-control,
+  .hbg-global-voice-dock .hbg-voice-handsfree-control { font-size: 7px !important; }
+}
