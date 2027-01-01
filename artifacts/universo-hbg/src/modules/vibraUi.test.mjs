@@ -396,5 +396,5 @@ test("voice mood requests fall back to free catalogs and keep the queue continuo
   assert.match(direct, /searchFreeMusicCatalog\(catalogQuery, jamendoClientId\)/);
   assert.match(direct, /source: "free-catalog"/);
   assert.match(direct, /setRepeatMode\("all"\)/);
-  assert.match(direct, /playTrackSequence\(remoteMeta\.map/);
+  assert.match(direct, /playSequenceFrom\(remoteMeta\.map/);
 });
