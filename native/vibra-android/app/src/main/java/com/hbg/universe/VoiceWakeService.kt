@@ -15,7 +15,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
-import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
@@ -226,7 +225,10 @@ class VoiceWakeService : Service() {
                             stopSelf()
                         }
                         SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
-                            requestOnDeviceModelDownload(recognitionLanguage)
+                            // The legacy provider is usable only when its offline model is
+                            // already installed. Never schedule or download language packs.
+                            sendStatus("offline-language-unavailable")
+                            stopSelf()
                         }
                         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
                             sendStatus("offline-language-unavailable")
@@ -362,27 +364,7 @@ class VoiceWakeService : Service() {
                             return
                         }
 
-                        val pending = SpeechLocaleSelector.selectPreferredLanguage(
-                            deviceLocaleTags,
-                            support.pendingOnDeviceLanguages.orEmpty(),
-                        )
-                        if (pending != null) {
-                            recognitionLanguage = pending
-                            sendStatus("offline-language-download-scheduled-$recognitionLanguage")
-                            stopSelf()
-                            return
-                        }
-
-                        val supported = SpeechLocaleSelector.selectPreferredLanguage(
-                            deviceLocaleTags,
-                            support.supportedOnDeviceLanguages.orEmpty(),
-                        )
-                        if (supported != null) {
-                            requestOnDeviceModelDownload(supported)
-                            return
-                        }
-
-                        // HBG voice commands are Spanish-first. Never pretend an
+// HBG voice commands are Spanish-first. Never pretend an
                         // unrelated installed model can correctly understand Spanish.
                         val primaryDeviceLanguage = deviceLocaleTags.firstOrNull()
                             ?.let { Locale.forLanguageTag(it).language }
@@ -402,62 +384,14 @@ class VoiceWakeService : Service() {
                     }
 
                     override fun onError(error: Int) {
-                        // If the provider cannot enumerate model support, request
-                        // the device locale only after the user explicitly enabled voice.
-                        val preferredLocale = android.os.LocaleList.getDefault()
-                            .toLanguageTags().split(",").firstOrNull { it.isNotBlank() }
-                            ?: Locale.getDefault().toLanguageTag()
-                        requestOnDeviceModelDownload(preferredLocale)
+                        // Fail closed when support cannot be enumerated; never trigger OS downloads.
+                        sendStatus("offline-language-unavailable")
+                        stopSelf()
                     }
                 },
             )
         } catch (_: Exception) {
-            requestOnDeviceModelDownload(Locale.getDefault().toLanguageTag())
-        }
-    }
-
-    @android.annotation.TargetApi(33)
-    private fun requestOnDeviceModelDownload(languageTag: String) {
-        val speechRecognizer = recognizer ?: return
-        recognitionLanguage = SpeechLocaleSelector.normalizeLanguageTag(languageTag)
-            ?: Locale.getDefault().toLanguageTag()
-        val requestIntent = buildRecognitionIntent()
-        try {
-            if (Build.VERSION.SDK_INT >= 34) {
-                sendStatus("offline-language-download-requested-$recognitionLanguage")
-                speechRecognizer.triggerModelDownload(
-                    requestIntent,
-                    mainExecutor,
-                    object : ModelDownloadListener {
-                        override fun onProgress(progress: Int) {
-                            sendStatus("offline-language-download-progress-$progress")
-                        }
-
-                        override fun onSuccess() {
-                            if (stopping || pausedForSpeech) return
-                            sendStatus("offline-language-ready-$recognitionLanguage")
-                            startListening()
-                        }
-
-                        override fun onScheduled() {
-                            sendStatus("offline-language-download-scheduled-$recognitionLanguage")
-                            stopSelf()
-                        }
-
-                        override fun onError(error: Int) {
-                            sendStatus("offline-language-download-failed-$error")
-                            stopSelf()
-                        }
-                    },
-                )
-            } else {
-                // Android 13 can schedule the model but does not expose progress callbacks.
-                speechRecognizer.triggerModelDownload(requestIntent)
-                sendStatus("offline-language-download-scheduled-$recognitionLanguage")
-                stopSelf()
-            }
-        } catch (_: Exception) {
-            sendStatus("offline-language-download-failed")
+            sendStatus("offline-language-unavailable")
             stopSelf()
         }
     }
@@ -475,16 +409,7 @@ class VoiceWakeService : Service() {
             if (Build.VERSION.SDK_INT >= 33) {
                 putStringArrayListExtra(
                     RecognizerIntent.EXTRA_BIASING_STRINGS,
-                    arrayListOf(
-                        "Hola HBG", "Hey HBG", "Ok HBG", "Oye HBG", "Hola VIBRA", "Hey VIBRA", "Ok VIBRA", "Oye VIBRA", "Hola INSTINTO", "Hey INSTINTO", "Ok INSTINTO", "Oye INSTINTO", "Auto DJ", "modo fiesta",
-                        "sube el volumen", "baja el volumen", "ajusta el volumen",
-                        "pausa", "reanuda", "siguiente canción", "canción anterior",
-                        "playlist", "lista de reproducción", "música para bailar",
-                        "música para cantar", "música de antes", "música viejita",
-                        "más bailable", "más para cantar", "más suave", "más energía",
-                        "salsa", "bachata", "merengue", "cumbia", "reggaetón",
-                        "rock", "pop", "karaoke", "INSTINTO", "VIBRA", "HBG",
-                    ),
+                    ArrayList(VoiceCommandVocabulary.biasingPhrases),
                 )
             }
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
