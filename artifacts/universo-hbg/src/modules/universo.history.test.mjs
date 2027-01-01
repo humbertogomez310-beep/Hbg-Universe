@@ -130,7 +130,7 @@ test("dashboard brand and lower Core action point to HBG chat without invented i
   assert.match(landing, /hbg-signature-metal/);
   assert.doesNotMatch(landing, /Humberto Gómez Pedro/);
   assert.match(landing, /onClick=\{\(\) => setShowCore\(true\)\}/);
-  assert.match(landing, /Habla con HBG CORE/);
+  assert.match(landing, /title: "HBG CORE"/);
 });
 
 test("HBG Core composer is multiline and mobile layout keeps it in the visible flex viewport", () => {
