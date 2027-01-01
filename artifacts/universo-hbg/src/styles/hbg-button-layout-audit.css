@@ -296,3 +296,19 @@
   height: calc(100dvh - var(--header-h)) !important;
   min-height: calc(100dvh - var(--header-h)) !important;
 }
+
+/* VIBRA has no shared top bar, so it owns the Android status-bar safe inset. */
+.hbg-vibra-pro:not(.hbg-auto-dj-standalone) {
+  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+}
+/* AUTO DJ keeps the shared header; size its workspace to the remaining viewport. */
+.hbg-vibra-pro.hbg-auto-dj-standalone {
+  height: calc(100dvh - var(--header-h) - 8px) !important;
+  min-height: calc(100dvh - var(--header-h) - 8px) !important;
+}
+@media (max-width: 800px) {
+  .hbg-vibra-pro.hbg-auto-dj-standalone {
+    height: calc(100dvh - max(var(--header-h), calc(40px + env(safe-area-inset-top, 0px)))) !important;
+    min-height: calc(100dvh - max(var(--header-h), calc(40px + env(safe-area-inset-top, 0px)))) !important;
+  }
+}
