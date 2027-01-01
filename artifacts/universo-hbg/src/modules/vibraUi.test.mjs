@@ -285,7 +285,7 @@ test("VIBRA includes legal source search and official deep links without pretend
   assert.match(catalog,/searchJamendoTracks/);
  assert.match(source,/https:\/\/open\.spotify\.com\/search/);
  assert.match(source,/https:\/\/music\.youtube\.com\/search/);
- assert.match(source, /Se abre en la app oficial; no se reproduce dentro de HBG/);
+  assert.match(source, /Los servicios externos se abren en su aplicación oficial; su reproducción no se simula dentro de HBG/);
 });
 test("VIBRA karaoke supports local LRC TXT and SRT with explicit local persistence",()=>{
  assert.match(source,/accept="\.lrc,\.txt,\.srt,text\/plain,application\/x-subrip"/);
@@ -331,13 +331,14 @@ test("VIBRA motion honors visibility and reduced motion with clean circular cove
 test("Home v4 QR card and label remove the footer chip", () => {
  const landing=readFileSync(new URL("../components/UniversoLanding.tsx",import.meta.url),"utf8");
  const homeStyles=readFileSync(new URL("../styles/owner-clean-ui.css",import.meta.url),"utf8");
+  const dashboardStyles=readFileSync(new URL("../styles/hbg-home-dashboard.css",import.meta.url),"utf8");
  assert.match(landing,/id: "restaurant", title: "QR RESTAURANT"/);
   assert.match(landing,/hbg-home-app-image/);
   assert.match(landing,/hbg-apps/);
  assert.match(landing,/Lobo Nocturno/);
  assert.match(landing,/Explorador HBG/);
  assert.doesNotMatch(landing,/hbg-home-restaurant-link/);
- assert.match(homeStyles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.match(dashboardStyles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(homeStyles,/hbg-home-app-restaurant/);
  assert.match(homeStyles,/min-width:44px!important;min-height:44px!important/);
 });
