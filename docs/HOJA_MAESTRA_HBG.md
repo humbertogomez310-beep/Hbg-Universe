@@ -100,13 +100,13 @@
 **Estado B1:** wrapper raíz `.hbg-vibra-pro` sin border/outline/box-shadow; pruebas estáticas verifican la regla y las cinco pestañas. El layout visual final en teléfono requiere evidencia OWNER.
 
 ## 7-A. HBG SMART MUSIC DISCOVERY
-- [~] HBG CORE entiende «busca música gratuita», «búscame [canción]» y consultas de canción/artista por voz.
+- [~] HBG CORE entiende «busca música gratuita», «búscame [canción]», consultas canción/artista y respuestas breves de estilo/género/época (por ejemplo «para bailar», «rock», «noventas»).
 - [~] Una búsqueda unificada consulta la biblioteca local y en paralelo los catálogos gratuitos Audius y Jamendo cuando está configurado; no muestra selectores de proveedor al usuario. Las consultas de género/actividad se normalizan a tags amplios.
 - [x] Resultados unificados con título, artista, duración y artwork disponible; deduplicación por título+artista y orden de coincidencia.
 - [x] Jamendo utiliza búsqueda de texto/tags e incluye metadatos de licencia; solo incorpora pistas CC BY o CC0 con URL de licencia y atribución. Excluye NC, ND y SA.
 - [~] Buscar no reproduce automáticamente. HBG presenta opciones; la orden «reproduce título de artista» solo inicia una coincidencia única verificada. Si hay versiones ambiguas, pide título y artista. Una orden explícita de estilo («pon música para bailar») busca en local y catálogos gratuitos; si encuentra canciones, crea una cola continua con repetición hasta que el usuario pause.
 - [x] Reutiliza el motor y la biblioteca compartidos de VIBRA; no crea un reproductor paralelo.
-- [~] Spotify y YouTube Music permanecen como enlaces oficiales externos; HBG no simula reproducción dentro de VIBRA.
+- [~] Si no hay resultados, HBG ofrece continuar con Spotify o YouTube Music mediante sus enlaces oficiales externos; no simula reproducción dentro de VIBRA ni afirma que una cuenta esté conectada.
 - [ ] Typecheck, suite, CI del SHA final y validación OWNER en Preview/dispositivo pendientes.
 
 **Límites actuales:** Audius se consulta mediante su API oficial; el uso de la API y las pistas está sujeto a sus API Terms y Open Music License, que el OWNER debe revisar/aceptar antes de Production. Jamendo requiere un client_id de lectura gratuito configurado como VITE_JAMENDO_CLIENT_ID o en la preferencia local ya existente. Se admiten únicamente licencias CC BY/CC0 en Jamendo. La disponibilidad depende de la API, red y derechos de reproducción; los fallos parciales no descartan resultados de las demás fuentes.
