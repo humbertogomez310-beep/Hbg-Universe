@@ -110,6 +110,15 @@ interface AutoDjSessionCheckpoint {
   wasPlaying: boolean;
 }
 
+interface AndroidDeviceScanSummary {
+  status: "completed" | "permission-denied" | "unsupported" | "busy" | "failed";
+  imported: number;
+  alreadyRegistered: number;
+  exactDuplicates: number;
+  failed: number;
+  total: number;
+}
+
 interface DuplicateGroup {
   id: string;
   trackIds: string[];
@@ -542,6 +551,7 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
   const currentUrlRef = useRef<string | null>(null);
   const deviceScanDirectoryInputRef = useRef<HTMLInputElement>(null);
   const pendingAndroidScanRef = useRef(false);
+  const pendingAndroidScanResolveRef = useRef<((summary: AndroidDeviceScanSummary) => void) | null>(null);
   const androidScanInProgressRef = useRef(false);
   const startAndroidDeviceScanRef = useRef<(() => void) | null>(null);
   const progressRafRef = useRef<number | null>(null);
@@ -1225,6 +1235,10 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
       } else {
         pendingAndroidScanRef.current = false;
         setDeviceScanStatus("PERMISO DE AUDIO NO CONCEDIDO · LA BIBLIOTECA NO SE MODIFICÓ.");
+        pendingAndroidScanResolveRef.current?.({
+          status: "permission-denied", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 0, total: tracksRef.current.length,
+        });
+        pendingAndroidScanResolveRef.current = null;
       }
     };
     window.addEventListener("hbg:audio-permission", onPermission);
@@ -2624,6 +2638,15 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         }
         return result(true, { enabled, autoDj: enabled, view: enabled ? "dj" : "player" });
       }),
+      hbgCore.registerAction("music.scanLibrary", async () => {
+        setView("library");
+        const summary = await startAndroidDeviceScan();
+        if (summary.status === "completed") return result(true, summary);
+        if (summary.status === "busy") return result(true, summary);
+        if (summary.status === "permission-denied") return result(false, summary, "No concediste el permiso de audio. No se accedió a tu música.");
+        if (summary.status === "unsupported") return result(false, summary, "El escaneo completo del dispositivo requiere la aplicación Android. En navegador puedes importar archivos manualmente.");
+        return result(false, summary, "No se pudo completar el escaneo de música. Revisa el permiso y vuelve a intentarlo.");
+      }),
       hbgCore.registerAction("music.search", async (payload) => {
         const rawQuery = String(payload?.query ?? "").trim();
         const query = normalizeMusicText(rawQuery);
@@ -3208,39 +3231,65 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
     }
   };
 
-  const startAndroidDeviceScan = async () => {
-    if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) return;
+  const startAndroidDeviceScan = async (): Promise<AndroidDeviceScanSummary> => {
+    const finish = (summary: AndroidDeviceScanSummary) => {
+      hbgCore.setContext("music.libraryScanSummary", summary);
+      pendingAndroidScanResolveRef.current?.(summary);
+      pendingAndroidScanResolveRef.current = null;
+      return summary;
+    };
+    if (androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")) {
+      return { status: "busy", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 0, total: tracksRef.current.length };
+    }
     const bridge = getAndroidBridge();
     if (!bridge) {
       setDeviceScanStatus("ESCANEO COMPLETO DEL DISPOSITIVO NO DISPONIBLE EN PWA. INSTALA LA APP ANDROID PARA USAR MEDIASTORE.");
-      return;
+      return { status: "unsupported", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 0, total: tracksRef.current.length };
     }
     if (!bridge.hasAudioPermission()) {
       pendingAndroidScanRef.current = true;
       setDeviceScanStatus("ESPERANDO AUTORIZACIÓN DE AUDIO DEL SISTEMA…");
-      bridge.requestAudioPermission();
-      return;
+      const permissionResult = new Promise<AndroidDeviceScanSummary>((resolve) => {
+        pendingAndroidScanResolveRef.current = resolve;
+      });
+      try {
+        bridge.requestAudioPermission();
+      } catch {
+        pendingAndroidScanRef.current = false;
+        return finish({ status: "failed", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 0, total: tracksRef.current.length });
+      }
+      return permissionResult;
     }
 
     androidScanInProgressRef.current = true;
     setDeviceScanStatus("PREPARANDO ESCANEO DEL DISPOSITIVO…");
     try {
-      const result = await importAndroidAudioLibrary((processed, total) => {
+      const importResult = await importAndroidAudioLibrary((processed, total) => {
         setDeviceScanStatus(`ESCANEANDO DISPOSITIVO · ${processed}/${total} ARCHIVOS`);
       });
       const refreshed = (await getAllTrackMeta()).sort((left, right) => left.importedAt - right.importedAt);
+      tracksRef.current = refreshed;
       setTracks(refreshed);
-      setImportMsg(result.imported.length
-        ? `✓ ${result.imported.length} canciones nuevas incorporadas desde el dispositivo.`
+      setImportMsg(importResult.imported.length
+        ? `✓ ${importResult.imported.length} canciones nuevas incorporadas desde el dispositivo.`
         : "✓ Biblioteca del dispositivo revisada; no hay canciones nuevas para importar.");
       setDeviceScanStatus(
-        "ESCANEO TERMINADO · " + result.imported.length + " NUEVAS · " +
-        result.exactDuplicates + " DUPLICADAS · " + result.alreadyRegistered + " YA REGISTRADAS · " +
-                result.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
+        "ESCANEO TERMINADO · " + importResult.imported.length + " NUEVAS · " +
+        importResult.exactDuplicates + " DUPLICADAS · " + importResult.alreadyRegistered + " YA REGISTRADAS · " +
+        importResult.failed + " ERRORES · LOS ORIGINALES SIGUEN INTACTOS."
       );
+      return finish({
+        status: "completed",
+        imported: importResult.imported.length,
+        alreadyRegistered: importResult.alreadyRegistered,
+        exactDuplicates: importResult.exactDuplicates,
+        failed: importResult.failed,
+        total: refreshed.length,
+      });
     } catch (cause) {
       setDeviceScanStatus("ESCANEO INTERRUMPIDO · REVISA EL PERMISO O EL ESPACIO DISPONIBLE.");
       setError(cause instanceof Error ? cause.message : "No se pudo escanear el audio del dispositivo.");
+      return finish({ status: "failed", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 1, total: tracksRef.current.length });
     } finally {
       androidScanInProgressRef.current = false;
     }
