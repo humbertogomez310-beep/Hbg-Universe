@@ -121,3 +121,40 @@ test("pending HBG actions can be cancelled explicitly", async () => {
   assert.equal(result.success, false);
   assert.equal(result.code, "ACTION_CANCELLED");
 });
+
+
+test("external AbortSignal cancels an action waiting for a lazy handler", async () => {
+  const processor = new HBGRequestProcessor(1000);
+  const controller = new AbortController();
+  const pending = processor.dispatchAction("music.next", undefined, { signal: controller.signal });
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.success, false);
+  assert.equal(result.code, "ACTION_CANCELLED");
+  assert.equal(processor.getPendingRequests().length, 0);
+});
+
+test("external AbortSignal reaches an active handler and waits for its cancellation result", async () => {
+  const processor = new HBGRequestProcessor();
+  const controller = new AbortController();
+  let receivedSignal;
+  processor.registerAction("music.pause", (_payload, context) => {
+    receivedSignal = context.signal;
+    return new Promise((resolve) => {
+      context.signal.addEventListener("abort", () => resolve({
+        success: false,
+        code: "ACTION_CANCELLED",
+        error: "Handler stopped.",
+      }), { once: true });
+    });
+  });
+  const pending = processor.dispatchAction("music.pause", undefined, {
+    signal: controller.signal,
+    executionTimeoutMs: 1000,
+  });
+  await Promise.resolve();
+  controller.abort();
+  const result = await pending;
+  assert.equal(receivedSignal.aborted, true);
+  assert.equal(result.code, "ACTION_CANCELLED");
+});

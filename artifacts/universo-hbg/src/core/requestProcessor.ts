@@ -13,6 +13,7 @@ interface PendingAction extends HBGPendingRequest {
   options?: HBGDispatchOptions;
   resolve: (result: HBGActionResult) => void;
   timer?: ReturnType<typeof setTimeout>;
+  abortListener?: () => void;
 }
 
 interface ActiveAction {
@@ -70,6 +71,14 @@ export class HBGRequestProcessor {
     options?: HBGDispatchOptions,
   ): Promise<HBGActionResult> {
     const id = requestId();
+    if (options?.signal?.aborted) {
+      return {
+        success: false,
+        error: "La acción fue cancelada antes de comenzar.",
+        code: "ACTION_CANCELLED",
+        requestId: id,
+      };
+    }
     const handler = this.handlers.get(name);
     if (handler) return this.invoke(handler, payload, id, options);
 
@@ -105,6 +114,21 @@ export class HBGRequestProcessor {
         }, timeoutMs);
       }
       this.pending.push(pending);
+      if (options?.signal) {
+        const abortListener = () => {
+          if (pending.timer) clearTimeout(pending.timer);
+          this.removePending(id);
+          resolve({
+            success: false,
+            error: "La acción fue cancelada mientras esperaba que la aplicación estuviera lista.",
+            code: "ACTION_CANCELLED",
+            requestId: id,
+          });
+        };
+        pending.abortListener = abortListener;
+        options.signal.addEventListener("abort", abortListener, { once: true });
+        if (options.signal.aborted) abortListener();
+      }
     });
   }
 
@@ -154,9 +178,22 @@ export class HBGRequestProcessor {
     id: string,
     options?: HBGDispatchOptions,
   ): Promise<HBGActionResult> {
+    if (options?.signal?.aborted) {
+      return Promise.resolve({
+        success: false,
+        error: "La acción fue cancelada antes de comenzar.",
+        code: "ACTION_CANCELLED",
+        requestId: id,
+      });
+    }
     const controller = new AbortController();
+    const externalAbortListener = () => {
+      if (!controller.signal.aborted) controller.abort();
+    };
+    options?.signal?.addEventListener("abort", externalAbortListener, { once: true });
     const executionTimeoutMs = options?.executionTimeoutMs ?? DEFAULT_EXECUTION_TIMEOUT_MS;
     if (!Number.isInteger(executionTimeoutMs) || executionTimeoutMs < 0) {
+      options?.signal?.removeEventListener("abort", externalAbortListener);
       return Promise.resolve({
         success: false,
         error: "El límite de ejecución de la acción no es válido.",
@@ -172,6 +209,7 @@ export class HBGRequestProcessor {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
+        options?.signal?.removeEventListener("abort", externalAbortListener);
         this.active.delete(id);
         resolve({ ...result, requestId: id });
       };
@@ -204,7 +242,13 @@ export class HBGRequestProcessor {
 
       const context: HBGActionContext = { requestId: id, signal: controller.signal };
       Promise.resolve()
-        .then(() => handler(payload, context))
+        .then(() => controller.signal.aborted
+          ? {
+              success: false,
+              error: "La acción fue cancelada antes de que el handler comenzara.",
+              code: "ACTION_CANCELLED",
+            }
+          : handler(payload, context))
         .then((result) => {
           if (!result || typeof result.success !== "boolean") {
             throw new HBGError(
@@ -239,6 +283,9 @@ export class HBGRequestProcessor {
         continue;
       }
       if (action.timer) clearTimeout(action.timer);
+      if (action.abortListener && action.options?.signal) {
+        action.options.signal.removeEventListener("abort", action.abortListener);
+      }
       void this.invoke(handler, action.payload, action.requestId, action.options)
         .then(action.resolve);
     }
@@ -246,7 +293,11 @@ export class HBGRequestProcessor {
   }
 
   private removePending(id: string): void {
-    this.pending = this.pending.filter((action) => action.requestId !== id);
+    const action = this.pending.find((item) => item.requestId === id);
+    if (action?.abortListener && action.options?.signal) {
+      action.options.signal.removeEventListener("abort", action.abortListener);
+    }
+    this.pending = this.pending.filter((item) => item.requestId !== id);
   }
 
   private notifyActionSubscribers(): void {

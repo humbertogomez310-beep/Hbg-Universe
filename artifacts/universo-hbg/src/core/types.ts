@@ -79,6 +79,8 @@ export interface HBGDispatchOptions {
   timeoutMs?: number;
   /** Maximum handler execution time. Defaults to 30 seconds. */
   executionTimeoutMs?: number;
+  /** Abort pending discovery or request cancellation of an active handler. */
+  signal?: AbortSignal;
 }
 
 export interface HBGPendingRequest {
@@ -152,6 +154,11 @@ export interface HBGWorkflowStep {
   /** Exact shared-context keys this step is allowed to read; defaults to none. */
   contextKeys?: string[];
   options?: HBGDispatchOptions;
+}
+
+export interface HBGWorkflowOptions {
+  /** Cancels the active step and prevents subsequent workflow steps from starting. */
+  signal?: AbortSignal;
 }
 
 export interface HBGWorkflowResult {

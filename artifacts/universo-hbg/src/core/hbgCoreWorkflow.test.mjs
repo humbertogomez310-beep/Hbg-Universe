@@ -160,3 +160,63 @@ test("HBG Core treats prototype-sensitive workflow step IDs as ordinary data", a
   assert.equal(Object.prototype.polluted, undefined);
 });
 
+
+
+test("HBG Core cancellation stops an active workflow step and preserves completed results", async () => {
+  const core = new HBGCore();
+  const controller = new AbortController();
+  let laterStepRan = false;
+  core.registerAction("music.search", () => ({ success: true, data: { trackId: "track-1" } }));
+  core.registerAction("music.playTrack", (_payload, context) => new Promise((resolve) => {
+    context.signal.addEventListener("abort", () => resolve({
+      success: false,
+      code: "ACTION_CANCELLED",
+      error: "Playback cancelled.",
+    }), { once: true });
+  }));
+  core.registerAction("music.next", () => {
+    laterStepRan = true;
+    return { success: true };
+  });
+
+  const workflowPromise = core.dispatchWorkflow([
+    { id: "find", action: "music.search" },
+    { id: "play", action: "music.playTrack" },
+    { id: "next", action: "music.next" },
+  ], { signal: controller.signal });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  controller.abort();
+  const workflow = await workflowPromise;
+
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.code, "WORKFLOW_CANCELLED");
+  assert.equal(workflow.failedStep, "play");
+  assert.equal(workflow.results.find.success, true);
+  assert.equal(workflow.results.play.code, "ACTION_CANCELLED");
+  assert.equal(laterStepRan, false);
+});
+
+test("HBG Core does not automatically retry failed cross-engine side effects", async () => {
+  const core = new HBGCore();
+  let attempts = 0;
+  let laterStepRan = false;
+  core.registerAction("music.favorite", () => {
+    attempts += 1;
+    return { success: false, code: "TEMPORARY_FAILURE", error: "Try again later." };
+  });
+  core.registerAction("music.next", () => {
+    laterStepRan = true;
+    return { success: true };
+  });
+
+  const workflow = await core.dispatchWorkflow([
+    { id: "favorite", action: "music.favorite" },
+    { id: "next", action: "music.next" },
+  ]);
+
+  assert.equal(workflow.success, false);
+  assert.equal(workflow.failedStep, "favorite");
+  assert.equal(workflow.results.favorite.code, "TEMPORARY_FAILURE");
+  assert.equal(attempts, 1);
+  assert.equal(laterStepRan, false);
+});

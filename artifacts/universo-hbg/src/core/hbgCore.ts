@@ -16,6 +16,7 @@ import type {
   HBGWorkflowContext,
   HBGWorkflowStep,
   HBGWorkflowResult,
+  HBGWorkflowOptions,
   HBGDispatchOptions,
   HBGMemorySubscriber,
   HBGModuleCapability,
@@ -37,6 +38,7 @@ export type {
   HBGWorkflowContext,
   HBGWorkflowStep,
   HBGWorkflowResult,
+  HBGWorkflowOptions,
   HBGModuleCapability,
   HBGPlayerState,
   HBGPendingRequest,
@@ -287,7 +289,10 @@ export class HBGCore implements HBGActionRouter {
    * Side effects from completed steps are not rolled back.
    * A failed step stops the workflow and returns all completed step results.
    */
-  async dispatchWorkflow(steps: HBGWorkflowStep[]): Promise<HBGWorkflowResult> {
+  async dispatchWorkflow(
+    steps: HBGWorkflowStep[],
+    options?: HBGWorkflowOptions,
+  ): Promise<HBGWorkflowResult> {
     const workflowId = typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
       : `hbg-workflow-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -323,6 +328,20 @@ export class HBGCore implements HBGActionRouter {
     }
 
     for (const step of steps) {
+      if (options?.signal?.aborted) {
+        const failure: HBGWorkflowResult = {
+          success: false,
+          workflowId,
+          results,
+          failedStep: step.id,
+          code: "WORKFLOW_CANCELLED",
+          error: `El flujo se canceló antes de iniciar el paso "${step.id}".`,
+        };
+        this.events.publish(HBG_CORE_EVENTS.WORKFLOW_FAILED, {
+          workflowId, failedStep: step.id, code: failure.code,
+        });
+        return failure;
+      }
       const context: HBGWorkflowContext = {
         workflowId,
         results: Object.freeze({ ...results }),
@@ -352,7 +371,10 @@ export class HBGCore implements HBGActionRouter {
 
       let result: HBGActionResult;
       try {
-        result = await this.dispatchAction(step.action, payload, step.options);
+        result = await this.dispatchAction(step.action, payload, {
+          ...step.options,
+          ...(options?.signal ? { signal: options.signal } : {}),
+        });
       } catch {
         result = {
           success: false,
@@ -367,8 +389,12 @@ export class HBGCore implements HBGActionRouter {
           workflowId,
           results,
           failedStep: step.id,
-          code: result.code ?? "WORKFLOW_STEP_FAILED",
-          error: `El flujo se detuvo en el paso "${step.id}".`,
+          code: options?.signal?.aborted && result.code === "ACTION_CANCELLED"
+            ? "WORKFLOW_CANCELLED"
+            : result.code ?? "WORKFLOW_STEP_FAILED",
+          error: options?.signal?.aborted
+            ? `El flujo se canceló durante el paso "${step.id}".`
+            : `El flujo se detuvo en el paso "${step.id}".`,
         };
         this.events.publish(HBG_CORE_EVENTS.WORKFLOW_FAILED, {
           workflowId, failedStep: step.id, code: failure.code,
