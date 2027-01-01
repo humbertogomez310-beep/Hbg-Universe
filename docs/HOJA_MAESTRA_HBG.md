@@ -1,5 +1,5 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v7 · **Fecha de revisión:** T13-A — Home inicial, navegación responsive y XP persistente
+**Versión:** v8 · **Fecha de revisión:** 2027-01-01 — Fase 3 T8/T9, navegación Android y volumen multimedia
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
 **Commit de aplicación v6:** `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`.
 **Evidencia:** CI [#52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185) y APK debug [#52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204) completados en ese SHA. Pruebas físicas y capturas OWNER pendientes.
@@ -223,3 +223,40 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - PR #240 stays Draft and unmerged. Await literal OWNER approval: `APRUEBO UI Y CIERRE: [SHA]`.
 
 **Versión actual: v5.**
+
+
+## 17. FASE 3 — T8/T9 · CHECKPOINT 2027-01-01
+
+**Estado:** Fase 3 iniciada. Primer bloque T8/T9 implementado en la rama autorizada; no equivale al cierre de la fase.
+
+### T8 — Voz, memoria y experiencia unificada
+- [x] Consola global de voz permanece montada desde Shell, no depende del módulo activo.
+- [x] Manos Libres conserva activación explícita; no se inicia escucha automática al arrancar.
+- [x] Android conserva el servicio nativo de reconocimiento offline y controles de pausa/reanudación; el reconocimiento depende de compatibilidad y modelo local instalado.
+- [x] La memoria HBG CORE mantiene persistencia local y sincronización remota detrás de flags y consentimiento explícito; no se fusionan los almacenes privados de INSTINTO ni TERMINADOR.
+- [x] Se verificó el límite de autoridad: el contexto de memoria no otorga roles ni permisos.
+- [~] La prueba real de micrófono, pantalla bloqueada, permisos, continuidad al navegar y sincronización entre dispositivos sigue pendiente en hardware real.
+
+### T9 — Aplicación principal, diseño y navegación
+- [x] Shell escribe entradas de historial SPA al cambiar de módulo.
+- [x] El evento `popstate` devuelve la navegación a la vista anterior; una entrada inválida vuelve a Home.
+- [x] El historial vuelve a aplicar el gate OWNER: una entrada histórica de TERMINADOR no monta el módulo si la sesión no está confirmada.
+- [x] Android mantiene su manejo nativo de Back mediante `WebView.canGoBack()`; el historial SPA permite que el botón físico recorra los módulos antes de cerrar la actividad.
+- [x] Android asigna las teclas físicas de volumen a `AudioManager.STREAM_MUSIC`, para controlar reproducción multimedia y no el volumen de llamada.
+- [x] Se agregaron pruebas de regresión estáticas para historial, gate OWNER y stream multimedia.
+
+### Evidencia de CI y APK
+- **SHA de código validado:** `3d5a5fa04999e14770d0845aedf07acc2bbdae1d`.
+- **HBG Universe CI:** run [53216187248](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53216187248), completado con éxito.
+- **Pruebas de aplicación:** 647 aprobadas, 0 fallidas.
+- **Typecheck, build de producción y build PWA:** aprobados.
+- **Android APK:** run [53216187041](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53216187041), completado con éxito; pruebas Android y empaquetado APK aprobados.
+- **Artefacto APK:** ID `18431359251`, disponible en el run de Android. Es un APK debug para pruebas, no una publicación de producción.
+- **Vercel:** el check externo reportó límite de cuota `build-rate-limit`; no es un fallo de CI ni se intentó eludirlo.
+- **Prueba física:** pendiente. La compilación y los tests automatizados no certifican el comportamiento en Samsung Galaxy A05s ni en otros dispositivos.
+
+### Límites y continuidad
+- La Fase 2 permanece **en curso** en `docs/HBG-ORCHESTRATION-PHASE-2.md`: el CI verde no sustituye los criterios pendientes de contratos, cancelación, timeout, reintentos y límites de memoria/orquestación.
+- Fase 3 continúa con pruebas E2E de voz/memoria, validación física de Back/volumen, navegación táctil y auditoría responsive de Home y módulos.
+- PR #240 permanece Draft y sin fusionar. No se ha desplegado ni publicado producción.
+- No se modificaron HBG Authority, roles/guards, credenciales, Neon compartido ni Render.
