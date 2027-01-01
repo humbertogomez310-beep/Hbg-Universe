@@ -98,3 +98,18 @@ test("Audius search filters tracks explicitly marked non-streamable", async () =
   }), { status: 200 }));
   assert.deepEqual(tracks.map((track) => track.id), ["public"]);
 });
+
+
+test("Audius automatic playback excludes tracks gated behind access requirements", async () => {
+  const tracks = await searchAudiusTracks("corridos", async () => new Response(JSON.stringify({
+    data: [
+      { id: "open", title: "Open Corrido", duration: 120, is_streamable: true, is_stream_gated: false, user: { name: "Artist" } },
+      { id: "gated", title: "Gated Corrido", duration: 120, is_streamable: true, is_stream_gated: true, user: { name: "Artist" } },
+    ],
+  }), { status: 200 }));
+  assert.deepEqual(tracks.map((track) => track.id), ["open"]);
+});
+
+test("corridos styles are preserved as free-catalog discovery terms", () => {
+  assert.equal(normalizeMusicDiscoveryQuery("corridos tumbados"), "corridos tumbados");
+});
