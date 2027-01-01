@@ -38,7 +38,7 @@ import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStore
 import { VibraDjMixEngine } from "./djMixEngine";
 import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";
-import { searchAudiusTracks, searchJamendoTracks, type VIBRASourceTrack } from "./musicSources";
+import { searchFreeMusicCatalog, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 import { VoiceCommandBar } from "../voice/VoiceCommandBar";
@@ -456,12 +456,12 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
   const [relaxScene, setRelaxScene] = useState("OCÉANO");
   const [lyricLines, setLyricLines] = useState<KaraokeLyricLine[]>([]);
   const [lyricsStatus, setLyricsStatus] = useState("Importa una letra .LRC para activar el karaoke local.");
-  const [sourceProvider, setSourceProvider] = useState<"local" | "audius" | "jamendo" | "soundcloud" | "streaming">("local");
   const [sourceQuery, setSourceQuery] = useState("");
   const [sourceResults, setSourceResults] = useState<VIBRASourceTrack[]>([]);
+  const [smartSearchLocalResults, setSmartSearchLocalResults] = useState<TrackMeta[]>([]);
   const [sourceLoading, setSourceLoading] = useState(false);
-  const [sourceStatus, setSourceStatus] = useState("Elige una fuente legal para buscar música.");
-  const [jamendoClientId, setJamendoClientId] = useState(() => readStoredValue("hbg_vibra_jamendo_client_id") ?? "");
+  const [sourceStatus, setSourceStatus] = useState("Busca una canción, artista o estilo. HBG consultará tu biblioteca y los catálogos gratuitos disponibles.");
+  const [jamendoClientId] = useState(() => readStoredValue("hbg_vibra_jamendo_client_id") ?? import.meta.env.VITE_JAMENDO_CLIENT_ID ?? "");
   const [karaokePlaybackRate, setKaraokePlaybackRate] = useState(1);
   const [karaokeRepeatEnabled, setKaraokeRepeatEnabled] = useState(false);
   const [karaokeDuet, setKaraokeDuet] = useState(false);
@@ -968,25 +968,28 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
   };
   const searchMusicSource = async () => {
     const query = sourceQuery.trim();
-    if (!query) { setSourceStatus("Escribe canción o artista para buscar."); return; }
-    if (sourceProvider !== "audius" && sourceProvider !== "jamendo") {
-      setSourceStatus(sourceProvider === "soundcloud"
-        ? "SoundCloud permanece como enlace externo; la API oficial requiere aprobación de la aplicación."
-        : sourceProvider === "streaming"
-          ? "Spotify y YouTube Music se abren en sus aplicaciones oficiales; no reproducen dentro de VIBRA."
-          : "La biblioteca local se gestiona desde Biblioteca.");
-      setSourceResults([]);
-      return;
-    }
+    if (!query) { setSourceStatus("Dime el nombre de una canción, artista o estilo musical."); return; }
     setSourceLoading(true);
-    setSourceStatus("Buscando catálogo…");
+    setSourceStatus("Buscando en tu biblioteca y en los catálogos gratuitos disponibles…");
     try {
-      const results = sourceProvider === "audius" ? await searchAudiusTracks(query) : await searchJamendoTracks(query, jamendoClientId);
-      setSourceResults(results);
-      setSourceStatus(results.length ? String(results.length) + " resultados disponibles · selecciona añadir y reproducir." : "No hay resultados para esa búsqueda.");
+      const local = tracksRef.current.filter((track) =>
+        normalizeMusicText(`${track.title} ${track.artist} ${track.album}`).includes(normalizeMusicText(query))
+      );
+      const catalog = await searchFreeMusicCatalog(query, jamendoClientId);
+      setSmartSearchLocalResults(local);
+      setSourceResults(catalog.tracks);
+      const notices = [
+        catalog.unavailableSources.length ? "Algunas fuentes todavía no están configuradas." : "",
+        catalog.errors.length ? "Una fuente no respondió; conservé los resultados de las demás." : "",
+      ].filter(Boolean);
+      const count = local.length + catalog.tracks.length;
+      setSourceStatus(count
+        ? `${count} resultados encontrados${notices.length ? ". " + notices.join(" ") : "."} Elige una canción para reproducir.`
+        : `No encontré coincidencias. Prueba otro título, artista o estilo.${notices.length ? " " + notices.join(" ") : ""}`);
     } catch (cause) {
+      setSmartSearchLocalResults([]);
       setSourceResults([]);
-      setSourceStatus(cause instanceof Error ? cause.message : "La fuente no respondió.");
+      setSourceStatus(cause instanceof Error ? cause.message : "No se pudo completar la búsqueda musical.");
     } finally { setSourceLoading(false); }
   };
 
@@ -2563,25 +2566,77 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         }
         return result(true, { enabled, autoDj: enabled, view: enabled ? "dj" : "player" });
       }),
-      hbgCore.registerAction("music.search", (payload) => {
-        const query = normalizeMusicText(String(payload?.query ?? ""));
-        if (!query) return result(false, undefined, "Escribe el nombre de una canción, artista o álbum.");
-        const matches = tracks.filter((t) => normalizeMusicText(`${t.title} ${t.artist} ${t.album}`).includes(query));
-        hbgCore.setContext("music.searchResults", matches);
-        return result(true, { query, results: matches });
+      hbgCore.registerAction("music.search", async (payload) => {
+        const rawQuery = String(payload?.query ?? "").trim();
+        const query = normalizeMusicText(rawQuery);
+        setView("sources");
+        setSourceQuery(rawQuery);
+        if (!query) {
+          setSmartSearchLocalResults([]);
+          setSourceResults([]);
+          setSourceStatus("¿Qué tipo de música quieres encontrar? Dime una canción, artista, género o ambiente.");
+          hbgCore.setContext("music.searchResults", []);
+          return result(true, { query: "", count: 0, results: [] });
+        }
+
+        const localMatches = tracksRef.current.filter((track) =>
+          normalizeMusicText(`${track.title} ${track.artist} ${track.album}`).includes(query)
+        );
+        const catalog = await searchFreeMusicCatalog(rawQuery, jamendoClientId);
+        const remoteMatches: TrackMeta[] = catalog.tracks.map((track) => ({
+          id: `source:${track.source}:${track.id}`,
+          title: track.title,
+          artist: track.artist,
+          album: track.source === "audius" ? "Audius" : "Jamendo",
+          duration: track.duration,
+          size: 0,
+          type: "audio/mpeg",
+          importedAt: Date.now(),
+          source: track.source,
+          streamUrl: track.streamUrl,
+          externalUrl: track.externalUrl,
+          licenseUrl: track.licenseUrl,
+          artworkUrl: track.artworkUrl,
+        }));
+        const combined = [...localMatches];
+        const seen = new Set(localMatches.map((track) => normalizeMusicText(track.title + "|" + track.artist)));
+        for (const track of remoteMatches) {
+          const key = normalizeMusicText(track.title + "|" + track.artist);
+          if (!seen.has(key)) { combined.push(track); seen.add(key); }
+        }
+        setSmartSearchLocalResults(localMatches);
+        setSourceResults(catalog.tracks.filter((track) =>
+          !localMatches.some((local) => normalizeMusicText(local.title + "|" + local.artist) === normalizeMusicText(track.title + "|" + track.artist))
+        ));
+        const notice = catalog.errors.length
+          ? " Una fuente no respondió; mantuve los resultados de las demás."
+          : catalog.unavailableSources.length
+            ? " Algunos catálogos no están configurados todavía."
+            : "";
+        setSourceStatus(combined.length
+          ? `${combined.length} coincidencias encontradas. Elige una canción o dime el título y el artista.${notice}`
+          : `No encontré coincidencias en tu biblioteca ni en los catálogos gratuitos disponibles.${notice}`);
+        hbgCore.setContext("music.searchResults", combined);
+        return result(true, { query: rawQuery, count: combined.length, results: combined, partial: catalog.errors.length > 0 });
       }),
       registerCancellableAction("music.playTrack", async (payload) => {
         const requested = String(payload?.id ?? "");
         const index = Number(payload?.index);
         const context = hbgCore.getContext<TrackMeta[]>("music.searchResults") ?? [];
-        const track = requested
-          ? tracks.find((t) => t.id === requested)
+        let track = requested
+          ? tracksRef.current.find((t) => t.id === requested) ?? context.find((t) => t.id === requested)
           : Number.isInteger(index) ? context[index - 1] : undefined;
-        if (!track) return result(false, undefined, "No encontré esa canción en la biblioteca");
+        if (!track) return result(false, undefined, "No encontré esa canción en los resultados.");
+        if (!tracksRef.current.some((item) => item.id === track!.id)) {
+          await saveTrackMeta(track);
+          const next = [...tracksRef.current.filter((item) => item.id !== track!.id), track];
+          tracksRef.current = next;
+          setTracks(next);
+        }
         const playing = await playTrack(track.id);
         return playing
           ? result(true, { track, isPlaying: true })
-          : result(false, undefined, "No se pudo iniciar la canción");
+          : result(false, undefined, "No se pudo iniciar la canción. Comprueba la conexión o disponibilidad de la fuente.");
       }),
       hbgCore.registerAction("music.volume", (payload) => {
         // An empty payload is a read-only query used by global voice controls.
@@ -3858,30 +3913,29 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
       )}
 
       {view === "sources" && (
-        <section className="hbg-card vibra-source-screen" aria-label="Fuentes musicales legales">
-          <header className="vibra-screen-header"><div><small>CATÁLOGOS Y REPRODUCCIÓN LOCAL</small><h2>Fuentes musicales</h2><p>Local, Audius, Jamendo y enlaces oficiales. VIBRA no simula audio: muestra resultados reales o explica la disponibilidad.</p></div></header>
-          <div className="vibra-source-tabs" role="group" aria-label="Seleccionar fuente musical">
-            {(["local","audius","jamendo","soundcloud","streaming"] as const).map((provider) => <button type="button" key={provider} aria-pressed={sourceProvider===provider} className={sourceProvider===provider?"is-active":""} onClick={() => {setSourceProvider(provider);setSourceResults([]);setSourceStatus(provider==="local"?"La música local está en Biblioteca.":"Fuente seleccionada.");}}>
-              {provider==="local"?"LOCAL":provider==="audius"?"AUDIUS":provider==="jamendo"?"JAMENDO":provider==="soundcloud"?"SOUNDCLOUD":"STREAMING"}
-            </button>)}
-          </div>
-          {sourceProvider === "jamendo" && <label className="vibra-source-client-id">Jamendo client_id (público de lectura)
-            <input className="hbg-input" value={jamendoClientId} onChange={(event) => {setJamendoClientId(event.target.value);writeStoredValue("hbg_vibra_jamendo_client_id",event.target.value);}} placeholder="Configura tu client_id de Jamendo" aria-label="Jamendo client ID"/>
-            <small>Jamendo requiere un client_id obtenido por el desarrollador; se guarda localmente en este dispositivo. No se crea cuenta ni se envía a HBG.</small>
-          </label>}
-          {sourceProvider==="local" ? <div className="vibra-source-empty"><strong>Biblioteca local</strong><p>Los archivos del usuario se reproducen desde IndexedDB, con cola, Auto DJ, análisis local y letras asociadas.</p><button type="button" className="hbg-btn hbg-btn-primary" onClick={() => setView("library")}>ABRIR BIBLIOTECA</button></div> :
-          sourceProvider==="soundcloud" ? <div className="vibra-source-empty"><strong>SoundCloud · enlace externo</strong><p>La API oficial necesita aprobación de la aplicación. VIBRA no usa API no autorizada ni extrae audio.</p><a className="hbg-btn hbg-btn-primary" href={"https://soundcloud.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR BÚSQUEDA OFICIAL</a></div> :
-          sourceProvider==="streaming" ? <div className="vibra-source-empty"><strong>Streaming · deep links oficiales</strong><p>Se abre en la app oficial; no se reproduce dentro de HBG.</p><div className="vibra-source-deep-links"><a className="hbg-btn hbg-btn-primary" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN SPOTIFY</a><a className="hbg-btn hbg-btn-ghost" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">ABRIR EN YOUTUBE MUSIC</a></div></div> :
+        <section className="hbg-card vibra-source-screen" aria-label="Búsqueda musical inteligente">
+          <header className="vibra-screen-header"><div><small>HBG SMART MUSIC DISCOVERY</small><h2>Descubrir música</h2><p>HBG busca en tu biblioteca y consulta automáticamente los catálogos gratuitos compatibles. No necesitas elegir sitios ni proveedores.</p></div></header>
           <div className="vibra-source-search">
-            <label>Buscar canciones o artistas<input className="hbg-input" value={sourceQuery} onChange={(event)=>setSourceQuery(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter")void searchMusicSource();}} placeholder="Canción, artista, mood…" aria-label="Buscar catálogo musical"/></label>
-            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void searchMusicSource()} disabled={sourceLoading||!sourceQuery.trim()}>{sourceLoading?"BUSCANDO…":"BUSCAR CATÁLOGO"}</button>
-          </div>}
+            <label>¿Qué quieres escuchar?<input className="hbg-input" value={sourceQuery} onChange={(event)=>setSourceQuery(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter")void searchMusicSource();}} placeholder="Canción, artista, género o ambiente…" aria-label="Buscar música"/></label>
+            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void searchMusicSource()} disabled={sourceLoading||!sourceQuery.trim()}>{sourceLoading?"BUSCANDO…":"BUSCAR MÚSICA"}</button>
+          </div>
           <p className="vibra-source-status" role="status" aria-live="polite">{sourceStatus}</p>
-          {sourceResults.length>0 && <div className="vibra-source-results">{sourceResults.map((track)=><article className="vibra-source-result" key={track.source+":"+track.id}>
-            {track.artworkUrl?<img src={track.artworkUrl} alt={"Portada de "+track.title} loading="lazy"/>:<span className="vibra-source-cover" aria-hidden="true">♫</span>}
-            <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)} · {track.source.toUpperCase()}</small>{track.licenseUrl&&<a href={track.licenseUrl} target="_blank" rel="noreferrer">Ver licencia CC</a>}</div>
-            <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void addAndPlaySourceTrack(track)}>AÑADIR Y REPRODUCIR</button>
-          </article>)}</div>}
+          {smartSearchLocalResults.length>0 && <div className="vibra-source-results" aria-label="Coincidencias en tu biblioteca">
+            <strong>Tu biblioteca</strong>
+            {smartSearchLocalResults.map((track)=><article className="vibra-source-result" key={"local:"+track.id}>
+              <span className="vibra-source-cover" aria-hidden="true">♫</span>
+              <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)}</small></div>
+              <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void playTrack(track.id)}>REPRODUCIR</button>
+            </article>)}
+          </div>}
+          {sourceResults.length>0 && <div className="vibra-source-results" aria-label="Resultados de catálogos gratuitos">
+            <strong>Más resultados</strong>
+            {sourceResults.map((track)=><article className="vibra-source-result" key={track.source+":"+track.id}>
+              {track.artworkUrl?<img src={track.artworkUrl} alt={"Portada de "+track.title} loading="lazy"/>:<span className="vibra-source-cover" aria-hidden="true">♫</span>}
+              <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)}</small>{track.licenseUrl&&<a href={track.licenseUrl} target="_blank" rel="noreferrer">Licencia y atribución</a>}</div>
+              <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void addAndPlaySourceTrack(track)}>REPRODUCIR</button>
+            </article>)}
+          </div>}
         </section>
       )}
 
