@@ -161,7 +161,7 @@ test("INSTINTO exposes HBG Core voice and hands-free controls directly instead o
   const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
   assert.match(instinto, /import \{ VoiceCommandBar \} from "\.\.\/voice\/VoiceCommandBar"/);
   assert.match(instinto, /HBG CORE · Habla con tu asistente/);
-  assert.match(instinto, /<VoiceCommandBar accentColor="var\(--neon-cyan\)"\/>/);
+  assert.match(instinto, /<VoiceCommandBar accentColor="var\(--neon-cyan\)"\s*\/>/);
   assert.doesNotMatch(instinto, /HABLAR CON HBG CORE/);
 });
 
