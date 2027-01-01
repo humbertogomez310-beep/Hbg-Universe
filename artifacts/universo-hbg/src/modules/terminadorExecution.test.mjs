@@ -170,3 +170,41 @@ test("Terminador blocks development execution even if a client plan marks it as 
   assert.equal(result.tasks[0].state, "blocked");
   assert.match(result.tasks[0].reason, /sesión de desarrollo autorizada/i);
 });
+
+
+test("Terminador cannot use the shared voice mapping to bypass VIBRA library-scan and search boundaries", async () => {
+  for (const action of [
+    { type: "SCAN_MUSIC_LIBRARY" },
+    { type: "SEARCH_MUSIC", query: "jazz" },
+    { type: "SEARCH_FREE_MUSIC", query: "jazz" },
+  ]) {
+    const plan = createTerminadorPlan({
+      providerId: "test",
+      originalText: "music operation",
+      normalizedText: "music operation",
+      operations: [{ type: "music", action }],
+      module: "terminador",
+      entities: [],
+      confidence: 1,
+      requiresClarification: false,
+      explanation: "Boundary regression",
+    });
+    let dispatches = 0;
+    const core = {
+      getRegisteredActions: () => [],
+      setModule: () => { throw new Error("Blocked voice-only action must not mount VIBRA."); },
+      getContext: () => undefined,
+      dispatchAction: async () => {
+        dispatches += 1;
+        return { success: true };
+      },
+    };
+    const result = await executeTerminadorPlanWithHBG(plan, {
+      request: async () => ({ ok: false, status: 500 }),
+      core,
+    });
+    assert.equal(result.tasks[0].state, "blocked", action.type);
+    assert.equal(dispatches, 0, action.type);
+    assert.match(result.tasks[0].reason, /VIBRA mediante su flujo de uso y permisos/i);
+  }
+});
