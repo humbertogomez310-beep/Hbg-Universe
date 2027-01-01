@@ -18,3 +18,80 @@ export async function searchJamendoTracks(query:string,clientId:string,fetcher:F
  return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,id=textValue(t.id,""),audio=textValue(t.audio,"");if(!id||!audio)return [];
  return [{id,source:"jamendo",title:textValue(t.name,"Pista Jamendo"),artist:textValue(t.artist_name,"Artista Jamendo"),duration:durationValue(t.duration),streamUrl:audio,artworkUrl:textValue(t.image,"")||undefined,externalUrl:textValue(t.shareurl,"")||undefined,licenseUrl:textValue(t.license_ccurl,"")||undefined}];});
 }
+
+
+export interface FreeMusicCatalogSearch {
+  tracks: VIBRASourceTrack[];
+  searchedSources: string[];
+  unavailableSources: string[];
+  errors: string[];
+}
+
+function normalizeCatalogText(value: string): string {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function rankCatalogTrack(track: VIBRASourceTrack, query: string): number {
+  const q = normalizeCatalogText(query);
+  const title = normalizeCatalogText(track.title);
+  const artist = normalizeCatalogText(track.artist);
+  const combined = normalizeCatalogText(title + " " + artist);
+  if (title === q) return 120;
+  if (combined === q) return 115;
+  const tokens = q.split(" ").filter(Boolean);
+  const matched = tokens.filter((token) => combined.split(" ").includes(token)).length;
+  return (title.includes(q) ? 80 : combined.includes(q) ? 70 : 0) + (tokens.length ? matched / tokens.length * 35 : 0) + (artist && q.includes(artist) ? 12 : 0);
+}
+
+/**
+ * Searches every configured free catalog in parallel. A failed or unconfigured
+ * provider never hides results returned by another provider.
+ */
+export async function searchFreeMusicCatalog(
+  query: string,
+  jamendoClientId: string,
+  fetcher: Fetcher = fetch,
+): Promise<FreeMusicCatalogSearch> {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) {
+    return { tracks: [], searchedSources: [], unavailableSources: [], errors: [] };
+  }
+
+  const jobs: Array<{ source: string; run: () => Promise<VIBRASourceTrack[]> }> = [
+    { source: "Audius", run: () => searchAudiusTracks(normalizedQuery, fetcher) },
+  ];
+  const unavailableSources: string[] = [];
+  if (jamendoClientId.trim()) {
+    jobs.push({ source: "Jamendo", run: () => searchJamendoTracks(normalizedQuery, jamendoClientId, fetcher) });
+  } else {
+    unavailableSources.push("Jamendo no está configurado");
+  }
+
+  const settled = await Promise.allSettled(jobs.map((job) => job.run()));
+  const tracks: VIBRASourceTrack[] = [];
+  const errors: string[] = [];
+  const searchedSources: string[] = [];
+
+  settled.forEach((outcome, index) => {
+    searchedSources.push(jobs[index].source);
+    if (outcome.status === "fulfilled") tracks.push(...outcome.value);
+    else errors.push(jobs[index].source + ": " + (outcome.reason instanceof Error ? outcome.reason.message : "no respondió"));
+  });
+
+  const deduplicated = new Map<string, VIBRASourceTrack>();
+  for (const track of tracks) {
+    const key = normalizeCatalogText(track.title) + "|" + normalizeCatalogText(track.artist);
+    const current = deduplicated.get(key);
+    if (!current || (!current.licenseUrl && track.licenseUrl)) deduplicated.set(key, track);
+  }
+
+  return {
+    tracks: [...deduplicated.values()].sort((a, b) =>
+      rankCatalogTrack(b, normalizedQuery) - rankCatalogTrack(a, normalizedQuery) ||
+      a.title.localeCompare(b.title),
+    ),
+    searchedSources,
+    unavailableSources,
+    errors,
+  };
+}
