@@ -285,3 +285,14 @@
 
 .hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) > label { display: none !important; }
 .hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) #hbg-voice-command-catalog { display: none !important; }
+
+/* VIBRA hides the shared top bar, so reclaim its grid row; AUTO DJ keeps it. */
+.hbg-shell:has(> .hbg-topbar[data-active-module="vibra"]) {
+  grid-template-rows: 0 minmax(0, 1fr) !important;
+  height: 100dvh;
+  min-height: 100dvh;
+}
+.hbg-vibra-pro.hbg-auto-dj-standalone {
+  height: calc(100dvh - var(--header-h)) !important;
+  min-height: calc(100dvh - var(--header-h)) !important;
+}
