@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const css = await readFile(new URL("./mobile.css", import.meta.url), "utf8");
+const auditCss = await readFile(new URL("./hbg-button-layout-audit.css", import.meta.url), "utf8");
+const appEntry = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 
 test("mobile layout retains responsive breakpoints and prevents horizontal shell overflow", () => {
   assert.match(css, /@media\s*\(max-width:\s*800px\)/);
@@ -27,4 +29,14 @@ test("mobile form controls avoid iOS zoom and support touch manipulation", () =>
 test("mobile layout does not retain a fixed-right local AI toast overlay", () => {
   assert.doesNotMatch(css, /hbg-local-ai-toast/);
   assert.match(css, /@media\s*\(max-width:\s*800px\)/);
+});
+
+
+test("shared button audit stylesheet is loaded and wraps controls instead of clipping them", () => {
+  assert.match(appEntry, /hbg-button-layout-audit\.css/);
+  assert.match(auditCss, /\.hbg-app-experience button[\s\S]*?min-width:\s*0/);
+  assert.match(auditCss, /flex-wrap:\s*wrap/);
+  assert.match(auditCss, /overflow-wrap:\s*anywhere/);
+  assert.match(auditCss, /@media\(max-width:720px\)/);
+  assert.match(auditCss, /\.hbg-profile-share-actions button:disabled/);
 });
