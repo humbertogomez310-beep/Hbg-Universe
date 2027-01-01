@@ -222,3 +222,15 @@ test("music direction accepts a learned colloquial request for singable tracks",
     goal: "noventa", energy: "steady", vocalFocus: true,
   });
 });
+
+
+test("regional Mexican music requests preserve corridos styles for library and catalog matching", () => {
+  assert.deepEqual(
+    interpretMusicDirection("ponme corridos", { goal: "", energy: "steady" }),
+    { goal: "corridos", energy: "steady" },
+  );
+  assert.deepEqual(
+    interpretMusicDirection("corridos tumbados", { goal: "", energy: "steady" }),
+    { goal: "corridos tumbados", energy: "steady" },
+  );
+});
