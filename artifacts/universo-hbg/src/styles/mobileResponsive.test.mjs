@@ -96,17 +96,17 @@ test("VIBRA's fixed bottom navigation is accounted for separately from standalon
 
 
 test("browser and Android Back navigate through HBG modules without bypassing the OWNER gate", () => {
-  assert.match(shell, /history\\.replaceState/);
-  assert.match(shell, /history\\.pushState/);
-  assert.match(shell, /addEventListener\\("popstate"/);
-  assert.match(shell, /setShowCoreAssistant\\(false\\)/);
-  assert.match(shell, /targetModule === "terminador" && \\(!isOwner \\|\\| checking\\)/);
-  assert.match(androidActivity, /handleBackNavigation/);
-  assert.match(androidActivity, /webView\\.canGoBack\\(\\)/);
+  assert.ok(shell.includes("history.replaceState"));
+  assert.ok(shell.includes("history.pushState"));
+  assert.ok(shell.includes('addEventListener("popstate"'));
+  assert.ok(shell.includes("setShowCoreAssistant(false)"));
+  assert.ok(shell.includes('targetModule === "terminador" && (!isOwner || checking)'));
+  assert.ok(androidActivity.includes("handleBackNavigation"));
+  assert.ok(androidActivity.includes("webView.canGoBack()"));
 });
 
 test("Android hardware volume keys target the media playback stream", () => {
-  assert.match(androidActivity, /setVolumeControlStream\\(AudioManager\\.STREAM_MUSIC\\)/);
+  assert.ok(androidActivity.includes("setVolumeControlStream(AudioManager.STREAM_MUSIC)"));
 });
 
 test("global voice dock yields to modal gates and installation flows", () => {
