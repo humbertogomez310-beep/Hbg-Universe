@@ -36,6 +36,7 @@ class VoiceWakeService : Service() {
     private var listening = false
     private var directCommandOnce = false
     private var returnToWakeAfterDirectCommand = false
+    private var returnToWakeUserPaused = false
     private var stopping = false
     private var pausedForSpeech = false
     private var userPaused = false
@@ -78,6 +79,7 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_COMMAND_ONCE) {
             directCommandOnce = true
             returnToWakeAfterDirectCommand = intent.getBooleanExtra(EXTRA_RETURN_TO_WAKE, false)
+            returnToWakeUserPaused = userPaused
             target = null
             handler.removeCallbacks(clearTarget)
             userPaused = false
@@ -103,8 +105,14 @@ class VoiceWakeService : Service() {
             if (directCommandOnce) {
                 directCommandOnce = false
                 sendStatus("command-once-complete")
-                if (returnToWakeAfterDirectCommand && !userPaused) scheduleRestart()
-                else {
+                if (returnToWakeAfterDirectCommand) {
+                    userPaused = returnToWakeUserPaused
+                    if (userPaused) {
+                        releaseScreenOffWakeLock()
+                        sendStatus("user-paused")
+                        updateNotification()
+                    } else scheduleRestart()
+                } else {
                     stopping = true
                     stopSelf()
                 }
@@ -261,8 +269,14 @@ class VoiceWakeService : Service() {
                         directCommandOnce = false
                         sendStatus("command-once-empty")
                         sendStatus("command-once-complete")
-                        if (returnToWakeAfterDirectCommand && !userPaused) scheduleRestart()
-                        else {
+                        if (returnToWakeAfterDirectCommand) {
+                            userPaused = returnToWakeUserPaused
+                            if (userPaused) {
+                                releaseScreenOffWakeLock()
+                                sendStatus("user-paused")
+                                updateNotification()
+                            } else scheduleRestart()
+                        } else {
                             stopping = true
                             stopSelf()
                         }
@@ -339,9 +353,16 @@ class VoiceWakeService : Service() {
                         sendStatus("command-once-complete")
                         partialWakeActivated = false
                         partialCommandAnnounced = false
-                        if (returnToWakeAfterDirectCommand && !userPaused) {
-                            target = null
-                            scheduleRestart()
+                        if (returnToWakeAfterDirectCommand) {
+                            userPaused = returnToWakeUserPaused
+                            if (userPaused) {
+                                releaseScreenOffWakeLock()
+                                sendStatus("user-paused")
+                                updateNotification()
+                            } else {
+                                target = null
+                                scheduleRestart()
+                            }
                         } else {
                             stopping = true
                             stopSelf()
@@ -630,11 +651,13 @@ class VoiceWakeService : Service() {
         )
         val temporarilyPaused = pausedForSpeech && !userPaused
         val content = when {
+            directCommandOnce -> "Captura local de una orden. La escucha continua no está activada."
             userPaused -> "Escucha pausada. Puedes reanudarla desde esta notificación."
             temporarilyPaused -> "La palabra de activación está pausada mientras HBG responde o VIBRA analiza el ambiente."
             else -> "Escucha local «${VoiceWakeModuleRegistry.notificationPhrases()}»."
         }
         val title = when {
+            directCommandOnce -> "Escucha HBG activa"
             userPaused -> "Manos Libres HBG en pausa"
             temporarilyPaused -> "Manos Libres HBG temporalmente pausado"
             else -> "Manos Libres HBG activo"
