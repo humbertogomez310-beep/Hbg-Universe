@@ -382,7 +382,7 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "SEARCH_MUSIC", query: searchMusicMatch[1].trim() };
   }
 
-  const bareMusicDirection = /^(?:musica\s+)?(?:para\s+)?(?:bailar|bailable|baile|romantica|romantico|relajarse|relajarte|relajado|relajada|tranquilo|tranquila|trabajar|concentrarse|concentracion|estudiar|entrenar|correr|rock|pop|jazz|blues|salsa|bachata|merengue|cumbia|reggaeton|electronica|tropical|corridos(?:\\s+tumbados)?|regional\\s+mexicano|norteno|banda|ranchera|mariachi|fiesta|karaoke|latin|latina|noventa|noventas|ochenta|ochentas|setenta|setentas|sesenta|sesentas|90s|80s|70s|60s)(?:\s+.*)?$/.test(n);
+  const bareMusicDirection = /^(?:musica\s+)?(?:para\s+)?(?:bailar|bailable|baile|romantica|romantico|relajarse|relajarte|relajado|relajada|tranquilo|tranquila|trabajar|concentrarse|concentracion|estudiar|entrenar|correr|rock|pop|jazz|blues|salsa|bachata|merengue|cumbia|reggaeton|electronica|tropical|corridos(?:\s+tumbados)?|regional\\s+mexicano|norteno|banda|ranchera|mariachi|fiesta|karaoke|latin|latina|noventa|noventas|ochenta|ochentas|setenta|setentas|sesenta|sesentas|90s|80s|70s|60s)(?:\s+.*)?$/.test(n);
   if (bareMusicDirection) return { type: "SET_DIRECTION", text };
 
   const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\b/.test(n);
