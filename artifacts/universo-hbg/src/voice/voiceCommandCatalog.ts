@@ -20,7 +20,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
     label: "UNIVERSO",
     description: "Ayuda y navegación entre aplicaciones.",
     commands: [
-      { label: "Despertar y abrir una aplicación", phrases: ["Oye HBG", "Hey HBG", "Hola HBG", "OK HBG", "Oye HBG, abre INSTINTO", "Oye HBG, abre VIBRA", "Abre VIBRA", "Abre INSTINTO", "Llévame a INSTINTO", "Entra a VIBRA", "Cambia a INSTINTO"] },
+      { label: "Despertar y abrir una aplicación", phrases: ["Oye HBG", "Hey HBG", "Hola HBG", "OK HBG", "Oye HBG, abre INSTINTO", "Oye HBG, abre VIBRA", "Oye HBG, abre AUTO DJ", "Oye HBG, abre PERFIL", "Oye HBG, abre ADN DIGITAL", "Oye HBG, abre QR RESTAURANT", "Abre VIBRA", "Abre INSTINTO", "Llévame a INSTINTO", "Entra a VIBRA", "Cambia a INSTINTO"] },
       { label: "Volver al menú principal", phrases: ["Regresa al menú principal", "Vuelve al inicio", "Llévame a HBG Core", "Abre el centro de control"] },
       { label: "Cancelar una orden en curso", phrases: ["Cancela", "Cancela la orden", "Cancela la tarea", "Detente"] },
       { label: "Entrar en espera (mantiene la palabra de activación)", phrases: ["Apágate", "Duerme", "Entra en espera"] },
