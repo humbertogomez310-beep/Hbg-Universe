@@ -23,6 +23,7 @@ class VoiceCommandVocabularyTest {
             "pon música", "pausa", "reanuda",
             "siguiente canción", "canción anterior",
             "activa auto dj", "cancela la orden", "corridos", "corridos tumbados", "regional mexicano",
+            "abre auto dj", "abre perfil", "abre adn digital", "abre qr restaurant",
         ).forEach { assertTrue("Missing HBG phrase: $it", it in phrases) }
     }
 
