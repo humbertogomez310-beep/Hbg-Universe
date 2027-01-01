@@ -462,3 +462,30 @@ Criterios de aceptación previos a sustituir el proveedor:
 ### Revisión de la recomendación Vosk
 
 La recomendación anterior de integrar Vosk como primer paso queda **suspendida**. No se añadirá un modelo de 39 MB ni una nueva dependencia hasta demostrar que una solución command-first más pequeña no alcanza los criterios de precisión y rendimiento. Vosk y TinyASR permanecen como referencias comparativas, no como decisiones aprobadas.
+
+
+### Investigación de KWS compacto y decisión de entrenamiento — 2027-01-01
+
+La investigación adicional refuerza la ruta de un modelo acústico pequeño entrenado para vocabulario HBG, pero también muestra que no existe un modelo español universal listo para enchufar:
+
+- TensorFlow Lite Micro documenta un ejemplo de reconocimiento de dos palabras con un modelo cuantizado inferior a 20 kB. Es una demostración de viabilidad para clasificación de pocas palabras, no un modelo español ni un reconocedor de órdenes HBG listo para producción.
+- microWakeWord es un framework abierto para entrenar wake words personalizados y producir modelos pequeños. Su documentación advierte que conseguir baja tasa de falsos positivos y falsos negativos requiere trabajo avanzado de generación de muestras y ajuste.
+- En la discusión oficial de sherpa-onnx sobre KWS en español, el mantenedor indica que el modelo para una palabra clave española debe entrenarse; no se debe asumir que el catálogo KWS preentrenado en inglés/chino sirve para español.
+
+Referencias:
+- TensorFlow Lite Micro, Micro Speech Training: https://github.com/tensorflow/tflite-micro/blob/main/tensorflow/lite/micro/examples/micro_speech/train/README.md
+- microWakeWord: https://github.com/OHF-Voice/micro-wake-word
+- sherpa-onnx, KWS en español: https://github.com/k2-fsa/sherpa-onnx/discussions/1504
+
+#### Diseño de entrenamiento propuesto
+
+1. **Modelo A — wake phrase:** clasificador streaming para las frases de activación públicas, con clases negativas de silencio, ruido y habla no objetivo.
+2. **Modelo B — comandos cerrados:** clasificador multiclase pequeño para órdenes sin entidades abiertas (play, pause, resume, next, previous, volume up/down, stop, cancel, navigation y Auto DJ).
+3. **Slots de texto:** nombres de canciones, artistas, listas, conceptos creativos y frases libres se mantienen como entrada de texto/dictado separado; no se simula que el clasificador de comandos los transcribe.
+4. **Pipeline:** PCM mono 16 kHz → VAD/ventanas → características log-mel o MFCC → clasificador DS-CNN/TC-ResNet compacto INT8 → puntuación y umbral calibrado → HBG LINGUA → guards existentes.
+5. **Datos:** voces consentidas de varios hablantes y acentos, muestras negativas difíciles, música de fondo y ruido realista. No usar grabaciones privadas sin consentimiento ni depender exclusivamente de TTS sintético.
+6. **Validación:** separar hablantes entre entrenamiento y prueba; medir precisión por comando, falsos disparos por hora, tasa de rechazo, latencia p95 y memoria pico. Un umbral de confianza bajo debe pedir repetición.
+
+El modelo inicial no intentará detectar automáticamente todos los idiomas. Primero se validará español real. La arquitectura permitirá incorporar otros idiomas solo cuando existan datos, modelo y métricas propios.
+
+**Decisión recomendada:** prototipar primero wake phrase + 10–15 comandos cerrados con un modelo cuantizado especializado. No incorporar un runtime de ASR general ni paquetes de idioma hasta demostrar que los comandos HBG necesitan esa capacidad adicional.
