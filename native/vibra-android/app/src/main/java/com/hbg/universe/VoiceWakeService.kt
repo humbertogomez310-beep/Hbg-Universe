@@ -78,6 +78,7 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_COMMAND_ONCE) {
             directCommandOnce = true
             returnToWakeAfterDirectCommand = intent.getBooleanExtra(EXTRA_RETURN_TO_WAKE, false)
+            userPaused = false
             stopping = false
             startForeground(NOTIFICATION_ID, buildNotification())
             acquireScreenOffWakeLock()
@@ -94,6 +95,18 @@ class VoiceWakeService : Service() {
             recognizer = null
             listening = false
             initializeRecognizer()
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_CANCEL_COMMAND_ONCE) {
+            if (directCommandOnce) {
+                directCommandOnce = false
+                sendStatus("command-once-complete")
+                if (returnToWakeAfterDirectCommand && !userPaused) scheduleRestart()
+                else {
+                    stopping = true
+                    stopSelf()
+                }
+            }
             return START_STICKY
         }
         if (intent?.action == ACTION_USER_PAUSE) {
@@ -220,7 +233,7 @@ class VoiceWakeService : Service() {
                     consecutiveErrors = 0
                     partialWakeActivated = false
                     partialCommandAnnounced = false
-                    sendStatus(if (target == null) "listening-wake-word" else "listening-command")
+                    sendStatus(if (directCommandOnce) "listening-command-once" else if (target == null) "listening-wake-word" else "listening-command")
                     updateNotification()
                 }
                 override fun onBeginningOfSpeech() {
@@ -662,6 +675,7 @@ class VoiceWakeService : Service() {
     companion object {
         const val ACTION_START = "com.hbg.universe.voice.START"
         const val ACTION_COMMAND_ONCE = "com.hbg.universe.voice.COMMAND_ONCE"
+        const val ACTION_CANCEL_COMMAND_ONCE = "com.hbg.universe.voice.CANCEL_COMMAND_ONCE"
         const val EXTRA_RETURN_TO_WAKE = "return_to_wake"
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
         const val ACTION_USER_PAUSE = "com.hbg.universe.voice.USER_PAUSE"
