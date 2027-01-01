@@ -8,6 +8,8 @@ const appEntry = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
 const voice = await readFile(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
 const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+const ownerGate = await readFile(new URL("../ui/OwnerGate.tsx", import.meta.url), "utf8");
+const installUnified = await readFile(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
 
 test("mobile layout retains responsive breakpoints and prevents horizontal shell overflow", () => {
   assert.match(css, /@media\s*\(max-width:\s*800px\)/);
@@ -82,6 +84,18 @@ test("VIBRA's fixed bottom navigation is accounted for separately from standalon
   assert.match(vibra, /hbg-vibra-pro hbg-auto-dj-standalone/);
   assert.match(vibra, /!standaloneAutoDj &&/);
   assert.match(auditCss, /hbg-shell:has\(> \.hbg-topbar\[data-active-module="vibra"\]\)[\s\S]*grid-template-rows: 0 minmax\(0, 1fr\)/);
-  assert.match(auditCss, /hbg-vibra-pro\.hbg-auto-dj-standalone[\s\S]*height: calc\(100dvh - var\(--header-h\)\)/);
+  assert.match(auditCss, /hbg-vibra-pro\.hbg-auto-dj-standalone[\s\S]*height: calc\(100dvh - var\(--header-h\) - 8px\)/);
+  assert.match(auditCss, /max\(var\(--header-h\), calc\(40px \+ env\(safe-area-inset-top/);
+  assert.match(auditCss, /hbg-vibra-pro:not\(\.hbg-auto-dj-standalone\)[\s\S]*padding-top: max\(8px, env\(safe-area-inset-top/);
   assert.doesNotMatch(shell, /hbg-global-core-launcher/);
+});
+
+
+test("global voice dock yields to modal gates and installation flows", () => {
+  assert.match(auditCss, /\.hbg-global-voice-dock[\s\S]*z-index: 80/);
+  assert.match(auditCss, /\.hbg-global-voice-dock\[data-core-open="true"\][\s\S]*z-index: 1201/);
+  assert.match(ownerGate, /position: "fixed"/);
+  assert.match(ownerGate, /zIndex: 1000/);
+  assert.match(installUnified, /zIndex: 20000/);
+  assert.match(shell, /setShowCoreAssistant\(false\);\s*setShowOwnerGate\(true\)/);
 });
