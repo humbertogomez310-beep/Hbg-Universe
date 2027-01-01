@@ -633,9 +633,13 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
   };
 
   const handleHandsFreeClick = () => {
-    if (!isAndroidApp || !androidBridge || !nativeVoiceSupported) return;
+    if (!isAndroidApp || !androidBridge) return;
     setPersistentError(null);
     setDismissedError(false);
+    if (!nativeVoiceSupported) {
+      setPersistentError("Manos Libres no está disponible con el reconocedor local de este dispositivo. Revisa los ajustes de voz de Android.");
+      return;
+    }
     if (handsFreeEnabled) {
       androidBridge.stopVoiceWake();
       setHandsFreeEnabled(false);
@@ -764,8 +768,8 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
           type="button"
           className="hbg-voice-handsfree-control"
           onClick={handleHandsFreeClick}
-          disabled={!isAndroidApp || !nativeVoiceSupported}
-          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: isAndroidApp && nativeVoiceSupported ? "pointer" : "not-allowed", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : "var(--border-dim)"}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", opacity: isAndroidApp && nativeVoiceSupported ? 1 : 0.5, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+          disabled={!isAndroidApp}
+          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: isAndroidApp ? "pointer" : "not-allowed", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : "var(--border-dim)"}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", opacity: nativeVoiceSupported ? 1 : isAndroidApp ? 0.65 : 0.5, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
           aria-label={handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres"}
           aria-pressed={handsFreeEnabled && !nativeVoiceUserPaused}
           title={isAndroidApp ? "Activa o desactiva la detección local de la palabra de activación" : "Manos Libres continuo requiere la aplicación Android"}
