@@ -631,6 +631,14 @@ class MainActivity : Activity() {
                 true
             } catch (_: Exception) { false }
         }
+        @JavascriptInterface fun cancelVoiceCommandOnce(): Boolean {
+            if (!voiceCommandOnceActive) return false
+            voiceCommandOnceActive = false
+            return try {
+                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_CANCEL_COMMAND_ONCE))
+                true
+            } catch (_: Exception) { false }
+        }
         @JavascriptInterface fun startVoiceCommandOnce(): Boolean {
             if (!hasMicrophonePermission()) {
                 requestMicrophonePermission()
