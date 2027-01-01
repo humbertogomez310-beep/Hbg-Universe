@@ -207,7 +207,6 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "SET_REPEAT": {
-      const mode = action.value ? "all" : "off";
       const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Repetición ${action.value ? "activada para toda la cola" : "desactivada"}.`
@@ -330,7 +329,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       if (summary?.status === "busy") return "Ya hay un escaneo de música en curso.";
       if (summary?.status !== "completed") return "No pude completar el escaneo de música.";
       if (!summary.total) {
-        await hbgCore.dispatchAction("music.search", { query: "" }, { timeoutMs: 10_000 });
+        await dispatchMappedMusicAction({ type: "SEARCH_FREE_MUSIC", query: "" }, { timeoutMs: 10_000 });
         return "No encontré música en tu dispositivo. Puedo buscar en catálogos gratuitos. ¿Qué tipo de música o qué canción quieres escuchar?";
       }
       const details = [
@@ -346,7 +345,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       if (!hbgCore.getRegisteredActions().includes("music.search")) hbgCore.setModule("vibra");
       const query = action.query?.trim() ?? "";
       if (!query) {
-        await hbgCore.dispatchAction("music.search", { query: "" }, { timeoutMs: 5_000 });
+        await dispatchMappedMusicAction({ type: "SEARCH_FREE_MUSIC", query: "" }, { timeoutMs: 5_000 });
         return "Claro. ¿Qué tipo de música gratuita quieres encontrar: para bailar, relajarte, trabajar, algún género o una canción concreta?";
       }
       const res = await dispatchMappedMusicAction({ type: "SEARCH_FREE_MUSIC", query }, { timeoutMs: 15_000 });
