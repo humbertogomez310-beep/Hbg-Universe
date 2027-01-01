@@ -358,7 +358,8 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       }
       const selected = selectVerifiedTrack(results, action.query);
       if (!selected) {
-        const artists = results.map((item) => item && typeof item === "object" && "artist" in item ? String(item.artist ?? "") : "").filter(Boolean).slice(0, 4);\n        return artists.length ? `Encontré varias versiones. Elige una en VIBRA o dime «reproduce ${action.query} de ${artists[0]}».` : "Encontré varias coincidencias. Elige una en VIBRA o dime el título y el artista.";
+        const artists = results.map((item) => item && typeof item === "object" && "artist" in item ? String(item.artist ?? "") : "").filter(Boolean).slice(0, 4);
+        return artists.length ? `Encontré varias versiones. Elige una en VIBRA o dime «reproduce ${action.query} de ${artists[0]}».` : "Encontré varias coincidencias. Elige una en VIBRA o dime el título y el artista.";
       }
       const playRes = await hbgCore.dispatchAction(
         "music.playTrack",
