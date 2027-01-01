@@ -175,6 +175,12 @@ test("VIBRA labels the supported wake phrases and gives Manos Libres an explicit
   assert.match(vibra, /Manos Libres · Voz ON\/OFF/);
 });
 
+test("microphone capture attenuates music only and never starts pause/restore audio lifecycle", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(source, /voiceSessionReleaseRef\.current = beginVoiceDuckingSession\(\)/);
+  assert.doesNotMatch(source, /beginVoiceAudioSession/);
+});
+
 test("voice ducking restores the previous music level without invoking playback pause", () => {
   const manager = readFileSync(new URL("../core/audioManager.ts", import.meta.url), "utf8");
   const tests = readFileSync(new URL("../core/audioManager.test.mjs", import.meta.url), "utf8");
