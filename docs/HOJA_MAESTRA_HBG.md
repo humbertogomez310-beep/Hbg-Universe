@@ -129,13 +129,13 @@
 - [ ] Estado inicial “HBG CORE LISTO · IA ligera local activa”.
 - [ ] Intents/acciones ligeros locales por defecto; motor generativo pesado opcional y bajo demanda.
 - [ ] Carga lazy, Worker si aplica, CPU en reposo y liberación de memoria; modo rendimiento por defecto en móvil.
-- [~] Consola Manos Libres global montada una sola vez por Shell, no dentro de VIBRA ni dentro del diálogo HBG CORE; debe recibir eventos de voz aunque el usuario navegue por Inicio, INSTINTO, VIBRA, AUTO DJ, Perfil u otros módulos. El control permanece disponible en la cabecera global cuando esta se muestra.
+- [~] Consola Manos Libres global montada una sola vez por Shell, no dentro de VIBRA ni dentro del diálogo HBG CORE; debe recibir eventos de voz aunque el usuario navegue por Inicio, INSTINTO, VIBRA, AUTO DJ, Perfil u otros módulos. Los controles aparecen en el panel global HBG CORE; el receptor permanece montado en Shell aunque el panel esté cerrado.
 - [ ] PTT >3s: mantener, hablar, soltar, transcribir, completar input y enviar.
 - [ ] Fallback STT claro; TTS con ducking −12 dB sin pausar música.
 - [x] Pestañas HBG CORE en una fila con scroll horizontal y palabras completas.
 - [x] Input HBG CORE reforzado a 58px en v4; placeholder PTT sin corte vertical.
 
-**Checkpoint global de voz — 2027-01-01:** `VoiceCommandBar` se trasladó de `UniversoModule` a `Shell`, se eliminó la instancia duplicada y la preferencia de respuesta hablada usa una clave global con lectura de compatibilidad de la clave anterior. El componente permanece montado al cambiar de módulo; en Home desktop el topbar puede ocultarse visualmente, pero el componente no se desmonta. La consola nativa sigue dependiendo del servicio Android y del modelo local disponible. El montaje global está implementado; el reconocimiento real, la recepción de comandos al navegar y la prueba física en Galaxy A05s siguen pendientes. PWA/Web Speech no se equipara a escucha nativa permanente. TTS Preview y la continuidad E2E tampoco están validados. No se certifica LLM generativo instalado localmente.
+**Checkpoint global de voz — 2027-01-01:** `VoiceCommandBar` se trasladó de `UniversoModule` a `Shell`, se eliminó la instancia duplicada y la preferencia de respuesta hablada usa una clave global con lectura de compatibilidad de la clave anterior. El componente permanece montado como hijo directo del diálogo global de Shell, incluso cuando el panel se oculta; no depende del montaje de UniversoModule. La consola nativa sigue dependiendo del servicio Android y del modelo local disponible. El montaje global está implementado; el reconocimiento real, la recepción de comandos al navegar y la prueba física en Galaxy A05s siguen pendientes. PWA/Web Speech no se equipara a escucha nativa permanente. TTS Preview y la continuidad E2E tampoco están validados. No se certifica LLM generativo instalado localmente.
 
 ## 11. QR RESTAURANT — T7 MVP LOCAL
 - [x] MVP local en código: Carta editable, Mesas, Pedidos con estados, Cocina/Caja, QR local y persistencia por dispositivo. Archivos: `qrRestaurant.tsx`, `qrRestaurantCore.ts`, tests y CSS.
