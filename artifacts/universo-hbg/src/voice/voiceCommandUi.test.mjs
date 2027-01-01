@@ -38,7 +38,8 @@ test("ordinary command errors are temporary while device microphone errors remai
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(source, /short-lived interaction card/);
   assert.doesNotMatch(source, /setPersistentError\(response\)/);
-  assert.match(source, /setPersistentError\("Este dispositivo no ofrece reconocimiento/);
+  assert.ok(source.includes("Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."));
+  assert.ok(source.includes("No se pudo iniciar Manos Libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión."));
 });
 
 test("voice interaction history is not persisted and legacy chat data is cleared", () => {
