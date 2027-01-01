@@ -18,7 +18,7 @@ const VISIT_MILESTONES = [
   { visits: 100, title: "Leyenda del Universo", detail: "100 visitas al Universo HBG" },
 ];
 const PUBLIC_APP_URL = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_PUBLIC_APP_URL?.trim() ?? "";
-const SHARE_URL = /^https?:\\/\\//i.test(PUBLIC_APP_URL) ? PUBLIC_APP_URL.replace(/\\/$/, "") : "";
+const SHARE_URL = PUBLIC_APP_URL.startsWith("https://") || PUBLIC_APP_URL.startsWith("http://") ? (PUBLIC_APP_URL.endsWith("/") ? PUBLIC_APP_URL.slice(0, -1) : PUBLIC_APP_URL) : "";
 
 function useProfileProgress() {
   const [progress, setProgress] = useState<HBGProfileProgress>(readProfileProgress);
