@@ -1,4 +1,5 @@
 import { hbgCore } from "../core/hbgCore.ts";
+import { mapVoiceActionToHBGRequest } from "../core/voiceActionContract.ts";
 import type { HBGActionName, HBGActionResult } from "../core/types";
 import type { VoiceAction } from "../voice/intentParser";
 import {
@@ -23,63 +24,22 @@ function requestForVoiceAction(action: VoiceAction): {
   name: HBGActionName;
   payload?: Record<string, unknown>;
 } {
-  switch (action.type) {
-    case "PLAY":
-    case "RESUME":
-      return { name: "music.play" };
-    case "PAUSE":
-    case "STOP":
-      return { name: "music.pause" };
-    case "NEXT":
-      return { name: "music.next" };
-    case "PREVIOUS":
-      return { name: "music.previous" };
-    case "SET_MOOD":
-      return { name: "music.mood", payload: { mode: action.mood } };
-    case "SET_DIRECTION":
-      return { name: "music.direct", payload: { text: action.text } };
-    case "SET_AUTO_DJ":
-      return { name: "music.autoDj", payload: { enabled: action.enabled } };
-    case "SET_PARTY":
-      return { name: "music.party", payload: { enabled: action.enabled } };
-    case "SET_VOLUME":
-      if (action.volume < 0 || action.volume > 100) {
-        throw new TerminadorTaskBlockedError("El volumen debe estar entre 0 y 100.");
-      }
-      return { name: "music.volume", payload: { volume: action.volume } };
-    case "PLAYLIST_CREATE":
-      return {
-        name: "music.playlist",
-        payload: { mode: "create", name: action.name, ...(action.query ? { query: action.query } : {}) },
-      };
-    case "PLAYLIST_ADD":
-    case "PLAYLIST_REMOVE":
-    case "PLAYLIST_PLAY":
-      return {
-        name: "music.playlist",
-        payload: {
-          mode: action.type === "PLAYLIST_ADD" ? "add" : action.type === "PLAYLIST_REMOVE" ? "remove" : "play",
-          name: action.name,
-        },
-      };
-    case "PLAY_TRACK":
-      throw new TerminadorTaskBlockedError(
-        "La reproducción requiere el ID de un resultado de búsqueda verificado.",
-      );
-    case "SET_SHUFFLE":
-      return { name: "music.shuffle", payload: { enabled: action.value } };
-    case "SET_REPEAT":
-      return {
-        name: "music.repeat",
-        payload: { mode: action.value ? "all" : "off" },
-      };
-    case "UNKNOWN":
-      throw new TerminadorTaskBlockedError("La intención musical no es ejecutable.");
-    case "NOW_PLAYING":
-      throw new TerminadorTaskBlockedError("La consulta del estado musical no requiere un despacho.");
-    default:
-      throw new TerminadorTaskBlockedError("El tipo de acción de voz no está soportado.");
+  if (action.type === "SET_VOLUME" && (action.volume < 0 || action.volume > 100)) {
+    throw new TerminadorTaskBlockedError("El volumen debe estar entre 0 y 100.");
   }
+  if (action.type === "PLAY_TRACK") {
+    throw new TerminadorTaskBlockedError(
+      "La reproducción requiere el ID de un resultado de búsqueda verificado.",
+    );
+  }
+  if (action.type === "NOW_PLAYING") {
+    throw new TerminadorTaskBlockedError("La consulta del estado musical no requiere un despacho.");
+  }
+  const request = mapVoiceActionToHBGRequest(action);
+  if (!request) {
+    throw new TerminadorTaskBlockedError("El tipo de acción de voz no está soportado.");
+  }
+  return request;
 }
 
 async function dispatchMusicAction(
