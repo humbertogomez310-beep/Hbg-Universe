@@ -44,7 +44,7 @@ function readNativeTtsStatus(): NativeTtsStatus {
   }
 }
 
-export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
+export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { accentColor: string; compact?: boolean; onOpenCore?: () => void }) {
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const stopRequestedRef = useRef(false);
@@ -64,6 +64,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     }
   });
   const [commandsOpen, setCommandsOpen] = useState(false);
+  const [compactExpanded, setCompactExpanded] = useState(false);
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(() => getAndroidBridge()?.isVoiceWakeRequested?.() ?? false);
   const [commandCaptureActive, setCommandCaptureActive] = useState(false);
   const [nativeVoiceUserPaused, setNativeVoiceUserPaused] = useState(() => getAndroidBridge()?.isVoiceWakeUserPaused?.() ?? false);
@@ -436,6 +437,9 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   );
 
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
+  const listenAvailable = isAndroidApp
+    ? nativeVoiceSupported && Boolean(androidBridge?.startVoiceCommandOnce)
+    : browserVoice.supported;
   const listening = isAndroidApp
     ? nativeVoiceSupported && (handsFreeEnabled || wakePending || commandCaptureActive)
     : browserVoice.listening;
@@ -700,9 +704,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       : null;
 
   return (
-    <section className="hbg-voice-console" aria-label="Controles y mensajes de voz">
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <section className={"hbg-voice-console" + (compact ? " hbg-voice-console-compact" : "") + (compactExpanded ? " is-expanded" : "")} aria-label="Controles y mensajes de voz">
+      <div className="hbg-voice-primary-row" style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button
+          className="hbg-voice-advanced-control"
           onClick={() => setSpeechEnabled((v) => !v)}
           style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
           aria-label="Alternar respuesta hablada"
@@ -711,6 +716,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
+          className="hbg-voice-advanced-control"
           onClick={() => setCommandsOpen((open) => !open)}
           aria-label="Mostrar comandos de voz"
           aria-expanded={commandsOpen}
@@ -731,6 +737,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
+          className="hbg-voice-advanced-control"
           onClick={handleStop}
           aria-label="Stop: detener respuesta y locución"
           title="Detener respuesta de HBG Core y locución"
@@ -740,9 +747,10 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
+          className="hbg-voice-listen-control"
           onClick={handleListenClick}
-          disabled={!isAndroidApp && !supported}
-          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: supported ? "pointer" : "default", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: supported ? 1 : 0.4, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+          disabled={!listenAvailable}
+          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: listenAvailable ? "pointer" : "not-allowed", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: listenAvailable ? 1 : 0.55, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
           aria-label={commandCaptureActive ? "Cancelar escucha de una orden" : "Escuchar una orden"}
           aria-pressed={commandCaptureActive || (!isAndroidApp && listening)}
           title="Captura local de una sola orden; no activa la escucha continua"
@@ -751,6 +759,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         </button>
         <button
           type="button"
+          className="hbg-voice-handsfree-control"
           onClick={handleHandsFreeClick}
           disabled={!isAndroidApp || !nativeVoiceSupported}
           style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: isAndroidApp && nativeVoiceSupported ? "pointer" : "not-allowed", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : "var(--border-dim)"}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", opacity: isAndroidApp && nativeVoiceSupported ? 1 : 0.5, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
@@ -763,6 +772,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         {!isAndroidApp && voiceMode === "push-to-talk" && (
           <button
             type="button"
+            className="hbg-voice-advanced-control"
             aria-label="Pulsar para hablar: mantener más de 3 segundos"
             aria-pressed={pttActive}
             title="Mantén pulsado más de 3 segundos para hablar; suelta para enviar"
@@ -787,9 +797,15 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             {pttActive ? "🎙️ Habla ahora" : "🎙️ PTT · >3 s"}
           </button>
         )}
+        {onOpenCore && (
+          <button type="button" className="hbg-voice-core-open" onClick={onOpenCore} aria-label="Abrir HBG CORE" title="Abrir asistente HBG CORE">◈</button>
+        )}
+        {compact && (
+          <button type="button" className="hbg-voice-more-toggle" onClick={() => setCompactExpanded((open) => !open)} aria-expanded={compactExpanded} aria-label={compactExpanded ? "Ocultar controles avanzados de voz" : "Mostrar controles avanzados de voz"} title={compactExpanded ? "Mostrar menos" : "Más controles"}>{compactExpanded ? "−" : "⋯"}</button>
+        )}
       </div>
       {isAndroidApp && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
+        <div className="hbg-voice-status-row" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
           <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: nativeVoiceUserPaused ? "var(--text-muted)" : handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
             {commandCaptureActive ? "ESCUCHA ACTIVA · ORDEN ÚNICA" : handsFreeEnabled ? nativeVoiceUserPaused ? "MANOS LIBRES EN PAUSA" : nativeVoiceStatus === "temporarily-paused" ? "MANOS LIBRES TEMPORALMENTE PAUSADO" : "MANOS LIBRES EN ESPERA" : "ESCUCHA DESACTIVADA"}
           </span>
@@ -819,6 +835,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       </label>}
       {recentInteraction && (
         <div
+          className="hbg-voice-advanced-detail"
           aria-label="Última interacción de voz"
           aria-live="polite"
           style={{
@@ -847,6 +864,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       )}
       {statusText && (
         <div
+          className="hbg-voice-feedback"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -982,14 +1000,14 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
           </div>
         </div>
       )}
-      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+      <div className="hbg-voice-advanced-detail" aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
         ENTRADA: {voiceEngineLabel}
       </div>
-      <div aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
+      <div className="hbg-voice-advanced-detail" aria-live="polite" style={{ fontFamily: "var(--font-mono)", fontSize: 8, color: "var(--text-muted)", maxWidth: 230, textAlign: "right" }}>
         SALIDA: {ttsEngineLabel}
       </div>
       {!supported && (
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>
+        <div className="hbg-voice-advanced-detail" style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", maxWidth: "100%", overflowWrap: "anywhere" }}>
           {isAndroidApp ? "El motor local no está disponible en este dispositivo." : "Activa el micrófono para usar comandos de voz."}
         </div>
       )}
