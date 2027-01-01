@@ -81,5 +81,7 @@ test("VIBRA's fixed bottom navigation is accounted for separately from standalon
   assert.match(vibra, /aria-label="Navegación principal de VIBRA"/);
   assert.match(vibra, /hbg-vibra-pro hbg-auto-dj-standalone/);
   assert.match(vibra, /!standaloneAutoDj &&/);
+  assert.match(auditCss, /hbg-shell:has\(> \.hbg-topbar\[data-active-module="vibra"\]\)[\s\S]*grid-template-rows: 0 minmax\(0, 1fr\)/);
+  assert.match(auditCss, /hbg-vibra-pro\.hbg-auto-dj-standalone[\s\S]*height: calc\(100dvh - var\(--header-h\)\)/);
   assert.doesNotMatch(shell, /hbg-global-core-launcher/);
 });
