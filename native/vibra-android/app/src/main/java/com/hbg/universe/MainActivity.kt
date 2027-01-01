@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     @Volatile private var voiceWakeRequested = false
     @Volatile private var voiceWakeUserPaused = false
     @Volatile private var voiceWakeServiceMicPaused = false
+    @Volatile private var voiceCommandOnceActive = false
     private val voiceWakePauseReasons = mutableSetOf<String>()
     @Volatile private var lastVoiceCommandAtMs = 0L
     @Volatile private var ttsStartedAtMs = 0L
@@ -66,16 +67,18 @@ class MainActivity : Activity() {
                 }
                 VoiceWakeService.ACTION_STATUS -> {
                     val status = intent.getStringExtra(VoiceWakeService.EXTRA_STATUS) ?: "unknown"
-                    if (status == "user-paused" || status == "temporarily-paused" || status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeRequested = true
+                    if (!voiceCommandOnceActive && (status == "user-paused" || status == "temporarily-paused" || status == "user-resumed" || status == "listening-wake-word" || status == "listening-command")) voiceWakeRequested = true
                     if (status == "user-paused" || status == "temporarily-paused") voiceWakeServiceMicPaused = true
                     if (status == "user-paused") voiceWakeUserPaused = true
                     if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
                     if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeServiceMicPaused = false
+                    if (status == "command-once-complete") voiceCommandOnceActive = false
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
                         status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
+                        voiceCommandOnceActive = false
                         voiceWakeUserPaused = false
                         voiceWakeServiceMicPaused = false
                         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
@@ -627,6 +630,28 @@ class MainActivity : Activity() {
                 startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(VoiceWakeService.ACTION_USER_RESUME))
                 true
             } catch (_: Exception) { false }
+        }
+        @JavascriptInterface fun startVoiceCommandOnce(): Boolean {
+            if (!hasMicrophonePermission()) {
+                requestMicrophonePermission()
+                return false
+            }
+            if (Build.VERSION.SDK_INT < 31 || !VoiceWakeService.isOnDeviceRecognitionAvailable(this@MainActivity)) {
+                dispatchEvent("hbg:voice-status", JSONObject().put("status", "offline-recognition-unavailable"))
+                return false
+            }
+            return try {
+                voiceCommandOnceActive = true
+                val intent = Intent(this@MainActivity, VoiceWakeService::class.java)
+                    .setAction(VoiceWakeService.ACTION_COMMAND_ONCE)
+                    .putExtra(VoiceWakeService.EXTRA_RETURN_TO_WAKE, voiceWakeRequested && !voiceWakeUserPaused)
+                ContextCompat.startForegroundService(this@MainActivity, intent)
+                true
+            } catch (_: Exception) {
+                voiceCommandOnceActive = false
+                dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
+                false
+            }
         }
         @JavascriptInterface fun startVoiceWake(): Boolean {
             if (!hasMicrophonePermission()) {
