@@ -44,7 +44,7 @@ function normalizeTrackQuery(value: string): string {
 function selectVerifiedTrack(
   results: unknown[],
   query: string,
-): { id: string; title: string } | null {
+): { id: string; title: string; artist?: string } | null {
   const candidates = results.filter(
     (value): value is { id: string; title: string } =>
       typeof value === "object" &&
@@ -57,9 +57,13 @@ function selectVerifiedTrack(
       value.title.trim().length > 0,
   );
   const normalizedQuery = normalizeTrackQuery(query);
-  const exactMatches = candidates.filter(
-    (track) => normalizeTrackQuery(track.title) === normalizedQuery,
-  );
+  const exactMatches = candidates.filter((track) => {
+    const title = normalizeTrackQuery(track.title);
+    const artist = normalizeTrackQuery(track.artist ?? "");
+    return title === normalizedQuery ||
+      (artist && normalizeTrackQuery(track.title + " " + track.artist) === normalizedQuery) ||
+      (artist && normalizeTrackQuery(track.artist + " " + track.title) === normalizedQuery);
+  });
   return exactMatches.length === 1 ? exactMatches[0] : null;
 }
 
@@ -307,6 +311,31 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         : res.error ?? `No se pudo reproducir "${action.name}".`;
     }
 
+    case "SEARCH_FREE_MUSIC": {
+      if (!hbgCore.getRegisteredActions().includes("music.search")) hbgCore.setModule("vibra");
+      const query = action.query?.trim() ?? "";
+      if (!query) {
+        await hbgCore.dispatchAction("music.search", { query: "" }, { timeoutMs: 5_000 });
+        return "Claro. ¿Qué tipo de música gratuita quieres encontrar: para bailar, relajarte, trabajar, algún género o una canción concreta?";
+      }
+      const res = await hbgCore.dispatchAction("music.search", { query }, { timeoutMs: 15_000 });
+      if (!res.success) return res.error ?? "No pude consultar los catálogos gratuitos en este momento.";
+      const count = (res.data as { count?: number } | undefined)?.count ?? 0;
+      return count
+        ? `Encontré ${count} opciones gratuitas para ${query}. Te las muestro en VIBRA; dime cuál quieres reproducir.`
+        : `No encontré resultados gratuitos para ${query}. Prueba con otro género o una canción.`;
+    }
+
+    case "SEARCH_MUSIC": {
+      if (!hbgCore.getRegisteredActions().includes("music.search")) hbgCore.setModule("vibra");
+      const res = await hbgCore.dispatchAction("music.search", { query: action.query }, { timeoutMs: 15_000 });
+      if (!res.success) return res.error ?? "No pude buscar esa música en este momento.";
+      const count = (res.data as { count?: number } | undefined)?.count ?? 0;
+      return count
+        ? `Encontré ${count} coincidencias para ${action.query}. Te las muestro en VIBRA; puedes elegir una o decirme el título y el artista.`
+        : `No encontré coincidencias para ${action.query} en tu biblioteca ni en los catálogos gratuitos disponibles.`;
+    }
+
     case "PLAY_TRACK": {
       const registered = hbgCore.getRegisteredActions();
       if (!registered.includes("music.search") || !registered.includes("music.playTrack")) {
@@ -327,7 +356,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       }
       const selected = selectVerifiedTrack(results, action.query);
       if (!selected) {
-        return "Encontré varias coincidencias o resultados incompletos. Indica el título exacto de la canción para evitar reproducir una pista equivocada.";
+        const artists = results.map((item) => item && typeof item === "object" && "artist" in item ? String(item.artist ?? "") : "").filter(Boolean).slice(0, 4);\n        return artists.length ? `Encontré varias versiones. Elige una en VIBRA o dime «reproduce ${action.query} de ${artists[0]}».` : "Encontré varias coincidencias. Elige una en VIBRA o dime el título y el artista.";
       }
       const playRes = await hbgCore.dispatchAction(
         "music.playTrack",
