@@ -8,6 +8,7 @@ export const HBG_ACTION_NAMES = [
   "music.shuffle",
   "music.repeat",
   "music.search",
+  "music.scanLibrary",
   "music.mood",
   "music.playTrack",
   "music.volume",
