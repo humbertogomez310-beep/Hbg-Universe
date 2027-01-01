@@ -156,3 +156,30 @@ test("Shell unmounts inactive modules while shared audio runtime survives", () =
   assert.doesNotMatch(shell, /vibraMounted|display:\s*activeModule === "vibra"/);
   assert.match(vibra, /let sharedVibraAudioRuntime: SharedVibraAudioRuntime \| null = null/);
 });
+
+test("INSTINTO exposes HBG Core voice and hands-free controls directly instead of a dead shortcut event", () => {
+  const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
+  assert.match(instinto, /import \{ VoiceCommandBar \} from "\.\.\/voice\/VoiceCommandBar"/);
+  assert.match(instinto, /HBG CORE · Habla con tu asistente/);
+  assert.match(instinto, /<VoiceCommandBar accentColor="var\(--neon-cyan\)"\/>/);
+  assert.doesNotMatch(instinto, /HABLAR CON HBG CORE/);
+});
+
+test("VIBRA labels the supported wake phrases and gives Manos Libres an explicit on/off control", () => {
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+  assert.match(voice, /Oye · Hey · Hola · OK HBG/);
+  assert.match(voice, /Manos Libres · APAGAR/);
+  assert.match(voice, /Manos Libres · ACTIVAR/);
+  assert.match(voice, /aria-pressed=\{useNativeVoice \? handsFreeEnabled && !nativeVoiceUserPaused : listening\}/);
+  assert.match(vibra, /Manos Libres · Voz ON\/OFF/);
+});
+
+test("voice ducking restores the previous music level without invoking playback pause", () => {
+  const manager = readFileSync(new URL("../core/audioManager.ts", import.meta.url), "utf8");
+  const tests = readFileSync(new URL("../core/audioManager.test.mjs", import.meta.url), "utf8");
+  assert.match(manager, /beginVoiceDuckingSession/);
+  assert.match(tests, /browser ducking changes volume without firing playback pause or restore lifecycle/);
+  assert.match(tests, /assert\.deepEqual\(events, \[\]\)/);
+  assert.match(tests, /assert\.deepEqual\(factors, \[1, VOICE_DUCK_FACTOR, 1\]\)/);
+});
