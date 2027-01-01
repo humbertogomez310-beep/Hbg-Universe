@@ -270,7 +270,7 @@
 .hbg-global-core-launcher{position:fixed;z-index:1200;right:22px;bottom:20px;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1px solid rgba(89,213,255,.62);border-radius:999px;background:linear-gradient(120deg,#10253a,#17102c);color:#dff8ff;font:700 10px/1 var(--font-mono);letter-spacing:.1em;box-shadow:0 8px 28px #0009,0 0 22px #23c8ff2c;cursor:pointer}
 .hbg-global-core-launcher:hover,.hbg-global-core-launcher:focus-visible{border-color:#9beeff;box-shadow:0 8px 30px #000b,0 0 28px #23c8ff55;outline:none}
 .hbg-global-core-launcher>span{white-space:nowrap}
-.hbg-global-core-overlay{position:fixed;z-index:1190;inset:0;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px);background:rgba(2,4,12,.82);backdrop-filter:blur(12px)}
+.hbg-global-core-overlay{position:fixed;z-index:1190;inset:0;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px);background:rgba(2,4,12,.82);backdrop-filter:blur(12px);visibility:hidden;opacity:0;pointer-events:none;transition:opacity .18s ease,visibility .18s ease}.hbg-global-core-overlay.is-open{visibility:visible;opacity:1;pointer-events:auto}
 .hbg-global-core-dialog{width:min(100%,1100px);max-height:min(92dvh,900px);overflow:auto;border:1px solid rgba(125,91,220,.48);border-radius:18px;background:#070914;box-shadow:0 30px 100px #000d,0 0 42px #6336c52a}
 .hbg-global-core-dialog>.hbg-core-module{min-height:0;margin:0;border:0;border-radius:18px}
 .hbg-global-core-dialog .mod-header{position:sticky;top:0;z-index:3;background:#0a0b18}
