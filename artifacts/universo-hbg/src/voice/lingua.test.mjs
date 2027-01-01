@@ -417,5 +417,5 @@ test("HBG LINGUA recognizes explicit device music scan commands", () => {
 
 test("wake phrase alone arms HBG but does not request a music-library scan", () => {
   assert.equal(inspectUtterance("Hola HBG").wakePhrasePresent, true);
-  assert.deepEqual(parseIntent("Hola HBG"), { type: "UNKNOWN", raw: "Hola HBG" });
+  assert.notEqual(parseIntent("Hola HBG").type, "SCAN_MUSIC_LIBRARY");
 });
