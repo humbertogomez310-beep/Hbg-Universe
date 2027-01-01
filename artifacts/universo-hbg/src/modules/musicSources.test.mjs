@@ -59,3 +59,29 @@ test("Jamendo catalog excludes tracks without an explicit Creative Commons licen
   }), { status: 200 }));
   assert.deepEqual(tracks.map((track) => track.id), ["licensed"]);
 });
+
+
+import { normalizeMusicDiscoveryQuery } from "./musicSources.ts";
+
+test("normalizes Spanish activity intents to broad music-catalog queries", () => {
+  assert.equal(normalizeMusicDiscoveryQuery("música para bailar"), "dance");
+  assert.equal(normalizeMusicDiscoveryQuery("música romántica"), "love");
+  assert.equal(normalizeMusicDiscoveryQuery("para trabajar"), "focus instrumental");
+  assert.equal(normalizeMusicDiscoveryQuery("Despacito Luis Fonsi"), "despacito luis fonsi");
+});
+
+test("Jamendo search uses full-text/tag discovery and only permits attribution-friendly CC BY or CC0 tracks", async () => {
+  let requestUrl = "";
+  const tracks = await searchJamendoTracks("dance", "client-test", async (url) => {
+    requestUrl = String(url);
+    return new Response(JSON.stringify({ results: [
+      { id: "by", name: "Dance", artist_name: "Artist", duration: 100, audio: "https://audio.test/by.mp3", license_ccurl: "https://creativecommons.org/licenses/by/4.0/" },
+      { id: "nc", name: "Dance NC", artist_name: "Artist", duration: 100, audio: "https://audio.test/nc.mp3", license_ccurl: "https://creativecommons.org/licenses/by-nc/4.0/" },
+      { id: "nd", name: "Dance ND", artist_name: "Artist", duration: 100, audio: "https://audio.test/nd.mp3", license_ccurl: "https://creativecommons.org/licenses/by-nd/4.0/" },
+    ] }), { status: 200 });
+  });
+  const url = new URL(requestUrl);
+  assert.equal(url.searchParams.get("search"), "dance");
+  assert.equal(url.searchParams.get("include"), "licenses,musicinfo");
+  assert.deepEqual(tracks.map((track) => track.id), ["by"]);
+});
