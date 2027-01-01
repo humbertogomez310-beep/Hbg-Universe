@@ -83,7 +83,19 @@ Completed in this Phase 2 working branch:
 5. Added tests for canonical action translation and Terminador boundary preservation.
 6. Added the missing optional parameter schema for `music.favorite` and a regression test.
 
-## 7. Remaining Phase 2 work
+## 7. Verified client handler inventory
+
+At the inspected branch HEAD, the typed action vocabulary contains 21 actions and the owning client components register all 21:
+
+- VIBRA registers 16 music actions, including `music.scanLibrary`.
+- INSTINTO registers its 4 creative actions.
+- Shell registers `universe.navigate`.
+
+The capability catalog intentionally exposes 20 of those actions: the 15 non-scan VIBRA actions, 4 INSTINTO actions, and public navigation. The remaining typed action, `music.scanLibrary`, stays out of model tool discovery because it invokes device-library access and must remain within the explicit VIBRA/OS-permission flow.
+
+This is source-level handler inventory evidence. It does not prove every handler succeeds on a physical device or under every permission/provider state.
+
+## 8. Remaining Phase 2 work
 
 - Verify CI for the exact latest branch HEAD after the current changes.
 - Audit every capability against the owning module's registered handler and the AI tool's parameter/confirmation policy.
@@ -94,7 +106,7 @@ Completed in this Phase 2 working branch:
 - Document module-specific action ownership for QR, Profile, ADN and other currently navigation-only modules. Do not invent handlers or capabilities for UI-only functionality.
 - Run full regression tests and inspect the exact resulting CI/Android build evidence before Phase 2 closeout.
 
-## 8. Phase 2 exit criteria
+## 9. Phase 2 exit criteria
 
 Phase 2 can close only when:
 - Every exposed action has a single declared owner, a stable payload/result contract, and a verified execution handler or an explicit documented exclusion.
