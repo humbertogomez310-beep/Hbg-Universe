@@ -175,7 +175,7 @@ test("Home cards use dedicated app imagery and no duplicated static Core footer"
   assert.match(landing, /hbg-home-app-image/);
   assert.match(landing, /hbg-apps/);
   assert.doesNotMatch(landing, /hbg-home-core-bar|Habla con HBG CORE/);
-  assert.match(dashboard, /grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
+  assert.match(dashboard, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(landing, /Sin datos aún/);
 });
 
