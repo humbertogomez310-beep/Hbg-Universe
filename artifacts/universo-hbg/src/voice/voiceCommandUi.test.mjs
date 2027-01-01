@@ -197,3 +197,13 @@ test("Android legacy recognizer fails closed and never downloads or schedules la
   assert.doesNotMatch(vocabulary, /Terminador|modifica código|desarrollo/i);
   assert.doesNotMatch(readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8"), /offline-language-download|CANCELAR DESCARGA/);
 });
+
+
+test("the global voice console is mounted once by Shell and survives module navigation", () => {
+  const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+  const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
+  assert.match(shell, /import \\{ VoiceCommandBar \\} from "\.\.\/voice\/VoiceCommandBar"/);
+  assert.match(shell, /<div className="hbg-topbar-voice">\\s*<VoiceCommandBar accentColor="#9565ff" \\/>/);
+  assert.match(shell, /!showCoreAssistant \\? " hbg-topbar-landing-hidden"/);
+  assert.doesNotMatch(core, /VoiceCommandBar/);
+});
