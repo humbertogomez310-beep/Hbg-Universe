@@ -15,8 +15,8 @@ export async function searchJamendoTracks(query:string,clientId:string,fetcher:F
  const url=new URL("https://api.jamendo.com/v3.0/tracks/");url.searchParams.set("client_id",idClient);url.searchParams.set("format","json");url.searchParams.set("namesearch",q);url.searchParams.set("limit","12");url.searchParams.set("audioformat","mp32");
  const res=await fetcher(url.toString(),{headers:{Accept:"application/json"}});if(!res.ok)throw new Error(`Jamendo no disponible (HTTP ${res.status}).`);
  const p:unknown=await res.json(),data=p&&typeof p==="object"&&"results"in p?(p as {results?:unknown}).results:null;if(!Array.isArray(data))throw new Error("Jamendo devolvió una respuesta de catálogo no válida.");
- return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,id=textValue(t.id,""),audio=textValue(t.audio,"");if(!id||!audio)return [];
- return [{id,source:"jamendo",title:textValue(t.name,"Pista Jamendo"),artist:textValue(t.artist_name,"Artista Jamendo"),duration:durationValue(t.duration),streamUrl:audio,artworkUrl:textValue(t.image,"")||undefined,externalUrl:textValue(t.shareurl,"")||undefined,licenseUrl:textValue(t.license_ccurl,"")||undefined}];});
+ return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,id=textValue(t.id,""),audio=textValue(t.audio,""),license=textValue(t.license_ccurl,"");if(!id||!audio||!license)return [];
+ return [{id,source:"jamendo",title:textValue(t.name,"Pista Jamendo"),artist:textValue(t.artist_name,"Artista Jamendo"),duration:durationValue(t.duration),streamUrl:audio,artworkUrl:textValue(t.image,"")||undefined,externalUrl:textValue(t.shareurl,"")||undefined,licenseUrl:license}];});
 }
 
 
@@ -28,7 +28,7 @@ export interface FreeMusicCatalogSearch {
 }
 
 function normalizeCatalogText(value: string): string {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function rankCatalogTrack(track: VIBRASourceTrack, query: string): number {
