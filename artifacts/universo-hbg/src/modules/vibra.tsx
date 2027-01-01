@@ -2506,18 +2506,64 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         writeStoredValue("hbg_vibra_music_direction_explicit", "true");
         setMusicDirection(nextDirection);
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
-        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
-        if (scenarioRequest) {
-          startLibraryScan();
-          const matches = selectTracksForDirection(tracks, nextDirection, 50);
-          if (matches.length > 0) {
-            const playback = await playTrackSequence(matches.map((track) => track.id));
-            return result(playback.success, { ...nextDirection, trackCount: matches.length }, playback.error);
-          }
-          startLibraryScan();
-          return result(false, undefined, "Todavía estoy clasificando tu biblioteca local. No encontré canciones verificadas para ese escenario; vuelve a pedirlo cuando termine el análisis.");
+
+        const normalizedRequest = normalizeMusicText(text);
+        const explicitStart = /^(?:pon|ponme|quiero|reproduce|inicia|iniciame|empieza|arranca|quiero que pongas)\\b/.test(normalizedRequest);
+        const scenarioRequest = /\\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\\b/i.test(nextDirection.goal);
+        if (!explicitStart && !scenarioRequest) return result(true, { ...nextDirection });
+
+        const localMatches = selectTracksForDirection(tracksRef.current, nextDirection, 50);
+        if (localMatches.length > 0) {
+          const playback = await playTrackSequence(localMatches.map((track) => track.id));
+          if (playback.success) setView("player");
+          return result(playback.success, { ...nextDirection, trackCount: localMatches.length, source: "local-library" }, playback.error);
         }
-        return result(true, { ...nextDirection });
+
+        const catalogQuery = normalizeMusicDiscoveryQuery(nextDirection.goal || text);
+        const catalog = await searchFreeMusicCatalog(catalogQuery, jamendoClientId);
+        if (catalog.tracks.length === 0) {
+          setSourceQuery(catalogQuery);
+          setSmartSearchLocalResults([]);
+          setSourceResults([]);
+          setSourceStatus("No encontré una selección disponible para ese estilo. Prueba otro género o una canción.");
+          setView("sources");
+          return result(false, undefined, "No encontré música local ni resultados disponibles en los catálogos gratuitos para " + (nextDirection.goal || text) + ".");
+        }
+
+        const remoteMeta: TrackMeta[] = catalog.tracks.map((track) => ({
+          id: "source:" + track.source + ":" + track.id,
+          title: track.title,
+          artist: track.artist,
+          album: track.source === "audius" ? "Audius" : "Jamendo",
+          duration: track.duration,
+          size: 0,
+          type: "audio/mpeg",
+          importedAt: Date.now(),
+          source: track.source,
+          streamUrl: track.streamUrl,
+          externalUrl: track.externalUrl,
+          licenseUrl: track.licenseUrl,
+          artworkUrl: track.artworkUrl,
+        }));
+        const currentTracks = tracksRef.current;
+        const newTracks = remoteMeta.filter((track) => !currentTracks.some((existing) => existing.id === track.id));
+        for (const track of newTracks) await saveTrackMeta(track);
+        const nextTracks = [...currentTracks, ...newTracks];
+        tracksRef.current = nextTracks;
+        setTracks(nextTracks);
+        setSourceQuery(catalogQuery);
+        setSmartSearchLocalResults([]);
+        setSourceResults(catalog.tracks);
+        setSourceStatus("Encontré " + remoteMeta.length + " canciones compatibles. Preparando reproducción continua.");
+
+        const playback = await playTrackSequence(remoteMeta.map((track) => track.id));
+        if (playback.success) {
+          setView("player");
+          return result(true, { ...nextDirection, trackCount: remoteMeta.length, source: "free-catalog" });
+        }
+        setView("sources");
+        setSourceStatus("Encontré canciones, pero no pude iniciar el audio. Puedes elegir una desde los resultados.");
+        return result(false, { ...nextDirection, trackCount: remoteMeta.length, source: "free-catalog" }, playback.error ?? "No se pudo iniciar la reproducción.");
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
