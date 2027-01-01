@@ -595,7 +595,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   }, [speechEnabled]);
 
   const handleListenClick = () => {
-    if (!supported) return;
     if (processingRef.current) {
       try { androidBridge?.stopSpeaking(); } catch { /* native TTS may be idle */ }
       try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
@@ -618,6 +617,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
       else setLastResponseText("Solicité el permiso del micrófono o Android no pudo iniciar la captura local.");
       return;
     }
+    if (!supported) return;
     if (browserVoice.listening) browserVoice.cancel();
     else {
       browserButtonCommandRef.current = true;
@@ -741,7 +741,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         <button
           type="button"
           onClick={handleListenClick}
-          disabled={!supported}
+          disabled={!isAndroidApp && !supported}
           style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: supported ? "pointer" : "default", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: supported ? 1 : 0.4, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
           aria-label={commandCaptureActive ? "Cancelar escucha de una orden" : "Escuchar una orden"}
           aria-pressed={commandCaptureActive || (!isAndroidApp && listening)}
