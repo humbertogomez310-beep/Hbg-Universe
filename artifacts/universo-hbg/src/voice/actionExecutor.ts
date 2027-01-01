@@ -1,6 +1,7 @@
 import { hbgCore } from "../core/hbgCore.ts";
 import type { VoiceAction } from "./intentParser";
 import { clarifyUtterance } from "./lingua.ts";
+import { mapVoiceActionToHBGRequest } from "../core/voiceActionContract.ts";
 
 const MOOD_LABELS: Record<string, string> = {
   party: "fiesta",
@@ -67,6 +68,16 @@ function selectVerifiedTrack(
       (artist && normalizeTrackQuery(track.artist + " " + track.title) === normalizedQuery);
   });
   return exactMatches.length === 1 ? exactMatches[0] : null;
+}
+
+async function dispatchMappedMusicAction(
+  action: VoiceAction,
+  options?: { timeoutMs?: number; executionTimeoutMs?: number },
+) {
+  const request = mapVoiceActionToHBGRequest(action);
+  if (!request) throw new Error("La intención no corresponde a una acción musical despachable.");
+  if (!hbgCore.getRegisteredActions().includes(request.name)) hbgCore.setModule("vibra");
+  return hbgCore.dispatchAction(request.name, request.payload, options);
 }
 
 export async function executeVoiceAction(action: VoiceAction): Promise<string> {
@@ -167,29 +178,29 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "RESUME": {
       // Do not trust a potentially stale React context flag after browser audio-focus changes.
       // VIBRA's play action is idempotent and resumes the current media position in place.
-      const res = await hbgCore.dispatchAction("music.play");
+      const res = await dispatchMappedMusicAction(action);
       return res.success ? "Reproduciendo." : res.error ?? "No se pudo reanudar la reproducción.";
     }
 
     case "PAUSE":
     case "STOP": {
       // Always dispatch the explicit pause intent so VIBRA can suppress automatic recovery.
-      const res = await hbgCore.dispatchAction("music.pause");
+      const res = await dispatchMappedMusicAction(action);
       return res.success ? "Pausado." : res.error ?? "No se pudo pausar.";
     }
 
     case "NEXT": {
-      const res = await hbgCore.dispatchAction("music.next");
+      const res = await dispatchMappedMusicAction(action);
       return res.success ? "Siguiente canción." : res.error ?? "No hay una siguiente canción.";
     }
 
     case "PREVIOUS": {
-      const res = await hbgCore.dispatchAction("music.previous");
+      const res = await dispatchMappedMusicAction(action);
       return res.success ? "Canción anterior." : res.error ?? "No hay una canción anterior.";
     }
 
     case "SET_SHUFFLE": {
-      const res = await hbgCore.dispatchAction("music.shuffle", { enabled: action.value });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Modo aleatorio ${action.value ? "activado" : "desactivado"}.`
         : res.error ?? "No se pudo cambiar el modo aleatorio.";
@@ -197,14 +208,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SET_REPEAT": {
       const mode = action.value ? "all" : "off";
-      const res = await hbgCore.dispatchAction("music.repeat", { mode });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Repetición ${action.value ? "activada para toda la cola" : "desactivada"}.`
         : res.error ?? "No se pudo cambiar la repetición.";
     }
 
     case "SET_MOOD": {
-      const res = await hbgCore.dispatchAction("music.mood", { mode: action.mood });
+      const res = await dispatchMappedMusicAction(action);
       if (res.success) {
         const coreMood = CORE_MOOD_KEYS[action.mood];
         if (coreMood) hbgCore.remember("core.mood", coreMood);
@@ -218,7 +229,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "SET_DIRECTION": {
-      const res = await hbgCore.dispatchAction("music.direct", { text: action.text });
+      const res = await dispatchMappedMusicAction(action);
       if (!res.success) {
         const message = res.error ?? "No se pudo actualizar el objetivo musical.";
         return /No encontré música local ni resultados disponibles/i.test(message)
@@ -232,14 +243,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "SET_AUTO_DJ": {
-      const res = await hbgCore.dispatchAction("music.autoDj", { enabled: action.enabled });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Auto DJ ${action.enabled ? "activado" : "desactivado"}.`
         : res.error ?? "No se pudo cambiar Auto DJ.";
     }
 
     case "SET_PARTY": {
-      const res = await hbgCore.dispatchAction("music.party", { enabled: action.enabled });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Modo Fiesta PRO ${action.enabled ? "activado" : "desactivado"}.`
         : res.error ?? "No se pudo cambiar Modo Fiesta PRO.";
@@ -261,7 +272,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SET_VOLUME": {
       if (!hbgCore.getRegisteredActions().includes("music.volume")) hbgCore.setModule("vibra");
-      const res = await hbgCore.dispatchAction("music.volume", { volume: action.volume });
+      const res = await dispatchMappedMusicAction(action);
       if (res.success) hbgCore.setContext("music.volume", action.volume);
       return res.success
         ? `Volumen ajustado al ${action.volume}%.`
@@ -282,7 +293,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       }
       const currentVolume = Math.max(0, Math.min(100, reportedVolume));
       const volume = Math.max(0, Math.min(100, currentVolume + action.delta));
-      const res = await hbgCore.dispatchAction("music.volume", { volume });
+      const res = await dispatchMappedMusicAction({ type: "SET_VOLUME", volume });
       if (res.success) hbgCore.setContext("music.volume", volume);
       return res.success
         ? `Listo, dejé el volumen en ${volume}%.`
@@ -290,11 +301,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     }
 
     case "PLAYLIST_CREATE": {
-      const res = await hbgCore.dispatchAction("music.playlist", {
-        mode: "create",
-        name: action.name,
-        ...(action.query ? { query: action.query } : {}),
-      });
+      const res = await dispatchMappedMusicAction(action);
       if (!res.success) return res.error ?? "No se pudo crear la playlist.";
       const playlist = (res.data as { playlist?: { trackIds?: string[] } } | undefined)?.playlist;
       return `Playlist "${action.name}" creada con ${playlist?.trackIds?.length ?? 0} canciones reales de la biblioteca.`;
@@ -302,17 +309,14 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "PLAYLIST_ADD":
     case "PLAYLIST_REMOVE": {
-      const res = await hbgCore.dispatchAction("music.playlist", {
-        mode: action.type === "PLAYLIST_ADD" ? "add" : "remove",
-        name: action.name,
-      });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Canción ${action.type === "PLAYLIST_ADD" ? "agregada a" : "quitada de"} "${action.name}".`
         : res.error ?? "No se pudo modificar la playlist.";
     }
 
     case "PLAYLIST_PLAY": {
-      const res = await hbgCore.dispatchAction("music.playlist", { mode: "play", name: action.name });
+      const res = await dispatchMappedMusicAction(action);
       return res.success
         ? `Reproduciendo la playlist "${action.name}".`
         : res.error ?? `No se pudo reproducir "${action.name}".`;
@@ -320,7 +324,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SCAN_MUSIC_LIBRARY": {
       if (!hbgCore.getRegisteredActions().includes("music.scanLibrary")) hbgCore.setModule("vibra");
-      const res = await hbgCore.dispatchAction("music.scanLibrary", {}, { timeoutMs: 600_000 });
+      const res = await dispatchMappedMusicAction(action, { timeoutMs: 600_000 });
       if (!res.success) return res.error ?? "No pude acceder a la biblioteca musical.";
       const summary = res.data as { status?: string; imported?: number; alreadyRegistered?: number; exactDuplicates?: number; failed?: number; total?: number } | undefined;
       if (summary?.status === "busy") return "Ya hay un escaneo de música en curso.";
@@ -345,7 +349,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         await hbgCore.dispatchAction("music.search", { query: "" }, { timeoutMs: 5_000 });
         return "Claro. ¿Qué tipo de música gratuita quieres encontrar: para bailar, relajarte, trabajar, algún género o una canción concreta?";
       }
-      const res = await hbgCore.dispatchAction("music.search", { query }, { timeoutMs: 15_000 });
+      const res = await dispatchMappedMusicAction({ type: "SEARCH_FREE_MUSIC", query }, { timeoutMs: 15_000 });
       if (!res.success) return res.error ?? "No pude consultar los catálogos gratuitos en este momento.";
       const count = (res.data as { count?: number } | undefined)?.count ?? 0;
       return count
@@ -355,7 +359,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SEARCH_MUSIC": {
       if (!hbgCore.getRegisteredActions().includes("music.search")) hbgCore.setModule("vibra");
-      const res = await hbgCore.dispatchAction("music.search", { query: action.query }, { timeoutMs: 15_000 });
+      const res = await dispatchMappedMusicAction(action, { timeoutMs: 15_000 });
       if (!res.success) return res.error ?? "No pude buscar esa música en este momento.";
       const count = (res.data as { count?: number } | undefined)?.count ?? 0;
       return count
@@ -368,11 +372,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       if (!registered.includes("music.search") || !registered.includes("music.playTrack")) {
         hbgCore.setModule("vibra");
       }
-      const searchRes = await hbgCore.dispatchAction(
-        "music.search",
-        { query: action.query },
-        { timeoutMs: 5_000 },
-      );
+      const searchRes = await dispatchMappedMusicAction(action, { timeoutMs: 5_000 });
       if (!searchRes.success) {
         return searchRes.error ?? "No pude buscar canciones en VIBRA en este momento.";
       }
