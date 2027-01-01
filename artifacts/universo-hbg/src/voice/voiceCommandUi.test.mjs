@@ -157,23 +157,28 @@ test("Shell unmounts inactive modules while shared audio runtime survives", () =
   assert.match(vibra, /let sharedVibraAudioRuntime: SharedVibraAudioRuntime \| null = null/);
 });
 
-test("INSTINTO exposes HBG Core voice and hands-free controls directly instead of a dead shortcut event", () => {
-  const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
-  assert.match(instinto, /import \{ VoiceCommandBar \} from "\.\.\/voice\/VoiceCommandBar"/);
-  assert.match(instinto, /HBG CORE · Habla con tu asistente/);
-  assert.match(instinto, /<VoiceCommandBar accentColor="var\(--neon-cyan\)"\s*\/>/);
-  assert.doesNotMatch(instinto, /HABLAR CON HBG CORE/);
-});
+test("HBG Core is a single global assistant mounted by Shell, not duplicated inside modules", () => {
+   const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
+   const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
+   const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+   assert.match(shell, /LazyHBGCoreModule/);
+   assert.match(shell, /hbg-global-core-launcher/);
+   assert.match(shell, /hbg-global-core-overlay/);
+   assert.match(shell, /subscribeEvent\\("hbg\\.ui\\.core\\.open"/);
+   assert.match(shell, /assistant\\.activeModule/);
+   assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
+   assert.doesNotMatch(vibra, /VoiceCommandBar|Manos Libres · Voz ON\\/OFF/);
+ });
 
-test("Global HBG Core supports wake phrases independently of VIBRA", () => {
-  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
-  assert.match(voice, /Oye · Hey · Hola · OK HBG/);
-  assert.match(voice, /Manos Libres · APAGAR/);
-  assert.match(voice, /Manos Libres · ACTIVAR/);
-  assert.match(voice, /aria-pressed=\{useNativeVoice \? handsFreeEnabled && !nativeVoiceUserPaused : listening\}/);
-  assert.match(vibra, /Manos Libres · Voz ON\/OFF/);
-});
+test("Global HBG Core supports the configured wake phrases independently of VIBRA", () => {
+   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+   const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+   assert.match(voice, /Oye · Hey · Hola · OK HBG/);
+   assert.match(voice, /Manos Libres · APAGAR/);
+   assert.match(voice, /Manos Libres · ACTIVAR/);
+   assert.doesNotMatch(vibra, /Manos Libres · Voz ON\\/OFF|VoiceCommandBar/);
+ });
+
 
 test("microphone capture attenuates music only and never starts pause/restore audio lifecycle", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
