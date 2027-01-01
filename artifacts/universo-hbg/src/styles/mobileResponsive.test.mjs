@@ -67,8 +67,11 @@ test("global voice dock reserves space and stays above VIBRA and AUTO DJ navigat
 
 test("system dropdown opens below the complete top bar and HBG CORE leaves a lane for voice controls", () => {
   assert.match(auditCss, /\.hbg-topbar-status\.is-open[\s\S]*top: calc\(100% \+ 6px\)/);
+  assert.match(auditCss, /\.hbg-global-core-overlay\.is-open[\s\S]*padding-top: max\(8px, env\(safe-area-inset-top/);
   assert.match(auditCss, /\.hbg-global-core-overlay\.is-open[\s\S]*padding-bottom/);
   assert.match(auditCss, /\.hbg-global-core-dialog/);
+  assert.match(css, /padding-top: max\(8px, env\(safe-area-inset-top/);
+  assert.match(auditCss, /max-height: calc\(100dvh - 110px\)/);
 });
 
 
