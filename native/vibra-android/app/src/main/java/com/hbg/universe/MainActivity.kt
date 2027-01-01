@@ -83,6 +83,7 @@ class MainActivity : Activity() {
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
                         voiceCommandOnceActive = false
+                        voiceCommandTaskActive = false
                         voiceWakeUserPaused = false
                         voiceWakeServiceMicPaused = false
                         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
@@ -162,6 +163,8 @@ class MainActivity : Activity() {
         voiceWakeRequested = false
         voiceWakeUserPaused = false
         voiceWakeServiceMicPaused = false
+        voiceCommandOnceActive = false
+        voiceCommandTaskActive = false
         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
@@ -657,7 +660,7 @@ class MainActivity : Activity() {
                 setVoicePlaybackEnabled(true)
                 val intent = Intent(this@MainActivity, VoiceWakeService::class.java)
                     .setAction(VoiceWakeService.ACTION_COMMAND_ONCE)
-                    .putExtra(VoiceWakeService.EXTRA_RETURN_TO_WAKE, voiceWakeRequested && !voiceWakeUserPaused)
+                    .putExtra(VoiceWakeService.EXTRA_RETURN_TO_WAKE, voiceWakeRequested)
                 ContextCompat.startForegroundService(this@MainActivity, intent)
                 true
             } catch (_: Exception) {
