@@ -96,7 +96,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       </div>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
-          {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
+          {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-image-wrap" aria-hidden="true"><img className="hbg-home-app-image" src={`/images/hbg-apps/${item.id === "instinto" ? "instinto" : item.id === "vibra" || item.id === "music" ? "vibra" : item.id === "autodj" ? "auto-dj" : item.id === "core" ? "hbg-core" : "qr-restaurant"}-home.webp`} alt="" loading="lazy" decoding="async" /></span><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
           {appCards.length === 0 && <p role="status" className="hbg-home-empty-search">No encontramos módulos para «{search}».</p>}
         </section>
 
