@@ -169,18 +169,14 @@ test("Home topbar exposes a functional compact settings menu", async () => {
 });
 
 
-test("B1 Home uses consistent SVG artwork, compact empty states and a static Core footer", async () => {
+test("Home cards use dedicated app imagery and no duplicated static Core footer", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
-  const clean = await readFile(new URL("./owner-clean-ui.css", import.meta.url), "utf8");
-  for (const artwork of ["WolfArtwork", "EnergyCoreArtwork", "RocketArtwork", "CoreArtwork"]) {
-    assert.match(landing, new RegExp(`art: <${artwork} />`));
-  }
-  assert.doesNotMatch(landing, /Se mostrará con datos registrados|Los logros aparecerán aquí|No hay novedades publicadas/);
+  const dashboard = await readFile(new URL("./hbg-home-dashboard.css", import.meta.url), "utf8");
+  assert.match(landing, /hbg-home-app-image/);
+  assert.match(landing, /hbg-apps/);
+  assert.doesNotMatch(landing, /hbg-home-core-bar|Habla con HBG CORE/);
+  assert.match(dashboard, /grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
   assert.match(landing, /Sin datos aún/);
-  assert.match(clean, /\.hbg-home-core-bar \{ position:static!important/);
-  assert.match(clean, /white-space:nowrap!important; font-size:9px!important/);
-  assert.match(clean, /\.hbg-core-subnav \{ display:flex!important; flex-wrap:nowrap!important/);
-  assert.match(clean, /min-height:50px!important; padding:12px 13px!important/);
 });
 
 
