@@ -21,7 +21,7 @@ const LazyDnaModule = lazy(() => import("../modules/profile").then((module) => (
 const LazyRestaurantModule = lazy(() => import("../modules/qrRestaurant").then((module) => ({ default: module.QRRestaurantModule })));
 const LazyTerminadorModule = lazy(() => import("../modules/terminador").then((module) => ({ default: module.TerminadorModule })));
 const LazyTerminadorAppsSection = lazy(() => import("../modules/terminador-apps").then((module) => ({ default: module.TerminadorAppsSection })));
-const LazyVoiceCommandBar = lazy(() => import("../voice/VoiceCommandBar").then((module) => ({ default: module.VoiceCommandBar })));
+const LazyHBGCoreModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 
 // Detección responsive compartida por escritorio y móvil.
 function useIsMobile(): boolean {
@@ -93,19 +93,15 @@ function ModulePanel({
   isOwner,
   checking,
   onSelect,
-  onVoiceToggle,
-  voiceControlsVisible,
 }: {
   module: ModuleId;
   isOwner: boolean;
   checking: boolean;
   onSelect: (id: ModuleId) => void;
-  onVoiceToggle: () => void;
-  voiceControlsVisible: boolean;
 }) {
   // Defensa adicional: Terminador nunca se monta sin sesión OWNER confirmada.
   if (module === "terminador" && (!isOwner || checking)) {
-    return <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />;
+    return <UniversoLanding onSelect={onSelect} onCoreOpen={() => hbgCore.publishEvent("hbg.ui.core.open", {})} />;
   }
 
   const panels: Record<ModuleId, ReactNode> = {
@@ -168,7 +164,7 @@ export function Shell() {
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
   const [showHeaderTools, setShowHeaderTools] = useState(false);
-  const [showVoiceControls, setShowVoiceControls] = useState(false);
+  const [showCoreAssistant, setShowCoreAssistant] = useState(false);
 
   const isMobile = useIsMobile();
   const { isOwner, checking } = useOwnerSession();
@@ -180,11 +176,12 @@ export function Shell() {
     catch (error) { console.warn("[HBG] No se pudo registrar la visita al Universo:", error); }
   }, []);
 
-  useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowVoiceControls(true)), []);
+  useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowCoreAssistant(true)), []);
 
   useEffect(() => {
     const unsubscribe = hbgCore.subscribe((module) => {
       setActiveModule(module);
+      hbgCore.setContext("assistant.activeModule", module);
       // Voice navigation updates HBG Core directly. On mobile, also dismiss
       // the landing/menu overlay so the selected application is actually shown.
       setShowMenu(false);
@@ -335,10 +332,6 @@ export function Shell() {
             <Clock />
           </div>
 
-          <div className="hbg-topbar-voice">
-            {!isLandingVisible && <button type="button" className="hbg-voice-toggle" aria-expanded={showVoiceControls} onClick={() => setShowVoiceControls((open) => !open)}>{showVoiceControls ? "OCULTAR VOZ" : "◉ VOZ"}</button>}
-            {!isLandingVisible && showVoiceControls && <Suspense fallback={<div className="hbg-voice-loading">CONTROLES DE VOZ</div>}><LazyVoiceCommandBar accentColor={config.color} /></Suspense>}
-          </div>
         </header>
 
         {!isMobile && !isLandingVisible && (
@@ -355,15 +348,13 @@ export function Shell() {
           <div className="hbg-panel">
 
             {isMobile && showMenu ? (
-              <UniversoLanding onSelect={selectModule} onVoiceToggle={() => setShowVoiceControls((open) => !open)} voiceControlsVisible={showVoiceControls} />
+              <UniversoLanding onSelect={selectModule} onCoreOpen={() => setShowCoreAssistant(true)} />
             ) : (
               <ModulePanel
                 module={activeModule}
                 isOwner={isOwner}
                 checking={checking}
                 onSelect={selectModule}
-                onVoiceToggle={() => setShowVoiceControls((open) => !open)}
-                voiceControlsVisible={showVoiceControls}
               />
             )}
 
@@ -371,6 +362,18 @@ export function Shell() {
         </main>
 
       </div>
+
+      <button type="button" className="hbg-global-core-launcher" onClick={() => setShowCoreAssistant(true)} aria-label="Abrir asistente HBG Core" title="HBG Core · Asistente transversal">◈ <span>HBG CORE</span></button>
+
+      {showCoreAssistant && (
+        <div className="hbg-global-core-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCoreAssistant(false); }}>
+          <section className="hbg-global-core-dialog" role="dialog" aria-modal="true" aria-label="Asistente transversal HBG Core">
+            <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
+              <LazyHBGCoreModule onBack={() => setShowCoreAssistant(false)} />
+            </Suspense>
+          </section>
+        </div>
+      )}
 
       {showOwnerGate && (
         <Suspense fallback={<div className="hbg-card">VERIFICANDO ACCESO…</div>}>
