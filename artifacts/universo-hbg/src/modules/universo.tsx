@@ -716,6 +716,8 @@ export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
         ))}
       </div>
 
+      <div className="hbg-core-global-voice"><VoiceCommandBar accentColor="#9565ff" /></div>
+
       {/* CORE IA — Chat */}
       {view === "core" && (
         <div className="hbg-core-chat">
@@ -857,7 +859,6 @@ export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
             )}
           </div>
 
-          <VoiceCommandBar accentColor="#9565ff" />
 
           {/* Quick commands */}
           <div className="hbg-core-quick-commands" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
