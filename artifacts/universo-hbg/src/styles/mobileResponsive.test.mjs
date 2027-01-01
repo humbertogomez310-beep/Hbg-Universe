@@ -57,10 +57,11 @@ test("global voice dock keeps Escucha, Manos Libres and HBG CORE separate and re
 });
 
 test("global voice dock reserves space and stays above VIBRA and AUTO DJ navigation", () => {
-  assert.match(auditCss, /data-active-module="vibra"[\s\S]*data-active-module="autodj"/);
+  assert.match(auditCss, /data-active-module="vibra"/);
+  assert.doesNotMatch(auditCss, /data-active-module="autodj"/);
   assert.match(auditCss, /bottom: calc\(66px \+ env\(safe-area-inset-bottom/);
   assert.match(auditCss, /padding-bottom: calc\(136px \+ env\(safe-area-inset-bottom/);
-  assert.match(auditCss, /padding-bottom: calc\(82px \+ env\(safe-area-inset-bottom/);
+  assert.match(auditCss, /hbg-vibra-pro\.hbg-auto-dj-standalone[\s\S]*padding-bottom: calc\(82px \+ env\(safe-area-inset-bottom/);
   assert.match(auditCss, /hbg-voice-console-compact:not\(\.is-expanded\)/);
   assert.match(auditCss, /hbg-voice-console-compact\.is-expanded/);
 });
