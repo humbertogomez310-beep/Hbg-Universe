@@ -972,17 +972,23 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
     setSourceLoading(true);
     setSourceStatus("Buscando en tu biblioteca y en los catálogos gratuitos disponibles…");
     try {
-      const local = tracksRef.current.filter((track) =>
-        normalizeMusicText(`${track.title} ${track.artist} ${track.album}`).includes(normalizeMusicText(query))
-      );
+      const normalizedQuery = normalizeMusicText(query);
+      const catalogQuery = normalizeMusicText(normalizeMusicDiscoveryQuery(query));
+      const local = tracksRef.current.filter((track) => {
+        const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
+        return metadata.includes(normalizedQuery) || (catalogQuery && metadata.includes(catalogQuery));
+      });
       const catalog = await searchFreeMusicCatalog(query, jamendoClientId);
+      const remoteOnly = catalog.tracks.filter((track) =>
+        !local.some((item) => normalizeMusicText(item.title + "|" + item.artist) === normalizeMusicText(track.title + "|" + track.artist))
+      );
       setSmartSearchLocalResults(local);
-      setSourceResults(catalog.tracks);
+      setSourceResults(remoteOnly);
       const notices = [
         catalog.unavailableSources.length ? "Algunas fuentes todavía no están configuradas." : "",
         catalog.errors.length ? "Una fuente no respondió; conservé los resultados de las demás." : "",
       ].filter(Boolean);
-      const count = local.length + catalog.tracks.length;
+      const count = local.length + remoteOnly.length;
       setSourceStatus(count
         ? `${count} resultados encontrados${notices.length ? ". " + notices.join(" ") : "."} Elige una canción para reproducir.`
         : `No encontré coincidencias. Prueba otro título, artista o estilo.${notices.length ? " " + notices.join(" ") : ""}`);
@@ -2630,9 +2636,11 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
           return result(true, { query: "", count: 0, results: [] });
         }
 
-        const localMatches = tracksRef.current.filter((track) =>
-          normalizeMusicText(`${track.title} ${track.artist} ${track.album}`).includes(query)
-        );
+        const catalogQuery = normalizeMusicText(normalizeMusicDiscoveryQuery(rawQuery));
+        const localMatches = tracksRef.current.filter((track) => {
+          const metadata = normalizeMusicText(`${track.title} ${track.artist} ${track.album}`);
+          return metadata.includes(query) || (catalogQuery && metadata.includes(catalogQuery));
+        });
         const catalog = await searchFreeMusicCatalog(rawQuery, jamendoClientId);
         const remoteMatches: TrackMeta[] = catalog.tracks.map((track) => ({
           id: `source:${track.source}:${track.id}`,
