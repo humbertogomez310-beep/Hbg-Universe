@@ -27,15 +27,23 @@ export function normalizeMusicDiscoveryQuery(query: string): string {
     token && !["musica", "cancion", "canciones", "para", "quiero", "busca", "buscame", "gratis", "gratuita", "gratuito", "pon", "ponme"].includes(token)
   );
   const has = (...terms: string[]) => terms.some((term) => tokens.includes(term));
-  const intent = tokens.join(" ");
-  if (has("bailar", "bailable", "baile", "dance", "fiesta", "party")) return "dance";
-  if (has("romantica", "romantico", "amor", "love")) return "love";
-  if (has("relajado", "relajada", "tranquilo", "tranquila", "relajarte", "descansar", "chill")) return "relax";
-  if (has("trabajar", "trabajo", "concentracion", "concentrar", "focus", "estudiar")) return "focus instrumental";
-  if (has("entrenar", "ejercicio", "correr", "workout", "gym")) return "workout";
-  if (has("electronica", "electronico", "electronic")) return "electronic";
-  if (has("latina", "latino", "tropical")) return "latin";
-  return intent || query.trim();
+  const era = has("noventa", "noventas", "90s", "1990", "1990s") ? "90s"
+    : has("ochenta", "ochentas", "80s", "1980", "1980s") ? "80s"
+    : has("setenta", "setentas", "70s", "1970", "1970s") ? "70s"
+    : has("sesenta", "sesentas", "60s", "1960", "1960s") ? "60s"
+    : "";
+  const mood = has("bailar", "bailable", "baile", "dance", "fiesta", "party") ? "dance"
+    : has("romantica", "romantico", "amor", "love") ? "love"
+    : has("relajado", "relajada", "relajarse", "relajarte", "tranquilo", "tranquila", "descansar", "chill") ? "relax"
+    : has("trabajar", "trabajo", "concentracion", "concentrar", "focus", "estudiar") ? "focus instrumental"
+    : has("entrenar", "ejercicio", "correr", "workout", "gym") ? "workout"
+    : has("electronica", "electronico", "electronic") ? "electronic"
+    : has("latina", "latino", "tropical") ? "latin"
+    : "";
+  if (mood && era) return mood + " " + era;
+  if (mood) return mood;
+  if (era) return era;
+  return tokens.join(" ") || query.trim();
 }
 
 export interface FreeMusicCatalogSearch {
@@ -104,11 +112,10 @@ export async function searchFreeMusicCatalog(
     if (!current || (!current.licenseUrl && track.licenseUrl)) deduplicated.set(key, track);
   }
 
+  const rankedTracks = [...deduplicated.values()].map((track, index) => ({ track, index }));
+  rankedTracks.sort((a, b) => rankCatalogTrack(b.track, rankingQuery) - rankCatalogTrack(a.track, rankingQuery) || a.index - b.index);
   return {
-    tracks: [...deduplicated.values()].sort((a, b) =>
-      rankCatalogTrack(b, rankingQuery) - rankCatalogTrack(a, rankingQuery) ||
-      a.title.localeCompare(b.title),
-    ),
+    tracks: rankedTracks.map(({ track }) => track),
     searchedSources,
     unavailableSources,
     errors,
