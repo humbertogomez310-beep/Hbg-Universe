@@ -379,6 +379,9 @@ export function parseIntent(text: string): VoiceAction {
     return { type: "SEARCH_MUSIC", query: searchMusicMatch[1].trim() };
   }
 
+  const bareMusicDirection = /^(?:musica\\s+)?(?:para\\s+)?(?:bailar|bailable|baile|romantica|romantico|relajarse|relajarte|relajado|relajada|tranquilo|tranquila|trabajar|concentrarse|concentracion|estudiar|entrenar|correr|rock|pop|jazz|blues|salsa|bachata|merengue|cumbia|reggaeton|electronica|tropical|fiesta|karaoke|latin|latina)(?:\\s+.*)?$/.test(n);
+  if (bareMusicDirection) return { type: "SET_DIRECTION", text };
+
   const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\b/.test(n);
   const directionTopic = /\b(musica|canciones|cancion|noventa|ochenta|setentas|sesentas|90s|80s|70s|60s|romantica|bailable|bailar|cantar|viejita|viejitas|vieja|viejas|de antes|antigua|antiguas|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr|salsa|bachata|merengue|cumbia|reggaeton|rock|pop|tropical|movida|movido|animada|animado|alegre|bailable|intenso|intensa|rapido|rapida|relajado|relajada|suave|lento|lenta)\b/.test(n);
   if (directionLead && directionTopic) {
