@@ -2,6 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 
+test("rejects a second handler for the same action instead of silently replacing its owner", async () => {
+  const processor = new HBGRequestProcessor();
+  const unregister = processor.registerAction("music.play", () => ({
+    success: true,
+    data: { owner: "first" },
+  }));
+
+  assert.throws(
+    () => processor.registerAction("music.play", () => ({
+      success: true,
+      data: { owner: "second" },
+    })),
+    /ya tiene un handler registrado/i,
+  );
+
+  const result = await processor.dispatchAction("music.play");
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data, { owner: "first" });
+  unregister();
+  assert.deepEqual(processor.getRegisteredActions(), []);
+});
+
 test("pending HBG actions time out while waiting for a lazy app handler", async () => {
   const processor = new HBGRequestProcessor(10);
   const result = await processor.dispatchAction("music.play");
