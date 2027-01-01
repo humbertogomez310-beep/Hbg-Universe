@@ -105,7 +105,7 @@ function ModulePanel({
   }
 
   const panels: Record<ModuleId, ReactNode> = {
-    universo: <UniversoLanding onSelect={onSelect} onVoiceToggle={onVoiceToggle} voiceControlsVisible={voiceControlsVisible} />,
+    universo: <UniversoLanding onSelect={onSelect} onCoreOpen={() => hbgCore.publishEvent("hbg.ui.core.open", {})} />,
     instinto: (
       <Suspense fallback={<div className="hbg-card">CARGANDO INSTINTO…</div>}>
         <div className="hbg-app-experience hbg-app-experience-instinto"><LazyInstintoModule /></div>
@@ -177,6 +177,10 @@ export function Shell() {
   }, []);
 
   useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowCoreAssistant(true)), []);
+
+  useEffect(() => {
+    hbgCore.setContext("assistant.activeModule", activeModule);
+  }, [activeModule]);
 
   useEffect(() => {
     const unsubscribe = hbgCore.subscribe((module) => {
