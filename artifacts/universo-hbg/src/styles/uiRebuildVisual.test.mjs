@@ -29,7 +29,7 @@ test("VIBRA moods are localized and library source chips are visible in their ow
   }
   assert.match(vibra, /vibra-library-source-chips/);
   assert.match(vibra, /searchFreeMusicCatalog/);
-  assert.match(vibra, /Se abre en la app oficial; no se reproduce dentro de HBG/);
+  assert.match(vibra, /Los servicios externos se abren en su aplicación oficial; su reproducción no se simula dentro de HBG/);
 });
 
 test("DJ-only tool launchers and player quick links are not a repeated global menu", () => {
