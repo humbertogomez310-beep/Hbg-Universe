@@ -90,8 +90,8 @@ test("voice commands retain browser capture and add native Android hands-free", 
 
 test("Android hands-free exposes explicit standby state and user pause/resume controls", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /ESCUCHA EN ESPERA/);
-  assert.match(source, /ESCUCHA PAUSADA/);
+  assert.match(source, /MANOS LIBRES EN ESPERA/);
+  assert.match(source, /MANOS LIBRES EN PAUSA/);
   assert.match(source, /pauseVoiceWakeByUser/);
   assert.match(source, /resumeVoiceWakeByUser/);
   assert.match(source, /DISABLE_VOICE_WAKE/);
