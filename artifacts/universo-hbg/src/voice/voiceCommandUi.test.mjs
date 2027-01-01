@@ -157,6 +157,7 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.match(shell, /LazyHBGCoreModule/);
    assert.match(shell, /hbg-voice-core-open/);
    assert.match(shell, /hbg-global-core-overlay is-open/);
+   assert.match(shell, /compact onOpenCore/);
    assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
    assert.match(shell, /assistant\.activeModule/);
@@ -174,6 +175,7 @@ test("Global HBG Core supports the configured wake phrases independently of VIBR
    assert.match(voice, /cancelVoiceCommandOnce/);
    assert.match(voice, /handleListenClick/);
    assert.match(voice, /handleHandsFreeClick/);
+   assert.match(voice, /setCompactExpanded\(false\); setCommandsOpen\(false\); onOpenCore\(\)/);
    assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
  });
 
