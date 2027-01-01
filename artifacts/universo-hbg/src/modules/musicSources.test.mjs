@@ -92,8 +92,8 @@ test("maps decades alongside mood requests", () => {
 test("Audius search filters tracks explicitly marked non-streamable", async () => {
   const tracks = await searchAudiusTracks("ambient", async () => new Response(JSON.stringify({
     data: [
-      { id: "public", title: "Public", duration: 90, isStreamable: "true", user: { name: "Artist" } },
-      { id: "blocked", title: "Blocked", duration: 90, isStreamable: "false", user: { name: "Artist" } },
+      { id: "public", title: "Public", duration: 90, is_streamable: true, user: { name: "Artist" } },
+      { id: "blocked", title: "Blocked", duration: 90, is_streamable: false, user: { name: "Artist" } },
     ],
   }), { status: 200 }));
   assert.deepEqual(tracks.map((track) => track.id), ["public"]);
