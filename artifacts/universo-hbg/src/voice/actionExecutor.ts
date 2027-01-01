@@ -318,6 +318,26 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
         : res.error ?? `No se pudo reproducir "${action.name}".`;
     }
 
+    case "SCAN_MUSIC_LIBRARY": {
+      if (!hbgCore.getRegisteredActions().includes("music.scanLibrary")) hbgCore.setModule("vibra");
+      const res = await hbgCore.dispatchAction("music.scanLibrary", {}, { timeoutMs: 600_000 });
+      if (!res.success) return res.error ?? "No pude acceder a la biblioteca musical.";
+      const summary = res.data as { status?: string; imported?: number; alreadyRegistered?: number; exactDuplicates?: number; failed?: number; total?: number } | undefined;
+      if (summary?.status === "busy") return "Ya hay un escaneo de música en curso.";
+      if (summary?.status !== "completed") return "No pude completar el escaneo de música.";
+      if (!summary.total) {
+        await hbgCore.dispatchAction("music.search", { query: "" }, { timeoutMs: 10_000 });
+        return "No encontré música en tu dispositivo. Puedo buscar en catálogos gratuitos. ¿Qué tipo de música o qué canción quieres escuchar?";
+      }
+      const details = [
+        summary.imported ? `${summary.imported} canciones nuevas añadidas` : "tu biblioteca ya estaba actualizada",
+        summary.alreadyRegistered ? `${summary.alreadyRegistered} ya registradas` : "",
+        summary.exactDuplicates ? `${summary.exactDuplicates} duplicadas exactas omitidas` : "",
+        summary.failed ? `${summary.failed} archivos no se pudieron leer` : "",
+      ].filter(Boolean).join("; ");
+      return `Listo. Música escaneada: ${details}. Tienes ${summary.total} canciones en tu biblioteca. ¿Quieres reproducir o activar Auto DJ?`;
+    }
+
     case "SEARCH_FREE_MUSIC": {
       if (!hbgCore.getRegisteredActions().includes("music.search")) hbgCore.setModule("vibra");
       const query = action.query?.trim() ?? "";
