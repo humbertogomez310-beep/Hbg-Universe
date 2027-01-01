@@ -427,3 +427,28 @@ test("corridos and regional Mexican genres are recognized as music directions, n
   assert.deepEqual(parseIntent("quiero regional mexicano"), { type: "SET_DIRECTION", text: "quiero regional mexicano" });
   assert.deepEqual(parseIntent("regional mexicano"), { type: "SET_DIRECTION", text: "regional mexicano" });
 });
+
+
+test("HBG LINGUA can navigate to every public module from any screen", () => {
+  const cases = [
+    ["AUTO DJ", "autodj"],
+    ["mi perfil", "profile"],
+    ["ADN digital", "dna"],
+    ["QR Restaurant", "restaurant"],
+    ["VIBRA", "vibra"],
+    ["INSTINTO", "instinto"],
+    ["HBG Core", "universo"],
+  ];
+  for (const [phrase, module] of cases) {
+    assert.deepEqual(
+      interpretUtterance("Oye HBG, abre " + phrase).action,
+      { type: "NAVIGATE", module },
+      phrase,
+    );
+  }
+});
+
+test("Terminador navigation is recognized but remains subject to the Shell OWNER gate", () => {
+  assert.deepEqual(parseIntent("abre Terminador"), { type: "NAVIGATE", module: "terminador" });
+  assert.equal(parseIntent("qué hace Terminador").type, "CAPABILITIES");
+});
