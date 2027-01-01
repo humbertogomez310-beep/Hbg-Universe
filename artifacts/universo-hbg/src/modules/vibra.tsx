@@ -996,7 +996,7 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
   const addAndPlaySourceTrack = async (result: VIBRASourceTrack) => {
     const id = "source:" + result.source + ":" + result.id;
     const meta: TrackMeta = {
-      id, title: result.title, artist: result.artist, album: result.source === "audius" ? "Audius" : "Jamendo",
+      id, title: result.title, artist: result.artist, album: "Música online",
       duration: result.duration, size: 0, type: "audio/mpeg", importedAt: Date.now(),
       source: result.source, streamUrl: result.streamUrl, externalUrl: result.externalUrl,
       licenseUrl: result.licenseUrl, artworkUrl: result.artworkUrl,
@@ -2536,7 +2536,7 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
           id: "source:" + track.source + ":" + track.id,
           title: track.title,
           artist: track.artist,
-          album: track.source === "audius" ? "Audius" : "Jamendo",
+          album: "Música online",
           duration: track.duration,
           size: 0,
           type: "audio/mpeg",
