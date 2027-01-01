@@ -41,7 +41,6 @@ import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./
 import { normalizeMusicDiscoveryQuery, searchFreeMusicCatalog, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
-import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 // Los motores locales se importan bajo demanda, nunca al abrir el reproductor.
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "../voice/speechLocale";
 import {
@@ -451,7 +450,6 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
   const [eqReverb,setEqReverb]=useState<VibraReverb>(()=>{const x=readStoredValue("hbg_vibra_eq_reverb");return x==="small"||x==="medium"||x==="large"?x:"none";});
   const [eqBass,setEqBass]=useState(()=>Number(readStoredValue("hbg_vibra_eq_bass")??50));
   const [eqVirtualizer,setEqVirtualizer]=useState(()=>Number(readStoredValue("hbg_vibra_eq_virtualizer")??50));
-  const [handsFreePanelOpen,setHandsFreePanelOpen]=useState(false);
   const [radioMode,setRadioMode]=useState(()=>readStoredValue("hbg_vibra_radio_mode")==="true");
   const [sleepTimerMinutes,setSleepTimerMinutes]=useState(0);
   const sleepTimerRef=useRef<number|null>(null);
@@ -3557,9 +3555,7 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
             <button type="button" onClick={() => setView("upload")}>↑ Música local</button>
             <button type="button" onClick={() => setView("focus")}>◎ Focus</button>
             <button type="button" onClick={() => setView("relax")}>☾ Relax</button>
-            <button type="button" aria-expanded={handsFreePanelOpen} onClick={() => setHandsFreePanelOpen((open) => !open)}>🎙️ Manos Libres · Voz ON/OFF</button>
           </div>
-          {handsFreePanelOpen && <div className="vibra-player-handsfree-panel" aria-label="HBG Core, escucha y manos libres"><VoiceCommandBar accentColor={mood.color}/></div>}
 
           {savedAutoDjSession && (
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
@@ -4113,13 +4109,11 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         </div>
         <div className="vibra-player-volume" aria-label="Volumen"><span aria-hidden="true">🔉</span><input type="range" min={0} max={100} value={volume} aria-label="Volumen de reproducción" onChange={(event)=>setVolume(Number(event.target.value))}/><span>{volume}%</span></div>
         <div className="vibra-player-shortcuts" aria-label="Accesos del reproductor">
-          <button type="button" className={handsFreePanelOpen?"vibra-player-chip is-active":"vibra-player-chip"} aria-label={handsFreePanelOpen?"Cerrar panel Manos libres":"Abrir Manos libres"} title="Manos libres" aria-pressed={handsFreePanelOpen} onClick={()=>setHandsFreePanelOpen((open)=>!open)}>🎙️ Manos libres</button>
           <button type="button" className={radioMode?"vibra-player-chip is-active":"vibra-player-chip"} aria-label={radioMode?"Desactivar Modo Radio":"Activar Modo Radio"} title={radioMode?"Modo Radio · desactivar":"Modo Radio · shuffle + repetir todo"} aria-pressed={radioMode} onClick={toggleRadioMode}>∞ Modo Radio</button>
           <button type="button" className="vibra-player-chip" aria-label="Abrir Ecualizador de 10 bandas" title="Ecualizador de 10 bandas" onClick={()=>setView("eq")}>≋ EQ 10 bandas</button>
           <button type="button" className="vibra-player-chip" aria-label={`Abrir Biblioteca, ${tracks.length} canciones`} title="Abrir Biblioteca" onClick={()=>setView("library")}>♫ Biblioteca · {tracks.length}</button>
           <button type="button" className="vibra-player-chip" aria-label={`Abrir Moods, mood actual ${mood.label}`} title="Abrir Moods" onClick={()=>setView("modes")}>◈ Mood · {mood.label}</button>
         </div>
-        {handsFreePanelOpen&&<div className="vibra-player-handsfree-panel" aria-label="Controles de voz HBG CORE"><VoiceCommandBar accentColor={mood.color}/></div>}
         <button type="button" className="vibra-party-entry" aria-label="Abrir Modo Fiesta Pro y Auto DJ" onClick={()=>{void hbgCore.dispatchAction("music.party",{enabled:true}).then((r)=>{if(!r.success)setError(r.error??"No se pudo iniciar Modo Fiesta.");});}}><span className="vibra-party-entry-crown" aria-hidden="true">♛</span><span className="vibra-party-entry-copy"><strong>MODO FIESTA PRO</strong><small>Auto DJ · mezcla continua en una sola cabina</small></span><b aria-hidden="true">→</b></button>
       </div>}
       {/* DUPLICADOS — herramienta independiente; no forma parte del análisis musical de Auto DJ. */}
