@@ -7,6 +7,7 @@ import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
+import { recordUniverseVisit } from "../modules/profileState";
 
 // Cada aplicación se descarga solo cuando el usuario la abre y se desmonta al cambiar de módulo.
 const LazySidebar = lazy(() => import("./Sidebar").then((module) => ({ default: module.Sidebar })));
@@ -173,6 +174,11 @@ export function Shell() {
   const { isOwner, checking } = useOwnerSession();
 
   useEffect(() => hbgConnectivity.start(), []);
+
+  useEffect(() => {
+    try { recordUniverseVisit(); }
+    catch (error) { console.warn("[HBG] No se pudo registrar la visita al Universo:", error); }
+  }, []);
 
   useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowVoiceControls(true)), []);
 
