@@ -279,3 +279,6 @@
 @media(max-width:850px){.hbg-home-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.hbg-global-core-launcher{right:12px;bottom:12px;min-height:42px;padding:0 13px}.hbg-global-core-dialog{max-height:94dvh;border-radius:12px}}
 @media(max-width:390px){.hbg-home-app-grid{grid-template-columns:minmax(0,1fr)}}
+
+.hbg-global-core-launcher.is-hidden{visibility:hidden;opacity:0;pointer-events:none}
+.hbg-core-global-voice{position:relative;z-index:1;margin:0 0 10px}
