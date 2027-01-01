@@ -430,7 +430,7 @@ test("bare music-style responses trigger catalog playback", () => {
 });
 
 test("bare corridos and corridos tumbados requests automatically reach the free catalog fallback", () => {
-  assert.match(source, /corridos\(\?:\\\\s\+tumbados\)\?/);
+  assert.ok(source.includes("corridos(?:\\s+tumbados)?"));
   const directStart = source.indexOf('registerCancellableAction("music.direct"');
   const directEnd = source.indexOf('registerCancellableAction("music.autoDj"', directStart);
   const direct = source.slice(directStart, directEnd);
