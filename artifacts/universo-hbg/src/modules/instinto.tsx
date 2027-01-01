@@ -11,6 +11,7 @@ import {
 import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData, loadInstintoLearningProfile, saveInstintoLearningProfile } from "./instintoDB";
 import { generateInstintoLocalSongScaffold, isCompleteInstintoSong, parseInstintoSongSections } from "./instintoSongwriter";
 import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
+import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
   createInstintoBackup,
@@ -88,6 +89,7 @@ export function InstintoModule() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLegacyDraft().projectId ?? null);
   const [storageReady, setStorageReady] = useState(false);
   const [view, setView] = useState<ViewMode>("inicio");
+  const [coreVoiceExpanded, setCoreVoiceExpanded] = useState(true);
   const [showSections, setShowSections] = useState(false);
   const [newTitle, setNewTitle] = useState(draft.title);
   const [newContent, setNewContent] = useState(draft.content);
@@ -758,7 +760,7 @@ export function InstintoModule() {
   const ideaOfDay = [...notes].filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Creativo" },
+    { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Letras" },
     { id: "inteligencia", label: "Inteligencia" },
     { id: "ideas", label: "Ideas" }, { id: "proyectos", label: "Proyectos" }, { id: "exportar", label: "Exportar" },
     { id: "universo", label: "Universo HBG" },
@@ -805,14 +807,6 @@ export function InstintoModule() {
             </div>
           )}
         </section>
-      )}
-      {view === "inicio" && (
-        <nav className="instinto-quick-grid" aria-label="Accesos rápidos">
-          <button type="button" onClick={() => setView("bloc")}><span>✎</span><strong>Notas</strong></button>
-          <button type="button" onClick={() => setView("letras")}><span>♫</span><strong>Letras</strong></button>
-          <button type="button" onClick={() => setView("ideas")}><span>✦</span><strong>Ideas</strong></button>
-          <button type="button" onClick={() => setView("proyectos")}><span>▣</span><strong>Proyectos</strong></button>
-        </nav>
       )}
       {/* INICIO */}
       {view === "inicio" && (
@@ -874,23 +868,16 @@ export function InstintoModule() {
             </article>
           </section>
 
-          <div className="section-title">Accesos rápidos</div>
-          <div className="hbg-grid hbg-grid-2" style={{ gap: 8 }}>
-            {[
-              { label: "NUEVA NOTA", view: "bloc" as ViewMode, icon: "⬡", color: "var(--neon-cyan)" },
-              { label: "EDITAR LETRAS", view: "letras" as ViewMode, icon: "♪", color: "var(--neon-pink)" },
-              { label: "NUEVA IDEA", view: "ideas" as ViewMode, icon: "✦", color: "#ff9100" },
-              { label: "NUEVO PROYECTO", view: "proyectos" as ViewMode, icon: "▣", color: "var(--neon-green)" },
-            ].map((item) => (
-              <button key={item.label} className="hbg-card" style={{ cursor: "pointer", textAlign: "left", padding: "14px 16px", border: `1px solid ${item.color}25` }} onClick={() => setView(item.view)}>
-                <span style={{ fontSize: 22, color: item.color, filter: `drop-shadow(0 0 6px ${item.color})` }}>{item.icon}</span>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: item.color, marginTop: 8 }}>{item.label}</div>
+          <section className="instinto-core-voice hbg-card" aria-labelledby="instinto-core-voice-title">
+            <header>
+              <div><span>IA TRANSVERSAL</span><h2 id="instinto-core-voice-title">HBG CORE · Habla con tu asistente</h2></div>
+              <button type="button" aria-expanded={coreVoiceExpanded} onClick={() => setCoreVoiceExpanded((open) => !open)}>
+                {coreVoiceExpanded ? "Ocultar controles" : "Abrir voz"}
               </button>
-            ))}
-            <button type="button" className="instinto-core-shortcut hbg-card" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>
-              <span aria-hidden="true">◉</span><strong>HABLAR CON HBG CORE</strong><small>Abre los controles de voz del asistente transversal</small>
-            </button>
-          </div>
+            </header>
+            <p>Escribe o habla con HBG CORE. Activa Manos Libres para usar la voz sin mantener pulsado el micrófono.</p>
+            {coreVoiceExpanded && <VoiceCommandBar accentColor="var(--neon-cyan)" />}
+          </section>
         </div>
       )}
 
