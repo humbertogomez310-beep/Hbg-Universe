@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { useVoiceCapture } from "../voice/useVoiceCapture";
-import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 import { hbgCore, MODULES, type ModuleId } from "../core/hbgCore";
 import { inferExplicitUserMood, hasExplicitMusicIntent } from "../core/moodEngine";
 import { remoteApiEnabled, hbgApiUrl } from "../core/apiConfig";
@@ -716,7 +715,6 @@ export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
         ))}
       </div>
 
-      <div className="hbg-core-global-voice"><VoiceCommandBar accentColor="#9565ff" /></div>
 
       {/* CORE IA — Chat */}
       {view === "core" && (
