@@ -293,3 +293,65 @@ El código existente de voz todavía utiliza el reconocedor on-device de Android
 5. Decidir si el primer motor será CTC o Transducer solo con resultados de precisión, tamaño y latencia.
 
 **Regla final:** primero demostrar que reconoce bien y rápido en el teléfono objetivo; después integrar en la aplicación. No añadir un modelo pesado al APK por intuición ni declarar una arquitectura terminada sin medirla.
+
+
+---
+
+## 15. Resultados concretos de la primera investigación — 2027-01-01
+
+### Candidato español encontrado
+
+Se identificó `sherpa-onnx-tiny-asr-zipformer-es-int8` en la documentación oficial de TinyASR/sherpa-onnx.
+
+- Familia: Zipformer Transducer, reconocimiento offline no streaming.
+- Idioma: español.
+- Archivo publicado: `sherpa-onnx-tiny-asr-zipformer-es-int8.tar.bz2`.
+- Tamaño exacto del asset de descarga consultado en GitHub Releases: 55,129,623 bytes (52.58 MiB).
+- SHA-256 del asset publicado: `1060e3b8b7e87c93ef4a12eae51d80bee2857f14d7dfa60d42d09abb04d7fbb9`.
+- Licencia declarada para los pesos TinyASR: Apache-2.0.
+- La documentación enumera español, inglés, francés, alemán, italiano, portugués y chino simplificado/tradicional entre los modelos Zipformer TinyASR disponibles. Son paquetes separados, no un único modelo que detecte todos esos idiomas.
+- El modelo INT8 reduce el tamaño frente a FP32; el paquete de español figura como 55 MB en la tabla oficial.
+
+Fuentes:
+- https://k2-fsa.github.io/sherpa/onnx/tiny-asr/index.html
+- https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+
+### Compatibilidad del runtime — bloqueo técnico real
+
+La documentación oficial advierte que el soporte TinyASR se añadió a la rama `master` después de sherpa-onnx `v2.0.4`; la versión estable `v2.0.4` no contiene ese soporte y requiere construir sherpa-onnx desde el código fuente.
+
+El AAR Android oficial de sherpa-onnx `v2.0.4` tiene 58,117,176 bytes (55.42 MiB), SHA-256:
+`1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc`.
+
+Esto significa:
+- No se debe añadir simplemente el AAR estable 2.0.4 y declarar que TinyASR funcionará.
+- Para usar TinyASR hay que construir y validar una versión Android del runtime con soporte posterior a 2.0.4, o encontrar otro modelo español compatible con un runtime estable.
+- El tamaño final del APK no se puede deducir sumando el AAR completo y el modelo: Gradle puede filtrar ABI, y el resultado debe medirse en un APK real.
+- El ejemplo oficial de Android sherpa-onnx v2.0.4 declara minSdk 28; la app HBG declara minSdk 26. La compatibilidad de la AAR con minSdk 26 debe verificarse antes de integrarla.
+
+Fuente de compatibilidad:
+- https://k2-fsa.github.io/sherpa/onnx/tiny-asr/index.html
+- https://github.com/k2-fsa/sherpa-onnx/tree/master/android/SherpaOnnxJavaDemo
+
+### Rendimiento publicado — no extrapolar
+
+La documentación TinyASR incluye una prueba de un archivo de 3.526 segundos que se decodifica en 0.061 segundos (RTF 0.017), con un modelo TinyASR coreano y el entorno de prueba de la documentación. Ese resultado NO corresponde al modelo español ni al Galaxy A05s, por lo que no constituye una medición válida para HBG ni para el teléfono objetivo.
+
+### Decisión técnica provisional
+
+TinyASR español INT8 es el candidato mejor identificado para una prueba comparativa, pero no se aprueba todavía para producción ni para integrarlo al APK. Sus 52.58 MiB comprimidos no cumplen por sí solos el objetivo de tamaño casi nulo. Se debe comparar con una ruta de comandos HBG basada en KWS/gramática especializada, que puede ser mucho menor pero no reemplaza el dictado libre.
+
+### Estado de pruebas
+
+- [x] Identificado un modelo español Zipformer INT8.
+- [x] Verificada la licencia declarada por la documentación oficial del modelo.
+- [x] Verificado el tamaño y SHA-256 del asset de descarga en GitHub Releases.
+- [x] Verificado que TinyASR no está soportado por la release estable 2.0.4.
+- [ ] Construir un runtime Android compatible con TinyASR.
+- [ ] Obtener y verificar el modelo localmente.
+- [ ] Ejecutar el conjunto de pruebas español en un host reproducible.
+- [ ] Ejecutar la prueba en Samsung Galaxy A05s.
+- [ ] Medir tamaño final por ABI, RAM, latencia, CPU y batería.
+- [ ] Comparar el coste de un motor KWS especializado para comandos HBG.
+
+**No se ha añadido aún ninguna dependencia sherpa, biblioteca nativa ni modelo al APK.** Se evita introducir una integración que el runtime estable no soporta o un modelo cuyo tamaño y rendimiento no han sido aceptados.
