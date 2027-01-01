@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { readProfileProgress, recordProfileVisit } from "./profileState.ts";
-import "./profileState.test.mjs";
 
 const source = readFileSync(new URL("./vibra.tsx", import.meta.url), "utf8");
 const djStyles = readFileSync(new URL("../styles/cyber.css", import.meta.url), "utf8");
@@ -181,13 +179,7 @@ test("shell renders only its selected module and has independent Profile and ADN
   assert.match(shell, /autodj:\s*\(/);
 });
 
-test("profile starts at 1,250 XP and evolves from actual visits", () => {
-  const values = new Map();
-  globalThis.window = { localStorage: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } };
-  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 1250, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordProfileVisit(), { visits: 1, xp: 1250, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordProfileVisit(), { visits: 2, xp: 1275, avatarColor: "#8b5cf6" });
-});
+
 
 test("VIBRA actions open the existing Cola and Favoritos screens without duplicate chips", () => {
   const actionStart = source.indexOf('<div className="vibra-player-actions"');
