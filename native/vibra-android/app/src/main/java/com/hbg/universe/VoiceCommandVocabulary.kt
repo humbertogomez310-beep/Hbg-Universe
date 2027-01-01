@@ -10,7 +10,7 @@ internal object VoiceCommandVocabulary {
         "Hola HBG", "Hey HBG", "Oye HBG", "Ok HBG",
         "Hola VIBRA", "Hey VIBRA", "Oye VIBRA", "Ok VIBRA",
         "Hola INSTINTO", "Hey INSTINTO", "Oye INSTINTO", "Ok INSTINTO",
-        "abre Universo", "abre HBG Core", "abre VIBRA", "abre INSTINTO",
+        "abre Universo", "abre HBG Core", "abre VIBRA", "abre INSTINTO", "abre Auto DJ", "abre Perfil", "abre ADN Digital", "abre QR Restaurant",
         "pon música", "ponme música", "reproduce música", "pausa", "pon pausa",
         "reanuda", "sigue reproduciendo", "siguiente canción", "canción anterior",
         "qué canción está sonando", "por qué esta canción",
