@@ -7,6 +7,7 @@ const auditCss = await readFile(new URL("./hbg-button-layout-audit.css", import.
 const appEntry = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
 const voice = await readFile(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
+const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
 
 test("mobile layout retains responsive breakpoints and prevents horizontal shell overflow", () => {
   assert.match(css, /@media\s*\(max-width:\s*800px\)/);
@@ -68,4 +69,13 @@ test("system dropdown opens below the complete top bar and HBG CORE leaves a lan
   assert.match(auditCss, /\.hbg-topbar-status\.is-open[\s\S]*top: calc\(100% \+ 6px\)/);
   assert.match(auditCss, /\.hbg-global-core-overlay\.is-open[\s\S]*padding-bottom/);
   assert.match(auditCss, /\.hbg-global-core-dialog/);
+});
+
+
+test("VIBRA's fixed bottom navigation is accounted for separately from standalone AUTO DJ", () => {
+  assert.match(vibra, /position:"fixed",left:0,right:0,bottom:0/);
+  assert.match(vibra, /aria-label="Navegación principal de VIBRA"/);
+  assert.match(vibra, /hbg-vibra-pro hbg-auto-dj-standalone/);
+  assert.match(vibra, /!standaloneAutoDj &&/);
+  assert.doesNotMatch(shell, /hbg-global-core-launcher/);
 });
