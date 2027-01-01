@@ -99,6 +99,18 @@
 
 **Estado B1:** wrapper raíz `.hbg-vibra-pro` sin border/outline/box-shadow; pruebas estáticas verifican la regla y las cinco pestañas. El layout visual final en teléfono requiere evidencia OWNER.
 
+## 7-A. HBG SMART MUSIC DISCOVERY
+- [~] HBG CORE entiende «busca música gratuita», «búscame [canción]» y consultas de canción/artista por voz.
+- [~] Una búsqueda unificada consulta la biblioteca local y en paralelo los catálogos gratuitos Audius y Jamendo cuando está configurado; no muestra selectores de proveedor al usuario.
+- [x] Resultados unificados con título, artista, duración y artwork disponible; deduplicación por título+artista y orden de coincidencia.
+- [x] Jamendo solo incorpora pistas que devuelven URL de licencia CC; se conserva el enlace de licencia/atribución.
+- [~] Buscar no reproduce automáticamente. HBG presenta opciones; la orden «reproduce título de artista» solo inicia una coincidencia única verificada. Si hay versiones ambiguas, pide título y artista.
+- [x] Reutiliza el motor y la biblioteca compartidos de VIBRA; no crea un reproductor paralelo.
+- [~] Spotify y YouTube Music permanecen como enlaces oficiales externos; HBG no simula reproducción dentro de VIBRA.
+- [ ] Typecheck, suite, CI del SHA final y validación OWNER en Preview/dispositivo pendientes.
+
+**Límites actuales:** Audius se consulta mediante su endpoint público existente. Jamendo requiere un client_id de lectura gratuito configurado como VITE_JAMENDO_CLIENT_ID o en la preferencia local ya existente. La disponibilidad de cada proveedor depende de su API, red y derechos de reproducción; los fallos parciales no descartan resultados de las demás fuentes.
+
 ## 8. BIBLIOTECA COMPARTIDA VIBRA ↔ AUTO DJ
 - [x] VIBRA y Auto DJ consumen la misma biblioteca IndexedDB (`vibraDB`); no requieren archivos cargados para renderizar vacíos.
 - [x] Chips Local, Audius, Jamendo, SoundCloud, Abrir Spotify y Abrir YouTube Music.
@@ -175,6 +187,7 @@
 | F-020 | Player VIBRA estándar fullscreen sin marco/líneas laterales, portada circular limpia | [~] Tests locales; confirmación visual OWNER pendiente |
 | F-021 | Acciones icon-only accesibles del player VIBRA | [~] Labels y tests estáticos; E2E accesible pendiente |
 | F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [~] CSS; FPS runtime no medido |
+| F-023 | HBG Smart Music Discovery: búsqueda local + catálogos gratuitos, resultados desambiguados y reproducción por orden explícita | [~] Código y pruebas añadidos; CI y validación OWNER pendientes |
 
 ## 14. EVIDENCIA Y CIERRE
 - [x] SHA de aplicación `f712aee1a1c441c9f90f2b41d92c5e3ebad12749` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185.
