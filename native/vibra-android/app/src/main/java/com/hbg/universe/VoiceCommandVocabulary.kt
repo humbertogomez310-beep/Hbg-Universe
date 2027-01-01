@@ -25,7 +25,7 @@ internal object VoiceCommandVocabulary {
         "crea una canción", "escribe una letra", "genera una idea",
         "cancela la orden", "cancela la tarea", "detente",
         "desactiva Manos Libres", "deja de escuchar", "entra en espera",
-        "salsa", "bachata", "merengue", "cumbia", "reggaetón",
+        "salsa", "bachata", "merengue", "cumbia", "reggaetón", "corridos", "corridos tumbados", "regional mexicano", "norteño", "banda", "ranchera", "mariachi",
         "rock", "pop", "jazz", "karaoke",
     )
 }
