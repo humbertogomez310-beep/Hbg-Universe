@@ -202,8 +202,10 @@ test("Android legacy recognizer fails closed and never downloads or schedules la
 test("the global voice console is mounted once by Shell and survives module navigation", () => {
   const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
   const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
-  assert.match(shell, /import \\{ VoiceCommandBar \\} from "\.\.\/voice\/VoiceCommandBar"/);
-  assert.match(shell, /<div className="hbg-topbar-voice">\\s*<VoiceCommandBar accentColor="#9565ff" \\/>/);
-  assert.match(shell, /!showCoreAssistant \\? " hbg-topbar-landing-hidden"/);
+  assert.ok(shell.includes('import { VoiceCommandBar } from "../voice/VoiceCommandBar";'));
+  assert.ok(shell.includes('<div className="hbg-topbar-voice">'));
+  assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" />'));
+  assert.ok(shell.includes('!showCoreAssistant ? " hbg-topbar-landing-hidden"'));
+  assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
   assert.doesNotMatch(core, /VoiceCommandBar/);
 });
