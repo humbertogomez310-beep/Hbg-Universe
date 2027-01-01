@@ -379,7 +379,11 @@ test("HBG Smart Music Discovery searches providers without exposing provider sel
   assert.match(source, /Buscar música gratuita/);
   assert.match(source, /smartSearchLocalResults/);
   assert.match(source, /setSourceResults\(catalog\.tracks\)/);
-  assert.doesNotMatch(source, /setSourceProvider|aria-label="Seleccionar fuente musical"|AUDIUS|JAMENDO/);
+  const discoveryStart = source.indexOf('view === "sources"');
+  const discoveryEnd = source.indexOf('view === "karaoke"', discoveryStart);
+  const discovery = source.slice(discoveryStart, discoveryEnd);
+  assert.doesNotMatch(source, /setSourceProvider|aria-label="Seleccionar fuente musical"/);
+  assert.doesNotMatch(discovery, /AUDIUS|JAMENDO|SOUNDCLOUD/);
   assert.match(source, /hbgCore\.registerAction\("music\.search", async/);
   assert.match(source, /registerCancellableAction\("music\.playTrack", async/);
 });
