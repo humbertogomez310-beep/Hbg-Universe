@@ -38,6 +38,7 @@ function normalizeTrackQuery(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim()
+    .replace(/\b(de|del|la|el|los|las|por|the|by)\b/g, " ")
     .replace(/\s+/g, " ");
 }
 
@@ -46,7 +47,7 @@ function selectVerifiedTrack(
   query: string,
 ): { id: string; title: string; artist?: string } | null {
   const candidates = results.filter(
-    (value): value is { id: string; title: string } =>
+    (value): value is { id: string; title: string; artist?: string } =>
       typeof value === "object" &&
       value !== null &&
       "id" in value &&
