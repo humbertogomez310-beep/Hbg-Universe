@@ -163,9 +163,10 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
    assert.match(shell, /LazyHBGCoreModule/);
    assert.match(shell, /hbg-global-core-launcher/);
-   assert.match(shell, /hbg-global-core-overlay/);
-   assert.match(shell, /subscribeEvent\\("hbg\\.ui\\.core\\.open"/);
-   assert.match(shell, /assistant\\.activeModule/);
+   assert.match(shell, /hbg-global-core-overlay is-open/);
+   assert.doesNotMatch(shell, /showCoreAssistant &&/);
+   assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
+   assert.match(shell, /assistant\.activeModule/);
    assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
    assert.doesNotMatch(vibra, /VoiceCommandBar|Manos Libres · Voz ON\\/OFF/);
  });
@@ -176,7 +177,7 @@ test("Global HBG Core supports the configured wake phrases independently of VIBR
    assert.match(voice, /Oye · Hey · Hola · OK HBG/);
    assert.match(voice, /Manos Libres · APAGAR/);
    assert.match(voice, /Manos Libres · ACTIVAR/);
-   assert.doesNotMatch(vibra, /Manos Libres · Voz ON\\/OFF|VoiceCommandBar/);
+   assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
  });
 
 
