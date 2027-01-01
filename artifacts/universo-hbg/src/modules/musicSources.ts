@@ -85,6 +85,7 @@ export async function searchFreeMusicCatalog(
     unavailableSources.push("Jamendo no está configurado");
   }
 
+  const rankingQuery = normalizeMusicDiscoveryQuery(normalizedQuery);
   const settled = await Promise.allSettled(jobs.map((job) => job.run()));
   const tracks: VIBRASourceTrack[] = [];
   const errors: string[] = [];
@@ -105,7 +106,7 @@ export async function searchFreeMusicCatalog(
 
   return {
     tracks: [...deduplicated.values()].sort((a, b) =>
-      rankCatalogTrack(b, normalizedQuery) - rankCatalogTrack(a, normalizedQuery) ||
+      rankCatalogTrack(b, rankingQuery) - rankCatalogTrack(a, rankingQuery) ||
       a.title.localeCompare(b.title),
     ),
     searchedSources,
