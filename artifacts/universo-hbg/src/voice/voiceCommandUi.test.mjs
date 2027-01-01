@@ -17,7 +17,7 @@ test("web wake filter, ten-second session ducking and voice mode are wired witho
 });
 test("voice console is integrated, persistent, and hands-free messages need no manual dismissal", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /className="hbg-voice-console"/);
+  assert.match(source, /className=\{"hbg-voice-console"/);
   assert.doesNotMatch(source, /position:\s*"fixed"/);
   assert.doesNotMatch(source, /VOICE_RESPONSE_DISMISS_MS/);
   assert.match(source, /!handsFreeEnabled && !dismissedError/);
