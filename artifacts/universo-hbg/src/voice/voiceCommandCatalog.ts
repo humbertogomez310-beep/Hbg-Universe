@@ -39,7 +39,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
       { label: "Cambiar canción", phrases: ["Siguiente canción", "Canción anterior", "Qué canción está sonando"] },
       { label: "Explicar selección DJ", phrases: ["Por qué esta canción", "Por qué puso esa canción", "Por qué eligió esta pista"] },
       { label: "Controlar volumen", phrases: ["Sube el volumen", "Bájale un poquito", "Pon el volumen al 50%"] },
-      { label: "Dirección musical", phrases: ["Pon música para brincar", "Pon música para tomar", "Más bailable", "Más para cantar"] },
+      { label: "Dirección musical", phrases: ["Pon música para brincar", "Pon música para tomar", "Ponme corridos", "Pon corridos tumbados", "Pon regional mexicano", "Más bailable", "Más para cantar"] },
       { label: "DJ y ambiente", phrases: ["Activa Auto DJ", "Activa modo fiesta", "Activa modo fiesta PRO"] },
       { label: "Playlists", phrases: ["Crea playlist rock", "Reproduce mi playlist favoritos"] },
       { label: "Biblioteca y búsqueda", phrases: ["Escanea mi música", "Importa mi biblioteca musical", "Busca música gratuita", "Búscame una canción", "Encuentra canciones de jazz", "Busca música gratuita para bailar", "Pon música para bailar"] },
