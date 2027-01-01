@@ -219,7 +219,12 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
 
     case "SET_DIRECTION": {
       const res = await hbgCore.dispatchAction("music.direct", { text: action.text });
-      if (!res.success) return res.error ?? "No se pudo actualizar el objetivo musical.";
+      if (!res.success) {
+        const message = res.error ?? "No se pudo actualizar el objetivo musical.";
+        return /No encontré música local ni resultados disponibles/i.test(message)
+          ? message + " ¿Quieres que abra Spotify o YouTube Music, o prefieres probar otro estilo?"
+          : message;
+      }
       const data = res.data as { goal?: string; trackCount?: number; source?: string } | undefined;
       return data?.trackCount
         ? `Preparé y estoy reproduciendo una selección de ${data.trackCount} canciones para ${data.goal ?? action.text}${data.source === "free-catalog" ? " desde los catálogos gratuitos" : " de tu biblioteca local"}.`
@@ -335,7 +340,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const count = (res.data as { count?: number } | undefined)?.count ?? 0;
       return count
         ? `Encontré ${count} coincidencias para ${action.query}. Te las muestro en VIBRA; puedes elegir una o decirme el título y el artista.`
-        : `No encontré coincidencias para ${action.query} en tu biblioteca ni en los catálogos gratuitos disponibles.`;
+        : `No encontré coincidencias para ${action.query} en tu biblioteca ni en los catálogos gratuitos disponibles. ¿Quieres que abra Spotify o YouTube Music para continuar la búsqueda?`;
     }
 
     case "PLAY_TRACK": {
@@ -354,7 +359,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       const rawResults = (searchRes.data as { results?: unknown } | undefined)?.results;
       const results = Array.isArray(rawResults) ? rawResults : [];
       if (results.length === 0) {
-        return `No encontré ninguna canción que coincida con ${action.query}.`;
+        return `No encontré ninguna canción que coincida con ${action.query} en tu biblioteca ni en los catálogos gratuitos. ¿Quieres que abra Spotify o YouTube Music?`;
       }
       const selected = selectVerifiedTrack(results, action.query);
       if (!selected) {
