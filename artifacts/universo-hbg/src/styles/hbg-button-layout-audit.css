@@ -283,3 +283,4 @@
 }
 
 .hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) > label { display: none !important; }
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) #hbg-voice-command-catalog { display: none !important; }
