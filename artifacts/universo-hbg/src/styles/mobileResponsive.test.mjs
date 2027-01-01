@@ -57,6 +57,8 @@ test("global voice dock keeps Escucha, Manos Libres and HBG CORE separate and re
   assert.match(voice, /className="hbg-voice-more-toggle"/);
   assert.match(voice, /listenAvailable/);
   assert.match(voice, /listenControlEnabled = isAndroidApp \|\| listenAvailable/);
+  assert.match(voice, /Manos Libres no está disponible con el reconocedor local/);
+  assert.match(voice, /disabled=\{!isAndroidApp\}/);
 });
 
 test("global voice dock reserves space and stays above VIBRA and AUTO DJ navigation", () => {
