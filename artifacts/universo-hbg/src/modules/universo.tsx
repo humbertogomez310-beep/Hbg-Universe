@@ -951,11 +951,6 @@ export function UniversoModule({ onBack }: { onBack?: () => void } = {}) {
               ))}
             </div>
           )}
-          <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center" }} onClick={exportCoreBackup}>↓ EXPORTAR MEMORIA</button>
-            <button className="hbg-btn hbg-btn-ghost" style={{ flex: 1, justifyContent: "center" }} onClick={() => memoryFileRef.current?.click()}>♻ RESTAURAR BACKUP</button>
-            <input ref={memoryFileRef} type="file" accept=".json,application/json" style={{ display: "none" }} onChange={(event) => void restoreCoreBackup(event.target.files?.[0])} />
-          </div>
         </div>
       )}
 
