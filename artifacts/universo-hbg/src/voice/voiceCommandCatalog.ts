@@ -42,7 +42,7 @@ export const VOICE_COMMAND_CATALOG: readonly VoiceCommandGroup[] = [
       { label: "Dirección musical", phrases: ["Pon música para brincar", "Pon música para tomar", "Más bailable", "Más para cantar"] },
       { label: "DJ y ambiente", phrases: ["Activa Auto DJ", "Activa modo fiesta", "Activa modo fiesta PRO"] },
       { label: "Playlists", phrases: ["Crea playlist rock", "Reproduce mi playlist favoritos"] },
-      { label: "Buscar música", phrases: ["Busca música gratuita", "Búscame una canción", "Encuentra canciones de jazz", "Busca música para bailar"] },
+      { label: "Buscar música", phrases: ["Busca música gratuita", "Búscame una canción", "Encuentra canciones de jazz", "Busca música gratuita para bailar", "Pon música para bailar"] },
     ],
   },
   {
