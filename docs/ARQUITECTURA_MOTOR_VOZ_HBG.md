@@ -404,3 +404,61 @@ Para pasar de investigación a integración ejecutable se requiere aceptar el co
 - La autodetección multilingüe queda para la siguiente fase; no se fingirá soporte de idiomas sin modelos validados.
 
 La arquitectura mantiene preparada la separación entre motor, idioma de entrada y salida TTS, de modo que un resultado negativo en Vosk permita sustituir el motor sin reescribir el enrutamiento de comandos.
+
+
+---
+
+## 17. Reorientación para el desarrollo: HBG Command Voice primero
+
+**Estado:** implementación inicial de endurecimiento en la rama de trabajo; el motor acústico propio todavía no está integrado.
+
+La revisión del código existente confirmó que HBG ya dispone de:
+- VoiceCommandBar.tsx: consola global, control de sesión y activación explícita.
+- lingua.ts: normalización, wake phrases e interpretación determinista de intenciones.
+- voiceCommandCatalog.ts: catálogo de órdenes de UNIVERSO, VIBRA e INSTINTO.
+- actionExecutor.ts: enrutamiento a acciones HBG existentes.
+- VoiceWakeService.kt: ciclo de vida nativo, escucha activada expresamente y detección de wake phrase.
+
+### Decisión de arquitectura
+
+La primera entrega no será dictado general. Se priorizará un motor acústico especializado para el dominio de órdenes HBG:
+
+1. Wake-word / VAD: detección local de voz útil y activación de los nombres públicos HBG, VIBRA e INSTINTO.
+2. Command recognizer: reconocimiento de órdenes del catálogo y sus variantes; no necesita transcribir conversaciones abiertas.
+3. HBG LINGUA: reutilizar la interpretación textual existente, sin duplicar reglas de negocio.
+4. Command gate: aceptar solo intenciones conocidas y aplicar el ciclo de permisos, confirmaciones y guards ya existente.
+5. Dictado libre: módulo opcional y separado, cargado solo cuando una función lo solicite.
+
+No se autoriza que el texto reconocido ejecute directamente operaciones privilegiadas. El reconocimiento acústico solo produce una hipótesis; LINGUA clasifica y la aplicación mantiene la decisión y las autorizaciones.
+
+### Corrección inmediata aplicada en la rama
+
+La revisión detectó una discrepancia: el comentario de VoiceWakeService.kt afirmaba que nunca descargaba modelos, pero la implementación llamaba a triggerModelDownload() en ciertos escenarios. Se eliminó esa ruta:
+- no se solicita ni programa descarga de paquetes de idioma;
+- si el proveedor no puede verificar un modelo local ya instalado, la escucha se detiene con estado offline-language-unavailable;
+- la interfaz ya no muestra progreso ni botón para cancelar descargas inexistentes;
+- el vocabulario de sesgo se centralizó en VoiceCommandVocabulary.kt, separado del ciclo de vida del servicio;
+- se añadieron pruebas nativas para unicidad, cobertura de comandos principales y exclusión de nombres/comandos privados.
+
+**Límite importante:** estos cambios endurecen el reconocedor Android existente; todavía no lo convierten en un motor acústico propio ni eliminan la dependencia del proveedor del sistema. La interfaz debe describir esa limitación con honestidad.
+
+### Ruta de investigación e implementación del motor propio
+
+La próxima fase debe comparar, sin integrar a ciegas:
+- KWS compacto para wake phrases españolas;
+- VAD ligero para reducir consumo y falsos positivos;
+- clasificador acústico de intenciones HBG con un vocabulario cerrado;
+- runtimes Android compatibles con ABI y minSdk actuales;
+- posibilidad de entrenar/validar modelos propios con voces consentidas y un corpus reproducible.
+
+Criterios de aceptación previos a sustituir el proveedor:
+- cero tráfico de audio fuera del dispositivo;
+- cero descargas de modelos después de instalar;
+- precisión de órdenes medida en un conjunto de prueba independiente, con falsos despertares y falsos comandos medidos por separado;
+- latencia p50/p95, RAM pico, CPU y consumo de batería medidos en Galaxy A05s;
+- cobertura de español validada antes de declarar otros idiomas;
+- fallback seguro: baja confianza = pedir repetición, nunca adivinar una acción.
+
+### Revisión de la recomendación Vosk
+
+La recomendación anterior de integrar Vosk como primer paso queda **suspendida**. No se añadirá un modelo de 39 MB ni una nueva dependencia hasta demostrar que una solución command-first más pequeña no alcanza los criterios de precisión y rendimiento. Vosk y TinyASR permanecen como referencias comparativas, no como decisiones aprobadas.
