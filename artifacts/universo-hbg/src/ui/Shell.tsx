@@ -170,6 +170,60 @@ export function Shell() {
   const isMobile = useIsMobile();
   const { isOwner, checking } = useOwnerSession();
 
+  // Keep SPA navigation in the WebView history so Android's physical Back
+  // button returns through HBG modules instead of closing the app immediately.
+  useEffect(() => {
+    const state = window.history.state as { hbgShell?: unknown; module?: unknown } | null;
+    if (state?.hbgShell !== "universe") {
+      window.history.replaceState(
+        { hbgShell: "universe", module: activeModule },
+        "",
+        window.location.href,
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleHistoryBack = (event: PopStateEvent) => {
+      setShowCoreAssistant(false);
+      setShowOwnerGate(false);
+      const state = event.state as { hbgShell?: unknown; module?: unknown } | null;
+      const validModules: ModuleId[] = ["universo", "instinto", "vibra", "autodj", "profile", "dna", "restaurant", "terminador"];
+      const targetModule =
+        state?.hbgShell === "universe" &&
+        typeof state.module === "string" &&
+        validModules.includes(state.module as ModuleId)
+          ? state.module as ModuleId
+          : "universo";
+
+      if (targetModule === "terminador" && (!isOwner || checking)) {
+        window.history.replaceState({ hbgShell: "universe", module: "universo" }, "", window.location.href);
+        hbgCore.setModule("universo");
+        setShowMenu(true);
+        return;
+      }
+
+      if (state?.hbgShell !== "universe" || state.module !== targetModule) {
+        window.history.replaceState({ hbgShell: "universe", module: targetModule }, "", window.location.href);
+      }
+      hbgCore.setModule(targetModule);
+      setShowMenu(targetModule === "universo");
+    };
+
+    window.addEventListener("popstate", handleHistoryBack);
+    return () => window.removeEventListener("popstate", handleHistoryBack);
+  }, [isOwner, checking]);
+
+  useEffect(() => {
+    const state = window.history.state as { hbgShell?: unknown; module?: unknown } | null;
+    if (state?.hbgShell === "universe" && state.module === activeModule) return;
+    window.history.pushState(
+      { hbgShell: "universe", module: activeModule },
+      "",
+      window.location.href,
+    );
+  }, [activeModule]);
+
   useEffect(() => hbgConnectivity.start(), []);
 
   useEffect(() => {
