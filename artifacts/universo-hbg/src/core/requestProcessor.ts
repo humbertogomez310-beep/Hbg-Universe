@@ -45,7 +45,14 @@ export class HBGRequestProcessor {
   private readonly actionSubscribers = new Set<(actions: HBGActionName[]) => void>();
 
   registerAction(name: HBGActionName, handler: HBGActionHandler): () => void {
-    const changed = this.handlers.get(name) !== handler;
+    const existing = this.handlers.get(name);
+    if (existing && existing !== handler) {
+      throw new HBGError(
+        "ACTION_HANDLER_CONFLICT",
+        `La acción "${name}" ya tiene un handler registrado. No se reemplazó.`,
+      );
+    }
+    const changed = existing !== handler;
     this.handlers.set(name, handler);
     if (changed) this.notifyActionSubscribers();
     this.flushPending();
