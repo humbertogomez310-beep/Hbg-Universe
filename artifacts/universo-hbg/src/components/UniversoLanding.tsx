@@ -4,33 +4,28 @@ import { type ModuleId } from "../core/hbgCore";
 import { hbgCore } from "../core/hbgCore";
 import { getProfileLevel, readProfileProgress } from "../modules/profileState";
 
-const LazyUniversoModule = lazy(() => import("../modules/universo").then((module) => ({ default: module.UniversoModule })));
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
 
 interface UniversoLandingProps {
   onSelect: (module: ModuleId) => void;
-  onVoiceToggle?: () => void;
-  voiceControlsVisible?: boolean;
+  onCoreOpen: () => void;
 }
 
-export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible = false }: UniversoLandingProps) {
+export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
   const [profileProgress] = useState(readProfileProgress);
   const profileLevel = getProfileLevel(profileProgress.xp);
-  const [showCore, setShowCore] = useState(false);
   const [showHomeSettings, setShowHomeSettings] = useState(false);
   const [showUnifiedInstall, setShowUnifiedInstall] = useState(false);
   const [search, setSearch] = useState("");
   const connectionLabel = { offline: "SIN CONEXIÓN · FUNCIONES LOCALES", "local-only": "MODO LOCAL · DISPONIBLE", checking: "COMPROBANDO SERVICIOS", online: "SERVICIOS REMOTOS DISPONIBLES", degraded: "SERVICIO REMOTO NO DISPONIBLE" }[connectivity.status];
-
-  if (showCore) return <section className="hbg-landing-core"><Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}><div className="hbg-app-experience-core"><LazyUniversoModule onBack={() => setShowCore(false)} /></div></Suspense></section>;
 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", onClick: () => onSelect("instinto" as ModuleId) },
     { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", onClick: () => onSelect("vibra" as ModuleId) },
     { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", onClick: () => { hbgCore.setContext("vibra.initialView", "library"); onSelect("vibra" as ModuleId); } },
     { id: "autodj", title: "AUTO DJ", description: "Mezcla y continuidad musical.", action: "Abrir cabina", onClick: () => onSelect("autodj") },
-    { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", onClick: () => setShowCore(true) },
+    { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", onClick: onCoreOpen },
     { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
@@ -43,7 +38,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
         <button className="is-active" onClick={() => jump("hbg-home-top")}><span>⌂</span><span>Inicio</span></button>
         <button onClick={() => onSelect("instinto")}><span>♧</span><span>INSTINTO<small>Descubre quién eres</small></span></button>
         <button onClick={() => onSelect("vibra")}><span>♫</span><span>VIBRA<small>Tu música, tu energía</small></span></button>
-        <button type="button" onClick={() => setShowCore(true)}><span>◉</span><span>HBG CORE<small>ADN digital inteligente</small></span></button>
         <button onClick={() => onSelect("profile")}><span>♙</span><span>Perfil HBG<small>Tu guía inteligente</small></span></button>
         
         
@@ -53,7 +47,7 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       </nav>
       <div className="hbg-home-sidebar-bottom">
         <div className="hbg-home-socials" aria-label="Accesos rápidos">
-          <button title="Instalar aplicación" onClick={() => setShowUnifiedInstall(true)}>⚙</button><button title="VIBRA" onClick={() => onSelect("vibra")}>♫</button><button title="Explorar módulos" onClick={() => jump("hbg-apps")}>▷</button><button title="Voz HBG" onClick={onVoiceToggle}>✉</button><button title="HBG CORE" onClick={() => setShowCore(true)}>◎</button>
+          <button title="Instalar aplicación" onClick={() => setShowUnifiedInstall(true)}>⚙</button><button title="VIBRA" onClick={() => onSelect("vibra")}>♫</button><button title="Explorar módulos" onClick={() => jump("hbg-apps")}>▷</button>
         </div>
       </div>
     </aside>
@@ -62,12 +56,10 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
       <header className="hbg-home-topbar">
         <div className="hbg-clean-brand" aria-label="Universo HBG"><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><button aria-label="Abrir HBG CORE" title="Abrir HBG CORE" onClick={() => setShowCore(true)}>▤</button><div className="hbg-home-user"><span className="hbg-home-avatar" aria-hidden="true" /><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span></div></div>
+        <div className="hbg-home-top-actions"><button type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><div className="hbg-home-user"><span className="hbg-home-avatar" aria-hidden="true" /><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span></div></div>
       </header>
       {showHomeSettings && <div className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
         <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>
-        <button type="button" role="menuitem" onClick={() => { onVoiceToggle?.(); setShowHomeSettings(false); }}>Controles de voz</button>
-        <button type="button" role="menuitem" onClick={() => { setShowCore(true); setShowHomeSettings(false); }}>Abrir HBG CORE</button>
         <button type="button" role="menuitem" onClick={() => { onSelect("profile"); setShowHomeSettings(false); }}>Ver perfil</button>
       </div>}
 
@@ -107,7 +99,6 @@ export function UniversoLanding({ onSelect, onVoiceToggle, voiceControlsVisible 
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
         </section>
 
-        <footer className="hbg-home-core-bar"><span className="hbg-home-core-pulse" aria-hidden="true">◎</span><strong>HBG CORE</strong><span>Hola, soy HBG CORE. ¿En qué puedo ayudarte hoy?</span><button type="button" onClick={() => setShowCore(true)} aria-label="Habla con HBG CORE" title="Habla con HBG CORE">◖)))　Habla con HBG CORE</button></footer>
       </div>
     </section>
     {showUnifiedInstall && <Suspense fallback={<div className="hbg-card" role="status">PREPARANDO INSTALADOR…</div>}><LazyInstallUnified onClose={() => setShowUnifiedInstall(false)}/></Suspense>}
