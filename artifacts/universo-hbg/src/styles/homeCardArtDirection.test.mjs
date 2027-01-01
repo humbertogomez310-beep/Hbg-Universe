@@ -29,7 +29,7 @@ test("Home module cards use restrained premium surfaces and mobile layouts", () 
 test("HBG Core and QR Restaurant retain distinct cards at the end of the aligned grid", () => {
   assert.match(landing, /id: "core", title: "HBG CORE"/);
   assert.match(landing, /id: "restaurant", title: "QR RESTAURANT"/);
-  assert.match(styles, /grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)/);
+  assert.match(styles, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
 
 
