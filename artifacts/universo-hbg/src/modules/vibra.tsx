@@ -2508,7 +2508,8 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
 
         const normalizedRequest = normalizeMusicText(text);
-        const explicitStart = /^(?:pon|ponme|quiero|reproduce|inicia|iniciame|empieza|arranca|quiero que pongas)\b/.test(normalizedRequest);
+        const bareStyleRequest = /^(?:musica\s+)?(?:para\s+)?(?:bailar|bailable|baile|romantica|romantico|relajarse|relajarte|relajado|relajada|tranquilo|tranquila|trabajar|concentrarse|concentracion|estudiar|entrenar|correr|rock|pop|jazz|blues|salsa|bachata|merengue|cumbia|reggaeton|electronica|tropical|fiesta|karaoke|latin|latina)(?:\s+.*)?$/.test(normalizedRequest);
+        const explicitStart = /^(?:pon|ponme|quiero|reproduce|inicia|iniciame|empieza|arranca|quiero que pongas)\b/.test(normalizedRequest) || bareStyleRequest;
         const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
         if (!explicitStart && !scenarioRequest) return result(true, { ...nextDirection });
 
