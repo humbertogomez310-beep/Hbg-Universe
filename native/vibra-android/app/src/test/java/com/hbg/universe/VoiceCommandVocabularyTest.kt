@@ -22,7 +22,7 @@ class VoiceCommandVocabularyTest {
             "oye hbg", "oye vibra", "oye instinto",
             "pon música", "pausa", "reanuda",
             "siguiente canción", "canción anterior",
-            "activa auto dj", "cancela la orden",
+            "activa auto dj", "cancela la orden", "corridos", "corridos tumbados", "regional mexicano",
         ).forEach { assertTrue("Missing HBG phrase: $it", it in phrases) }
     }
 
