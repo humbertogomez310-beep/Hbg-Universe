@@ -438,3 +438,17 @@ test("named music discovery presents choices instead of autoplaying", async () =
     hbgCore.setModule("universo");
   }
 });
+
+
+test("voice direction explains when music came from free catalogs", async () => {
+  const unregister = hbgCore.registerAction("music.direct", () => ({
+    success: true,
+    data: { goal: "dance", trackCount: 8, source: "free-catalog" },
+  }));
+  try {
+    const response = await executeVoiceAction({ type: "SET_DIRECTION", text: "pon música para bailar" });
+    assert.match(response, /8 canciones.*catálogos gratuitos/i);
+  } finally {
+    unregister();
+  }
+});
