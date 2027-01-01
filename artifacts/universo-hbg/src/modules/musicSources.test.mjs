@@ -48,3 +48,14 @@ test("free catalog search preserves successful provider results when another pro
   assert.equal(result.errors.length, 1);
   assert.equal(result.tracks[0].source, "jamendo");
 });
+
+
+test("Jamendo catalog excludes tracks without an explicit Creative Commons license URL", async () => {
+  const tracks = await searchJamendoTracks("ambient", "client-test", async () => new Response(JSON.stringify({
+    results: [
+      { id: "licensed", name: "Licensed", artist_name: "Artist", duration: 100, audio: "https://audio.test/licensed.mp3", license_ccurl: "https://creativecommons.org/licenses/by/4.0/" },
+      { id: "unknown", name: "Unknown", artist_name: "Artist", duration: 100, audio: "https://audio.test/unknown.mp3" },
+    ],
+  }), { status: 200 }));
+  assert.deepEqual(tracks.map((track) => track.id), ["licensed"]);
+});
