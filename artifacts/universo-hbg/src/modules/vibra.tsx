@@ -3387,14 +3387,14 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
           <div className="vibra-dj-tools" aria-label="Herramientas de DJ VIBRA">
             <button type="button" onClick={() => setView("eq")}>≋ EQ Pro</button>
             <button type="button" onClick={() => setView("scan")}>◌ Análisis DJ</button>
-            <button type="button" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉ Voz DJ</button>
+            <button type="button" onClick={() => hbgCore.publishEvent("hbg.ui.core.open", {})}>◉ HBG CORE</button>
             <button type="button" onClick={() => setView("sources")}>♫ Fuentes</button>
             <button type="button" onClick={() => setView("upload")}>↑ Música local</button>
             <button type="button" onClick={() => setView("focus")}>◎ Focus</button>
             <button type="button" onClick={() => setView("relax")}>☾ Relax</button>
-            <button type="button" aria-expanded={handsFreePanelOpen} onClick={() => setHandsFreePanelOpen((open) => !open)}>🎙️ Escucha / Stop</button>
+            <button type="button" aria-expanded={handsFreePanelOpen} onClick={() => setHandsFreePanelOpen((open) => !open)}>🎙️ Manos Libres · Voz ON/OFF</button>
           </div>
-          {handsFreePanelOpen && <div className="vibra-player-handsfree-panel" aria-label="Escucha, Stop y manos libres"><VoiceCommandBar accentColor={mood.color}/></div>}
+          {handsFreePanelOpen && <div className="vibra-player-handsfree-panel" aria-label="HBG Core, escucha y manos libres"><VoiceCommandBar accentColor={mood.color}/></div>}
 
           {savedAutoDjSession && (
             <div className="hbg-card" style={{ marginTop: 12, border: "1px solid var(--border-dim)" }}>
