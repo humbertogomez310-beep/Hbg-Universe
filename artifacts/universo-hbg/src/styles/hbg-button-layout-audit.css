@@ -254,6 +254,7 @@
 
 /* Keep HBG CORE's dialog above the compact dock with a dedicated bottom lane. */
 .hbg-global-core-overlay.is-open {
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
   padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 .hbg-global-core-overlay.is-open .hbg-global-core-dialog {
@@ -273,7 +274,7 @@
   }
   .hbg-global-voice-dock .hbg-voice-core-open { flex-basis: 34px; width: 34px; min-width: 34px; }
   .hbg-global-voice-dock .hbg-voice-more-toggle { flex-basis: 30px; width: 30px; min-width: 30px; }
-  .hbg-global-core-overlay.is-open { padding: 8px 8px calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .hbg-global-core-overlay.is-open { padding: max(8px, env(safe-area-inset-top, 0px)) 8px calc(74px + env(safe-area-inset-bottom, 0px)); }
   .hbg-global-core-overlay.is-open .hbg-global-core-dialog { max-height: calc(94dvh - 74px); }
 }
 @media (max-width: 360px) {
