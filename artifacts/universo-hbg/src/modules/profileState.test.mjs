@@ -33,6 +33,12 @@ test("a new browser session records the next Universe visit", () => {
   assert.deepEqual(recordUniverseVisit(), { visits: 2, xp: 200, avatarColor: "#8b5cf6" });
 });
 
+test("resetting progression preserves the previously selected avatar color", () => {
+  const { local } = installStorage();
+  local.set("hbg_profile_progress_v1", JSON.stringify({ visits: 88, xp: 9000, avatarColor: "#22d3ee" }));
+  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 0, avatarColor: "#22d3ee" });
+});
+
 test("profile progress rejects invalid visit counts, XP and avatar colors", () => {
   const { local } = installStorage();
   local.set("hbg_profile_progress_v2", JSON.stringify({ visits: -1, xp: -20, avatarColor: "url(javascript:alert(1))" }));
