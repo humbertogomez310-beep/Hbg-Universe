@@ -5,7 +5,7 @@ import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocal
 import { interpretUtterance } from "./lingua";
 import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
-import { beginVoiceAudioSession, beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
+import { beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
 import { hbgCore } from "../core/hbgCore";
 import { getAndroidBridge } from "../modules/androidMediaStoreBridge";
 import { VOICE_COMMAND_CATALOG } from "./voiceCommandCatalog";
@@ -567,7 +567,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   // SpeechRecognition starts and the browser can take microphone/audio focus.
   const ensureVoiceAudioSession = useCallback(() => {
     if (!voiceSessionReleaseRef.current) {
-      voiceSessionReleaseRef.current = beginVoiceAudioSession();
+      voiceSessionReleaseRef.current = beginVoiceDuckingSession();
     }
   }, []);
   const releaseVoiceAudioSession = useCallback(() => {
