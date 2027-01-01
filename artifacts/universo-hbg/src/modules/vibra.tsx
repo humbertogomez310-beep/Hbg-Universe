@@ -2508,8 +2508,8 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         void learnFromModuleInteraction("vibra", text).catch(() => undefined);
 
         const normalizedRequest = normalizeMusicText(text);
-        const explicitStart = /^(?:pon|ponme|quiero|reproduce|inicia|iniciame|empieza|arranca|quiero que pongas)\\b/.test(normalizedRequest);
-        const scenarioRequest = /\\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\\b/i.test(nextDirection.goal);
+        const explicitStart = /^(?:pon|ponme|quiero|reproduce|inicia|iniciame|empieza|arranca|quiero que pongas)\b/.test(normalizedRequest);
+        const scenarioRequest = /\b(cumpleanos|birthday|ninos|ninas|infantil|kids|children|tomar|cantina|bebidas|brindis|festejar|festejo|celebrar|celebracion)\b/i.test(nextDirection.goal);
         if (!explicitStart && !scenarioRequest) return result(true, { ...nextDirection });
 
         const localMatches = selectTracksForDirection(tracksRef.current, nextDirection, 50);
