@@ -85,14 +85,6 @@ test("voice commands retain browser capture and add native Android hands-free", 
   assert.match(source, /no garantiza procesamiento local/);
 });
 
-test("Android offline speech model download reports progress and can be cancelled", () => {
-  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /offline-language-download-requested-/);
-  assert.match(source, /offline-language-download-progress-/);
-  assert.match(source, /offline-language-download-scheduled-/);
-  assert.match(source, /CANCELAR DESCARGA/);
-  assert.match(source, /androidBridge\?\.stopVoiceWake\(\)/);
-});
 
 
 test("Android hands-free exposes explicit standby state and user pause/resume controls", () => {
@@ -193,4 +185,15 @@ test("voice ducking restores the previous music level without invoking playback 
   assert.match(tests, /browser ducking changes volume without firing playback pause or restore lifecycle/);
   assert.match(tests, /assert\.deepEqual\(events, \[\]\)/);
   assert.match(tests, /assert\.deepEqual\(factors, \[1, VOICE_DUCK_FACTOR, 1\]\)/);
+});
+
+test("Android legacy recognizer fails closed and never downloads or schedules language models", () => {
+  const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  assert.doesNotMatch(service, /triggerModelDownload|requestOnDeviceModelDownload|ModelDownloadListener/);
+  assert.match(service, /offline-language-unavailable/);
+  assert.match(service, /ArrayList\(VoiceCommandVocabulary\.biasingPhrases\)/);
+  const vocabulary = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceCommandVocabulary.kt", import.meta.url), "utf8");
+  assert.match(vocabulary, /Small, domain-specific phrase bias/);
+  assert.doesNotMatch(vocabulary, /Terminador|modifica código|desarrollo/i);
+  assert.doesNotMatch(readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8"), /offline-language-download|CANCELAR DESCARGA/);
 });
