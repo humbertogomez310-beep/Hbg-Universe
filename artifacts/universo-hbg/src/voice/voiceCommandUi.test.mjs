@@ -165,7 +165,7 @@ test("INSTINTO exposes HBG Core voice and hands-free controls directly instead o
   assert.doesNotMatch(instinto, /HABLAR CON HBG CORE/);
 });
 
-test("VIBRA labels the supported wake phrases and gives Manos Libres an explicit on/off control", () => {
+test("Global HBG Core supports wake phrases independently of VIBRA", () => {
   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
   assert.match(voice, /Oye · Hey · Hola · OK HBG/);
