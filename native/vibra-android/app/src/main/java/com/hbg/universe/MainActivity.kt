@@ -62,6 +62,7 @@ class MainActivity : Activity() {
             when (intent?.action) {
                 VoiceWakeService.ACTION_COMMAND -> {
                     val text = intent.getStringExtra(VoiceWakeService.EXTRA_TEXT) ?: return
+                    voiceCommandTaskActive = true
                     lastVoiceCommandAtMs = SystemClock.elapsedRealtime()
                     Log.d("HBGVoiceTiming", "command_received")
                     dispatchEvent("hbg:voice-command", JSONObject().put("text", text))
@@ -83,11 +84,10 @@ class MainActivity : Activity() {
                         status == "microphone-permission-denied") {
                         voiceWakeRequested = false
                         voiceCommandOnceActive = false
-                        voiceCommandTaskActive = false
                         voiceWakeUserPaused = false
                         voiceWakeServiceMicPaused = false
                         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.remove("speech") }
-                        setVoicePlaybackEnabled(false)
+                        if (!voiceCommandTaskActive) setVoicePlaybackEnabled(false)
                     }
                     dispatchEvent("hbg:voice-status", JSONObject().put("status", status))
                 }
