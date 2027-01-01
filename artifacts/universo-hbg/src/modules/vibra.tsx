@@ -2514,6 +2514,8 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
 
         const localMatches = selectTracksForDirection(tracksRef.current, nextDirection, 50);
         if (localMatches.length > 0) {
+          setRepeatMode("all");
+          writeStoredValue(STORAGE_KEYS.repeat, "all");
           const playback = await playTrackSequence(localMatches.map((track) => track.id));
           if (playback.success) setView("player");
           return result(playback.success, { ...nextDirection, trackCount: localMatches.length, source: "local-library" }, playback.error);
@@ -2556,6 +2558,8 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         setSourceResults(catalog.tracks);
         setSourceStatus("Encontré " + remoteMeta.length + " canciones compatibles. Preparando reproducción continua.");
 
+        setRepeatMode("all");
+        writeStoredValue(STORAGE_KEYS.repeat, "all");
         const playback = await playTrackSequence(remoteMeta.map((track) => track.id));
         if (playback.success) {
           setView("player");
