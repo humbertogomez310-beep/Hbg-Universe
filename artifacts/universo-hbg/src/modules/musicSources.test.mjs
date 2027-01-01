@@ -85,3 +85,9 @@ test("Jamendo search uses full-text/tag discovery and only permits attribution-f
   assert.equal(url.searchParams.get("include"), "licenses,musicinfo");
   assert.deepEqual(tracks.map((track) => track.id), ["by"]);
 });
+
+
+test("maps decades alongside mood requests", () => {
+  assert.equal(normalizeMusicDiscoveryQuery("música romántica de los noventa"), "love 90s");
+  assert.equal(normalizeMusicDiscoveryQuery("música para bailar de los ochenta"), "dance 80s");
+});
