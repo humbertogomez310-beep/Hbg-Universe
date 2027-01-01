@@ -4,9 +4,11 @@ export interface HBGProfileProgress {
   avatarColor: string;
 }
 
-const PROFILE_KEY = "hbg_profile_progress_v1";
-const DEFAULT_PROFILE: HBGProfileProgress = { visits: 0, xp: 1250, avatarColor: "#8b5cf6" };
+const PROFILE_KEY = "hbg_profile_progress_v2";
+const VISIT_SESSION_KEY = "hbg_universe_visit_recorded_v1";
+const DEFAULT_PROFILE: HBGProfileProgress = { visits: 0, xp: 0, avatarColor: "#8b5cf6" };
 const XP_PER_LEVEL = 2000;
+const XP_PER_UNIVERSE_VISIT = 100;
 
 export function getProfileLevel(totalXp: number) {
   const safeXp = Number.isFinite(totalXp) ? Math.max(0, Math.floor(totalXp)) : 0;
@@ -23,7 +25,7 @@ export function readProfileProgress(): HBGProfileProgress {
     const record = parsed as Record<string, unknown>;
     return {
       visits: typeof record.visits === "number" && Number.isFinite(record.visits) ? Math.max(0, Math.floor(record.visits)) : 0,
-      xp: typeof record.xp === "number" && Number.isFinite(record.xp) ? Math.max(0, Math.min(1_000_000_000, Math.floor(record.xp))) : DEFAULT_PROFILE.xp,
+      xp: typeof record.xp === "number" && Number.isFinite(record.xp) ? Math.max(0, Math.min(1_000_000_000, Math.floor(record.xp))) : 0,
       avatarColor: typeof record.avatarColor === "string" && AVATAR_COLORS.has(record.avatarColor) ? record.avatarColor : DEFAULT_PROFILE.avatarColor,
     };
   } catch {
@@ -35,12 +37,19 @@ export function saveProfileProgress(progress: HBGProfileProgress): void {
   window.localStorage.setItem(PROFILE_KEY, JSON.stringify(progress));
 }
 
-export function recordProfileVisit(): HBGProfileProgress {
+/** Counts one real application entry per browser tab session, never a Profile screen visit. */
+export function recordUniverseVisit(): HBGProfileProgress {
   const previous = readProfileProgress();
+  try {
+    if (window.sessionStorage.getItem(VISIT_SESSION_KEY) === "1") return previous;
+    window.sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+  } catch {
+    // If session storage is blocked, count this app boot once; callers mount this once.
+  }
   const progress = {
     ...previous,
     visits: previous.visits + 1,
-    xp: previous.visits === 0 ? previous.xp : Math.min(1_000_000_000, previous.xp + 25),
+    xp: Math.min(1_000_000_000, previous.xp + XP_PER_UNIVERSE_VISIT),
   };
   saveProfileProgress(progress);
   return progress;
