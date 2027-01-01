@@ -371,3 +371,15 @@ test("Home topbar gear precedes a grouped avatar and explorer label", () => {
  assert.ok(head.indexOf("hbg-home-avatar") < head.indexOf("Lobo Nocturno"));
  assert.match(head,/Explorador HBG/);
 });
+
+
+test("HBG Smart Music Discovery searches providers without exposing provider selectors", () => {
+  assert.match(source, /searchFreeMusicCatalog\(query, jamendoClientId\)/);
+  assert.match(source, /HBG SMART MUSIC DISCOVERY/);
+  assert.match(source, /Buscar música gratuita/);
+  assert.match(source, /smartSearchLocalResults/);
+  assert.match(source, /setSourceResults\(catalog\.tracks\)/);
+  assert.doesNotMatch(source, /setSourceProvider|aria-label="Seleccionar fuente musical"|AUDIUS|JAMENDO/);
+  assert.match(source, /hbgCore\.registerAction\("music\.search", async/);
+  assert.match(source, /registerCancellableAction\("music\.playTrack", async/);
+});
