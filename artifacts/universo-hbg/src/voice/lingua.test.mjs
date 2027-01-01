@@ -384,3 +384,12 @@ test("wake sessions accept chained unprefixed commands but standby ignores them"
   assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "push-to-talk", buttonAuthorized: true, wakePhrasePresent: false }), true);
   assert.equal(readVoiceMode({ getItem: () => null }), "wake-word");
 });
+
+
+test("HBG LINGUA distinguishes free-music discovery, named searches and direct playback", () => {
+  assert.deepEqual(parseIntent("Hola HBG, busca música gratuita"), { type: "SEARCH_FREE_MUSIC" });
+  assert.deepEqual(parseIntent("Oye HBG, busca música gratis para bailar"), { type: "SEARCH_FREE_MUSIC", query: "bailar" });
+  assert.deepEqual(parseIntent("Hey HBG, búscame Despacito"), { type: "SEARCH_MUSIC", query: "despacito" });
+  assert.deepEqual(parseIntent("OK HBG, encuentra la canción Eres"), { type: "SEARCH_MUSIC", query: "eres" });
+  assert.deepEqual(parseIntent("Oye HBG, reproduce Despacito"), { type: "PLAY_TRACK", query: "despacito" });
+});
