@@ -665,6 +665,7 @@ class MainActivity : Activity() {
                 true
             } catch (_: Exception) {
                 voiceCommandOnceActive = false
+                setVoicePlaybackEnabled(false)
                 dispatchEvent("hbg:voice-status", JSONObject().put("status", "start-failed"))
                 false
             }
