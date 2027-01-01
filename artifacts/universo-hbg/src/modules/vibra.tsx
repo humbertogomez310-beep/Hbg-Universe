@@ -2516,9 +2516,9 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
         if (localMatches.length > 0) {
           setRepeatMode("all");
           writeStoredValue(STORAGE_KEYS.repeat, "all");
-          const playback = await playTrackSequence(localMatches.map((track) => track.id));
-          if (playback.success) setView("player");
-          return result(playback.success, { ...nextDirection, trackCount: localMatches.length, source: "local-library" }, playback.error);
+          const started = await playSequenceFrom(localMatches.map((track) => track.id), 0);
+          if (started) setView("player");
+          return result(started, { ...nextDirection, trackCount: localMatches.length, source: "local-library" }, started ? undefined : "No se pudo iniciar la selección local.");
         }
 
         const catalogQuery = normalizeMusicDiscoveryQuery(nextDirection.goal || text);
@@ -2560,14 +2560,14 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
 
         setRepeatMode("all");
         writeStoredValue(STORAGE_KEYS.repeat, "all");
-        const playback = await playTrackSequence(remoteMeta.map((track) => track.id));
-        if (playback.success) {
+        const started = await playSequenceFrom(remoteMeta.map((track) => track.id), 0);
+        if (started) {
           setView("player");
           return result(true, { ...nextDirection, trackCount: remoteMeta.length, source: "free-catalog" });
         }
         setView("sources");
         setSourceStatus("Encontré canciones, pero no pude iniciar el audio. Puedes elegir una desde los resultados.");
-        return result(false, { ...nextDirection, trackCount: remoteMeta.length, source: "free-catalog" }, playback.error ?? "No se pudo iniciar la reproducción.");
+        return result(false, { ...nextDirection, trackCount: remoteMeta.length, source: "free-catalog" }, "No se pudo iniciar la reproducción.");
       }),
       registerCancellableAction("music.autoDj", async (payload) => {
         if (typeof payload?.enabled !== "boolean") {
