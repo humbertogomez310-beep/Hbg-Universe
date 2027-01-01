@@ -352,7 +352,7 @@ test("VIBRA EQ Pro includes the ten requested bands, vertical sliders, presets a
  assert.match(vibraStyles,/writing-mode:vertical-lr/);assert.match(source,/aria-label="Reverb"/);assert.match(source,/createVibraReverbImpulse/);assert.match(source,/hbg_vibra_eq_virtualizer/);
 });
 test("VIBRA player provides hands-free controls, sleep timer and Radio shuffle/repeat", () => {
- assert.match(source,/VoiceCommandBar accentColor=\{mood\.color\}/);
+  assert.doesNotMatch(source,/VoiceCommandBar|Manos Libres/);
  assert.match(source,/aria-label=\{radioMode\?"Desactivar Modo Radio":"Activar Modo Radio"\}/);
  assert.match(source,/setAutoDjEnabled\(next\)/);
  assert.match(source,/setShuffleEnabled\(next\)/);assert.match(source,/setRepeatMode\(next\?"all":"off"\)/);assert.match(source,/sleepTimerMinutes\*60\*1000/);
