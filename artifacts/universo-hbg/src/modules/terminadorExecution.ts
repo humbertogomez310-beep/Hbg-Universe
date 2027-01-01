@@ -27,6 +27,11 @@ function requestForVoiceAction(action: VoiceAction): {
   if (action.type === "SET_VOLUME" && (action.volume < 0 || action.volume > 100)) {
     throw new TerminadorTaskBlockedError("El volumen debe estar entre 0 y 100.");
   }
+  if (action.type === "SCAN_MUSIC_LIBRARY" || action.type === "SEARCH_MUSIC" || action.type === "SEARCH_FREE_MUSIC") {
+    throw new TerminadorTaskBlockedError(
+      "Esta operación se solicita desde VIBRA mediante su flujo de uso y permisos; TERMINADOR no la ejecuta directamente.",
+    );
+  }
   if (action.type === "PLAY_TRACK") {
     throw new TerminadorTaskBlockedError(
       "La reproducción requiere el ID de un resultado de búsqueda verificado.",
