@@ -366,6 +366,16 @@ test("bare and prefixed HBG command text strips the wake phrase", () => {
   assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: prefixedPause.wakePhrasePresent }), true);
 });
 
+test("VIBRA wake phrase requires an explicit greeting before HBG", () => {
+  for (const phrase of ["Oye HBG", "Hey HBG", "Hola HBG", "OK HBG", "Ok HBG, pausa"]) {
+    assert.equal(inspectUtterance(phrase).wakePhrasePresent, true, phrase);
+    assert.equal(inspectUtterance(phrase).wakeTarget, "hbg", phrase);
+  }
+  for (const phrase of ["HBG", "HBG pausa", "solo HBG"]) {
+    assert.equal(inspectUtterance(phrase).wakePhrasePresent, false, phrase);
+  }
+});
+
 test("wake sessions accept chained unprefixed commands but standby ignores them", () => {
   assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: false }), false);
   assert.equal(shouldAcceptBrowserVoiceResult({ voiceMode: "wake-word", buttonAuthorized: false, wakePhrasePresent: false, sessionActive: true }), true);
