@@ -96,6 +96,15 @@ test("exposes public Shell navigation but keeps device-library scanning out of A
   assert.ok(!tools.some((tool) => tool.name === "music.scanLibrary"));
 });
 
+test("favorite capability exposes the optional track and operation parameters", () => {
+  const favorite = getCapabilitiesAsTools({ permittedOnly: true })
+    .find((tool) => tool.name === "music.favorite");
+  assert.ok(favorite);
+  assert.equal(favorite.parameters.properties.id.type, "string");
+  assert.deepEqual(favorite.parameters.properties.mode.enum, ["add", "remove", "toggle"]);
+  assert.deepEqual(favorite.parameters.required ?? [], []);
+});
+
 test("music capabilities expose typed parameters for AutoDJ and direction control", () => {
   const tools = getCapabilitiesAsTools({ permittedOnly: true });
   const autoDj = tools.find((tool) => tool.name === "music.autoDj");
