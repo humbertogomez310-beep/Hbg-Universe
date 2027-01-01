@@ -54,7 +54,8 @@ function selectVerifiedTrack(
       value.id.trim().length > 0 &&
       "title" in value &&
       typeof value.title === "string" &&
-      value.title.trim().length > 0,
+      value.title.trim().length > 0 &&
+      (!("artist" in value) || typeof value.artist === "string"),
   );
   const normalizedQuery = normalizeTrackQuery(query);
   const exactMatches = candidates.filter((track) => {
