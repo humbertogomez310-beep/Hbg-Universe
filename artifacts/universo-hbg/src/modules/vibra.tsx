@@ -38,7 +38,7 @@ import { getAndroidBridge, importAndroidAudioLibrary } from "./androidMediaStore
 import { VibraDjMixEngine } from "./djMixEngine";
 import { PartyAmbientAnalyzer, resolveAmbientEnergyDirection } from "./partyAmbientAnalyzer";
 import { findActiveLyricIndex, parseLyricsFile, type KaraokeLyricLine } from "./karaokeLyrics";
-import { searchFreeMusicCatalog, type VIBRASourceTrack } from "./musicSources";
+import { normalizeMusicDiscoveryQuery, searchFreeMusicCatalog, type VIBRASourceTrack } from "./musicSources";
 import { buildDjAnnouncementPrompt, canStartDjAnnouncement, cleanGeneratedDjAnnouncement, createDjAnnouncement } from "./djVoice";
 import { getLocalWebLLMRuntimeStatus } from "../core/localAIStatus";
 import { VoiceCommandBar } from "../voice/VoiceCommandBar";
