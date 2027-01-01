@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { hbgCore } from "../core/hbgCore";
 import { getSharedLearningProfile } from "../core/learning";
-import { DnaArtwork } from "../components/UniversoLanding";
 import { getProfileLevel, readProfileProgress, recordProfileVisit, saveProfileProgress, type HBGProfileProgress } from "./profileState";
 
 const AVATAR_COLORS = [
@@ -105,7 +104,7 @@ export function DnaModule() {
     <main className="hbg-dna-module" aria-label="ADN Digital">
       <header><p>IDENTIDAD HBG</p><h1>ADN Digital</h1><span>Un resumen local que evoluciona con tu actividad.</span></header>
       <section className="hbg-dna-overview">
-        <div className="hbg-dna-visual"><DnaArtwork /></div>
+        <div className="hbg-dna-visual"><img src="/images/hbg-apps/panel-adn-home.webp" alt="Visualización del ADN Digital HBG" loading="lazy" decoding="async" /></div>
         <dl>
           <div><dt>Instinto dominante</dt><dd>Explorador</dd></div>
           <div><dt>Vibra principal</dt><dd>{mood}</dd></div>
