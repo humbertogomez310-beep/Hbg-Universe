@@ -101,10 +101,10 @@
 
 ## 7-A. HBG SMART MUSIC DISCOVERY
 - [~] HBG CORE entiende «busca música gratuita», «búscame [canción]», consultas canción/artista y respuestas breves de estilo/género/época (por ejemplo «para bailar», «rock», «noventas»).
-- [~] Una búsqueda unificada consulta la biblioteca local y en paralelo los catálogos gratuitos Audius y Jamendo cuando está configurado; no muestra selectores de proveedor al usuario. Las consultas de género/actividad se normalizan a tags amplios.
+- [~] Una búsqueda unificada consulta la biblioteca local y en paralelo los catálogos Audius y Jamendo cuando está configurado; no muestra selectores de proveedor al usuario. Las consultas de género/actividad se normalizan a tags amplios, incluidos corridos, corridos tumbados y regional mexicano.
 - [x] Resultados unificados con título, artista, duración y artwork disponible; deduplicación por título+artista y orden de coincidencia.
 - [x] Jamendo utiliza búsqueda de texto/tags e incluye metadatos de licencia; solo incorpora pistas CC BY o CC0 con URL de licencia y atribución. Excluye NC, ND y SA.
-- [~] Buscar no reproduce automáticamente. HBG presenta opciones; la orden «reproduce título de artista» solo inicia una coincidencia única verificada. Si hay versiones ambiguas, pide título y artista. Una orden explícita de estilo («pon música para bailar») busca en local y catálogos gratuitos; si encuentra canciones, crea una cola continua con repetición hasta que el usuario pause.
+- [~] La búsqueda manual presenta opciones; una orden explícita de reproducción por estilo («pon corridos», «corridos tumbados», «pon música para bailar») busca primero en la biblioteca y, si no hay coincidencias, consulta automáticamente los catálogos configurados. Si encuentra pistas reproducibles, crea una cola continua con repetición hasta que el usuario pause.
 - [x] Reutiliza el motor y la biblioteca compartidos de VIBRA; no crea un reproductor paralelo.
 - [~] Si no hay resultados, HBG ofrece continuar con Spotify o YouTube Music mediante sus enlaces oficiales externos; no simula reproducción dentro de VIBRA ni afirma que una cuenta esté conectada.
 - [ ] Typecheck, suite, CI del SHA final y validación OWNER en Preview/dispositivo pendientes.
@@ -129,13 +129,13 @@
 - [ ] Estado inicial “HBG CORE LISTO · IA ligera local activa”.
 - [ ] Intents/acciones ligeros locales por defecto; motor generativo pesado opcional y bajo demanda.
 - [ ] Carga lazy, Worker si aplica, CPU en reposo y liberación de memoria; modo rendimiento por defecto en móvil.
-- [ ] Escucha/Apagar escucha y Stop/Pausar respuesta visibles.
+- [~] Consola Manos Libres global montada una sola vez por Shell, no dentro de VIBRA ni dentro del diálogo HBG CORE; debe recibir eventos de voz aunque el usuario navegue por Inicio, INSTINTO, VIBRA, AUTO DJ, Perfil u otros módulos. El control permanece disponible en la cabecera global cuando esta se muestra.
 - [ ] PTT >3s: mantener, hablar, soltar, transcribir, completar input y enviar.
 - [ ] Fallback STT claro; TTS con ducking −12 dB sin pausar música.
 - [x] Pestañas HBG CORE en una fila con scroll horizontal y palabras completas.
 - [x] Input HBG CORE reforzado a 58px en v4; placeholder PTT sin corte vertical.
 
-**Estado:** código incorpora estado local-first, PTT en composer y ducking TTS −12 dB. TTS Preview muestra “SALIDA: síntesis de voz no disponible” por limitación Web Speech API del navegador; [~] pendiente de prueba en APK Android real. Micrófono, STT/TTS y continuidad E2E aún no validados. No se certifica LLM generativo instalado localmente.
+**Checkpoint global de voz — 2027-01-01:** `VoiceCommandBar` se trasladó de `UniversoModule` a `Shell`, se eliminó la instancia duplicada y la preferencia de respuesta hablada usa una clave global con lectura de compatibilidad de la clave anterior. El componente permanece montado al cambiar de módulo; en Home desktop el topbar puede ocultarse visualmente, pero el componente no se desmonta. La consola nativa sigue dependiendo del servicio Android y del modelo local disponible. El montaje global está implementado; el reconocimiento real, la recepción de comandos al navegar y la prueba física en Galaxy A05s siguen pendientes. PWA/Web Speech no se equipara a escucha nativa permanente. TTS Preview y la continuidad E2E tampoco están validados. No se certifica LLM generativo instalado localmente.
 
 ## 11. QR RESTAURANT — T7 MVP LOCAL
 - [x] MVP local en código: Carta editable, Mesas, Pedidos con estados, Cocina/Caja, QR local y persistencia por dispositivo. Archivos: `qrRestaurant.tsx`, `qrRestaurantCore.ts`, tests y CSS.
