@@ -30,6 +30,8 @@ export interface HBGAndroidBridge {
   openAppNotificationSettings?(): void;
   getTtsStatus?(): string;
   startVoiceWake(): boolean;
+  startVoiceCommandOnce?(): boolean;
+  cancelVoiceCommandOnce?(): boolean;
   stopVoiceWake(): void;
   isVoiceWakeRequested?(): boolean;
   isVoiceWakeUserPaused?(): boolean;
