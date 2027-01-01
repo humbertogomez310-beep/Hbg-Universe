@@ -319,7 +319,7 @@ test("voice pause always dispatches explicit pause intent even when cached conte
   }
 });
 
-test("voice track search refuses a single result whose title does not exactly match", async () => {
+test("voice track search does not autoplay a result whose title does not exactly match", async () => {
   const calls = [];
   const removeSearch = hbgCore.registerAction("music.search", () => ({
     success: true,
@@ -335,7 +335,7 @@ test("voice track search refuses a single result whose title does not exactly ma
       type: "PLAY_TRACK",
       query: "Coincidence",
     });
-    assert.match(response, /título exacto/i);
+    assert.match(response, /Encontré varias coincidencias|Encontré varias versiones/i);
     assert.deepEqual(calls, []);
   } finally {
     removeSearch();
