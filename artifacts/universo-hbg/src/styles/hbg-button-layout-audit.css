@@ -81,3 +81,17 @@
   .hbg-profile-achievements article { grid-template-columns:24px minmax(0,1fr); }
   .hbg-profile-achievements article>span:last-child { grid-column:2; }
 }
+
+/* INSTINTO: a single clear route to HBG CORE voice and hands-free. */
+.instinto-core-voice { display:grid; gap:10px; margin-top:18px; border-color:rgba(34,211,238,.35)!important; }
+.instinto-core-voice>header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; min-width:0; }
+.instinto-core-voice>header>div { min-width:0; }
+.instinto-core-voice>header>div>span { color:#7ddfff; font-size:9px; letter-spacing:.16em; }
+.instinto-core-voice h2 { margin:4px 0 0; color:#edf7ff; font-size:clamp(16px,2.4vw,21px); overflow-wrap:anywhere; }
+.instinto-core-voice>header button { min-height:36px; padding:8px 12px; border:1px solid rgba(125,150,255,.34); border-radius:10px; background:#111a37; color:#e8edff; cursor:pointer; }
+.instinto-core-voice>p { margin:0; color:#aebbd4; font-size:12px; line-height:1.5; }
+.instinto-core-voice .hbg-voice-console { width:100%; min-width:0; }
+.instinto-core-voice .hbg-voice-console>div:first-child { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.instinto-core-voice .hbg-voice-console button { max-width:100%; }
+.vibra-player-handsfree-panel { min-width:0; max-width:100%; overflow:hidden; }
+.vibra-player-handsfree-panel .hbg-voice-console>div:first-child { display:flex; flex-wrap:wrap; gap:8px; }
