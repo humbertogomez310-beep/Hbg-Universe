@@ -452,3 +452,39 @@ test("voice direction explains when music came from free catalogs", async () => 
     unregister();
   }
 });
+
+
+test("device music scan waits for permission and reports completion", async () => {
+  const unregister = hbgCore.registerAction("music.scanLibrary", async () => ({
+    success: true,
+    data: { status: "completed", imported: 18, alreadyRegistered: 4, exactDuplicates: 2, failed: 1, total: 22 },
+  }));
+  try {
+    const response = await executeVoiceAction({ type: "SCAN_MUSIC_LIBRARY" });
+    assert.match(response, /Listo\. Música escaneada/);
+    assert.match(response, /18 canciones nuevas añadidas/);
+    assert.match(response, /¿Quieres reproducir o activar Auto DJ/);
+  } finally {
+    unregister();
+  }
+});
+
+test("device music scan with an empty library transitions to free music discovery", async () => {
+  const calls = [];
+  const unregisterScan = hbgCore.registerAction("music.scanLibrary", async () => ({
+    success: true,
+    data: { status: "completed", imported: 0, alreadyRegistered: 0, exactDuplicates: 0, failed: 0, total: 0 },
+  }));
+  const unregisterSearch = hbgCore.registerAction("music.search", async (payload) => {
+    calls.push(payload);
+    return { success: true, data: { count: 0, results: [] } };
+  });
+  try {
+    const response = await executeVoiceAction({ type: "SCAN_MUSIC_LIBRARY" });
+    assert.match(response, /No encontré música en tu dispositivo/);
+    assert.deepEqual(calls, [{ query: "" }]);
+  } finally {
+    unregisterSearch();
+    unregisterScan();
+  }
+});
