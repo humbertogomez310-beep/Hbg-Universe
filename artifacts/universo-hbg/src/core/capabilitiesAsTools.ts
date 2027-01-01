@@ -108,14 +108,6 @@ const PARAMETER_SCHEMAS: Partial<Record<HBGActionName, AITool["parameters"]>> = 
     properties: { volume: NUMBER("Volumen solicitado; omitirlo para consultar el actual.", 0, 100) },
     additionalProperties: false,
   },
-  "music.favorite": {
-    type: "object",
-    properties: {
-      id: STRING("ID de la pista; omitir para usar la pista actual.", 180),
-      mode: ENUM("Acción sobre favoritos.", ["add", "remove", "toggle"]),
-    },
-    additionalProperties: false,
-  },
   "music.playlist": {
     type: "object",
     properties: {
