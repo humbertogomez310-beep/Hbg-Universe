@@ -3994,7 +3994,14 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
               <div className="vibra-source-result-info"><strong>{track.title}</strong><small>{track.artist} · {formatDuration(track.duration)}</small>{track.licenseUrl&&<a href={track.licenseUrl} target="_blank" rel="noreferrer">Licencia y atribución</a>}</div>
               <button type="button" className="hbg-btn hbg-btn-primary" onClick={()=>void addAndPlaySourceTrack(track)}>REPRODUCIR</button>
             </article>)}
+          </div>}          {!sourceLoading && sourceQuery.trim() && smartSearchLocalResults.length===0 && sourceResults.length===0 && <div className="vibra-source-results" aria-label="Alternativas de música online">
+            <strong>¿Quieres continuar en otro servicio?</strong>
+            <div className="vibra-library-source-chips">
+              <a className="vibra-library-source-link" href={"https://open.spotify.com/search/"+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">Spotify</a>
+              <a className="vibra-library-source-link" href={"https://music.youtube.com/search?q="+encodeURIComponent(sourceQuery)} target="_blank" rel="noreferrer">YouTube Music</a>
+            </div>
           </div>}
+
         </section>
       )}
 
