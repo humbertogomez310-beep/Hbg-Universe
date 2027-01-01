@@ -4112,15 +4112,13 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
       {/* LIBRARY */}
       {view === "library" && (
         <div>
-          <div className="vibra-library-source-chips" aria-label="Fuentes de la biblioteca">
-            <button type="button" className="is-active" onClick={() => setView("library")}>Local</button>
-            <button type="button" onClick={() => { setSourceProvider("audius"); setView("sources"); }}>Audius</button>
-            <button type="button" onClick={() => { setSourceProvider("jamendo"); setView("sources"); }}>Jamendo</button>
-            <button type="button" onClick={() => { setSourceProvider("soundcloud"); setView("sources"); }}>SoundCloud</button>
-            <a className="vibra-library-source-link" href={"https://open.spotify.com/search/"+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir Spotify</a>
-            <a className="vibra-library-source-link" href={"https://music.youtube.com/search?q="+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Abrir YouTube Music</a>
+          <div className="vibra-library-source-chips" aria-label="Opciones de música">
+            <button type="button" className="is-active" onClick={() => setView("library")}>Mi biblioteca</button>
+            <button type="button" onClick={() => { setSourceQuery(""); setView("sources"); setSourceStatus("Dime qué canción, artista o estilo quieres encontrar."); }}>Buscar música gratuita</button>
+            <a className="vibra-library-source-link" href={"https://open.spotify.com/search/"+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">Spotify</a>
+            <a className="vibra-library-source-link" href={"https://music.youtube.com/search?q="+encodeURIComponent(searchQ)} target="_blank" rel="noreferrer">YouTube Music</a>
           </div>
-          <p className="vibra-library-source-note">Auto DJ y mezcla están disponibles en Local, Audius y Jamendo. Se abre en la app oficial; no se reproduce dentro de HBG.</p>
+          <p className="vibra-library-source-note">HBG busca automáticamente en los catálogos gratuitos compatibles. Los servicios externos se abren en su aplicación oficial; su reproducción no se simula dentro de HBG.</p>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <input className="hbg-input" style={{ flex: 1 }} placeholder="Buscar canciones, artistas, playlists…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
             <button type="button" className="hbg-btn hbg-btn-primary" onClick={importFromLibrary} disabled={androidScanInProgressRef.current || deviceScanStatus?.startsWith("ESCANEANDO") || deviceScanStatus?.startsWith("PREPARANDO")} style={{ whiteSpace: "nowrap" }}>
