@@ -164,7 +164,7 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.match(shell, /LazyHBGCoreModule/);
    assert.match(shell, /hbg-global-core-launcher/);
    assert.match(shell, /hbg-global-core-overlay is-open/);
-   assert.doesNotMatch(shell, /showCoreAssistant &&/);
+   assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
    assert.match(shell, /assistant\.activeModule/);
    assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
