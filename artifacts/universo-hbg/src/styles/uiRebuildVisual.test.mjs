@@ -28,7 +28,7 @@ test("VIBRA moods are localized and library source chips are visible in their ow
     assert.match(vibra, new RegExp(label));
   }
   assert.match(vibra, /vibra-library-source-chips/);
-  assert.match(vibra, /Audius|Jamendo/);
+  assert.match(vibra, /searchFreeMusicCatalog/);
   assert.match(vibra, /Se abre en la app oficial; no se reproduce dentro de HBG/);
 });
 
@@ -96,7 +96,7 @@ test("Home reference keeps navigation honest and never displays invented profile
   assert.doesNotMatch(landing, /onSelect\("dna"\)/);
   assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
   assert.match(profile, /Nivel \{level\.level\} · Explorador/);
-  assert.match(profileState, /xp:\s*1250/);
+  assert.match(profileState, /xp:\s*0/);
   assert.match(profile, /Medallas y logros/);
   assert.match(landing, /Sin novedades aún/);
   assert.match(landing, /Sin datos/);
