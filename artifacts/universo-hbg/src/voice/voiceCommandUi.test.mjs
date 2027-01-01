@@ -210,9 +210,13 @@ test("the global voice console is mounted once by Shell and survives module navi
   const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
   assert.ok(shell.includes('import { VoiceCommandBar } from "../voice/VoiceCommandBar";'));
   assert.ok(shell.includes('<section className="hbg-global-core-dialog"'));
-  assert.ok(shell.includes('<div className="hbg-core-global-voice">'));
+  assert.ok(shell.includes('className="hbg-global-voice-dock"'));
   assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" />'));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
+  const overlayStart = shell.indexOf('<section className="hbg-global-core-dialog"');
+  const overlayEnd = shell.indexOf('</section>', overlayStart);
+  assert.ok(overlayStart >= 0 && overlayEnd > overlayStart);
+  assert.doesNotMatch(shell.slice(overlayStart, overlayEnd), /VoiceCommandBar/);
   assert.doesNotMatch(core, /VoiceCommandBar/);
   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.ok(voice.includes('localStorage.setItem("hbg_voice_speech_enabled", String(speechEnabled))'));
