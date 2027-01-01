@@ -355,3 +355,52 @@ TinyASR español INT8 es el candidato mejor identificado para una prueba compara
 - [ ] Comparar el coste de un motor KWS especializado para comandos HBG.
 
 **No se ha añadido aún ninguna dependencia sherpa, biblioteca nativa ni modelo al APK.** Se evita introducir una integración que el runtime estable no soporta o un modelo cuyo tamaño y rendimiento no han sido aceptados.
+
+
+## 16. Comparación adicional: Vosk español pequeño
+
+Se investigó Vosk como alternativa práctica para el primer prototipo Android.
+
+- Modelo: `vosk-model-small-es-0.42`.
+- Tamaño publicado en catálogo oficial: 39 MB.
+- Licencia: Apache-2.0.
+- Perfil: modelo wideband pequeño para Android/Raspberry Pi; reconocimiento continuo con API streaming y vocabulario/gramática reconfigurable.
+- Métricas publicadas por el proveedor: WER 16.02 (Common Voice test), 16.72 (MTEDx test) y 11.21 (MLS). Estas cifras son del benchmark publicado por Vosk, no una medición HBG.
+- El catálogo de Vosk estima que sus modelos pequeños requieren aproximadamente 300 MB de memoria durante ejecución.
+- Existe artefacto Android en Maven Central `com.alphacephei:vosk-android`; la documentación oficial indica que la integración Android usa Maven Central.
+- La versión 0.3.47 del AAR aparece con tamaño aproximado de 11.7 MB en el índice Maven consultado; debe verificarse el tamaño de la versión finalmente fijada y de sus dependencias.
+
+Fuentes:
+- https://alphacephei.com/vosk/models
+- https://alphacephei.com/vosk/install
+- https://central.sonatype.com/artifact/com.alphacephei/vosk-android/0.3.47
+
+### Comparación preliminar de paquetes (no APK final)
+
+| Alternativa | Modelo español | Runtime Android publicado | Memoria publicada | Observaciones |
+|---|---:|---:|---:|---|
+| Vosk small es-0.42 | 39 MB | AAR 0.3.47 aprox. 11.7 MB | aprox. 300 MB | Streaming; vocabulario/gramática; runtime estable disponible |
+| TinyASR Zipformer es INT8 | 52.58 MiB comprimidos | AAR sherpa 2.0.4 aprox. 55.42 MiB, pero esa versión no soporta TinyASR | No hay medición comparable verificada | Requiere compilar sherpa posterior a 2.0.4; offline por frases, no streaming |
+
+No sumar estas columnas como si fueran el APK instalado: las dependencias pueden filtrar ABI, hay compresión y modelos pueden extraerse a almacenamiento interno. El tamaño final y la RAM deben medirse en la compilación y el teléfono.
+
+### Recomendación técnica para la primera prueba integrada
+
+**Vosk small es-0.42 es la opción más práctica para la primera integración experimental**, no porque sea el mejor reconocedor universal, sino porque:
+1. El modelo español es menor que el TinyASR Zipformer español publicado.
+2. Tiene una integración Android estable documentada en Maven Central.
+3. Su API streaming y la gramática permiten evaluar comandos HBG y dictado con el mismo modelo.
+4. No requiere construir primero un runtime sherpa desde una rama posterior a la release.
+
+Su principal riesgo es el consumo de memoria (aprox. 300 MB según el proveedor) y la precisión limitada del modelo pequeño. No se debe habilitar en producción ni sustituir el servicio actual hasta medirlo en el Galaxy A05s y verificar las frases reales de HBG.
+
+### Decisión pendiente del OWNER
+
+Para pasar de investigación a integración ejecutable se requiere aceptar el compromiso de la primera prueba:
+- Modelo español solamente en la primera fase.
+- Modelo empaquetado dentro de la aplicación; sin descargas ni configuración manual por parte del usuario.
+- Incremento aproximado de decenas de MB en el APK, más runtime; se medirá el tamaño real.
+- Consumo objetivo a verificar; referencia publicada de Vosk small: ~300 MB RAM.
+- La autodetección multilingüe queda para la siguiente fase; no se fingirá soporte de idiomas sin modelos validados.
+
+La arquitectura mantiene preparada la separación entre motor, idioma de entrada y salida TTS, de modo que un resultado negativo en Vosk permita sustituir el motor sin reescribir el enrutamiento de comandos.
