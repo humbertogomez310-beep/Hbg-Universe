@@ -100,6 +100,8 @@ export type VoiceAction =
   | { type: "PLAYLIST_REMOVE"; name: string }
   | { type: "PLAYLIST_PLAY"; name: string }
   | { type: "PLAY_TRACK"; query: string }
+  | { type: "SEARCH_MUSIC"; query: string }
+  | { type: "SEARCH_FREE_MUSIC"; query?: string }
   | { type: "UNKNOWN"; raw: string };
 
 function resolvePublicModule(text: string): "universo" | "instinto" | "vibra" | null {
@@ -367,6 +369,16 @@ export function parseIntent(text: string): VoiceAction {
 
   // Natural directions for Auto DJ and the party session. These remain
   // explicit user instructions; mood automation must not overwrite them.
+  // Search requests show choices; direct play requests may play only a unique verified match.
+  const freeMusicSearch = n.match(/^(?:(?:busca|buscame|encuentra|encuentrame|localiza) )?(?:musica )?(?:gratis|gratuita|gratuito|gratuitamente)(?: para (.+))?$/);
+  if (freeMusicSearch) return { type: "SEARCH_FREE_MUSIC", ...(freeMusicSearch[1] ? { query: freeMusicSearch[1].trim() } : {}) };
+  const freeMusicAsk = n.match(/^(?:quiero|quisiera|me gustaria) (?:escuchar )?musica (?:gratis|gratuita|gratuito)(?: para (.+))?$/);
+  if (freeMusicAsk) return { type: "SEARCH_FREE_MUSIC", ...(freeMusicAsk[1] ? { query: freeMusicAsk[1].trim() } : {}) };
+  const searchMusicMatch = n.match(/^(?:busca|buscame|encuentra|encuentrame|localiza) (?:la )?(?:cancion )?(.+)$/);
+  if (searchMusicMatch && searchMusicMatch[1].trim() && !/^(?:musica|canciones?)$/.test(searchMusicMatch[1].trim())) {
+    return { type: "SEARCH_MUSIC", query: searchMusicMatch[1].trim() };
+  }
+
   const directionLead = /^(?:pon|ponme|quiero|quiero escuchar|ahora|ahora quiero|mejor|prefiero|dale|vamos con|mas|un poco mas|algo mas|hazlo)\b/.test(n);
   const directionTopic = /\b(musica|canciones|cancion|noventa|ochenta|setentas|sesentas|90s|80s|70s|60s|romantica|bailable|bailar|cantar|viejita|viejitas|vieja|viejas|de antes|antigua|antiguas|clasicos|retro|karaoke|energia|estilo|brincar|saltar|tomar|relajar|tranquila|tranquilo|platicar|entrenar|correr|salsa|bachata|merengue|cumbia|reggaeton|rock|pop|tropical|movida|movido|animada|animado|alegre|bailable|intenso|intensa|rapido|rapida|relajado|relajada|suave|lento|lenta)\b/.test(n);
   if (directionLead && directionTopic) {
