@@ -393,3 +393,10 @@ test("HBG LINGUA distinguishes free-music discovery, named searches and direct p
   assert.deepEqual(parseIntent("OK HBG, encuentra la canción Eres"), { type: "SEARCH_MUSIC", query: "eres" });
   assert.deepEqual(parseIntent("Oye HBG, reproduce Despacito"), { type: "PLAY_TRACK", query: "despacito" });
 });
+
+
+test("HBG LINGUA treats a bare music-style answer as a playback direction", () => {
+  assert.deepEqual(parseIntent("música para bailar"), { type: "SET_DIRECTION", text: "música para bailar" });
+  assert.deepEqual(parseIntent("rock"), { type: "SET_DIRECTION", text: "rock" });
+  assert.deepEqual(parseIntent("música romántica de los noventa"), { type: "SET_DIRECTION", text: "música romántica de los noventa" });
+});
