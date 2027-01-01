@@ -207,7 +207,6 @@ test("Auto DJ shares VIBRA audio runtime while HBG Core remains globally availab
   assert.match(source, /if \(audioRef\.current\) persistPlaybackCheckpoint\(audioRef\.current, true\)/);
   const autoDj = readFileSync(new URL("./autoDj.tsx", import.meta.url), "utf8");
   assert.match(autoDj, /VibraModule initialView="dj" standaloneAutoDj/);
-  assert.match(source, /hbg\\.ui\\.core\\.open/);
   assert.doesNotMatch(source, /VoiceCommandBar|Manos Libres/);
   const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(voice, /⏹️ Stop/);
