@@ -208,3 +208,58 @@ test("Terminador cannot use the shared voice mapping to bypass VIBRA library-sca
     assert.match(result.tasks[0].reason, /VIBRA mediante su flujo de uso y permisos/i);
   }
 });
+
+
+test("Terminador forwards cancellation to active HBG music actions and stops later tasks", async () => {
+  const controller = new AbortController();
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  let dispatchCount = 0;
+  let receivedSignal;
+  const core = {
+    getRegisteredActions: () => ["music.pause", "music.next"],
+    setModule: () => undefined,
+    getContext: () => undefined,
+    dispatchAction: async (_name, _payload, dispatchOptions) => {
+      dispatchCount += 1;
+      receivedSignal = dispatchOptions.signal;
+      notifyStarted();
+      return new Promise((resolve) => {
+        dispatchOptions.signal.addEventListener("abort", () => resolve({
+          success: false,
+          code: "ACTION_CANCELLED",
+          error: "Music action cancelled.",
+        }), { once: true });
+      });
+    },
+  };
+  const plan = createTerminadorPlan({
+    providerId: "test",
+    originalText: "pausa y avanza",
+    normalizedText: "pausa y avanza",
+    operations: [
+      { type: "music", action: { type: "PAUSE" } },
+      { type: "music", action: { type: "NEXT" } },
+    ],
+    module: "vibra",
+    entities: [],
+    confidence: 1,
+    requiresClarification: false,
+    explanation: "Cancellation propagation regression",
+  });
+
+  const execution = executeTerminadorPlanWithHBG(plan, {
+    request: async () => ({ ok: false, status: 500 }),
+    core,
+    signal: controller.signal,
+  });
+  await started;
+  controller.abort();
+  const result = await execution;
+
+  assert.equal(receivedSignal, controller.signal);
+  assert.equal(dispatchCount, 1);
+  assert.equal(result.state, "cancelled");
+  assert.equal(result.tasks[0].state, "cancelled");
+  assert.equal(result.tasks[1].state, "cancelled");
+});

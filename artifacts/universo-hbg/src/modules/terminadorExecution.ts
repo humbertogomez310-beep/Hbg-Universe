@@ -10,6 +10,7 @@ import {
   executeTerminadorPlan,
   musicActionNameForPlan,
   TerminadorTaskBlockedError,
+  TerminadorTaskCancelledError,
   type TerminadorPlan,
   type TerminadorTask,
 } from "./terminadorPlanner.ts";
@@ -50,10 +51,14 @@ function requestForVoiceAction(action: VoiceAction): {
 async function dispatchMusicAction(
   action: VoiceAction,
   core: TerminadorCore,
+  signal?: AbortSignal,
 ): Promise<HBGActionResult> {
   const request = requestForVoiceAction(action);
   if (!core.getRegisteredActions().includes(request.name)) core.setModule("vibra");
-  return core.dispatchAction(request.name, request.payload, { timeoutMs: 5_000 });
+  return core.dispatchAction(request.name, request.payload, {
+    timeoutMs: 5_000,
+    ...(signal ? { signal } : {}),
+  });
 }
 
 function normalizeTrackQuery(value: string): string {
@@ -89,7 +94,11 @@ function selectVerifiedTrack(
 }
 
 function assertSuccessful(result: HBGActionResult, fallback: string): HBGActionResult {
-  if (!result.success) throw new Error(result.error ?? fallback);
+  if (!result.success) {
+    const message = result.error ?? fallback;
+    if (result.code === "ACTION_CANCELLED") throw new TerminadorTaskCancelledError(message);
+    throw new Error(message);
+  }
   return result;
 }
 
@@ -153,7 +162,7 @@ export async function executeTerminadorPlanWithHBG(
         const search = await core.dispatchAction(
           "music.search",
           { query: task.operation.query },
-          { timeoutMs: 5_000 },
+          { timeoutMs: 5_000, ...(options.signal ? { signal: options.signal } : {}) },
         );
         assertSuccessful(search, "La búsqueda local no pudo completarse.");
         const results = (search.data as { results?: unknown[] } | undefined)?.results;
@@ -198,12 +207,12 @@ export async function executeTerminadorPlanWithHBG(
           const play = await core.dispatchAction(
             "music.playTrack",
             { id: firstResult.id },
-            { timeoutMs: 5_000 },
+            { timeoutMs: 5_000, ...(options.signal ? { signal: options.signal } : {}) },
           );
           assertSuccessful(play, "No se pudo reproducir el resultado encontrado.");
           return play;
         }
-        const result = await dispatchMusicAction(task.operation.action, core);
+        const result = await dispatchMusicAction(task.operation.action, core, options.signal);
         return assertSuccessful(result, "La capacidad de HBG Core no confirmó la operación.");
       }
       throw new TerminadorTaskBlockedError("No existe un ejecutor para esta operación.");

@@ -207,6 +207,13 @@ export class TerminadorTaskBlockedError extends Error {
   }
 }
 
+export class TerminadorTaskCancelledError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TerminadorTaskCancelledError";
+  }
+}
+
 export async function executeTerminadorPlan<T>(
   plan: TerminadorPlan,
   executeTask: (task: TerminadorTask, priorResults: ReadonlyMap<string, T>) => Promise<T>,
@@ -225,9 +232,10 @@ export async function executeTerminadorPlan<T>(
   const results = new Map<string, T>();
   const states = new Map(plan.tasks.map((task) => [task.id, task.state]));
   const updatedTasks: TerminadorTask[] = [];
+  let cancellationRequested = false;
 
   for (const task of plan.tasks) {
-    if (options.signal?.aborted) {
+    if (options.signal?.aborted || cancellationRequested) {
       updatedTasks.push({ ...task, state: "cancelled", reason: "Ejecución cancelada." });
       states.set(task.id, "cancelled");
       continue;
@@ -252,21 +260,28 @@ export async function executeTerminadorPlan<T>(
       states.set(task.id, "completed");
       updatedTasks.push({ ...task, state: "completed", output: result });
     } catch (error) {
-      const state = error instanceof TerminadorTaskBlockedError ? "blocked" : "failed";
+      const state = error instanceof TerminadorTaskCancelledError
+        ? "cancelled"
+        : error instanceof TerminadorTaskBlockedError ? "blocked" : "failed";
+      if (state === "cancelled") cancellationRequested = true;
       states.set(task.id, state);
       updatedTasks.push({
         ...task,
         state,
-        reason: error instanceof Error ? error.message : "La tarea falló.",
+        reason: state === "cancelled"
+          ? "Ejecución cancelada."
+          : error instanceof Error ? error.message : "La tarea falló.",
       });
     }
   }
 
   const state: TerminadorTaskState = updatedTasks.some((task) => task.state === "failed")
     ? "failed"
-    : updatedTasks.some((task) => task.state === "blocked" || task.state === "cancelled")
+    : updatedTasks.some((task) => task.state === "blocked")
       ? "blocked"
-      : "completed";
+      : updatedTasks.some((task) => task.state === "cancelled")
+        ? "cancelled"
+        : "completed";
   return { ...plan, state, tasks: updatedTasks };
 }
 
