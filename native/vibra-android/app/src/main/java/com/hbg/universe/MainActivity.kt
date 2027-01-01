@@ -81,7 +81,7 @@ class MainActivity : Activity() {
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
                         status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
-                        status == "microphone-permission-denied") {
+                        status == "microphone-permission-denied" || status == "start-failed") {
                         voiceWakeRequested = false
                         voiceCommandOnceActive = false
                         voiceWakeUserPaused = false
