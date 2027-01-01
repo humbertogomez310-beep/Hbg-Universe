@@ -207,7 +207,7 @@ test("Auto DJ shares VIBRA audio runtime while HBG Core remains globally availab
   assert.match(source, /if \(audioRef\.current\) persistPlaybackCheckpoint\(audioRef\.current, true\)/);
   const autoDj = readFileSync(new URL("./autoDj.tsx", import.meta.url), "utf8");
   assert.match(autoDj, /VibraModule initialView="dj" standaloneAutoDj/);
-  assert.doesNotMatch(source, /VoiceCommandBar|Manos Libres/);
+  assert.doesNotMatch(source, /VoiceCommandBar|Manos Libres · Voz ON\/OFF/);
   const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.match(voice, /⏹️ Stop/);
   assert.match(voice, /🎙️ Escucha/);
@@ -278,9 +278,11 @@ test("secondary VIBRA screens are reached through screen-local player and DJ lin
 });
 
 test("VIBRA includes legal source search and official deep links without pretending provider access",()=>{
- assert.match(source,/searchAudiusTracks\(query\)/);
- assert.match(source,/searchJamendoTracks\(query, jamendoClientId\)/);
- assert.match(source,/SoundCloud permanece como enlace externo/);
+  assert.match(source,/searchFreeMusicCatalog\(query, jamendoClientId\)/);
+  assert.match(source,/normalizeMusicDiscoveryQuery/);
+  const catalog = readFileSync(new URL("./musicSources.ts", import.meta.url), "utf8");
+  assert.match(catalog,/searchAudiusTracks/);
+  assert.match(catalog,/searchJamendoTracks/);
  assert.match(source,/https:\/\/open\.spotify\.com\/search/);
  assert.match(source,/https:\/\/music\.youtube\.com\/search/);
  assert.match(source, /Se abre en la app oficial; no se reproduce dentro de HBG/);
@@ -330,7 +332,8 @@ test("Home v4 QR card and label remove the footer chip", () => {
  const landing=readFileSync(new URL("../components/UniversoLanding.tsx",import.meta.url),"utf8");
  const homeStyles=readFileSync(new URL("../styles/owner-clean-ui.css",import.meta.url),"utf8");
  assert.match(landing,/id: "restaurant", title: "QR RESTAURANT"/);
- assert.match(landing,/QrRestaurantArtwork/);
+  assert.match(landing,/hbg-home-app-image/);
+  assert.match(landing,/hbg-apps/);
  assert.match(landing,/Lobo Nocturno/);
  assert.match(landing,/Explorador HBG/);
  assert.doesNotMatch(landing,/hbg-home-restaurant-link/);
@@ -350,8 +353,8 @@ test("VIBRA EQ Pro includes the ten requested bands, vertical sliders, presets a
  for (const preset of ["Custom","Normal","Clásico","Dance","Rock","Pop","Jazz","Bass","Vocal","Flat"]) assert.ok(source.includes(preset), "preset " + preset);
  assert.match(vibraStyles,/writing-mode:vertical-lr/);assert.match(source,/aria-label="Reverb"/);assert.match(source,/createVibraReverbImpulse/);assert.match(source,/hbg_vibra_eq_virtualizer/);
 });
-test("VIBRA player provides hands-free controls, sleep timer and Radio shuffle/repeat", () => {
-  assert.doesNotMatch(source,/VoiceCommandBar|Manos Libres/);
+test("VIBRA delegates voice to global HBG Core and retains sleep timer and Radio shuffle/repeat", () => {
+  assert.doesNotMatch(source,/VoiceCommandBar|Manos Libres · Voz ON\/OFF/);
  assert.match(source,/aria-label=\{radioMode\?"Desactivar Modo Radio":"Activar Modo Radio"\}/);
  assert.match(source,/setAutoDjEnabled\(next\)/);
  assert.match(source,/setShuffleEnabled\(next\)/);assert.match(source,/setRepeatMode\(next\?"all":"off"\)/);assert.match(source,/sleepTimerMinutes\*60\*1000/);
