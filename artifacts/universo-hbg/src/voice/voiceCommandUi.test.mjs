@@ -208,4 +208,7 @@ test("the global voice console is mounted once by Shell and survives module navi
   assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" />'));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
   assert.doesNotMatch(core, /VoiceCommandBar/);
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.ok(voice.includes('localStorage.setItem("hbg_voice_speech_enabled", String(speechEnabled))'));
+  assert.ok(voice.includes('localStorage.getItem("hbg_vibra_voice_speech_enabled")'));
 });
