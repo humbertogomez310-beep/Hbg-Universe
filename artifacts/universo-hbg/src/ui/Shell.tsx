@@ -369,15 +369,13 @@ export function Shell() {
 
       <button type="button" className="hbg-global-core-launcher" onClick={() => setShowCoreAssistant(true)} aria-label="Abrir asistente HBG Core" title="HBG Core · Asistente transversal">◈ <span>HBG CORE</span></button>
 
-      {showCoreAssistant && (
-        <div className="hbg-global-core-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCoreAssistant(false); }}>
-          <section className="hbg-global-core-dialog" role="dialog" aria-modal="true" aria-label="Asistente transversal HBG Core">
-            <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
-              <LazyHBGCoreModule onBack={() => setShowCoreAssistant(false)} />
-            </Suspense>
-          </section>
-        </div>
-      )}
+      <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onMouseDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) setShowCoreAssistant(false); }}>
+        <section className="hbg-global-core-dialog" role="dialog" aria-modal={showCoreAssistant} aria-label="Asistente transversal HBG Core">
+          <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
+            <LazyHBGCoreModule onBack={() => setShowCoreAssistant(false)} />
+          </Suspense>
+        </section>
+      </div>
 
       {showOwnerGate && (
         <Suspense fallback={<div className="hbg-card">VERIFICANDO ACCESO…</div>}>
