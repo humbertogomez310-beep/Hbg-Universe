@@ -102,6 +102,7 @@ export type VoiceAction =
   | { type: "PLAY_TRACK"; query: string }
   | { type: "SEARCH_MUSIC"; query: string }
   | { type: "SEARCH_FREE_MUSIC"; query?: string }
+  | { type: "SCAN_MUSIC_LIBRARY" }
   | { type: "UNKNOWN"; raw: string };
 
 function resolvePublicModule(text: string): "universo" | "instinto" | "vibra" | null {
@@ -370,6 +371,8 @@ export function parseIntent(text: string): VoiceAction {
   // Natural directions for Auto DJ and the party session. These remain
   // explicit user instructions; mood automation must not overwrite them.
   // Search requests show choices; direct play requests may play only a unique verified match.
+  const scanMusicRequest = /^(?:escanea|revisa|analiza|importa|sincroniza|busca) (?:(?:mi|la|el) )?(?:musica|biblioteca(?: musical| de musica)?|audio|canciones)(?: del dispositivo| del telefono| local)?$/.test(n);
+  if (scanMusicRequest) return { type: "SCAN_MUSIC_LIBRARY" };
   const freeMusicSearch = n.match(/^(?:(?:busca|buscame|encuentra|encuentrame|localiza) )?(?:musica )?(?:gratis|gratuita|gratuito|gratuitamente)(?: para (.+))?$/);
   if (freeMusicSearch) return { type: "SEARCH_FREE_MUSIC", ...(freeMusicSearch[1] ? { query: freeMusicSearch[1].trim() } : {}) };
   const freeMusicAsk = n.match(/^(?:quiero|quisiera|me gustaria) (?:escuchar )?musica (?:gratis|gratuita|gratuito)(?: para (.+))?$/);
