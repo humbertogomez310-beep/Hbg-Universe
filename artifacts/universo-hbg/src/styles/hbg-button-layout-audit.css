@@ -1,0 +1,83 @@
+/* Shared layout safeguards: controls must never overlap, clip or shrink below usability. */
+.hbg-app-experience,
+.hbg-profile-module,
+.hbg-dna-module {
+  min-width: 0;
+  max-width: 100%;
+}
+.hbg-app-experience :is(.mod-header,.vibra-dj-header,.vibra-subscreen-header,.hbg-qr-header,.hbg-qr-restaurant-name),
+.hbg-profile-module :is(.hbg-profile-heading,.hbg-profile-customize,.hbg-profile-share) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.hbg-app-experience button,
+.hbg-profile-module button,
+.hbg-dna-module button {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+.hbg-app-experience :is(.mod-header,.vibra-player-shortcuts,.vibra-karaoke-controls,.vibra-subscreen-header,.vibra-dj-header,.hbg-qr-form-actions,.hbg-qr-menu-actions,.hbg-qr-order-card footer,.hbg-qr-order-card header),
+.hbg-profile-module :is(.hbg-profile-share-actions>div,.hbg-profile-customize [role=group]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hbg-app-experience :is(.mod-header,.vibra-subscreen-header)>*,
+.hbg-app-experience :is(.vibra-dj-header,.hbg-qr-header)>* {
+  min-width: 0;
+  max-width: 100%;
+}
+.hbg-app-experience :is(.hbg-qr-tabs,.hbg-core-subnav,.vibra-subnav) {
+  min-width: 0;
+  max-width: 100%;
+}
+.hbg-app-experience :is(.hbg-qr-tabs,.hbg-core-subnav,.vibra-subnav) button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.hbg-app-experience :is(.hbg-qr-inline-form,.hbg-qr-form-actions,.hbg-qr-menu-actions,.vibra-karaoke-controls) button {
+  flex: 0 1 auto;
+}
+.hbg-profile-visit-count,.hbg-profile-earned-count {
+  margin: 9px 0 0;
+  color: #aebbd4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hbg-profile-next { display:grid; gap:9px; padding:16px!important; }
+.hbg-profile-next>div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:#b9c9ed; font-size:12px; }
+.hbg-profile-next h2 { margin:0!important; font-size:20px!important; }
+.hbg-profile-next p { color:#b9c9ed; font-size:12px; line-height:1.5; }
+.hbg-profile-next progress { width:100%; height:10px; accent-color:#22d3ee; }
+.hbg-profile-earned-count { text-align:right; }
+.hbg-profile-share { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:16px; align-items:center; padding:16px!important; }
+.hbg-profile-share-card { display:grid; gap:8px; min-width:0; min-height:150px; align-content:center; padding:20px; border:1px solid rgba(139,92,246,.5); border-radius:16px; background:radial-gradient(ellipse at 90% 0,rgba(34,211,238,.18),transparent 45%),linear-gradient(145deg,#15112c,#080d20); box-shadow:inset 0 1px rgba(255,255,255,.08); }
+.hbg-profile-share-card>span:first-child { color:#a9b5d4; font-size:9px; letter-spacing:.18em; }
+.hbg-profile-share-card>strong { color:#fff; font-size:clamp(19px,3vw,27px); overflow-wrap:anywhere; }
+.hbg-profile-share-card>small { color:#bdc8e2; font-size:11px; }
+.hbg-profile-share-mark { color:#7ddfff; font-size:11px; letter-spacing:.2em; }
+.hbg-profile-share-actions { display:grid; gap:8px; min-width:0; }
+.hbg-profile-share-actions h2 { margin:0!important; }
+.hbg-profile-share-actions p,.hbg-profile-share-actions>small { color:#aebbd4; font-size:12px; line-height:1.5; }
+.hbg-profile-share-actions button { min-height:40px; padding:9px 12px; border:1px solid rgba(125,150,255,.34); border-radius:10px; background:#111a37; color:#e8edff; font-weight:650; cursor:pointer; }
+.hbg-profile-share-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.hbg-profile-share-actions button:focus-visible,.hbg-app-experience button:focus-visible { outline:2px solid #67e8f9; outline-offset:2px; }
+.hbg-dna-visual img { display:block; width:min(100%,220px); height:auto; object-fit:contain; }
+@media(max-width:720px) {
+  .hbg-profile-share { grid-template-columns:minmax(0,1fr); }
+  .hbg-profile-share-actions>div { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hbg-profile-share-actions button { width:100%; }
+}
+@media(max-width:420px) {
+  .hbg-app-experience button,.hbg-profile-module button,.hbg-dna-module button { font-size:12px; }
+  .hbg-profile-share-actions>div { grid-template-columns:minmax(0,1fr); }
+  .hbg-profile-achievements article { grid-template-columns:24px minmax(0,1fr); }
+  .hbg-profile-achievements article>span:last-child { grid-column:2; }
+}
