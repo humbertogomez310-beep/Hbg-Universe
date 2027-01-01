@@ -49,7 +49,7 @@ Terminador preserves its previous narrower execution boundary: direct library sc
 
 The AI tool catalog is generated from enabled capabilities. Parameter schemas must match the action dispatcher validation contract.
 
-The `music.favorite` tool now exposes its optional `id` and `mode` parameters. Its existing confirmation requirement remains enforced by the AI tool dispatcher. Playlist mutations continue to require confirmation; invalid payloads remain rejected before dispatch.
+The `music.favorite` tool already exposed its optional `id` and `mode` parameters at the Phase 1 baseline. Phase 2 adds a regression test to preserve that schema. Its existing confirmation requirement remains enforced by the AI tool dispatcher. Playlist mutations continue to require confirmation; invalid payloads remain rejected before dispatch.
 
 The device-local `music.scanLibrary` action remains outside the AI capability catalog. It is not exposed to a model simply because it exists in the typed action vocabulary or the VIBRA handler registry.
 
@@ -81,7 +81,7 @@ Completed in this Phase 2 working branch:
 3. Updated Terminador's music adapter and planner labels to use the shared mapping.
 4. Added an explicit guard preserving Terminador's previous restriction on direct library scan and generic music search.
 5. Added tests for canonical action translation and Terminador boundary preservation.
-6. Added the missing optional parameter schema for `music.favorite` and a regression test.
+6. Added regression coverage for the existing optional `music.favorite` parameter schema and its confirmation boundary.
 
 ## 7. Verified client handler inventory
 
