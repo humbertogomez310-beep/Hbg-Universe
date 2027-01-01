@@ -435,7 +435,6 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
     browserSpeechVoices.length,
   );
 
-  const useNativeVoice = Boolean(androidBridge && nativeVoiceSupported);
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
   const listening = isAndroidApp
     ? nativeVoiceSupported && (handsFreeEnabled || wakePending || commandCaptureActive)
