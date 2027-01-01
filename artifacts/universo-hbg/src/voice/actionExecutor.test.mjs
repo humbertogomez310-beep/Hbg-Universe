@@ -393,3 +393,48 @@ test("global voice executor explains fully disabling wake listening", async () =
   const result = await executeVoiceAction({ type: "DISABLE_VOICE_WAKE" });
   assert.match(result, /escucha permanente no está activa en el navegador|Manos Libres quedó desactivado/i);
 });
+
+
+test("free-music voice search opens the unified discovery view and asks for a style when unspecified", async () => {
+  hbgCore.setModule("universo");
+  const received = [];
+  let removeSearch;
+  const unsubscribe = hbgCore.subscribe((module) => {
+    if (module !== "vibra" || removeSearch) return;
+    removeSearch = hbgCore.registerAction("music.search", (payload) => {
+      received.push(payload);
+      return { success: true, data: { count: 0, results: [] } };
+    });
+  });
+  try {
+    const response = await executeVoiceAction({ type: "SEARCH_FREE_MUSIC" });
+    assert.match(response, /qué tipo de música gratuita/i);
+    assert.equal(hbgCore.getModule(), "vibra");
+    assert.deepEqual(received, [{ query: "" }]);
+  } finally {
+    unsubscribe();
+    removeSearch?.();
+    hbgCore.setModule("universo");
+  }
+});
+
+test("named music discovery presents choices instead of autoplaying", async () => {
+  hbgCore.setModule("universo");
+  let removeSearch;
+  const unsubscribe = hbgCore.subscribe((module) => {
+    if (module !== "vibra" || removeSearch) return;
+    removeSearch = hbgCore.registerAction("music.search", (payload) => ({
+      success: true,
+      data: { count: 2, results: [{ title: payload.query }, { title: payload.query }] },
+    }));
+  });
+  try {
+    const response = await executeVoiceAction({ type: "SEARCH_MUSIC", query: "Despacito" });
+    assert.match(response, /2 coincidencias/i);
+    assert.match(response, /te las muestro en VIBRA/i);
+  } finally {
+    unsubscribe();
+    removeSearch?.();
+    hbgCore.setModule("universo");
+  }
+});
