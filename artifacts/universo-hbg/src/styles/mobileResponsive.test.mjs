@@ -9,6 +9,7 @@ const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8"
 const voice = await readFile(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
 const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
 const ownerGate = await readFile(new URL("../ui/OwnerGate.tsx", import.meta.url), "utf8");
+const androidActivity = await readFile(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
 const installUnified = await readFile(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
 
 test("mobile layout retains responsive breakpoints and prevents horizontal shell overflow", () => {
@@ -93,6 +94,20 @@ test("VIBRA's fixed bottom navigation is accounted for separately from standalon
   assert.doesNotMatch(shell, /hbg-global-core-launcher/);
 });
 
+
+test("browser and Android Back navigate through HBG modules without bypassing the OWNER gate", () => {
+  assert.match(shell, /history\\.replaceState/);
+  assert.match(shell, /history\\.pushState/);
+  assert.match(shell, /addEventListener\\("popstate"/);
+  assert.match(shell, /setShowCoreAssistant\\(false\\)/);
+  assert.match(shell, /targetModule === "terminador" && \\(!isOwner \\|\\| checking\\)/);
+  assert.match(androidActivity, /handleBackNavigation/);
+  assert.match(androidActivity, /webView\\.canGoBack\\(\\)/);
+});
+
+test("Android hardware volume keys target the media playback stream", () => {
+  assert.match(androidActivity, /setVolumeControlStream\\(AudioManager\\.STREAM_MUSIC\\)/);
+});
 
 test("global voice dock yields to modal gates and installation flows", () => {
   assert.match(auditCss, /\.hbg-global-voice-dock[\s\S]*z-index: 80/);
