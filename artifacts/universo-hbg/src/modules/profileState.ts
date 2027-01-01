@@ -19,7 +19,21 @@ const AVATAR_COLORS = new Set(["#8b5cf6", "#22d3ee", "#d946ef"]);
 export function readProfileProgress(): HBGProfileProgress {
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY);
-    if (!raw) return { ...DEFAULT_PROFILE };
+    if (!raw) {
+      // Reset legacy visit/XP counters as requested, but preserve the chosen avatar color.
+      const legacyRaw = window.localStorage.getItem("hbg_profile_progress_v1");
+      if (!legacyRaw) return { ...DEFAULT_PROFILE };
+      const legacy: unknown = JSON.parse(legacyRaw);
+      const legacyColor = typeof legacy === "object" && legacy !== null && !Array.isArray(legacy)
+        ? (legacy as Record<string, unknown>).avatarColor
+        : undefined;
+      const migrated = {
+        ...DEFAULT_PROFILE,
+        avatarColor: typeof legacyColor === "string" && AVATAR_COLORS.has(legacyColor) ? legacyColor : DEFAULT_PROFILE.avatarColor,
+      };
+      window.localStorage.setItem(PROFILE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return { ...DEFAULT_PROFILE };
     const record = parsed as Record<string, unknown>;
