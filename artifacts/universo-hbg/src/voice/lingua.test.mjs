@@ -406,3 +406,10 @@ test("bare decade and genre requests are music directions", () => {
   assert.deepEqual(parseIntent("noventas"), { type: "SET_DIRECTION", text: "noventas" });
   assert.deepEqual(parseIntent("música para bailar de los ochenta"), { type: "SET_DIRECTION", text: "música para bailar de los ochenta" });
 });
+
+
+test("HBG LINGUA recognizes explicit device music scan commands", () => {
+  assert.deepEqual(parseIntent("Hola HBG, escanea mi música"), { type: "SCAN_MUSIC_LIBRARY" });
+  assert.deepEqual(parseIntent("Oye HBG, importa mi biblioteca musical"), { type: "SCAN_MUSIC_LIBRARY" });
+  assert.deepEqual(parseIntent("Hey HBG, busca música gratuita"), { type: "SEARCH_FREE_MUSIC" });
+});
