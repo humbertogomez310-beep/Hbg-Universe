@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance } from "./lingua.ts";
+import { hasHbgWakePhrase, inspectUtterance, interpretUtterance, normalizeUtterance, parseIntent } from "./lingua.ts";
 import { createInstintoLearningProfile, recordConfirmedIntent } from "../modules/instintoLearning.ts";
 import { readVoiceMode, shouldAcceptBrowserVoiceResult, isWakeOnlyUtterance } from "./voiceMode.ts";
 
