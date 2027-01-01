@@ -1,6 +1,13 @@
 import type { HBGActionName, HBGModuleCapability, ModuleId } from "./types";
 
 const MODULE_CAPABILITIES: HBGModuleCapability[] = [
+  {
+    name: "universe.navigate",
+    action: "universe.navigate",
+    module: "universo",
+    description: "Navegación entre los módulos públicos del Universo HBG.",
+    enabled: true,
+  },
   ...([
     "music.play", "music.pause", "music.next", "music.previous", "music.shuffle",
     "music.repeat", "music.search", "music.mood", "music.playTrack", "music.volume",
