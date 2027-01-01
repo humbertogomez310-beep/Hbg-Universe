@@ -78,6 +78,8 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_COMMAND_ONCE) {
             directCommandOnce = true
             returnToWakeAfterDirectCommand = intent.getBooleanExtra(EXTRA_RETURN_TO_WAKE, false)
+            target = null
+            handler.removeCallbacks(clearTarget)
             userPaused = false
             stopping = false
             startForeground(NOTIFICATION_ID, buildNotification())
