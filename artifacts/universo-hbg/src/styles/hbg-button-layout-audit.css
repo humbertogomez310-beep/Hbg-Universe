@@ -279,3 +279,5 @@
   .hbg-global-voice-dock .hbg-voice-listen-control,
   .hbg-global-voice-dock .hbg-voice-handsfree-control { font-size: 7px !important; }
 }
+
+.hbg-global-voice-dock .hbg-voice-console-compact:not(.is-expanded) > label { display: none !important; }
