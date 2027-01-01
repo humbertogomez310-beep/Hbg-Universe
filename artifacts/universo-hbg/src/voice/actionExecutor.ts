@@ -220,9 +220,9 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
     case "SET_DIRECTION": {
       const res = await hbgCore.dispatchAction("music.direct", { text: action.text });
       if (!res.success) return res.error ?? "No se pudo actualizar el objetivo musical.";
-      const data = res.data as { goal?: string; trackCount?: number } | undefined;
+      const data = res.data as { goal?: string; trackCount?: number; source?: string } | undefined;
       return data?.trackCount
-        ? `Preparé y estoy reproduciendo una selección local de ${data.trackCount} canciones para ${data.goal ?? action.text}.`
+        ? `Preparé y estoy reproduciendo una selección de ${data.trackCount} canciones para ${data.goal ?? action.text}${data.source === "free-catalog" ? " desde los catálogos gratuitos" : " de tu biblioteca local"}.`
         : `Objetivo musical actualizado: ${data?.goal ?? action.text}.`;
     }
 
