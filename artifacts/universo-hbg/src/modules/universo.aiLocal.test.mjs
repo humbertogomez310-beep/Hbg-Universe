@@ -420,7 +420,7 @@ test("HBG cosmic dashboard preserves public module routes, profile sections and 
   assert.match(landing, /hbg-news/);
   assert.match(landing, /hbg-community/);
   assert.match(landing, /HBG CORE/);
-  assert.match(landing, /onVoiceToggle/);
+  assert.match(landing, /onCoreOpen/);
   assert.match(landing, /<LazyInstallUnified/);
   assert.match(css, /\.hbg-home-dashboard/);
   assert.match(css, /@media\(max-width:650px\)/);
