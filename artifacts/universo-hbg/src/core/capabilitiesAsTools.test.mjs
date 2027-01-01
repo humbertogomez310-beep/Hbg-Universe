@@ -58,7 +58,7 @@ test("permittedOnly excludes capabilities requiring DEVELOP permission", () => {
       (tool) => tool.name === "music.autoDj",
     ));
     assert.ok(!getCapabilitiesAsTools({ permittedOnly: true }).some(
-      (tool) => tool.name === "test.capabilities.develop",
+      (tool) => tool.name === "music.autoDj",
     ));
   } finally {
     cleanup();
@@ -75,16 +75,25 @@ test("permittedOnly excludes capabilities requiring user authentication", () => 
       (tool) => tool.name === "music.autoDj",
     ));
     assert.ok(!getCapabilitiesAsTools({ permittedOnly: true }).some(
-      (tool) => tool.name === "test.capabilities.user-auth",
+      (tool) => tool.name === "music.autoDj",
     ));
   } finally {
     cleanup();
   }
 });
 
-test("both modes return the 19 baseline capabilities after temporary cleanup", () => {
-  assert.equal(getCapabilitiesAsTools({ permittedOnly: false }).length, 19);
-  assert.equal(getCapabilitiesAsTools({ permittedOnly: true }).length, 19);
+test("both modes return the 20 baseline capabilities after temporary cleanup", () => {
+  assert.equal(getCapabilitiesAsTools({ permittedOnly: false }).length, 20);
+  assert.equal(getCapabilitiesAsTools({ permittedOnly: true }).length, 20);
+});
+
+test("exposes public Shell navigation but keeps device-library scanning out of AI tools", () => {
+  const tools = getCapabilitiesAsTools({ permittedOnly: true });
+  const navigation = tools.find((tool) => tool.name === "universe.navigate");
+  assert.ok(navigation);
+  assert.deepEqual(navigation.parameters.required, ["module"]);
+  assert.deepEqual(navigation.parameters.properties.module.enum, ["universo", "instinto", "vibra"]);
+  assert.ok(!tools.some((tool) => tool.name === "music.scanLibrary"));
 });
 
 test("music capabilities expose typed parameters for AutoDJ and direction control", () => {
