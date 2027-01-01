@@ -769,9 +769,11 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
             fontWeight: 700,
             whiteSpace: "nowrap",
           }}
-          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Apagar escucha" : "Activar escucha") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-label={processing ? "Interrumpir respuesta hablada" : useNativeVoice ? (handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres") : (listening ? "Detener escucha" : "Activar comando de voz")}
+          aria-pressed={useNativeVoice ? handsFreeEnabled && !nativeVoiceUserPaused : listening}
+          title={useNativeVoice ? "Activa o desactiva completamente la escucha manos libres" : "Iniciar o detener la captura de voz"}
         >
-          {useNativeVoice && handsFreeEnabled ? "⏹️ Apagar escucha" : listening ? "⏹️ Detener escucha" : "🎙️ Escucha"}
+          {useNativeVoice ? (handsFreeEnabled ? "⏹ Manos Libres · APAGAR" : "🎙 Manos Libres · ACTIVAR") : listening ? "⏹️ Detener escucha" : "🎙️ Escucha"}
         </button>
         {!isAndroidApp && voiceMode === "push-to-talk" && (
           <button
@@ -827,7 +829,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
         MODO DE VOZ
         <select aria-label="Modo de voz" value={voiceMode} onChange={(event) => setVoiceMode(event.target.value as VoiceMode)}
           style={{ background: "var(--bg-card)", color: "var(--text-primary)", border: "1px solid var(--border-dim)", borderRadius: 4, padding: "4px 6px", fontSize: 10 }}>
-          <option value="wake-word">Wake word · HBG</option><option value="push-to-talk">Pulsar para hablar</option><option value="always">Always · legacy</option>
+          <option value="wake-word">Oye · Hey · Hola · OK HBG</option><option value="push-to-talk">Pulsar para hablar</option><option value="always">Always · legacy</option>
         </select>
       </label>}
       {recentInteraction && (
