@@ -440,6 +440,9 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
   const listenAvailable = isAndroidApp
     ? nativeVoiceSupported && Boolean(androidBridge?.startVoiceCommandOnce)
     : browserVoice.supported;
+  // Keep the Android button actionable even when native recognition is unavailable,
+  // so the user can receive the explicit device/voice-settings explanation.
+  const listenControlEnabled = isAndroidApp || listenAvailable;
   const listening = isAndroidApp
     ? nativeVoiceSupported && (handsFreeEnabled || wakePending || commandCaptureActive)
     : browserVoice.listening;
@@ -749,8 +752,8 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
           type="button"
           className="hbg-voice-listen-control"
           onClick={handleListenClick}
-          disabled={!listenAvailable}
-          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: listenAvailable ? "pointer" : "not-allowed", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: listenAvailable ? 1 : 0.55, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+          disabled={!listenControlEnabled}
+          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: listenControlEnabled ? "pointer" : "not-allowed", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: listenAvailable ? 1 : isAndroidApp ? 0.65 : 0.55, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
           aria-label={commandCaptureActive ? "Cancelar escucha de una orden" : "Escuchar una orden"}
           aria-pressed={commandCaptureActive || (!isAndroidApp && listening)}
           title="Captura local de una sola orden; no activa la escucha continua"
