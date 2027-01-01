@@ -387,3 +387,14 @@ test("HBG Smart Music Discovery searches providers without exposing provider sel
   assert.match(source, /hbgCore\.registerAction\("music\.search", async/);
   assert.match(source, /registerCancellableAction\("music\.playTrack", async/);
 });
+
+
+test("voice mood requests fall back to free catalogs and keep the queue continuous", () => {
+  const directStart = source.indexOf('registerCancellableAction("music.direct"');
+  const directEnd = source.indexOf('registerCancellableAction("music.autoDj"', directStart);
+  const direct = source.slice(directStart, directEnd);
+  assert.match(direct, /searchFreeMusicCatalog\(catalogQuery, jamendoClientId\)/);
+  assert.match(direct, /source: "free-catalog"/);
+  assert.match(direct, /setRepeatMode\("all"\)/);
+  assert.match(direct, /playTrackSequence\(remoteMeta\.map/);
+});
