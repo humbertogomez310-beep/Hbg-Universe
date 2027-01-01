@@ -419,3 +419,10 @@ test("wake phrase alone arms HBG but does not request a music-library scan", () 
   assert.equal(inspectUtterance("Hola HBG").wakePhrasePresent, true);
   assert.notEqual(parseIntent("Hola HBG").type, "SCAN_MUSIC_LIBRARY");
 });
+
+
+test("corridos and regional Mexican genres are recognized as music directions, not track-title lookups", () => {
+  assert.deepEqual(parseIntent("ponme corridos"), { type: "SET_DIRECTION", text: "ponme corridos" });
+  assert.deepEqual(parseIntent("pon corridos tumbados"), { type: "SET_DIRECTION", text: "pon corridos tumbados" });
+  assert.deepEqual(parseIntent("quiero regional mexicano"), { type: "SET_DIRECTION", text: "quiero regional mexicano" });
+});
