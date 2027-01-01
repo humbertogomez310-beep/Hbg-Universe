@@ -422,3 +422,18 @@ test("voice can start a permission-aware full-device scan", () => {
   assert.match(source, /bridge\.requestAudioPermission\(\)/);
   assert.match(source, /tracksRef\.current = refreshed/);
 });
+test("bare music-style responses trigger catalog playback", () => {
+  const directStart = source.indexOf('registerCancellableAction("music.direct"');
+  const directEnd = source.indexOf('registerCancellableAction("music.autoDj"', directStart);
+  const direct = source.slice(directStart, directEnd);
+  assert.match(direct, /bareStyleRequest|\\|\\| \/\^\(\?:musica/);
+});
+
+test("bare corridos and corridos tumbados requests automatically reach the free catalog fallback", () => {
+  assert.match(source, /corridos\(\?:\\\\s\+tumbados\)\?/);
+  const directStart = source.indexOf('registerCancellableAction("music.direct"');
+  const directEnd = source.indexOf('registerCancellableAction("music.autoDj"', directStart);
+  const direct = source.slice(directStart, directEnd);
+  assert.match(direct, /searchFreeMusicCatalog\(catalogQuery, jamendoClientId\)/);
+  assert.match(direct, /playSequenceFrom\(remoteMeta\.map/);
+});
