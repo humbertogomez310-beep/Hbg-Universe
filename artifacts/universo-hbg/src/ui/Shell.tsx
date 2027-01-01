@@ -367,7 +367,7 @@ export function Shell() {
 
       </div>
 
-      <button type="button" className="hbg-global-core-launcher" onClick={() => setShowCoreAssistant(true)} aria-label="Abrir asistente HBG Core" title="HBG Core · Asistente transversal">◈ <span>HBG CORE</span></button>
+      <button type="button" className={showCoreAssistant ? "hbg-global-core-launcher is-hidden" : "hbg-global-core-launcher"} onClick={() => setShowCoreAssistant(true)} aria-label="Abrir asistente HBG Core" title="HBG Core · Asistente transversal">◈ <span>HBG CORE</span></button>
 
       <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onMouseDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) setShowCoreAssistant(false); }}>
         <section className="hbg-global-core-dialog" role="dialog" aria-modal={showCoreAssistant} aria-label="Asistente transversal HBG Core">
