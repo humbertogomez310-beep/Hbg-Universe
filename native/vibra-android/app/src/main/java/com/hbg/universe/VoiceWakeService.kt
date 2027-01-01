@@ -34,6 +34,8 @@ class VoiceWakeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    private var directCommandOnce = false
+    private var returnToWakeAfterDirectCommand = false
     private var stopping = false
     private var pausedForSpeech = false
     private var userPaused = false
@@ -72,6 +74,27 @@ class VoiceWakeService : Service() {
             userPaused = false
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_COMMAND_ONCE) {
+            directCommandOnce = true
+            returnToWakeAfterDirectCommand = intent.getBooleanExtra(EXTRA_RETURN_TO_WAKE, false)
+            stopping = false
+            startForeground(NOTIFICATION_ID, buildNotification())
+            acquireScreenOffWakeLock()
+            if (!isOnDeviceRecognitionAvailable(this)) {
+                directCommandOnce = false
+                sendStatus("offline-recognition-unavailable")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            // Reuse the single native recognizer; never create a parallel microphone session.
+            handler.removeCallbacks(restartListening)
+            try { recognizer?.cancel() } catch (_: Exception) { }
+            try { recognizer?.destroy() } catch (_: Exception) { }
+            recognizer = null
+            listening = false
+            initializeRecognizer()
+            return START_STICKY
         }
         if (intent?.action == ACTION_USER_PAUSE) {
             userPaused = true
@@ -219,6 +242,17 @@ class VoiceWakeService : Service() {
                         return
                     }
                     Log.w(TAG, "recognition_error code=$error consecutive=${consecutiveErrors + 1}")
+                    if (directCommandOnce && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+                        directCommandOnce = false
+                        sendStatus("command-once-empty")
+                        sendStatus("command-once-complete")
+                        if (returnToWakeAfterDirectCommand && !userPaused) scheduleRestart()
+                        else {
+                            stopping = true
+                            stopSelf()
+                        }
+                        return
+                    }
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                             sendStatus("microphone-permission-denied")
@@ -279,6 +313,26 @@ class VoiceWakeService : Service() {
                     // Always execute only the final transcript. Partial speech often
                     // contains an incomplete verb ("pon", "repro...") and dispatching
                     // it early caused valid full commands to be discarded as UNKNOWN.
+                    if (directCommandOnce) {
+                        val directTranscript = candidates.firstOrNull()
+                        directCommandOnce = false
+                        if (!directTranscript.isNullOrBlank()) {
+                            sendCommand("Oye HBG ${normalize(directTranscript)}")
+                        } else {
+                            sendStatus("command-once-empty")
+                        }
+                        sendStatus("command-once-complete")
+                        partialWakeActivated = false
+                        partialCommandAnnounced = false
+                        if (returnToWakeAfterDirectCommand && !userPaused) {
+                            target = null
+                            scheduleRestart()
+                        } else {
+                            stopping = true
+                            stopSelf()
+                        }
+                        return
+                    }
                     val transcript = if (target != null) {
                         candidates.firstOrNull { hasWakeCommand(it) }
                             ?: candidates.firstOrNull {
@@ -607,6 +661,8 @@ class VoiceWakeService : Service() {
 
     companion object {
         const val ACTION_START = "com.hbg.universe.voice.START"
+        const val ACTION_COMMAND_ONCE = "com.hbg.universe.voice.COMMAND_ONCE"
+        const val EXTRA_RETURN_TO_WAKE = "return_to_wake"
         const val ACTION_STOP = "com.hbg.universe.voice.STOP"
         const val ACTION_USER_PAUSE = "com.hbg.universe.voice.USER_PAUSE"
         const val ACTION_USER_RESUME = "com.hbg.universe.voice.USER_RESUME"
