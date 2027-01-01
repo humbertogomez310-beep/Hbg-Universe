@@ -167,8 +167,13 @@ test("Global HBG Core supports the configured wake phrases independently of VIBR
    const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
    const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
    assert.match(voice, /Oye · Hey · Hola · OK HBG/);
-   assert.match(voice, /Manos Libres · APAGAR/);
-   assert.match(voice, /Manos Libres · ACTIVAR/);
+   assert.match(voice, /MANOS LIBRES · APAGAR/);
+   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
+   assert.match(voice, /🎙 ESCUCHA/);
+   assert.match(voice, /startVoiceCommandOnce/);
+   assert.match(voice, /cancelVoiceCommandOnce/);
+   assert.match(voice, /handleListenClick/);
+   assert.match(voice, /handleHandsFreeClick/);
    assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
  });
 
@@ -212,4 +217,21 @@ test("the global voice console is mounted once by Shell and survives module navi
   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   assert.ok(voice.includes('localStorage.setItem("hbg_voice_speech_enabled", String(speechEnabled))'));
   assert.ok(voice.includes('localStorage.getItem("hbg_vibra_voice_speech_enabled")'));
+});
+
+
+test("Android exposes two independent controls: one-shot Escucha and opt-in Manos Libres", () => {
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const bridge = readFileSync(new URL("../modules/androidMediaStoreBridge.ts", import.meta.url), "utf8");
+  const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
+  assert.match(voice, /🎙 ESCUCHA/);
+  assert.match(voice, /MANOS LIBRES · ACTIVAR/);
+  assert.match(bridge, /startVoiceCommandOnce\?\(\): boolean/);
+  assert.match(bridge, /cancelVoiceCommandOnce\?\(\): boolean/);
+  assert.match(service, /ACTION_COMMAND_ONCE/);
+  assert.match(service, /ACTION_CANCEL_COMMAND_ONCE/);
+  assert.match(service, /listening-command-once/);
+  assert.match(activity, /startVoiceCommandOnce\(\): Boolean/);
+  assert.match(activity, /cancelVoiceCommandOnce\(\): Boolean/);
 });
