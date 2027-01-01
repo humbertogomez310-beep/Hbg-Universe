@@ -26,6 +26,7 @@ test("global voice executor explains capabilities and module information", async
   const capabilities = await executeVoiceAction({ type: "CAPABILITIES" });
   assert.match(capabilities, /INSTINTO/);
   assert.match(capabilities, /VIBRA/);
+  for (const label of ["AUTO DJ", "PERFIL", "ADN DIGITAL", "QR RESTAURANT"]) assert.match(capabilities, new RegExp(label));
 
   const info = await executeVoiceAction({ type: "APP_INFO", module: "vibra" });
   assert.match(info, /VIBRA/i);
