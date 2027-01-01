@@ -400,3 +400,9 @@ test("HBG LINGUA treats a bare music-style answer as a playback direction", () =
   assert.deepEqual(parseIntent("rock"), { type: "SET_DIRECTION", text: "rock" });
   assert.deepEqual(parseIntent("música romántica de los noventa"), { type: "SET_DIRECTION", text: "música romántica de los noventa" });
 });
+
+
+test("bare decade and genre requests are music directions", () => {
+  assert.deepEqual(parseIntent("noventas"), { type: "SET_DIRECTION", text: "noventas" });
+  assert.deepEqual(parseIntent("música para bailar de los ochenta"), { type: "SET_DIRECTION", text: "música para bailar de los ochenta" });
+});
