@@ -58,7 +58,7 @@ export function VoiceCommandBar({ accentColor }: { accentColor: string }) {
   const [dismissedError, setDismissedError] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(() => {
     try {
-      return localStorage.getItem("hbg_vibra_voice_speech_enabled") !== "false";
+      return (localStorage.getItem("hbg_voice_speech_enabled") ?? localStorage.getItem("hbg_vibra_voice_speech_enabled")) !== "false";
     } catch {
       return true;
     }
