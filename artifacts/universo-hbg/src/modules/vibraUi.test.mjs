@@ -406,3 +406,14 @@ test("bare music-style responses trigger catalog playback", () => {
   const direct = source.slice(directStart, directEnd);
   assert.match(direct, /bareStyleRequest|\|\| \/\^\(\?:musica/);
 });
+
+
+test("offers official external services only when free search is empty", () => {
+  const discoveryStart = source.indexOf('view === "sources"');
+  const discoveryEnd = source.indexOf('view === "karaoke"', discoveryStart);
+  const discovery = source.slice(discoveryStart, discoveryEnd);
+  assert.match(discovery, /Alternativas de música online/);
+  assert.match(discovery, /open\.spotify\.com\/search/);
+  assert.match(discovery, /music\.youtube\.com\/search/);
+  assert.match(discovery, /!sourceLoading && sourceQuery\.trim\(\)/);
+});
