@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     @Volatile private var voiceWakeUserPaused = false
     @Volatile private var voiceWakeServiceMicPaused = false
     @Volatile private var voiceCommandOnceActive = false
+    @Volatile private var voiceCommandTaskActive = false
     private val voiceWakePauseReasons = mutableSetOf<String>()
     @Volatile private var lastVoiceCommandAtMs = 0L
     @Volatile private var ttsStartedAtMs = 0L
@@ -72,7 +73,10 @@ class MainActivity : Activity() {
                     if (status == "user-paused") voiceWakeUserPaused = true
                     if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeUserPaused = false
                     if (status == "user-resumed" || status == "listening-wake-word" || status == "listening-command") voiceWakeServiceMicPaused = false
-                    if (status == "command-once-complete") voiceCommandOnceActive = false
+                    if (status == "command-once-complete") {
+                        voiceCommandOnceActive = false
+                        if (!voiceWakeRequested && !voiceCommandTaskActive) setVoicePlaybackEnabled(false)
+                    }
                     if (status == "stopped" || status == "offline-recognition-unavailable" ||
                         status == "offline-language-unavailable" || status.startsWith("offline-language-download-scheduled-") ||
                         status.startsWith("offline-language-download-failed") || status.startsWith("recognition-failed") ||
@@ -650,6 +654,7 @@ class MainActivity : Activity() {
             }
             return try {
                 voiceCommandOnceActive = true
+                setVoicePlaybackEnabled(true)
                 val intent = Intent(this@MainActivity, VoiceWakeService::class.java)
                     .setAction(VoiceWakeService.ACTION_COMMAND_ONCE)
                     .putExtra(VoiceWakeService.EXTRA_RETURN_TO_WAKE, voiceWakeRequested && !voiceWakeUserPaused)
@@ -681,11 +686,19 @@ class MainActivity : Activity() {
         @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = this@MainActivity.pauseVoiceWakeForAmbient()
         @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = this@MainActivity.resumeVoiceWakeAfterAmbient()
         @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
-            if (!voiceWakeRequested) return
-            val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE
-            try {
-                startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(action))
-            } catch (_: Exception) { }
+            voiceCommandTaskActive = active
+            if (voiceWakeRequested) {
+                val action = if (active) VoiceWakeService.ACTION_TASK_ACTIVE else VoiceWakeService.ACTION_TASK_IDLE
+                try {
+                    startService(Intent(this@MainActivity, VoiceWakeService::class.java).setAction(action))
+                } catch (_: Exception) { }
+            } else if (active) {
+                // A one-shot capture is an explicit user action. Keep WebView
+                // playback enabled until its accepted command and response finish.
+                setVoicePlaybackEnabled(true)
+            } else if (!voiceCommandOnceActive) {
+                setVoicePlaybackEnabled(false)
+            }
         }
         @JavascriptInterface fun speak(text: String): Boolean {
             val engine = textToSpeech ?: return false
