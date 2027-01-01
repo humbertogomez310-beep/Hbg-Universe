@@ -216,6 +216,7 @@ export function Shell() {
         return { success: false, error: "El módulo solicitado no existe." };
       }
       if (module === "terminador" && (!isOwner || checking)) {
+        setShowCoreAssistant(false);
         setShowOwnerGate(true);
         return { success: false, error: "TERMINADOR requiere una sesión OWNER confirmada." };
       }
