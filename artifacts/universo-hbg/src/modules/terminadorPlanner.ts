@@ -1,4 +1,5 @@
 import type { VoiceAction } from "../voice/intentParser";
+import { getVoiceActionTargetName } from "../core/voiceActionContract.ts";
 import type {
   TerminadorInterpretation,
   TerminadorOperation,
@@ -38,28 +39,7 @@ export interface TerminadorPlan {
 }
 
 function musicActionName(action: VoiceAction): string {
-  switch (action.type) {
-    case "PLAY":
-    case "RESUME": return "music.play";
-    case "PAUSE":
-    case "STOP": return "music.pause";
-    case "NEXT": return "music.next";
-    case "PREVIOUS": return "music.previous";
-    case "SET_SHUFFLE": return "music.shuffle";
-    case "SET_REPEAT": return "music.repeat";
-    case "SET_MOOD": return "music.mood";
-    case "SET_DIRECTION": return "music.direct";
-    case "SET_AUTO_DJ": return "music.autoDj";
-    case "SET_PARTY": return "music.party";
-    case "SET_VOLUME": return "music.volume";
-    case "PLAYLIST_CREATE":
-    case "PLAYLIST_ADD":
-    case "PLAYLIST_REMOVE":
-    case "PLAYLIST_PLAY": return "music.playlist";
-    case "PLAY_TRACK": return "music.search";
-    case "NOW_PLAYING": return "music.currentTrack";
-    default: return "";
-  }
+  return getVoiceActionTargetName(action) ?? "";
 }
 
 function taskFor(
