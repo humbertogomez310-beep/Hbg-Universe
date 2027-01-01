@@ -66,9 +66,12 @@ export function hasHbgWakePhrase(input: string): boolean {
   return inspectUtterance(input).wakePhrasePresent;
 }
 
+export type PublicModuleId = "universo" | "instinto" | "vibra" | "autodj" | "profile" | "dna" | "restaurant";
+export type NavigableModuleId = PublicModuleId | "terminador";
+
 export type VoiceAction =
-  | { type: "NAVIGATE"; module: "universo" | "instinto" | "vibra" }
-  | { type: "APP_INFO"; module: "universo" | "instinto" | "vibra" }
+  | { type: "NAVIGATE"; module: NavigableModuleId }
+  | { type: "APP_INFO"; module: PublicModuleId }
   | { type: "CAPABILITIES" }
   | { type: "CREATE_SONG"; title: string; concept: string }
   | { type: "CREATE_LYRIC_DRAFT"; title: string }
@@ -105,13 +108,21 @@ export type VoiceAction =
   | { type: "SCAN_MUSIC_LIBRARY" }
   | { type: "UNKNOWN"; raw: string };
 
-function resolvePublicModule(text: string): "universo" | "instinto" | "vibra" | null {
-  // Public aliases map only to existing applications; sub-features are not
-  // treated as executable operations unless an app action is registered.
+function resolvePublicModule(text: string): PublicModuleId | null {
+  // Only real public modules are exposed here. Terminador is handled separately
+  // by resolveNavigableModule and remains protected by the Shell OWNER gate.
   if (/\b(instinto|notas|letras|creatividad|proyectos|mis notas|mis letras|mis proyectos|bloc de notas|compositor|composicion|escritura creativa)\b/.test(text)) return "instinto";
-  if (/\b(vibra|musica|reproductor|audio|sonido|auto dj|dj vibra|playlist|playlists|biblioteca musical|reproduccion musical)\b/.test(text)) return "vibra";
+  if (/\b(auto dj|autodj|dj automatico|dj automatica|dj vibra|mezcla automatica)\b/.test(text)) return "autodj";
+  if (/\b(perfil|mi perfil|perfil hbg|cuenta|mi cuenta)\b/.test(text)) return "profile";
+  if (/\b(adn|adn digital|mi adn|identidad digital)\b/.test(text)) return "dna";
+  if (/\b(qr restaurant|qr restaurante|restaurant|restaurante|menu qr|menu digital)\b/.test(text)) return "restaurant";
+  if (/\b(vibra|musica|reproductor|audio|sonido|playlist|playlists|biblioteca musical|reproduccion musical)\b/.test(text)) return "vibra";
   if (/\b(universo|hbg core|core|inicio|menu principal|menu de inicio|pantalla principal|principal|home|panel principal|centro de control)\b/.test(text)) return "universo";
   return null;
+}
+
+function resolveNavigableModule(text: string): NavigableModuleId | null {
+  return resolvePublicModule(text) ?? (/\bterminador(?: ia)?\b/.test(text) ? "terminador" : null);
 }
 
 const MOOD_WORDS: Record<string, string> = {
@@ -253,7 +264,7 @@ export function parseIntent(text: string): VoiceAction {
 
   const openRequest = /^(?:abre|abrir|entra a|entra al|entra en|ve a|ve al|ir a|quiero ir a|quiero entrar a|quiero entrar al|quiero entrar en|quiero abrir|llevame a|llevame al|llevame hasta|mandame a|mandame al|muestrame|abre la app|abre el modulo|regresa(?:r)? a|regresa(?:r)? al|vuelve a|vuelve al|retorna(?:r)? a|retorna(?:r)? al|cambia a|cambia al|cambiame a|pasame a|inicia|iniciar|vete a|vete al) (?:la app de |el modulo de |a )?(.+)$/.exec(n);
   if (openRequest) {
-    const module = resolvePublicModule(openRequest[1]);
+    const module = resolveNavigableModule(openRequest[1]);
     if (module) return { type: "NAVIGATE", module };
   }
 
@@ -443,7 +454,7 @@ export function clarifyUtterance(input: string): string {
     return "Creo que quieres ajustar el audio, pero no capté cómo. ¿Quieres subirlo, bajarlo o dejarlo en un nivel concreto?";
   }
   if (/\b(abre|entrar|ir a|aplicacion|app|modulo)\b/.test(normalized)) {
-    return "¿Qué parte quieres abrir: UNIVERSO, INSTINTO o VIBRA?";
+    return "¿Qué módulo quieres abrir: UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL, ADN DIGITAL o QR RESTAURANT?";
   }
   if (/\b(cancion|letra|componer|crear)\b/.test(normalized)) {
     return "Quiero asegurarme de hacerlo bien. ¿Quieres crear una canción, escribir una letra o reproducir una canción?";
