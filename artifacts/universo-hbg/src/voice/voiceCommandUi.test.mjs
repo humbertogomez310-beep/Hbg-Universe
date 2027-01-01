@@ -154,8 +154,9 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
    const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
    const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+   const voice = readFileSync(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
    assert.match(shell, /LazyHBGCoreModule/);
-   assert.match(shell, /hbg-voice-core-open/);
+   assert.match(voice, /hbg-voice-core-open/);
    assert.match(shell, /hbg-global-core-overlay is-open/);
    assert.match(shell, /compact onOpenCore/);
    assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
