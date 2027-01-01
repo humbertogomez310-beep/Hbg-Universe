@@ -771,9 +771,6 @@ export function InstintoModule() {
   return (
     <div className="hbg-instinto-cosmic">
       <div className="mod-header instinto-cosmic-header" style={{ "--mod-color": "var(--neon-cyan)" } as React.CSSProperties}>
-        <span className="instinto-wolf-mark" role="img" aria-label="Lobo neón">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 4 18 9 24 14 30 9 41 4 39 20 44 15 42 29 35 39 24 44 13 39 6 29 4 15 9 20Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"/><path d="M15 22 21 25 24 22 27 25 33 22M18 32 24 35 30 32M24 14V22" fill="none" stroke="#e879ff" strokeWidth="2" strokeLinecap="round"/><circle cx="17" cy="21" r="2" fill="#51eaff"/><circle cx="31" cy="21" r="2" fill="#51eaff"/></svg>
-        </span>
         <div className="mod-title-group">
           <div className="mod-title">INSTINTO</div>
           <div className="mod-subtitle">Tu espacio creativo · notas, ideas y proyectos</div>
