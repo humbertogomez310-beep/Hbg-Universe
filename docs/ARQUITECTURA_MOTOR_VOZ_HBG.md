@@ -489,3 +489,32 @@ Referencias:
 El modelo inicial no intentará detectar automáticamente todos los idiomas. Primero se validará español real. La arquitectura permitirá incorporar otros idiomas solo cuando existan datos, modelo y métricas propios.
 
 **Decisión recomendada:** prototipar primero wake phrase + 10–15 comandos cerrados con un modelo cuantizado especializado. No incorporar un runtime de ASR general ni paquetes de idioma hasta demostrar que los comandos HBG necesitan esa capacidad adicional.
+
+
+## 18. Integración global de Manos Libres en Universo HBG — 2027-01-01
+
+### Regla de propiedad
+Manos Libres es una capacidad transversal del Universo HBG, no una función propiedad de VIBRA. HBG CORE mantiene la interpretación y coordinación global; cada módulo expone acciones mediante el registro de capacidades y sus guards habituales.
+
+### Ciclo de vida del frontend
+- \`VoiceCommandBar\` se monta una sola vez desde \`Shell\` y permanece montado durante la navegación entre módulos.
+- No debe depender de que \`LazyHBGCoreModule\` esté abierto ni de que VIBRA esté activa.
+- El servicio nativo emite \`hbg:voice-command\` y \`hbg:voice-status\`; el receptor global debe permanecer suscrito durante toda la sesión del Shell.
+- No crear una segunda instancia de \`VoiceCommandBar\` en HBG CORE, VIBRA, INSTINTO o AUTO DJ.
+- En Android, la activación de Manos Libres sigue siendo expresa y el servicio nativo gestiona la escucha; la voz del asistente debe pausar temporalmente la captura para evitar eco y reanudarla al terminar.
+- En PWA, Web Speech depende del navegador y de su política de permisos/red; no afirmar que equivale a escucha permanente nativa ni que funciona con la aplicación cerrada.
+
+### Enrutamiento de órdenes
+El resultado reconocido se interpreta una sola vez por HBG CORE. La navegación y las acciones de cada módulo pasan por \`hbgCore.dispatchAction\`, que puede activar el módulo propietario de una capacidad lazy antes de ejecutar su handler. El reconocimiento acústico nunca concede permisos ni evita guards, confirmaciones o Authority.
+
+### Estado de implementación
+- [x] Montaje único de la consola de voz en \`Shell\`.
+- [x] Eliminación de la instancia que estaba dentro de \`UniversoModule\`.
+- [x] Preferencia de TTS renombrada a clave global, conservando lectura del valor anterior.
+- [x] Cobertura estática para verificar que Shell contiene una sola instancia y HBG CORE no duplica el componente.
+- [ ] Ejecutar suite, typecheck, build y CI sobre el SHA consolidado.
+- [ ] Verificar en dispositivo que los eventos de voz llegan después de navegar entre Inicio, INSTINTO, VIBRA y AUTO DJ.
+- [ ] Verificar físicamente el servicio Android, permisos, wake phrase, bloqueo de pantalla, ducking y reanudación de TTS en Galaxy A05s.
+- [ ] Evaluar un motor acústico HBG propio; el vocabulario de sesgo actual no constituye un modelo ASR.
+
+Este checkpoint documenta el montaje global del frontend; no declara terminada ni certificada la escucha de extremo a extremo.
