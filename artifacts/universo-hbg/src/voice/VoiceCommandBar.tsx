@@ -798,7 +798,7 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
           </button>
         )}
         {onOpenCore && (
-          <button type="button" className="hbg-voice-core-open" onClick={onOpenCore} aria-label="Abrir HBG CORE" title="Abrir asistente HBG CORE">◈</button>
+          <button type="button" className="hbg-voice-core-open" onClick={() => { setCompactExpanded(false); setCommandsOpen(false); onOpenCore(); }} aria-label="Abrir HBG CORE" title="Abrir asistente HBG CORE">◈</button>
         )}
         {compact && (
           <button type="button" className="hbg-voice-more-toggle" onClick={() => setCompactExpanded((open) => !open)} aria-expanded={compactExpanded} aria-label={compactExpanded ? "Ocultar controles avanzados de voz" : "Mostrar controles avanzados de voz"} title={compactExpanded ? "Mostrar menos" : "Más controles"}>{compactExpanded ? "−" : "⋯"}</button>
