@@ -12,13 +12,30 @@ export async function searchAudiusTracks(query:string,fetcher:Fetcher=fetch):Pro
 }
 export async function searchJamendoTracks(query:string,clientId:string,fetcher:Fetcher=fetch):Promise<VIBRASourceTrack[]>{
  const q=query.trim(),idClient=clientId.trim();if(!q)return [];if(!idClient)throw new Error("Jamendo requiere un client_id de lectura configurado en VIBRA.");
- const url=new URL("https://api.jamendo.com/v3.0/tracks/");url.searchParams.set("client_id",idClient);url.searchParams.set("format","json");url.searchParams.set("namesearch",q);url.searchParams.set("limit","12");url.searchParams.set("audioformat","mp32");
+ const url=new URL("https://api.jamendo.com/v3.0/tracks/");url.searchParams.set("client_id",idClient);url.searchParams.set("format","json");url.searchParams.set("search",normalizeMusicDiscoveryQuery(q));url.searchParams.set("limit","12");url.searchParams.set("audioformat","mp32");url.searchParams.set("type","single albumtrack");url.searchParams.set("include","licenses,musicinfo");
  const res=await fetcher(url.toString(),{headers:{Accept:"application/json"}});if(!res.ok)throw new Error(`Jamendo no disponible (HTTP ${res.status}).`);
  const p:unknown=await res.json(),data=p&&typeof p==="object"&&"results"in p?(p as {results?:unknown}).results:null;if(!Array.isArray(data))throw new Error("Jamendo devolvió una respuesta de catálogo no válida.");
- return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,id=textValue(t.id,""),audio=textValue(t.audio,""),license=textValue(t.license_ccurl,"");if(!id||!audio||!license)return [];
+ return data.flatMap((e):VIBRASourceTrack[]=>{if(!e||typeof e!=="object")return [];const t=e as Record<string,unknown>,id=textValue(t.id,""),audio=textValue(t.audio,""),license=textValue(t.license_ccurl,"");const openLicense=/creativecommons\\.org\\/licenses\\/by\\/[234]\\.0\\/?(?:$|[?#])/.test(license)||/creativecommons\\.org\\/publicdomain\\/zero\\/1\\.0\\/?(?:$|[?#])/.test(license);if(!id||!audio||!openLicense)return [];
  return [{id,source:"jamendo",title:textValue(t.name,"Pista Jamendo"),artist:textValue(t.artist_name,"Artista Jamendo"),duration:durationValue(t.duration),streamUrl:audio,artworkUrl:textValue(t.image,"")||undefined,externalUrl:textValue(t.shareurl,"")||undefined,licenseUrl:license}];});
 }
 
+
+/** Maps common Spanish activity requests to broad catalog tags. Named titles remain unchanged. */
+export function normalizeMusicDiscoveryQuery(query: string): string {
+  const normalized = normalizeCatalogText(query);
+  const tokens = normalized.split(" ").filter((token) =>
+    token && !["musica", "cancion", "canciones", "para", "quiero", "busca", "buscame", "gratis", "gratuita", "gratuito", "pon", "ponme"].includes(token)
+  );
+  const intent = tokens.join(" ");
+  if (/\\b(bailar|bailable|baile|dance|fiesta|party)\\b/.test(intent)) return "dance";
+  if (/\\b(romantica|romantico|amor|love)\\b/.test(intent)) return "love";
+  if (/\\b(relajado|relajada|tranquilo|tranquila|relajarte|descansar|chill)\\b/.test(intent)) return "relax";
+  if (/\\b(trabajar|trabajo|concentracion|concentrar|focus|estudiar)\\b/.test(intent)) return "focus instrumental";
+  if (/\\b(entrenar|ejercicio|correr|workout|gym)\\b/.test(intent)) return "workout";
+  if (/\\b(electronica|electronico|electronic)\\b/.test(intent)) return "electronic";
+  if (/\\b(latina|latino|tropical)\\b/.test(intent)) return "latin";
+  return intent || query.trim();
+}
 
 export interface FreeMusicCatalogSearch {
   tracks: VIBRASourceTrack[];
@@ -58,11 +75,11 @@ export async function searchFreeMusicCatalog(
   }
 
   const jobs: Array<{ source: string; run: () => Promise<VIBRASourceTrack[]> }> = [
-    { source: "Audius", run: () => searchAudiusTracks(normalizedQuery, fetcher) },
+    { source: "Audius", run: () => searchAudiusTracks(normalizeMusicDiscoveryQuery(normalizedQuery), fetcher) },
   ];
   const unavailableSources: string[] = [];
   if (jamendoClientId.trim()) {
-    jobs.push({ source: "Jamendo", run: () => searchJamendoTracks(normalizedQuery, jamendoClientId, fetcher) });
+    jobs.push({ source: "Jamendo", run: () => searchJamendoTracks(normalizeMusicDiscoveryQuery(normalizedQuery), jamendoClientId, fetcher) });
   } else {
     unavailableSources.push("Jamendo no está configurado");
   }
