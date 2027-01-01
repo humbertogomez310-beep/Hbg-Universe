@@ -11,7 +11,6 @@ import {
 import { loadInstintoData, saveInstintoRecord, replaceInstintoData, persistInstintoFallbackRecord, persistInstintoFallbackData, readInstintoFallbackData, loadInstintoLearningProfile, saveInstintoLearningProfile } from "./instintoDB";
 import { generateInstintoLocalSongScaffold, isCompleteInstintoSong, parseInstintoSongSections } from "./instintoSongwriter";
 import { InstintoIntelligenceModule } from "./InstintoIntelligenceModule";
-import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 import { createInstintoLearningProfile, learnFromText, definePersonalWord, addSpeechCorrection, setLearningEnabled, setVoiceLearningEnabled, removePersonalWord, removeSpeechCorrection, type InstintoLearningProfile } from "./instintoLearning";
 import {
   createInstintoBackup,
@@ -89,7 +88,6 @@ export function InstintoModule() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLegacyDraft().projectId ?? null);
   const [storageReady, setStorageReady] = useState(false);
   const [view, setView] = useState<ViewMode>("inicio");
-  const [coreVoiceExpanded, setCoreVoiceExpanded] = useState(true);
   const [showSections, setShowSections] = useState(false);
   const [newTitle, setNewTitle] = useState(draft.title);
   const [newContent, setNewContent] = useState(draft.content);
@@ -868,16 +866,6 @@ export function InstintoModule() {
             </article>
           </section>
 
-          <section className="instinto-core-voice hbg-card" aria-labelledby="instinto-core-voice-title">
-            <header>
-              <div><span>IA TRANSVERSAL</span><h2 id="instinto-core-voice-title">HBG CORE · Habla con tu asistente</h2></div>
-              <button type="button" aria-expanded={coreVoiceExpanded} onClick={() => setCoreVoiceExpanded((open) => !open)}>
-                {coreVoiceExpanded ? "Ocultar controles" : "Abrir voz"}
-              </button>
-            </header>
-            <p>Escribe o habla con HBG CORE. Activa Manos Libres para usar la voz sin mantener pulsado el micrófono.</p>
-            {coreVoiceExpanded && <VoiceCommandBar accentColor="var(--neon-cyan)" />}
-          </section>
         </div>
       )}
 
