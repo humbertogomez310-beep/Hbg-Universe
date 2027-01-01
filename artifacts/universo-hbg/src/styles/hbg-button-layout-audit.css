@@ -116,8 +116,7 @@
   backdrop-filter: blur(18px);
   box-shadow: 0 10px 30px rgba(0,0,0,.38);
 }
-.hbg-global-voice-dock[data-active-module="vibra"],
-.hbg-global-voice-dock[data-active-module="autodj"] {
+.hbg-global-voice-dock[data-active-module="vibra"] {
   bottom: calc(66px + env(safe-area-inset-bottom, 0px));
 }
 .hbg-global-voice-dock[data-core-open="true"] { z-index: 1201; }
@@ -238,8 +237,11 @@
 .hbg-panel:has(.hbg-vibra-pro) { padding-bottom: 0 !important; }
 
 /* VIBRA and AUTO DJ have their own fixed five-item bottom navigation. */
-.hbg-vibra-pro {
+.hbg-vibra-pro:not(.hbg-auto-dj-standalone) {
   padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.hbg-vibra-pro.hbg-auto-dj-standalone {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* The system menu opens below the complete safe-area-aware header, never over it. */
