@@ -104,6 +104,9 @@ class VoiceWakeService : Service() {
         if (intent?.action == ACTION_CANCEL_COMMAND_ONCE) {
             if (directCommandOnce) {
                 directCommandOnce = false
+                handler.removeCallbacks(restartListening)
+                try { recognizer?.cancel() } catch (_: Exception) { }
+                listening = false
                 sendStatus("command-once-complete")
                 if (returnToWakeAfterDirectCommand) {
                     userPaused = returnToWakeUserPaused
@@ -111,7 +114,7 @@ class VoiceWakeService : Service() {
                         releaseScreenOffWakeLock()
                         sendStatus("user-paused")
                         updateNotification()
-                    } else scheduleRestart()
+                    } else scheduleRestart(250L)
                 } else {
                     stopping = true
                     stopSelf()
