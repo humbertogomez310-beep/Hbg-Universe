@@ -9,12 +9,12 @@ test("INSTINTO exposes all eight creative screens in its navigation and view con
  for(const id of ids){assert.match(source,new RegExp('id: "'+id+'"'));assert.match(source,new RegExp('view === "'+id+'"'));}
  assert.match(source,/aria-label="Pantallas de INSTINTO"/);
 });
-test("INSTINTO applies cosmic wolf identity and a working HBG Core voice shortcut event",()=>{
+test("INSTINTO uses the current approved voice assistant panel without obsolete wolf artwork or shortcut events",()=>{
  assert.match(source,/className="hbg-instinto-cosmic"/);
- assert.match(source,/aria-label="Lobo neón"/);
- assert.match(source,/HABLAR CON HBG CORE/);
- assert.match(source,/publishEvent\("hbg\.ui\.core\.open"/);
- assert.match(shell,/subscribeEvent\("hbg\.ui\.core\.open"/);
+ assert.match(source,/HBG CORE · Habla con tu asistente/);
+ assert.match(source,/<VoiceCommandBar accentColor="var\(--neon-cyan\)"\s*\/>/);
+ assert.doesNotMatch(source,/aria-label="Lobo neón"|HABLAR CON HBG CORE|publishEvent\("hbg\.ui\.core\.open"/);
+ assert.doesNotMatch(shell,/subscribeEvent\("hbg\.ui\.core\.open"/);
 });
 test("INSTINTO styles all screens with responsive cosmic glass and keyboard focus",()=>{
  assert.match(css,/backdrop-filter:blur/);
