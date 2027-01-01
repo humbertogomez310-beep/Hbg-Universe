@@ -425,4 +425,5 @@ test("corridos and regional Mexican genres are recognized as music directions, n
   assert.deepEqual(parseIntent("ponme corridos"), { type: "SET_DIRECTION", text: "ponme corridos" });
   assert.deepEqual(parseIntent("pon corridos tumbados"), { type: "SET_DIRECTION", text: "pon corridos tumbados" });
   assert.deepEqual(parseIntent("quiero regional mexicano"), { type: "SET_DIRECTION", text: "quiero regional mexicano" });
+  assert.deepEqual(parseIntent("regional mexicano"), { type: "SET_DIRECTION", text: "regional mexicano" });
 });
