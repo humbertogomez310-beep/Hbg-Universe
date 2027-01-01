@@ -187,8 +187,10 @@ export function Shell() {
     const unsubscribe = hbgCore.subscribe((module) => {
       setActiveModule(module);
       hbgCore.setContext("assistant.activeModule", module);
-      // Voice navigation updates HBG Core directly. On mobile, also dismiss
-      // the landing/menu overlay so the selected application is actually shown.
+      // A successful module navigation must reveal the destination instead of
+      // leaving the global HBG CORE dialog covering the selected screen.
+      setShowCoreAssistant(false);
+      // On mobile, dismiss the landing/menu overlay so the selected app is shown.
       setShowMenu(false);
     });
 
