@@ -155,7 +155,7 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    const instinto = readFileSync(new URL("../modules/instinto.tsx", import.meta.url), "utf8");
    const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
    assert.match(shell, /LazyHBGCoreModule/);
-   assert.match(shell, /hbg-global-core-launcher/);
+   assert.match(shell, /hbg-voice-core-open/);
    assert.match(shell, /hbg-global-core-overlay is-open/);
    assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
@@ -211,7 +211,7 @@ test("the global voice console is mounted once by Shell and survives module navi
   assert.ok(shell.includes('import { VoiceCommandBar } from "../voice/VoiceCommandBar";'));
   assert.ok(shell.includes('<section className="hbg-global-core-dialog"'));
   assert.ok(shell.includes('className="hbg-global-voice-dock"'));
-  assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" />'));
+  assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" compact onOpenCore='));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
   const overlayStart = shell.indexOf('<section className="hbg-global-core-dialog"');
   const overlayEnd = shell.indexOf('</section>', overlayStart);
