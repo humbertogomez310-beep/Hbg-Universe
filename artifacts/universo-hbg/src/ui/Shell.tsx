@@ -369,10 +369,14 @@ export function Shell() {
 
       </div>
 
-      <div className="hbg-global-voice-dock" style={{ position: "fixed", left: "50%", bottom: "calc(76px + env(safe-area-inset-bottom, 0px))", transform: "translateX(-50%)", zIndex: 12000, width: "min(920px, calc(100vw - 20px))", maxHeight: "36vh", overflowY: "auto", boxSizing: "border-box", padding: 10, border: "1px solid rgba(149,101,255,.38)", borderRadius: 18, background: "rgba(5,10,26,.96)", backdropFilter: "blur(18px)", boxShadow: "0 12px 36px rgba(0,0,0,.42)" }}>
-        <VoiceCommandBar accentColor="#9565ff" />
+      <div
+        className="hbg-global-voice-dock"
+        data-active-module={activeModule}
+        data-core-open={showCoreAssistant ? "true" : "false"}
+        aria-label="Controles globales HBG"
+      >
+        <VoiceCommandBar accentColor="#9565ff" compact onOpenCore={() => setShowCoreAssistant(true)} />
       </div>
-      <button type="button" className={showCoreAssistant ? "hbg-global-core-launcher is-hidden" : "hbg-global-core-launcher"} onClick={() => setShowCoreAssistant(true)} aria-label="Abrir asistente HBG Core" title="HBG Core · Asistente transversal">◈ <span>HBG CORE</span></button>
 
       <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onMouseDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) setShowCoreAssistant(false); }}>
         <section className="hbg-global-core-dialog" role="dialog" aria-modal={showCoreAssistant} aria-label="Asistente transversal HBG Core">
