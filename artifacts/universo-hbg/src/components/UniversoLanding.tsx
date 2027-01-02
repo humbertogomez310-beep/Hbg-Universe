@@ -52,9 +52,9 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
 
   const appCards = [
     { id: "instinto", title: "INSTINTO", description: "Descubre tu instinto y tu verdadera esencia.", action: "Explorar", onClick: () => onSelect("instinto" as ModuleId) },
-    { id: "vibra", title: "VIBRA", description: "Siente la música, conecta tu energía.", action: "Escuchar", onClick: () => onSelect("vibra" as ModuleId) },
+    { id: "vibra", title: "VIBRA PRO", description: "Tu reproductor musical, biblioteca y playlists.", action: "Escuchar", onClick: () => onSelect("vibra" as ModuleId) },
     { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", onClick: () => { hbgCore.setContext("vibra.initialView", "library"); onSelect("vibra" as ModuleId); } },
-    { id: "autodj", title: "AUTO DJ", description: "Mezcla y continuidad musical.", action: "Abrir cabina", onClick: () => onSelect("autodj") },
+    { id: "autodj", title: "AUTO DJ", description: "Cabina de mezcla, decks y transiciones inteligentes.", action: "Abrir cabina", onClick: () => onSelect("autodj") },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", onClick: onCoreOpen },
     { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
