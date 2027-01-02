@@ -508,7 +508,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
         showRecentInteraction(`Llamada a ${target.toUpperCase()}`, response);
         void speak(response).finally(() => setWakePending(false));
       }
-      if (status === "wake-timeout" || status === "command-received") setWakePending(false);
+      if (status === "wake-timeout" || status === "command-received" || status === "wake-command-capture-ended") setWakePending(false);
       if (status === "offline-recognition-unavailable" || status === "offline-language-unavailable") {
         setDismissedError(false);
         setPersistentError("El reconocedor local de Android no tiene un modelo de idioma ya instalado. Esta versión no descargará paquetes ni enviará tu audio a servicios externos.");

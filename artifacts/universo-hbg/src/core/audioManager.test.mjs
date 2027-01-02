@@ -45,6 +45,12 @@ test("overlapping voice sessions keep audio ducked until the final session ends"
   }
 });
 
+test("voice ducking lowers music to half volume and restores the original level", () => {
+  assert.equal(VOICE_DUCK_FACTOR, 0.5);
+  assert.equal(calculateEffectiveAudioVolume(0.8, VOICE_DUCK_FACTOR), 0.4);
+  assert.equal(calculateEffectiveAudioVolume(0.8, 1), 0.8);
+});
+
 test("effective output volume combines the persistent level and temporary ducking safely", () => {
   assert.ok(Math.abs(calculateEffectiveAudioVolume(0.8, VOICE_DUCK_FACTOR) - (0.8 * VOICE_DUCK_FACTOR)) < 1e-12);
   assert.equal(calculateEffectiveAudioVolume(0.8, 1), 0.8);

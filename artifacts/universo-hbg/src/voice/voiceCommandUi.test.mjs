@@ -137,7 +137,7 @@ test("TTS attenuates music without pausing the global player and exposes Stop", 
   const manager = readFileSync(new URL("../core/audioManager.ts", import.meta.url), "utf8");
   assert.match(source, /beginVoiceDuckingSession/);
   assert.match(source, /releaseTtsDucking\(\)/);
-  assert.match(manager, /Math\.pow\(10, -12 \/ 20\)/);
+  assert.match(manager, /VOICE_DUCK_FACTOR = 0\.5/);
   assert.match(manager, /beginVoiceDuckingSession/);
   assert.match(source, /⏹️ Stop/);
 });
@@ -240,4 +240,21 @@ test("HBG Core uses one unified hands-free control and removes the separate one-
   assert.match(bridge, /startVoiceWake/);
   assert.match(service, /ACTION_START/);
   assert.match(activity, /startVoiceWake/);
+});
+
+test("Android ducks music for a combined wake phrase and command before final recognition", () => {
+  const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
+  const partialStart = service.indexOf("override fun onPartialResults");
+  const partialEnd = service.indexOf("override fun onEvent", partialStart);
+  const partial = service.slice(partialStart, partialEnd);
+  const wakeBranchStart = partial.indexOf("if (wakeCandidate != null)");
+  const wakeBranchEnd = partial.indexOf("return", wakeBranchStart);
+  const wakeBranch = partial.slice(wakeBranchStart, wakeBranchEnd);
+  assert.match(wakeBranch, /hasWakeCommand\(wakeCandidate\)/);
+  assert.match(wakeBranch, /sendStatus\("wake-command-heard"\)/);
+  assert.match(service, /sendStatus\("wake-command-capture-ended"\)/);
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(voice, /wake-command-capture-ended/);
+  assert.match(voice, /setWakePending\(true\)/);
+  assert.match(voice, /beginVoiceDuckingSession/);
 });

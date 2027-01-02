@@ -262,6 +262,8 @@ class VoiceWakeService : Service() {
                 }
                 override fun onError(error: Int) {
                     listening = false
+                    if (partialCommandAnnounced) sendStatus("wake-command-capture-ended")
+                    partialCommandAnnounced = false
                     partialWakeActivated = false
                     if (pausedForSpeech || userPaused || stopping) {
                         Log.d(TAG, "recognition_cancelled_for_speech_or_shutdown code=$error")
@@ -397,6 +399,9 @@ class VoiceWakeService : Service() {
                     } else {
                         transcript?.let { processTranscript(it) }
                     }
+                    if (transcript == null && partialCommandAnnounced) {
+                        sendStatus("wake-command-capture-ended")
+                    }
                     partialWakeActivated = false
                     partialCommandAnnounced = false
                     scheduleRestart()
@@ -414,6 +419,13 @@ class VoiceWakeService : Service() {
                             // Partial results may arm a target, but never execute a command.
                             partialWakeActivated = true
                             detectWakePhrase(wakeCandidate, dispatchCommand = false)
+                        }
+                        // A combined wake phrase + command stays in one recognition
+                        // session. Duck music as soon as the partial transcript contains
+                        // the command remainder; waiting for final results is too late.
+                        if (hasWakeCommand(wakeCandidate) && !partialCommandAnnounced) {
+                            partialCommandAnnounced = true
+                            sendStatus("wake-command-heard")
                         }
                         return
                     }
