@@ -44,7 +44,7 @@ function readNativeTtsStatus(): NativeTtsStatus {
   }
 }
 
-export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { accentColor: string; compact?: boolean; onOpenCore?: () => void }) {
+export function VoiceCommandBar({ accentColor, compact = false }: { accentColor: string; compact?: boolean }) {
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const stopRequestedRef = useRef(false);
@@ -437,15 +437,6 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
   );
 
   const supported = isAndroidApp ? nativeVoiceSupported : browserVoice.supported;
-  const listenAvailable = isAndroidApp
-    ? nativeVoiceSupported && Boolean(androidBridge?.startVoiceCommandOnce)
-    : browserVoice.supported;
-  // Keep the Android button actionable even when native recognition is unavailable,
-  // so the user can receive the explicit device/voice-settings explanation.
-  const listenControlEnabled = isAndroidApp || listenAvailable;
-  const listening = isAndroidApp
-    ? nativeVoiceSupported && (handsFreeEnabled || wakePending || commandCaptureActive)
-    : browserVoice.listening;
   const error = isAndroidApp
     ? nativeVoiceSupported ? null : "Reconocimiento local Android no disponible. No se usará el motor del navegador como sustituto."
     : browserVoice.error;
@@ -601,57 +592,46 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
     }
   }, [speechEnabled]);
 
-  const handleListenClick = () => {
-    if (processingRef.current) {
-      try { androidBridge?.stopSpeaking(); } catch { /* native TTS may be idle */ }
-      try { window.speechSynthesis?.cancel(); } catch { /* browser TTS may be idle */ }
-      return;
-    }
-    setBrowserWakeArmed(false);
+  const handleHandsFreeClick = () => {
     setPersistentError(null);
     setDismissedError(false);
     if (isAndroidApp && androidBridge) {
-      if (!nativeVoiceSupported || !androidBridge.startVoiceCommandOnce) {
-        setPersistentError("La captura local de una orden no está disponible en este dispositivo.");
+      if (!nativeVoiceSupported) {
+        setPersistentError("Manos libres no está disponible con el reconocimiento local de este dispositivo. Revisa los ajustes de voz de Android.");
         return;
       }
-      if (commandCaptureActive) {
-        if (androidBridge.cancelVoiceCommandOnce?.()) setCommandCaptureActive(false);
-        return;
+      if (handsFreeEnabled) {
+        androidBridge.stopVoiceWake();
+        setHandsFreeEnabled(false);
+        setNativeVoiceUserPaused(false);
+        setWakePending(false);
+      } else {
+        const started = androidBridge.startVoiceWake();
+        if (!started) {
+          setLastResponseText("No se pudo iniciar Manos libres. Revisa el permiso del micrófono y la compatibilidad de reconocimiento sin conexión.");
+        } else {
+          setHandsFreeEnabled(true);
+          setNativeVoiceUserPaused(false);
+        }
       }
-      const started = androidBridge.startVoiceCommandOnce();
-      if (started) setCommandCaptureActive(true);
-      else setLastResponseText("Solicité el permiso del micrófono o Android no pudo iniciar la captura local.");
       return;
     }
-    if (!supported) return;
-    if (browserVoice.listening) browserVoice.cancel();
-    else {
-      browserButtonCommandRef.current = true;
-      browserVoice.start();
-    }
-  };
 
-  const handleHandsFreeClick = () => {
-    if (!isAndroidApp || !androidBridge) return;
-    setPersistentError(null);
-    setDismissedError(false);
-    if (!nativeVoiceSupported) {
-      setPersistentError("Manos Libres no está disponible con el reconocedor local de este dispositivo. Revisa los ajustes de voz de Android.");
+    if (!browserVoice.supported) {
+      setPersistentError("Este navegador no ofrece reconocimiento de voz. Prueba desde la aplicación Android compatible.");
       return;
     }
     if (handsFreeEnabled) {
-      androidBridge.stopVoiceWake();
+      browserVoice.cancel();
       setHandsFreeEnabled(false);
-      setNativeVoiceUserPaused(false);
-      setWakePending(false);
+      closeWakeSession();
     } else {
-      const started = androidBridge.startVoiceWake();
-      if (!started) setLastResponseText("Solicité el permiso del micrófono. Cuando lo concedas, Manos Libres se activará.");
-      else {
-        setHandsFreeEnabled(true);
-        setNativeVoiceUserPaused(false);
-      }
+      // Explicit user activation authorizes continuous browser capture. Unlike
+      // the old one-shot button, every utterance is now handled hands-free.
+      setVoiceMode("always");
+      browserButtonCommandRef.current = false;
+      browserVoice.start();
+      setHandsFreeEnabled(true);
     }
   };
 
@@ -711,135 +691,102 @@ export function VoiceCommandBar({ accentColor, compact = false, onOpenCore }: { 
       : null;
 
   return (
-    <section className={"hbg-voice-console" + (compact ? " hbg-voice-console-compact" : "") + (compactExpanded ? " is-expanded" : "")} aria-label="Controles y mensajes de voz">
+    <section className={"hbg-voice-console" + (compact ? " hbg-voice-console-compact" : "") + (compactExpanded ? " is-expanded" : "")} aria-label="Controles y mensajes de voz" id={compact ? "hbg-voice-menu" : undefined}>
       <div className="hbg-voice-primary-row" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button
-          className="hbg-voice-advanced-control"
-          onClick={() => setSpeechEnabled((v) => !v)}
-          style={{ width: 32, height: 32, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
-          aria-label="Alternar respuesta hablada"
-        >
-          {speechEnabled ? "🔊" : "🔇"}
-        </button>
-        <button
-          type="button"
-          className="hbg-voice-advanced-control"
-          onClick={() => setCommandsOpen((open) => !open)}
-          aria-label="Mostrar comandos de voz"
-          aria-expanded={commandsOpen}
-          aria-controls="hbg-voice-command-catalog"
-          title="Comandos disponibles"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: "50%",
-            border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`,
-            background: "var(--bg-card)",
-            color: commandsOpen ? accentColor : "var(--text-muted)",
-            cursor: "pointer",
-            fontSize: 17,
-          }}
-        >
-          ☷
-        </button>
-        <button
-          type="button"
-          className="hbg-voice-advanced-control"
-          onClick={handleStop}
-          aria-label="Stop: detener respuesta y locución"
-          title="Detener respuesta de HBG Core y locución"
-          style={{ minHeight: 36, borderRadius: 18, border: "1px solid var(--neon-pink)", background: "rgba(255,64,129,0.12)", color: "var(--neon-pink)", cursor: "pointer", padding: "0 10px", fontSize: 10, fontWeight: 700 }}
-        >
-          ⏹️ Stop
-        </button>
-        <button
-          type="button"
-          className="hbg-voice-listen-control"
-          onClick={handleListenClick}
-          disabled={!listenControlEnabled}
-          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: listenControlEnabled ? "pointer" : "not-allowed", border: `1px solid ${commandCaptureActive || (!isAndroidApp && listening) ? "var(--neon-pink)" : accentColor}`, background: commandCaptureActive || (!isAndroidApp && listening) ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: listenAvailable ? 1 : isAndroidApp ? 0.65 : 0.55, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
-          aria-label={commandCaptureActive ? "Cancelar escucha de una orden" : "Escuchar una orden"}
-          aria-pressed={commandCaptureActive || (!isAndroidApp && listening)}
-          title="Captura local de una sola orden; no activa la escucha continua"
-        >
-          {commandCaptureActive ? "⏹ DETENER ESCUCHA" : "🎙 ESCUCHA"}
-        </button>
-        <button
-          type="button"
-          className="hbg-voice-handsfree-control"
-          onClick={handleHandsFreeClick}
-          disabled={!isAndroidApp}
-          style={{ minHeight: 44, borderRadius: 22, padding: "0 14px", cursor: isAndroidApp ? "pointer" : "not-allowed", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : "var(--border-dim)"}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", opacity: nativeVoiceSupported ? 1 : isAndroidApp ? 0.65 : 0.5, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
-          aria-label={handsFreeEnabled ? "Desactivar Manos Libres" : "Activar Manos Libres"}
-          aria-pressed={handsFreeEnabled && !nativeVoiceUserPaused}
-          title={isAndroidApp ? "Activa o desactiva la detección local de la palabra de activación" : "Manos Libres continuo requiere la aplicación Android"}
-        >
-          {handsFreeEnabled ? "⏹ MANOS LIBRES · APAGAR" : "🎙 MANOS LIBRES · ACTIVAR"}
-        </button>
-        {!isAndroidApp && voiceMode === "push-to-talk" && (
+        {compact && (
           <button
             type="button"
-            className="hbg-voice-advanced-control"
-            aria-label="Pulsar para hablar: mantener más de 3 segundos"
-            aria-pressed={pttActive}
-            title="Mantén pulsado más de 3 segundos para hablar; suelta para enviar"
-            onPointerDown={(event) => { event.preventDefault(); beginPushToTalk(); }}
-            onPointerUp={endPushToTalk}
-            onPointerLeave={endPushToTalk}
-            onPointerCancel={endPushToTalk}
-            onKeyDown={(event) => {
-              if ((event.key === " " || event.key === "Enter") && !event.repeat) {
-                event.preventDefault();
-                beginPushToTalk();
-              }
-            }}
-            onKeyUp={(event) => {
-              if (event.key === " " || event.key === "Enter") {
-                event.preventDefault();
-                endPushToTalk();
-              }
-            }}
-            style={{ minHeight: 36, borderRadius: 18, border: `1px solid ${pttActive ? "var(--neon-pink)" : accentColor}`, background: pttActive ? "rgba(255,64,129,0.18)" : "var(--bg-card)", color: "var(--text-primary)", cursor: supported ? "pointer" : "default", opacity: supported ? 1 : 0.4, padding: "0 10px", fontSize: 10, fontWeight: 700 }}
+            className="hbg-voice-core-open"
+            onClick={() => { setCompactExpanded((open) => !open); setCommandsOpen(false); }}
+            aria-expanded={compactExpanded}
+            aria-controls="hbg-voice-menu"
+            aria-label={compactExpanded ? "Cerrar menú de escucha de HBG Core" : "Abrir menú de escucha de HBG Core"}
+            title="HBG Core · menú de escucha"
           >
-            {pttActive ? "🎙️ Habla ahora" : "🎙️ PTT · >3 s"}
+            <img src="/images/hbg-apps/hbg-core-home.webp" alt="" aria-hidden="true" />
           </button>
         )}
-        {onOpenCore && (
-          <button type="button" className="hbg-voice-core-open" onClick={() => { setCompactExpanded(false); setCommandsOpen(false); onOpenCore(); }} aria-label="Abrir HBG CORE" title="Abrir asistente HBG CORE">◈</button>
-        )}
-        {compact && (
-          <button type="button" className="hbg-voice-more-toggle" onClick={() => setCompactExpanded((open) => !open)} aria-expanded={compactExpanded} aria-label={compactExpanded ? "Ocultar controles avanzados de voz" : "Mostrar controles avanzados de voz"} title={compactExpanded ? "Mostrar menos" : "Más controles"}>{compactExpanded ? "−" : "⋯"}</button>
+        {(!compact || compactExpanded) && (
+          <>
+            <button
+              className="hbg-voice-advanced-control"
+              onClick={() => setSpeechEnabled((v) => !v)}
+              style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid var(--border-dim)", background: "var(--bg-card)", color: "var(--text-muted)", cursor: "pointer", fontSize: 12 }}
+              aria-label="Alternar respuesta hablada"
+              title="Respuesta hablada"
+            >
+              {speechEnabled ? "🔊" : "🔇"}
+            </button>
+            <button
+              type="button"
+              className="hbg-voice-advanced-control"
+              onClick={() => setCommandsOpen((open) => !open)}
+              aria-label="Mostrar comandos de voz"
+              aria-expanded={commandsOpen}
+              aria-controls="hbg-voice-command-catalog"
+              title="Comandos disponibles"
+              style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${commandsOpen ? accentColor : "var(--border-dim)"}`, background: "var(--bg-card)", color: commandsOpen ? accentColor : "var(--text-muted)", cursor: "pointer", fontSize: 17 }}
+            >
+              ☷
+            </button>
+            <button
+              type="button"
+              className="hbg-voice-advanced-control"
+              onClick={handleStop}
+              aria-label="Stop: detener respuesta y locución"
+              title="Detener respuesta de HBG Core y locución"
+              style={{ minHeight: 38, borderRadius: 19, border: "1px solid var(--neon-pink)", background: "rgba(255,64,129,0.12)", color: "var(--neon-pink)", cursor: "pointer", padding: "0 11px", fontSize: 10, fontWeight: 700 }}
+            >
+              ⏹ Stop
+            </button>
+            <button
+              type="button"
+              className="hbg-voice-handsfree-control"
+              onClick={handleHandsFreeClick}
+              disabled={isAndroidApp ? !nativeVoiceSupported : !browserVoice.supported}
+              style={{ minHeight: 42, borderRadius: 21, padding: "0 14px", cursor: "pointer", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : accentColor}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: 1, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
+              aria-label={handsFreeEnabled ? "Desactivar Manos libres" : "Activar Manos libres"}
+              aria-pressed={handsFreeEnabled && !nativeVoiceUserPaused}
+              title={isAndroidApp ? "Mantiene HBG Core atento; di «Oye HBG» para darle una orden." : "Mantiene el reconocimiento de voz activo hasta que lo apagues."}
+            >
+              {handsFreeEnabled ? "⏹ MANOS LIBRES · APAGAR" : "🎙 MANOS LIBRES · ACTIVAR"}
+            </button>
+          </>
         )}
       </div>
-      {isAndroidApp && (
+      {(isAndroidApp || compact) && (
         <div className="hbg-voice-status-row" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", width: "100%" }}>
-          <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: nativeVoiceUserPaused ? "var(--text-muted)" : handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
-            {commandCaptureActive ? "ESCUCHA ACTIVA · ORDEN ÚNICA" : handsFreeEnabled ? nativeVoiceUserPaused ? "MANOS LIBRES EN PAUSA" : nativeVoiceStatus === "temporarily-paused" ? "MANOS LIBRES TEMPORALMENTE PAUSADO" : "MANOS LIBRES EN ESPERA" : "ESCUCHA DESACTIVADA"}
+          <span role="status" aria-live="polite" style={{ fontSize: 9, letterSpacing: ".06em", color: handsFreeEnabled ? "var(--neon-pink)" : "var(--text-muted)" }}>
+            {isAndroidApp
+              ? commandCaptureActive ? "MANOS LIBRES · RECIBIENDO ORDEN" : handsFreeEnabled ? nativeVoiceUserPaused ? "MANOS LIBRES EN PAUSA" : nativeVoiceStatus === "temporarily-paused" ? "MANOS LIBRES TEMPORALMENTE EN PAUSA" : "MANOS LIBRES EN ESPERA" : "MANOS LIBRES APAGADO"
+              : handsFreeEnabled ? browserVoice.listening ? "MANOS LIBRES ACTIVO" : "MANOS LIBRES INICIANDO" : "MANOS LIBRES APAGADO"}
           </span>
-          {handsFreeEnabled && (
+          {isAndroidApp && handsFreeEnabled && (
             <button
               type="button"
               onClick={() => {
                 const changed = nativeVoiceUserPaused
                   ? androidBridge?.resumeVoiceWakeByUser?.()
                   : androidBridge?.pauseVoiceWakeByUser?.();
-                if (!changed) setLastResponseText("No se pudo cambiar el estado de escucha. Abre HBG CORE y vuelve a intentarlo.");
+                if (!changed) setLastResponseText("No se pudo cambiar el estado de Manos libres. Vuelve a intentarlo.");
               }}
               style={{ border: "1px solid var(--border-dim)", borderRadius: 20, padding: "6px 10px", background: "var(--bg-card)", color: "var(--text-primary)", cursor: "pointer", fontSize: 9 }}
-              aria-label={nativeVoiceUserPaused ? "Reanudar escucha de HBG CORE" : "Pausar escucha de HBG CORE"}
+              aria-label={nativeVoiceUserPaused ? "Reanudar Manos libres de HBG Core" : "Pausar Manos libres de HBG Core"}
             >
-              {nativeVoiceUserPaused ? "▶ Reanudar escucha" : "Ⅱ Pausar escucha"}
+              {nativeVoiceUserPaused ? "▶ Reanudar" : "Ⅱ Pausar"}
             </button>
           )}
         </div>
       )}
-      {!isAndroidApp && <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text-muted)" }}>
-        MODO DE VOZ
-        <select aria-label="Modo de voz" value={voiceMode} onChange={(event) => setVoiceMode(event.target.value as VoiceMode)}
-          style={{ background: "var(--bg-card)", color: "var(--text-primary)", border: "1px solid var(--border-dim)", borderRadius: 4, padding: "4px 6px", fontSize: 10 }}>
-          <option value="wake-word">Oye · Hey · Hola · OK HBG</option><option value="push-to-talk">Pulsar para hablar</option><option value="always">Always · legacy</option>
-        </select>
-      </label>}
+      {!compact && (
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text-muted)" }}>
+          MODO DE VOZ
+          <select aria-label="Modo de voz" value={voiceMode} onChange={(event) => setVoiceMode(event.target.value as VoiceMode)}
+            style={{ background: "var(--bg-card)", color: "var(--text-primary)", border: "1px solid var(--border-dim)", borderRadius: 4, padding: "4px 6px", fontSize: 10 }}>
+            <option value="wake-word">Oye · Hey · Hola · OK HBG</option><option value="push-to-talk">Pulsar para hablar</option><option value="always">Always · legacy</option>
+          </select>
+        </label>
+      )}
       {recentInteraction && (
         <div
           className="hbg-voice-advanced-detail"

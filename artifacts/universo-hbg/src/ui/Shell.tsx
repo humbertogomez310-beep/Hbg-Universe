@@ -505,7 +505,7 @@ export function Shell() {
         data-core-open={showCoreAssistant ? "true" : "false"}
         aria-label="Controles globales HBG"
       >
-        <VoiceCommandBar accentColor="#9565ff" compact onOpenCore={() => setShowCoreAssistant(true)} />
+        <VoiceCommandBar accentColor="#9565ff" compact />
       </div>
 
       <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onPointerDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) { coreReturnFocusRef.current = null; setShowCoreAssistant(false); } }}>

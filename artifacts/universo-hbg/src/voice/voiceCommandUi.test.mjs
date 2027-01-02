@@ -158,7 +158,7 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.match(shell, /LazyHBGCoreModule/);
    assert.match(voice, /hbg-voice-core-open/);
    assert.match(shell, /hbg-global-core-overlay is-open/);
-   assert.match(shell, /compact onOpenCore/);
+   assert.match(shell, /<VoiceCommandBar accentColor="#9565ff" compact \/>/);
    assert.doesNotMatch(shell, /\{showCoreAssistant\s*&&/);
    assert.match(shell, /subscribeEvent\("hbg\.ui\.core\.open"/);
    assert.match(shell, /assistant\.activeModule/);
@@ -166,13 +166,13 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
    assert.doesNotMatch(instinto, /VoiceCommandBar|instinto-core-voice/);
  });
 
-test("Global HBG Core supports the configured wake phrases independently of VIBRA", () => {
+test("Global HBG Core exposes one unified hands-free control independently of VIBRA", () => {
    const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
    const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
-   assert.match(voice, /Oye · Hey · Hola · OK HBG/);
+   assert.match(voice, /Mantiene HBG Core atento/);
    assert.match(voice, /MANOS LIBRES · APAGAR/);
    assert.match(voice, /MANOS LIBRES · ACTIVAR/);
-   assert.match(voice, /🎙 ESCUCHA/);
+   assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control/);
    assert.match(voice, /startVoiceCommandOnce/);
    assert.match(voice, /cancelVoiceCommandOnce/);
    assert.match(voice, /handleListenClick/);
@@ -229,13 +229,14 @@ test("the global voice console is mounted once by Shell and survives module navi
 });
 
 
-test("Android exposes two independent controls: one-shot Escucha and opt-in Manos Libres", () => {
+test("HBG Core exposes one unified hands-free control and removes the separate one-shot Escucha button", () => {
   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   const bridge = readFileSync(new URL("../modules/androidMediaStoreBridge.ts", import.meta.url), "utf8");
   const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
   const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
-  assert.match(voice, /🎙 ESCUCHA/);
+  assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control|handleListenClick/);
   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
+  assert.match(voice, /setVoiceMode\\("always"\\)/);
   assert.match(bridge, /startVoiceCommandOnce\?\(\): boolean/);
   assert.match(bridge, /cancelVoiceCommandOnce\?\(\): boolean/);
   assert.match(service, /ACTION_COMMAND_ONCE/);
