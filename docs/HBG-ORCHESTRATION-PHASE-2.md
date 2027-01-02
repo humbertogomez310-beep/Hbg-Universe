@@ -126,3 +126,33 @@ The bounded Phase 2 implementation at `3d5a5fa04999e14770d0845aedf07acc2bbdae1d`
 - Android run [53216187041](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53216187041): Android device-capability tests and debug APK packaging succeeded.
 
 This validates that commit's CI and Android build. It does **not** close Phase 2: the exit criteria in section 9 remain open for capability/handler parity, cancellation/timeout/retry contracts, namespaced memory boundaries, and cross-engine behavior. Do not mark Phase 2 complete until those items are verified. Physical-device testing is also still outstanding.
+
+
+## 11. Capability contracts, ownership and diagnostics — 2027-01-02
+
+- Every exposed HBG capability now declares `contractVersion: 1`. The version describes the action payload/result contract and must be incremented only with an explicit compatibility migration.
+- The capability registry rejects a second module owner for an existing action and rejects silent contract-version changes. Same-owner metadata overrides remain reversible for controlled registration lifecycle.
+- `HBGCore.getActionDiagnostic(action)` is observational only. It distinguishes `unknown-action`, `capability-not-found`, `capability-disabled`, `handler-not-mounted`, `handler-without-capability` (internal handler not exposed as a public capability), and `ready`. It does not authorize execution.
+- The existing 21-action inventory remains: VIBRA owns 16 handlers (including local-only `music.scanLibrary`); INSTINTO owns 4 creative handlers; Shell owns public navigation. `music.scanLibrary` remains intentionally excluded from model tool discovery.
+- AUTO DJ reuses VIBRA's music runtime and does not register a competing action owner. QR Restaurant, Profile and ADN Digital are navigation/UI modules in this phase, not exposed AI action owners. Do not invent handlers for UI-only capabilities. TERMINADOR remains OWNER-gated and outside public AI navigation.
+
+## 12. Memory and context ownership map
+
+- **HBG CORE:** shared local key-value memory, namespaced by key prefixes (`core.*`, `assistant.*`, `hbg.learning.*`, `vibra.*`). Device sync remains disabled unless the build flag and explicit user consent are both present.
+- **INSTINTO:** owns creative content and its IndexedDB persistence. The selected learning profile is the only explicit bridge into HBG CORE, under `hbg.learning.shared.profile.v1`; this does not merge INSTINTO's project/content database.
+- **TERMINADOR:** owns a separate local memory store (`hbg_terminador_memory_v1`) with independent validation and backup format. It is not automatically exposed to general HBG CORE or public AI tools.
+- **VIBRA/AUTO DJ:** own the music library and playback settings in their existing IndexedDB/local-storage stores. HBG CORE receives limited live context (current track, playback state, mood) for coordination; it does not own the library.
+- **QR RESTAURANT:** current MVP data remains local to the browser/device; no server-backed multi-device order flow is claimed.
+
+## 13. Cancellation, timeout, retry and partial-result contract
+
+- Pending action discovery and active handler execution have separate bounded timeouts. External `AbortSignal` can cancel a queued request or request cancellation of an active handler.
+- Cancellation is confirmed only when the handler settles with `ACTION_CANCELLED` (or an `AbortError`). If a handler ignores cancellation, HBG CORE returns `ACTION_CANCELLATION_UNCONFIRMED`; it does not claim that work stopped.
+- Cross-engine workflows remain sequential and bounded to 16 steps. They preserve completed step results when a later step fails or is cancelled. Side effects from completed steps are not rolled back.
+- Automatic retries are deliberately disabled for workflow side effects. A caller must inspect the partial result and current domain state before deciding whether a manual retry is safe; this avoids duplicate playlists, favorites, content creation or playback actions.
+- TERMINADOR forwards cancellation to VIBRA action handlers and marks subsequent plan tasks cancelled. An unconfirmed cancellation remains a failure, not a successful cancellation.
+- The action idempotency review remains open: TERMINADOR plans carry an `idempotencyKey`, but this client-side key is not a durable deduplication guarantee. Do not claim exactly-once execution.
+
+## 14. Mediator integration decision for this phase
+
+No additional Mediator routing is required for the current bounded client orchestration phase. `/api/core/chat` and INSTINTO remote songwriter remain separate server endpoints with their existing permission/provider boundaries. Revisit only with a separate compatibility and authorization design; do not route them through the client dispatcher or widen server authority.

@@ -6,6 +6,7 @@ const MODULE_CAPABILITIES: HBGModuleCapability[] = [
     action: "universe.navigate",
     module: "universo",
     description: "Navegación entre los módulos públicos del Universo HBG.",
+    contractVersion: 1,
     enabled: true,
   },
   ...([
@@ -17,6 +18,7 @@ const MODULE_CAPABILITIES: HBGModuleCapability[] = [
     action,
     module: "vibra" as ModuleId,
     description: `Capacidad de reproducción y gestión musical de VIBRA: ${action}`,
+    contractVersion: 1,
     enabled: true,
   })),
   ...([
@@ -27,6 +29,7 @@ const MODULE_CAPABILITIES: HBGModuleCapability[] = [
     action,
     module: "instinto" as ModuleId,
     description: `Capacidad creativa de INSTINTO: ${action}`,
+    contractVersion: 1,
     enabled: true,
   })),
 ];
@@ -42,7 +45,20 @@ export class HBGCapabilityRegistry {
     if (!capability.name.trim() || !capability.action.trim()) {
       throw new Error("Una capacidad HBG necesita nombre y acción.");
     }
+    if (!Number.isInteger(capability.contractVersion) || capability.contractVersion < 1) {
+      throw new Error("La versión del contrato de capacidad debe ser un entero positivo.");
+    }
     const previous = this.byAction.get(capability.action as HBGActionName);
+    if (previous && previous.module !== capability.module) {
+      throw new Error(
+        `La acción "${capability.action}" ya pertenece a "${previous.module}" y no puede reasignarse a "${capability.module}".`,
+      );
+    }
+    if (previous && previous.contractVersion !== capability.contractVersion) {
+      throw new Error(
+        `La acción "${capability.action}" requiere una migración explícita para cambiar su versión de contrato.`,
+      );
+    }
     this.byAction.set(capability.action as HBGActionName, { ...capability });
     return () => {
       const current = this.byAction.get(capability.action as HBGActionName);

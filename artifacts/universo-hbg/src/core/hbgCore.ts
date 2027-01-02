@@ -5,6 +5,7 @@ import { getHBGCoreIdentity } from "./identity.ts";
 import { HBGMemoryStore, type HBGDeviceSyncSubscriber } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 import { HBGCapabilityRegistry } from "./capabilities.ts";
+import { isHBGActionName } from "./types";
 import type { HBGUserMood } from "./moodEngine";
 import type {
   HBGActionContext,
@@ -20,6 +21,7 @@ import type {
   HBGDispatchOptions,
   HBGMemorySubscriber,
   HBGModuleCapability,
+  HBGActionDiagnostic,
   HBGPlayerState,
   HBGPlayerStateSubscriber,
   HBGPendingRequest,
@@ -40,6 +42,7 @@ export type {
   HBGWorkflowResult,
   HBGWorkflowOptions,
   HBGModuleCapability,
+  HBGActionDiagnostic,
   HBGPlayerState,
   HBGPendingRequest,
   HBGCoreIdentity,
@@ -420,6 +423,36 @@ export class HBGCore implements HBGActionRouter {
 
   getCapabilities(): HBGModuleCapability[] {
     return this.capabilities.list();
+  }
+
+  /**
+   * Distinguishes missing capability metadata from a lazily mounted handler.
+   * Diagnostics are observational only and never authorize an action.
+   */
+  getActionDiagnostic(action: string): HBGActionDiagnostic {
+    if (!isHBGActionName(action)) {
+      return { action, status: "unknown-action", handlerRegistered: false };
+    }
+    const handlerRegistered = this.getRegisteredActions().includes(action);
+    const capability = this.capabilities.getByAction(action);
+    if (!capability) {
+      return {
+        action,
+        status: handlerRegistered ? "handler-without-capability" : "capability-not-found",
+        handlerRegistered,
+      };
+    }
+    const base = {
+      action,
+      handlerRegistered,
+      module: capability.module,
+      contractVersion: capability.contractVersion,
+    };
+    if (!capability.enabled) return { ...base, status: "capability-disabled" };
+    return {
+      ...base,
+      status: handlerRegistered ? "ready" : "handler-not-mounted",
+    };
   }
 
   subscribeActions(subscriber: (actions: HBGActionName[]) => void): () => void {

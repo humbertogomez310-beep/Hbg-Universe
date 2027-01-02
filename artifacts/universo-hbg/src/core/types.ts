@@ -37,9 +37,27 @@ export interface HBGModuleCapability {
   action: HBGActionName | string;
   module: ModuleId;
   description: string;
+  /** Version of this action's payload/result contract; bump only for breaking changes. */
+  contractVersion: number;
   requiredPermission?: HBGPermissionScope;
   requiresUserAuth?: boolean;
   enabled: boolean;
+}
+
+export type HBGActionDiagnosticStatus =
+  | "unknown-action"
+  | "capability-not-found"
+  | "capability-disabled"
+  | "handler-not-mounted"
+  | "handler-without-capability"
+  | "ready";
+
+export interface HBGActionDiagnostic {
+  action: string;
+  status: HBGActionDiagnosticStatus;
+  handlerRegistered: boolean;
+  module?: ModuleId;
+  contractVersion?: number;
 }
 
 export interface HBGVoiceIntent {

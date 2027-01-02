@@ -8,6 +8,7 @@ function registerTemporaryCapability(overrides) {
     name: overrides.name ?? `test capability ${overrides.action}`,
     action: overrides.action,
     module: overrides.module ?? "universo",
+    contractVersion: overrides.contractVersion ?? 1,
     description: overrides.description ?? `Temporary test capability: ${overrides.action}`,
     enabled: overrides.enabled ?? true,
     ...(overrides.requiredPermission
@@ -24,6 +25,7 @@ test("returns an array of AITool entries with non-empty names and descriptions",
   assert.ok(Array.isArray(tools));
   assert.ok(tools.length > 0);
   for (const tool of tools) {
+    assert.equal(tool.contractVersion, 1);
     assert.equal(typeof tool.name, "string");
     assert.ok(tool.name.trim().length > 0);
     assert.equal(typeof tool.description, "string");
