@@ -174,12 +174,12 @@ test("Global HBG Core exposes one unified hands-free control independently of VI
   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
   assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control|handleListenClick/);
   assert.match(voice, /handleHandsFreeClick/);
-  assert.match(voice, /browserVoice\\.start\\(\\)/);
-  assert.match(voice, /browserVoice\\.cancel\\(\\)/);
+  assert.match(voice, /browserVoice\.start\(\)/);
+  assert.match(voice, /browserVoice\.cancel\(\)/);
   assert.match(voice, /startVoiceWake/);
-  assert.match(voice, /setCompactExpanded\\(\\(open\\) => !open\\)/);
-  assert.match(voice, /hbg-core-home\\.webp/);
-  assert.doesNotMatch(vibra, /Manos Libres · Voz ON\\/OFF|VoiceCommandBar/);
+  assert.match(voice, /setCompactExpanded\(\(open\) => !open\)/);
+  assert.match(voice, /hbg-core-home\.webp/);
+  assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
 });
 
 test("microphone capture attenuates music only and never starts pause/restore audio lifecycle", () => {
@@ -236,7 +236,7 @@ test("HBG Core uses one unified hands-free control and removes the separate one-
   const activity = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
   assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control|handleListenClick/);
   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
-  assert.match(voice, /setVoiceMode\\("always"\\)/);
+  assert.match(voice, /setVoiceMode\("always"\)/);
   assert.match(bridge, /startVoiceWake/);
   assert.match(service, /ACTION_START/);
   assert.match(activity, /startVoiceWake/);
