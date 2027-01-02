@@ -8,7 +8,7 @@ interface SidebarProps {
 }
 
 // Módulos públicos. Terminador solo aparece con una sesión de dueño confirmada por el servidor.
-const PUBLIC_MODULES: ModuleId[] = ["universo", "instinto", "vibra", "autodj", "profile", "dna", "restaurant"];
+const PUBLIC_MODULES: ModuleId[] = ["universo", "instinto", "vibra", "autodj", "profile", "dna"];
 
 export function Sidebar({ active, onSelect, isOwner }: SidebarProps) {
   const visibleModules = isOwner

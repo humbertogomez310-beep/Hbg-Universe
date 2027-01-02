@@ -834,3 +834,15 @@ Funciones implementadas:
 - **Dirección visual:** referencias INSTINTO y HBG CORE aprobadas. Los artes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) corresponden a referencias rechazadas; requieren nueva dirección aprobada por OWNER antes de considerarse definitivos.
 - **Prueba física final:** Samsung Galaxy A05s, safe areas, navegación Android, PTT/STT/TTS y continuidad de audio pendientes del OWNER.
 - **Gobernanza:** no se fusionó PR #240, no se publicó Production, no se modificó Neon, Render ni HBG Authority.
+
+
+---
+
+## 2027-01-02 — Reconciliación de alcance T7 y contención de APK
+
+- La gobernanza OWNER del 2026-12-29 mantiene T7 como especificación y su implementación operativa congelada. La reconstrucción visual no autoriza adelantar QR Restaurant.
+- La rama de PR #240 había incorporado un módulo operativo QR Restaurant, rutas públicas, tarjeta Home, comandos de voz, estilos y pruebas. Esta implementación se retira de la rama para volver al alcance autorizado; se conserva únicamente la especificación T7.
+- El workflow Android deja de dispararse automáticamente por push a `hbg/ui-rebuild-real`. `workflow_dispatch` permanece disponible para una ejecución futura cuando el OWNER lo autorice.
+- CI #53236156177 (665/665) y APK #53236155916 corresponden al SHA anterior `f13c6932e700170531fec54acaffc14690e15077`; son evidencia histórica, no validación de esta reconciliación.
+- El nuevo CI del código reconciliado queda pendiente. No se genera APK ni se declara QA visual runtime.
+- PR #240 permanece Draft, abierta y sin merge. No se toca main, Production, Neon, Render, HBG Authority ni credenciales.

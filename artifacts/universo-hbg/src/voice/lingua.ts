@@ -66,7 +66,7 @@ export function hasHbgWakePhrase(input: string): boolean {
   return inspectUtterance(input).wakePhrasePresent;
 }
 
-export type PublicModuleId = "universo" | "instinto" | "vibra" | "autodj" | "profile" | "dna" | "restaurant";
+export type PublicModuleId = "universo" | "instinto" | "vibra" | "autodj" | "profile" | "dna";
 export type NavigableModuleId = PublicModuleId | "terminador";
 
 export type VoiceAction =
@@ -115,7 +115,6 @@ function resolvePublicModule(text: string): PublicModuleId | null {
   if (/\b(auto dj|autodj|dj automatico|dj automatica|dj vibra|mezcla automatica)\b/.test(text)) return "autodj";
   if (/\b(perfil|mi perfil|perfil hbg|cuenta|mi cuenta)\b/.test(text)) return "profile";
   if (/\b(adn|adn digital|mi adn|identidad digital)\b/.test(text)) return "dna";
-  if (/\b(qr restaurant|qr restaurante|restaurant|restaurante|menu qr|menu digital)\b/.test(text)) return "restaurant";
   if (/\b(vibra|musica|reproductor|audio|sonido|playlist|playlists|biblioteca musical|reproduccion musical)\b/.test(text)) return "vibra";
   if (/\b(universo|hbg core|core|inicio|menu principal|menu de inicio|pantalla principal|principal|home|panel principal|centro de control)\b/.test(text)) return "universo";
   return null;
@@ -454,7 +453,7 @@ export function clarifyUtterance(input: string): string {
     return "Creo que quieres ajustar el audio, pero no capté cómo. ¿Quieres subirlo, bajarlo o dejarlo en un nivel concreto?";
   }
   if (/\b(abre|entrar|ir a|aplicacion|app|modulo)\b/.test(normalized)) {
-    return "¿Qué módulo quieres abrir: UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL, ADN DIGITAL o QR RESTAURANT?";
+    return "¿Qué módulo quieres abrir: UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL o ADN DIGITAL?";
   }
   if (/\b(cancion|letra|componer|crear)\b/.test(normalized)) {
     return "Quiero asegurarme de hacerlo bien. ¿Quieres crear una canción, escribir una letra o reproducir una canción?";

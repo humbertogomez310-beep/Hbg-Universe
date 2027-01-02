@@ -13,7 +13,6 @@ import "./styles/instinto-cosmic.css";
 import "./styles/ui-rebuild-visual.css";
 import "./styles/hbg-reference-surgery.css";
 import "./styles/owner-clean-ui.css";
-import "./styles/qr-restaurant.css";
 import "./styles/hbg-button-layout-audit.css";
 
 export default function App() {

@@ -1,49 +1,44 @@
-# T7 — QR Restaurant: MVP local implementado
+# T7 — QR Restaurant: especificación funcional mínima
 
-**Estado:** MVP local funcional en la rama `hbg/ui-rebuild-real`. No es todavía un servicio multi-dispositivo ni un POS de producción. Sin backend, pagos, servicios QR externos ni costos mensuales adicionales.
+**Estado:** especificación inicial, sin módulo de producción creado todavía. El diseño mantiene el alcance local-first y $0 de costo.
 
-## Implementación
+## Objetivo
 
-Componente: `artifacts/universo-hbg/src/modules/qrRestaurant.tsx`  
-Motor QR local: `artifacts/universo-hbg/src/modules/qrRestaurantCore.ts`  
-Pruebas: `artifacts/universo-hbg/src/modules/qrRestaurant.test.mjs` y `qrRestaurantUi.test.mjs`  
-Estilos: `artifacts/universo-hbg/src/styles/qr-restaurant.css`
+Permitir que un restaurante pequeño publique un menú digital accesible por QR, asigne códigos a mesas y reciba pedidos locales para gestión interna, sin cobros ni pagos en línea.
 
-- Menú editable: nombre de plato, categoría, descripción, precio en unidades menores enteras y disponibilidad.
-- Mesas configurables: alta, activar/desactivar y QR individual.
-- Pedidos locales por mesa: snapshot de nombres/precios, cantidades, notas y marca temporal.
-- Estados: pendiente → preparando → listo → entregado.
-- Vistas: Carta, Mesas, Pedidos y Cocina / Caja.
-- Persistencia mediante `localStorage` del navegador/dispositivo.
-- QR Model 2 versión 5-L generado dentro del navegador, sin servicio remoto. Codifica la ruta actual con el identificador opaco de mesa en `hbgqr`.
-- Acceso desde el botón QR Restaurant de Home y desde la navegación pública lateral; `restaurant` está registrado en `ModuleId`, HBG Core y Shell.
+## Alcance mínimo (MVP)
 
-## Límite de operación local
+1. **Menú:** categorías, artículos, descripción, precio informativo en moneda configurable, disponibilidad y alérgenos declarados por el operador. No incorporar checkout.
+2. **QR:** QR por restaurante/mesa que abre la carta y preselecciona mesa mediante un identificador opaco no privilegiado. Si cámara/escáner no está disponible, aceptar código de mesa escrito manualmente.
+3. **Mesas:** lista local de mesas (por ejemplo, T01…T20), estado libre/ocupada/pedido pendiente; edición restringida a la sesión de administrador local.
+4. **Pedidos:** carrito local con artículo, cantidad, notas de cocina acotadas y mesa; flujo `draft → submitted → accepted → preparing → ready → served → closed`, con cancelación marcada y registro de motivo.
+5. **Operación:** vista de cocina/servicio con filtros por estado y mesa, marca temporal, acciones idempotentes y confirmación antes de cancelar/cerrar.
+6. **Persistencia:** IndexedDB/local storage del dispositivo; exportación/importación JSON local con validación y tamaño máximo. Sin sincronización remota en MVP.
+7. **Privacidad/seguridad:** no solicitar nombre, teléfono ni ubicación al comensal; escapar texto, limitar longitud, validar IDs/quantities/prices; QR/mesa no equivale a autenticación de staff ni concede permisos owner.
+8. **Accesibilidad/móvil:** carta responsive, botones táctiles ≥44px, navegación por teclado, foco visible, contraste y lector de pantalla; manejar safe areas y viewport de teclado.
+9. **Costos:** no integrar pagos reales, suscripciones, trials, servicios hosted, APIs comerciales ni anuncios. $0 mensual adicional.
 
-La aplicación no tiene sincronización remota en este MVP. Los datos quedan en el navegador que los crea. Si un comensal escanea el QR desde otro teléfono, ese pedido se guarda en el dispositivo del comensal y **no aparece automáticamente en la caja del restaurante**. Para pedidos reales entre dispositivos hará falta una etapa posterior de backend/sincronización con aprobación OWNER, evaluación de privacidad y presupuesto. El QR identifica la mesa, no autentica personal ni concede privilegios.
+## Modelo de datos local sugerido
 
-No hay escaneo de cámara incorporado: el QR abre el enlace de la aplicación y preselecciona la mesa. La disponibilidad depende de que el dispositivo pueda abrir el mismo origen de la PWA.
+- Restaurant: `id`, `name`, `currency`, `menuRevision`.
+- MenuItem: `id`, `categoryId`, `name`, `description`, `priceMinor`, `available`, `allergens[]`.
+- Table: `id`, `label`, `status`.
+- Order: `id`, `tableId`, `items[]`, `notes`, `status`, `createdAt`, `updatedAt`, `cancelReason?`, `revision`.
 
-## Criterios de aceptación del MVP local
+Usar `priceMinor` entero (centavos/unidad mínima), no float; mantener snapshots de nombre/precio de artículo en cada pedido para que cambios del menú no reescriban órdenes históricas. El código QR contiene solo identificadores de ruta no secretos.
 
-- [x] Menú editable con categorías, precios y disponibilidad.
-- [x] Mesas configurables y QR individual.
-- [x] Pedido por mesa con snapshot de artículos/precios.
-- [x] Flujo pendiente, preparando, listo y entregado.
-- [x] Vista de Cocina / Caja para avanzar estados.
-- [x] Persistencia local del menú, mesas y pedidos.
-- [x] QR generado localmente sin API de terceros.
-- [x] Integrado en Home y navegación de Universo HBG.
-- [x] Pruebas unitarias del símbolo QR y pruebas estáticas de integración en el test suite.
-- [ ] Prueba manual de escaneo en Android/iOS y validación en dos dispositivos.
-- [ ] Sincronización de pedidos entre comensal y caja (fuera de alcance local-only).
-- [ ] Exportación/importación JSON validada y respaldo operacional.
-- [ ] Revisión de seguridad, permisos, accesibilidad y piloto de restaurante antes de producción.
+## Fuera de alcance / puertas OWNER
 
-## Seguridad y operación
+- Pagos, POS externo, cuentas de clientes, delivery, backend multi-dispositivo, aplicación de migraciones Neon, Render, Production, notificaciones remotas, IA para recomendaciones y cuentas de terceros.
+- Un backend o sync requiere una etapa posterior con autorización de arquitectura/costo y revisión de privacidad.
 
-- No solicitar nombre, teléfono ni ubicación del comensal.
-- Los campos de texto tienen límites de longitud y los precios se almacenan como enteros.
-- QR/mesa no es autenticación de staff ni autorización OWNER.
-- No integrar pagos, checkout, delivery, POS externo, APIs comerciales ni servicios alojados.
-- La pérdida de datos del navegador/dispositivo puede borrar los pedidos locales; exportación/restauración aún pendiente.
+## Criterios de aceptación
+
+- [ ] Menú con categorías, disponibilidad y precios informativos.
+- [ ] QR de mesa abre el menú con mesa indicada; alternativa manual.
+- [ ] Staff puede crear y avanzar pedido local por estados permitidos.
+- [ ] Cocina filtra pedidos; historial preserva snapshot de items/precios.
+- [ ] Reiniciar la PWA en el mismo dispositivo conserva los datos locales.
+- [ ] Export/import local valida schema y tamaño y no acepta IDs arbitrarios como autoridad.
+- [ ] UI móvil/teclado/lector pantalla y botones táctiles revisados.
+- [ ] Sin pagos, red externa obligatoria, trial/paywall ni costos.

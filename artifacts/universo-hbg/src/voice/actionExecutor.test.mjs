@@ -26,7 +26,7 @@ test("global voice executor explains capabilities and module information", async
   const capabilities = await executeVoiceAction({ type: "CAPABILITIES" });
   assert.match(capabilities, /INSTINTO/);
   assert.match(capabilities, /VIBRA/);
-  for (const label of ["AUTO DJ", "PERFIL", "ADN DIGITAL", "QR RESTAURANT"]) assert.match(capabilities, new RegExp(label));
+  for (const label of ["AUTO DJ", "PERFIL", "ADN DIGITAL"]) assert.match(capabilities, new RegExp(label));
 
   const info = await executeVoiceAction({ type: "APP_INFO", module: "vibra" });
   assert.match(info, /VIBRA/i);
@@ -267,7 +267,7 @@ test("unknown voice requests receive contextual clarification instead of a gener
   assert.match(audio, /subirlo, bajarlo o dejarlo en un nivel concreto/i);
 
   const navigation = await executeVoiceAction({ type: "UNKNOWN", raw: "abre una aplicación" });
-  assert.match(navigation, /UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL, ADN DIGITAL o QR RESTAURANT/i);
+  assert.match(navigation, /UNIVERSO, INSTINTO, VIBRA, AUTO DJ, PERFIL o ADN DIGITAL/i);
 });
 
 test("voice PLAY dispatches the same VIBRA action as the visible player control", async () => {

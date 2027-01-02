@@ -78,12 +78,11 @@ test("HBG wake examples require an explicit agreed prefix and never use HBG alon
 test("global voice catalog advertises navigation to all public HBG modules", async () => {
   const general = VOICE_COMMAND_CATALOG.find((group) => group.id === "general");
   const navigation = general?.commands.find((command) => command.label === "Despertar y abrir una aplicación");
-  for (const phrase of ["Oye HBG, abre AUTO DJ", "Oye HBG, abre PERFIL", "Oye HBG, abre ADN DIGITAL", "Oye HBG, abre QR RESTAURANT"]) {
+  for (const phrase of ["Oye HBG, abre AUTO DJ", "Oye HBG, abre PERFIL", "Oye HBG, abre ADN DIGITAL"]) {
     assert.ok(navigation?.phrases.includes(phrase));
   }
   const { parseIntent } = await import("./lingua.ts");
   assert.deepEqual(parseIntent("Oye HBG, abre AUTO DJ"), { type: "NAVIGATE", module: "autodj" });
   assert.deepEqual(parseIntent("Oye HBG, abre PERFIL"), { type: "NAVIGATE", module: "profile" });
   assert.deepEqual(parseIntent("Oye HBG, abre ADN DIGITAL"), { type: "NAVIGATE", module: "dna" });
-  assert.deepEqual(parseIntent("Oye HBG, abre QR RESTAURANT"), { type: "NAVIGATE", module: "restaurant" });
 });

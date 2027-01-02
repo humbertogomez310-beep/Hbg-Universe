@@ -5,7 +5,7 @@
   min-width: 0;
   max-width: 100%;
 }
-.hbg-app-experience :is(.mod-header,.vibra-dj-header,.vibra-subscreen-header,.hbg-qr-header,.hbg-qr-restaurant-name),
+.hbg-app-experience :is(.mod-header,.vibra-dj-header,.vibra-subscreen-header),
 .hbg-profile-module :is(.hbg-profile-heading,.hbg-profile-customize,.hbg-profile-share) {
   min-width: 0;
   flex-wrap: wrap;
@@ -321,8 +321,6 @@
   .hbg-profile-module button,
   .hbg-dna-module button,
   .hbg-global-voice-dock .hbg-voice-primary-row button,
-  .hbg-qr-tabs button,
-  .hbg-qr-restaurant button,
   .hbg-home-sidebar nav button,
   .hbg-home-settings-menu button,
   .hbg-topbar-back,
@@ -351,18 +349,6 @@
   }
   .hbg-profile-customize [role="group"] {
     flex-wrap: wrap;
-  }
-  .hbg-qr-menu-actions button {
-    min-height: 44px !important;
-  }
-  .hbg-qr-restaurant input:not([type="checkbox"]):not([type="radio"]),
-  .hbg-qr-restaurant select {
-    min-height: 44px;
-    box-sizing: border-box;
-  }
-  .hbg-qr-restaurant textarea {
-    min-height: 88px;
-    box-sizing: border-box;
   }
 }
 

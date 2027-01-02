@@ -45,7 +45,6 @@ const APP_STATUS: Record<ModuleId, { status: string; statusColor: string }> = {
   autodj: { status: "DISPONIBLE", statusColor: "var(--neon-cyan)" },
   profile: { status: "DISPONIBLE", statusColor: "var(--neon-cyan)" },
   dna: { status: "DISPONIBLE", statusColor: "var(--neon-cyan)" },
-  restaurant: { status: "DISPONIBLE", statusColor: "var(--neon-cyan)" },
   terminador: { status: "SOLO OWNER", statusColor: "var(--neon-purple)" },
 };
 

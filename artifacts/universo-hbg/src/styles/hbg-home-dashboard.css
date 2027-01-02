@@ -199,7 +199,6 @@
 .hbg-home-app-vibra,.hbg-home-app-autodj{--hbg-card-glow:rgba(49,208,240,.22);border-color:rgba(76,208,235,.28)!important}
 .hbg-home-app-music{--hbg-card-glow:rgba(72,131,255,.2)}
 .hbg-home-app-core{--hbg-card-glow:rgba(73,212,255,.19)}
-.hbg-home-app-restaurant{--hbg-card-glow:rgba(61,221,198,.17)}
 .hbg-home-app-copy{position:relative;z-index:1;align-items:flex-start!important;text-align:left!important;min-height:72px!important;padding:7px 8px 0}
 .hbg-home-app-copy strong{font-size:clamp(14px,1.12vw,17px)!important;font-weight:750;letter-spacing:.09em;color:#f7f8ff;text-shadow:0 1px 12px rgba(0,0,0,.22)}
 .hbg-home-app-copy small{max-width:100%!important;font-size:11px!important;line-height:1.55!important;color:#aebbd2!important}
@@ -254,7 +253,6 @@
 .hbg-home-app-instinto .hbg-home-app-image-wrap{background:#080e1b}
 .hbg-home-app-vibra .hbg-home-app-image-wrap,.hbg-home-app-autodj .hbg-home-app-image-wrap{background:#06111d}
 .hbg-home-app-core .hbg-home-app-image-wrap{background:#071323}
-.hbg-home-app-restaurant .hbg-home-app-image-wrap{background:#071523}
 @media(max-width:850px){.hbg-home-app-image-wrap{height:135px;border-radius:13px}}
 @media(max-width:650px){.hbg-home-app-image-wrap{height:112px;margin:1px 0 8px}}
 @media(max-width:390px){.hbg-home-app-image-wrap{height:105px}}

@@ -434,7 +434,6 @@ test("HBG LINGUA can navigate to every public module from any screen", () => {
     ["AUTO DJ", "autodj"],
     ["mi perfil", "profile"],
     ["ADN digital", "dna"],
-    ["QR Restaurant", "restaurant"],
     ["VIBRA", "vibra"],
     ["INSTINTO", "instinto"],
     ["HBG Core", "universo"],

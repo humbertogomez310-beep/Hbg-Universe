@@ -29,7 +29,7 @@ function HomeAppArtwork({ id }: { id: string }) {
       </svg>
     </span>;
   }
-  const imageName = id === "instinto" ? "instinto" : id === "core" ? "hbg-core" : "qr-restaurant";
+  const imageName = id === "instinto" ? "instinto" : "hbg-core";
   return <span className="hbg-home-app-image-wrap" aria-hidden="true"><img className="hbg-home-app-image" src={`/images/hbg-apps/${imageName}-home.webp`} alt="" loading="lazy" decoding="async" /></span>;
 }
 
@@ -57,7 +57,6 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
     { id: "music", title: "UNIVERSO MUSICAL", description: "Accede a tu experiencia musical desde VIBRA.", action: "Escuchar", onClick: () => { hbgCore.setContext("vibra.initialView", "library"); onSelect("vibra" as ModuleId); } },
     { id: "autodj", title: "AUTO DJ", description: "Cabina de mezcla, decks y transiciones inteligentes.", action: "Abrir cabina", onClick: () => onSelect("autodj") },
     { id: "core", title: "HBG CORE", description: "Tu guía inteligente en todo el universo.", action: "Hablar", onClick: onCoreOpen },
-    { id: "restaurant", title: "QR RESTAURANT", description: "Menú, mesas y pedidos locales.", action: "Abrir", onClick: () => onSelect("restaurant" as ModuleId) },
   ].filter((item) => `${item.title} ${item.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
 
   useEffect(() => {

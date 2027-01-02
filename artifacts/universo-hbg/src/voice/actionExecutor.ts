@@ -89,7 +89,7 @@ export async function executeVoiceAction(action: VoiceAction): Promise<string> {
       return "Hola. Estoy listo para ayudarte a navegar y controlar las funciones locales del Universo HBG.";
 
     case "CAPABILITIES": {
-      const modules = (["universo", "instinto", "vibra", "autodj", "profile", "dna", "restaurant"] as const)
+      const modules = (["universo", "instinto", "vibra", "autodj", "profile", "dna"] as const)
         .map((moduleId) => hbgCore.getModuleConfig(moduleId).label);
       const actions = hbgCore.getRegisteredActions();
       return `Módulos disponibles: ${modules.join(", ")}. Acciones conectadas: ${actions.length ? actions.join(", ") : "ninguna en este momento"}.`;

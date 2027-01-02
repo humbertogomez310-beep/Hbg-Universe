@@ -144,7 +144,7 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
   .hbg-core-chat-input .hbg-core-composer-field { min-height:50px!important; padding:12px 13px!important; }
 }
 
-/* OWNER v4 — Home micro-fix, QR module card grid, Core header/composer. */
+/* OWNER v4 — Home micro-fix and Core header/composer. */
 .hbg-home-signature b { display:inline-block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;word-break:normal!important;overflow-wrap:normal!important;max-width:100%!important; }
 .hbg-home-signature { width:108px!important;min-width:108px!important;padding-inline:10px!important; }
 .hbg-home-top-actions .hbg-home-settings-trigger { width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;display:grid!important; }
@@ -155,7 +155,6 @@ html, body, #root { overflow-x:hidden; overflow-y:auto; }
 @media(min-width:651px) { .hbg-home-app-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; } }
 @media(max-width:650px) {
  .hbg-home-app-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
- .hbg-home-app-restaurant { grid-column:1/-1;width:calc((100% - 8px)/2);justify-self:center; }
  .hbg-home-top-actions .hbg-home-settings-trigger { width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important; }
 }
 @media(max-width:420px) { .hbg-home-user>span:first-child { display:flex!important; } .hbg-home-top-actions .hbg-home-user { gap:5px!important; } }

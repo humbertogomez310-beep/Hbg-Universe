@@ -123,8 +123,6 @@ test("global voice dock yields to modal gates and installation flows", () => {
 test("mobile primary controls meet 44px touch-target sizing and QR forms remain usable", () => {
   assert.match(auditCss, /\.hbg-app-experience \.hbg-btn,[\s\S]*?min-height: 44px !important/);
   assert.match(auditCss, /\.hbg-global-voice-dock \.hbg-voice-core-open,[\s\S]*?width: 44px !important/);
-  assert.match(auditCss, /\.hbg-qr-restaurant input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)[\s\S]*?min-height: 44px/);
-  assert.match(auditCss, /\.hbg-qr-restaurant textarea[\s\S]*?min-height: 88px/);
 });
 
 test("Android edge-to-edge system bars use light icons on the dark HBG bars", () => {

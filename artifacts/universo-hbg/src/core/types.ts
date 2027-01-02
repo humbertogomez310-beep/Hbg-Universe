@@ -1,4 +1,4 @@
-export type ModuleId = "universo" | "instinto" | "vibra" | "autodj" | "profile" | "dna" | "restaurant" | "terminador";
+export type ModuleId = "universo" | "instinto" | "vibra" | "autodj" | "profile" | "dna" | "terminador";
 
 export const HBG_ACTION_NAMES = [
   "music.play",

@@ -1,8 +1,8 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v9 · **Fecha de revisión:** 2027-01-02 — cierre técnico de orquestación y auditoría de usabilidad responsive/accesibilidad.
+**Versión:** v10 · **Fecha de revisión:** 2027-01-02 — reconciliación de alcance T7 y auditoría de PR #240.
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**Commit de código validado:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
-**Evidencia exacta:** CI [#53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929) — 664 pruebas aprobadas, 0 fallidas, typecheck, build de producción y PWA; Android [#53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864) — APK debug del mismo SHA. Preview Vercel [READY](https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app), sin despliegue a Production. Pruebas físicas y capturas OWNER pendientes.
+**Último código con CI aprobado antes de la reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`. El nuevo código debe pasar CI antes de considerarse validado.
+**Evidencia anterior:** CI [#53236156177](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236156177) — 665 pruebas aprobadas, 0 fallidas, typecheck, build de producción y PWA sobre `f13c6932`. Android [#53236155916](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236155916) generó un APK antes de retirar el disparador automático; no valida esta reconciliación ni constituye aceptación visual. Preview y prueba física del nuevo código siguen pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -11,12 +11,12 @@
 - [~] Alcance de código sin pagos/trials/APIs de pago: no se activaron servicios en esta ejecución; el costo mensual efectivo requiere confirmación OWNER.
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
-- [x] Historial de B1–B3/T7–T12 preservado; el checkpoint de código actual es `aad03c5dd0009ee751af3a85609af7e93d158c42`.
-- [x] Suite automatizada 664/664, typecheck, build de producción y build PWA verdes en el SHA actual.
-- [x] CI y APK debug vinculados al mismo SHA; capturas y pruebas físicas OWNER todavía pendientes.
+- [x] Historial de B1–B3/T7–T12 preservado; la revisión actual debe cerrar con CI nuevo y evidencia vinculada al SHA final.
+- [~] Suite anterior 665/665, typecheck, build de producción y PWA verdes en `f13c6932`; CI de la reconciliación de alcance pendiente.
+- [~] El APK histórico no corresponde a la reconciliación; no generar APK nuevo hasta aceptación visual OWNER. Capturas y pruebas físicas siguen pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. CI, APK y Preview READY corresponden al código actual `aad03c5`; no se desplegó Production. El Preview está protegido para el navegador de inspección, por lo que no se afirma una revisión visual runtime completa ni pruebas físicas.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. El CI más reciente previo a esta reconciliación corresponde a `f13c6932`; el Preview conocido corresponde a un SHA anterior y está protegido para el navegador de inspección. No se afirma revisión visual runtime ni pruebas físicas del código actual.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -39,9 +39,9 @@
 
 ## 3. NAVEGACIÓN Y ESTRUCTURA GLOBAL
 - [x] Una sola vista de módulo activa y desmontaje de la vista anterior; el runtime de audio compartido queda fuera de las vistas.
-- [x] Módulos registrados y enroutables: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, QR RESTAURANT, PERFIL y ADN DIGITAL.
+- [x] Módulos registrados y enroutables: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, PERFIL y ADN DIGITAL.
 - [x] UNIVERSO MUSICAL guarda contexto y abre Biblioteca/Fuentes de VIBRA, no el reproductor sin contexto.
-- [ ] QR Restaurant no debe permanecer montado ni encimarse al navegar.
+- [x] T7 QR Restaurant permanece congelada como especificación; no se registra ni enruta como módulo activo.
 - [x] Cabecera compacta 48–52px: volver integrado en una sola fila en Shell y HBG CORE; eliminado el botón ancho “VOLVER A UNIVERSO HBG”. Evidencia: archivos `ui/Shell.tsx`, `modules/universo.tsx` y CSS del commit B1.
 - [ ] Scroll vertical real en Home y todos los módulos, móvil y desktop.
 
@@ -53,9 +53,9 @@
 - [x] Perfil Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000 y “Ver mi perfil →”; estado local documentado y progreso por actividad del perfil.
 - [x] Eliminada la tarjeta/indicador “Progreso HBG / Sin datos / El progreso aparecerá...” del perfil Home.
 - [~] Home usa arte dedicado por módulo. Las referencias de INSTINTO y HBG CORE están aprobadas; las imágenes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) están rechazadas y no son dirección visual aprobada. Su replanteamiento requiere decisión del OWNER.
-- [ ] AUTO DJ, QR RESTAURANT, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
+- [ ] AUTO DJ, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
 - [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
-- [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
+- [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE”. Sin superposición por CSS.
 
 **Estado v6:** Perfil y ADN Digital son destinos independientes; el acceso Home/Perfil y sus estados locales existen. La evidencia de runtime/dispositivo sigue pendiente.
 
@@ -137,14 +137,13 @@
 
 **Checkpoint global de voz — 2027-01-01:** `VoiceCommandBar` se trasladó de `UniversoModule` a `Shell`, se eliminó la instancia duplicada y la preferencia de respuesta hablada usa una clave global con lectura de compatibilidad de la clave anterior. El componente permanece montado como hijo directo del diálogo global de Shell, incluso cuando el panel se oculta; no depende del montaje de UniversoModule. La consola nativa sigue dependiendo del servicio Android y del modelo local disponible. El montaje global está implementado; el reconocimiento real, la recepción de comandos al navegar y la prueba física en Galaxy A05s siguen pendientes. PWA/Web Speech no se equipara a escucha nativa permanente. TTS Preview y la continuidad E2E tampoco están validados. No se certifica LLM generativo instalado localmente.
 
-## 11. QR RESTAURANT — T7 MVP LOCAL
-- [x] MVP local en código: Carta editable, Mesas, Pedidos con estados, Cocina/Caja, QR local y persistencia por dispositivo. Archivos: `qrRestaurant.tsx`, `qrRestaurantCore.ts`, tests y CSS.
-- [x] Eliminado el kicker duplicado “UNIVERSO HBG · T7”; tab “Cocina” completa y grid responsive 2×2 móvil.
-- [x] QR Restaurant como ficha principal Home; chip de QR retirado del footer HBG CORE (contrato v4).
-- [ ] Módulo aislado: no quedar montado/encimado al navegar.
-- [ ] Mantener visible la limitación: pedido se guarda en el dispositivo que lo crea; no existe sync multi-dispositivo/backend.
+## 11. QR RESTAURANT — T7 CONGELADA
 
-**Límite crítico:** no es un POS multi-dispositivo. Un pedido escaneado desde otro teléfono no llega a la caja del restaurante.
+- [x] Se conserva únicamente la especificación funcional en `docs/T7-QR-RESTAURANT-MOBILE.md`.
+- [x] No existe módulo operativo, ruta pública, tarjeta Home, comandos de voz ni generación QR activa en esta rama.
+- [ ] Reabrir T7 requiere decisión expresa del OWNER después de estabilizar y aceptar la base de Universo HBG.
+
+**Estado:** fuera del alcance de esta reconstrucción. No implementar, activar ni validar QR Restaurant durante esta fase.
 
 ## 12. TAREAS T1–T12
 | Tarea | Estado al checkpoint | Evidencia / pendiente |
@@ -155,9 +154,9 @@
 | T4 Terminador/Code Tools | [~] Preservado | Sin cambios en privilegios. |
 | T5 VIBRA/DJ | [~] Parcial | UI/fuentes/decks en código; Auto DJ separado y E2E pendientes. |
 | T6 INSTINTO | [~] Parcial | Quick grid y cabecera en código; QA pendiente. |
-| T7 QR Restaurant | [~] MVP local | Código/tests verifican Carta/Mesas/Pedidos/Cocina y grid móvil; lectura táctil/visual física pendiente. |
+| T7 QR Restaurant | CONGELADA | Solo especificación; implementación operativa reservada para una fase posterior autorizada por OWNER. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
-| T9 Home | [~] Validación local | Perfil/ADN y QR se enrutan desde Home; inspección física pendiente. |
+| T9 Home | [~] Validación local | Perfil/ADN se enrutan desde Home; inspección física pendiente. |
 | T10 QA/APK/publicación | [~] CI/APK/Preview verdes; prueba física pendiente | Suite automatizada 664/664, typecheck, build producción/PWA; CI #53223026929, Android #53223026864, SHA `aad03c5`; Preview READY; capturas y prueba Samsung Galaxy A05s OWNER pendientes. |
 | T11 Legal | [~] Borrador ampliado | Privacidad, términos, almacenamiento, micrófono, licencias, credenciales e incidentes documentados; faltan responsable/contacto, inventario final y revisión jurídica. |
 | T12 Negocio | [~] Propuesta no activada | Modelo, escenarios de precios no aprobados, límite de gasto $0, distribución, soporte, beta, alianzas y crecimiento documentados; validación OWNER pendiente. |
@@ -193,7 +192,7 @@
 - [x] SHA de código `aad03c5dd0009ee751af3a85609af7e93d158c42` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929.
 - [x] APK debug del mismo SHA: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864; artefacto `18433949572`, SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
 - [x] Vercel Preview READY del mismo SHA: https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app; no Production.
-- [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
+- [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres y HBG CORE/voz/Stop/input.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
 - [x] Actualizar esta hoja v9 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
 - [x] CI #53223026929 sobre SHA `aad03c5`: 664/664 pruebas, typecheck, build producción y PWA aprobados.
@@ -223,7 +222,7 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - B2/B3/B4/B5 remain frozen [ ]; do not execute them in this contract.
 - PR #240 stays Draft and unmerged. Await literal OWNER approval: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Versión actual: v9.**
+**Versión actual: v10.**
 
 
 ## 17. FASE 3 — T8/T9 · CHECKPOINT 2027-01-01
@@ -274,3 +273,12 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - Home conserva imágenes dedicadas por módulo. INSTINTO y HBG CORE tienen referencia visual aprobada. Los artes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) son referencias rechazadas; no deben declararse finales ni reutilizarse como dirección visual. Su sustitución queda pendiente de decisión expresa del OWNER.
 - La inspección de código y pruebas estáticas no certifica renderizado real en todos los tamaños. Las capturas visuales, la comprobación de safe areas/barras del sistema y la prueba física en Samsung Galaxy A05s siguen reservadas al OWNER al final.
 - PR #240 permanece Draft, abierta y sin fusionar. No se desplegó Production ni se modificó Neon, Render o HBG Authority.
+
+
+## 19. RECONCILIACIÓN DE ALCANCE — 2027-01-02
+
+- T7 permanece congelada como especificación; la implementación operativa QR detectada en PR #240 fue retirada del alcance activo.
+- Home, Sidebar, Shell, registro de módulos y comandos de voz ya no deben exponer QR Restaurant.
+- El documento T7 vuelve a ser la especificación funcional mínima, sin afirmar que exista un MVP implementado.
+- El workflow Android ya no se dispara automáticamente por push a esta rama. No generar APK hasta aceptación visual expresa del OWNER.
+- El CI del código reconciliado queda pendiente; la evidencia 665/665 de `f13c6932` es histórica y no valida esta revisión.

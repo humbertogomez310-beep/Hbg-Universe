@@ -31,12 +31,10 @@
 - [ ] Push-to-talk: mantener más de 3 segundos, hablar, soltar y verificar transcripción/acción.
 - [ ] Navegar fuera de Auto DJ mientras suena una pista; confirmar continuidad y que solo una sesión controla el audio.
 
-## QR Restaurant (T7)
+## T7 — QR Restaurant
 
-- [ ] Tabs Carta, Mesas, Pedidos y Cocina legibles y sin cortes en móvil.
-- [ ] No aparece kicker duplicado “UNIVERSO HBG · T7”.
-- [ ] Cambiar tabs y navegar fuera/volver; QR Restaurant no se conserva encimado ni queda montado.
-- [ ] La interfaz mantiene visible que los pedidos se guardan en el dispositivo local.
+- T7 permanece congelada como especificación y fuera del alcance de esta reconstrucción.
+- No se ejecutan pruebas de UI, navegación, escaneo ni persistencia QR hasta autorización expresa del OWNER.
 
 ## INSTINTO, HBG CORE y voz
 
@@ -47,13 +45,12 @@
 
 ## Evidencia por SHA — 2027-01-02
 
-- **SHA de código probado:** `aad03c5dd0009ee751af3a85609af7e93d158c42`
-- **CI:** [x] verde · [run #53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929) — 664 pruebas aprobadas, 0 fallidas; typecheck, build producción y PWA aprobados.
-- **Android APK debug:** [x] generado desde el mismo SHA · [run #53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864)
-- **Artefacto:** ID `18433949572` · SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`
+- **Último SHA con CI aprobado antes de esta reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`.
+- **CI previo:** [run #53236156177](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236156177) — 665 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados. No valida los cambios de alcance actuales.
+- **Android:** [run #53236155916](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236155916) generó un APK antes de retirar el disparador automático y antes de esta reconciliación; no es APK de la revisión actual y no constituye aceptación.
 - **Vercel Preview:** [x] READY en el mismo SHA · [abrir Preview](https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app). No es Production. La inspección automatizada no pudo acceder al Preview protegido; no se declaran capturas runtime.
 - **Prueba física:** **pendiente OWNER** en Samsung Galaxy A05s.
-- **Capturas reales Home, VIBRA, AUTO DJ, QR, INSTINTO, Perfil, ADN y HBG CORE:** **pendientes OWNER**.
+- **Capturas reales Home, VIBRA, AUTO DJ, INSTINTO, Perfil, ADN y HBG CORE:** **pendientes OWNER**.
 
 ## Auditoría estática de usabilidad incorporada
 
