@@ -741,7 +741,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
               title="Detener respuesta de HBG Core y locución"
               style={{ minHeight: 38, borderRadius: 19, border: "1px solid var(--neon-pink)", background: "rgba(255,64,129,0.12)", color: "var(--neon-pink)", cursor: "pointer", padding: "0 11px", fontSize: 10, fontWeight: 700 }}
             >
-              ⏹ Stop
+              ⏹️ Stop
             </button>
             <button
               type="button"

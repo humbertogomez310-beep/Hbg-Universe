@@ -49,29 +49,24 @@ test("shared button audit stylesheet is loaded and wraps controls instead of cli
 });
 
 
-test("global voice dock keeps Escucha, Manos Libres and HBG CORE separate and reachable", () => {
+test("global voice dock is a discreet HBG Core launcher with one unified hands-free control", () => {
   assert.match(shell, /className="hbg-global-voice-dock"/);
   assert.match(shell, /data-active-module=\{activeModule\}/);
-  assert.match(shell, /compact onOpenCore/);
-  assert.match(voice, /className="hbg-voice-listen-control"/);
-  assert.match(voice, /className="hbg-voice-handsfree-control"/);
+  assert.match(shell, /<VoiceCommandBar accentColor="#9565ff" compact \/>/);
   assert.match(voice, /className="hbg-voice-core-open"/);
-  assert.match(voice, /className="hbg-voice-more-toggle"/);
-  assert.match(voice, /listenAvailable/);
-  assert.match(voice, /listenControlEnabled = isAndroidApp \|\| listenAvailable/);
-  assert.match(voice, /Manos Libres no está disponible con el reconocedor local/);
-  assert.match(voice, /disabled=\{!isAndroidApp\}/);
+  assert.match(voice, /className="hbg-voice-handsfree-control"/);
+  assert.match(voice, /handleHandsFreeClick/);
+  assert.doesNotMatch(voice, /hbg-voice-listen-control|hbg-voice-more-toggle|🎙 ESCUCHA/);
+  assert.match(voice, /disabled=\{!isAndroidApp && !browserVoice\.supported\}/);
 });
 
-test("global voice dock reserves space and stays above VIBRA and AUTO DJ navigation", () => {
-  assert.match(auditCss, /data-active-module="vibra"/);
-  assert.doesNotMatch(auditCss, /data-active-module="autodj"/);
-  assert.match(auditCss, /bottom: calc\(66px \+ env\(safe-area-inset-bottom/);
-  assert.match(auditCss, /padding-bottom: calc\(136px \+ env\(safe-area-inset-bottom/);
-  assert.match(auditCss, /hbg-vibra-pro\.hbg-auto-dj-standalone[\s\S]*padding-bottom: calc\(82px \+ env\(safe-area-inset-bottom/);
+test("global voice dock reserves space and stays clear of VIBRA navigation", () => {
+  assert.match(auditCss, /data-active-module="vibra"[\s\S]*bottom: calc\(78px \+ env\(safe-area-inset-bottom/);
+  assert.match(auditCss, /hbg-shell \.hbg-main[\s\S]*padding-bottom: calc\(82px \+ env\(safe-area-inset-bottom/);
   assert.match(auditCss, /hbg-voice-console-compact:not\(\.is-expanded\)/);
   assert.match(auditCss, /hbg-voice-console-compact\.is-expanded/);
 });
+
 
 test("system dropdown opens below the complete top bar and HBG CORE leaves a lane for voice controls", () => {
   assert.match(auditCss, /\.hbg-topbar-status\.is-open[\s\S]*top: calc\(100% \+ 6px\)/);

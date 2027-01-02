@@ -24,7 +24,7 @@ test("profile starts with an empty XP bar and records one Universe visit per bro
   installStorage();
   assert.deepEqual(readProfileProgress(), { visits: 0, xp: 0, avatarColor: "#8b5cf6" });
   assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 0, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 100, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 0, avatarColor: "#8b5cf6" });
 });
 
 test("a new browser session records the next Universe visit", () => {

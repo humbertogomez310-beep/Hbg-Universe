@@ -86,7 +86,7 @@ test("VIBRA removes waveform bars and numbered console copy while retaining the 
 });
 
 
-test("Home uses the approved profile baseline, explicit ADN navigation and no invented usage totals", async () => {
+test("Home uses a zero-XP profile baseline, explicit ADN navigation and no invented usage totals", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
   const profileState = await readFile(new URL("../modules/profileState.ts", import.meta.url), "utf8");
@@ -96,7 +96,7 @@ test("Home uses the approved profile baseline, explicit ADN navigation and no in
   assert.match(landing, /onSelect\("dna"\)/);
   assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
   assert.match(profile, /Nivel \{level\.level\} · Explorador/);
-  assert.match(profileState, /xp:\s*1250/);
+  assert.match(profileState, /xp:\s*0/);
   assert.match(profile, /Medallas y logros/);
   assert.match(landing, /Sin novedades aún/);
   assert.match(landing, /Sin datos/);
@@ -121,14 +121,14 @@ test("Home does not present Logs HBG as a destination when no logs screen is imp
 });
 
 
-test("Home shows persisted profile XP and remains the initial application screen", async () => {
+test("Home shows current-level XP progress and remains the initial application screen", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
   const css = await readFile(new URL("./hbg-reference-surgery.css", import.meta.url), "utf8");
   assert.match(landing, /readProfileProgress/);
   assert.match(landing, /profileProgress\.xp\.toLocaleString\("es-MX"\)/);
   assert.match(landing, /role="progressbar"/);
-  assert.match(landing, /aria-valuenow=\{profileProgress\.xp\}/);
+  assert.match(landing, /aria-valuenow=\{profileLevel\.currentXp\}/);
   assert.doesNotMatch(landing, /width:\s*62%|1,250\s*\/\s*2,000 XP/);
   assert.match(shell, /hbgCore\.setModule\("universo"\);\s*return "universo";/);
   assert.match(css, /\.hbg-shell:has\(\.hbg-home-dashboard\) > \.hbg-topbar \{ display:none/);
