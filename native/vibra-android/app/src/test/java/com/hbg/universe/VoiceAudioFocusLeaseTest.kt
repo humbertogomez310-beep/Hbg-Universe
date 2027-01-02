@@ -24,6 +24,26 @@ class VoiceAudioFocusLeaseTest {
         assertEquals(1, abandons)
     }
 
+
+    @Test
+    fun nestedVoiceCaptureAndTtsLeasesKeepFocusUntilBothFinish() {
+        var requests = 0
+        var abandons = 0
+        val lease = VoiceAudioFocusLease(
+            requestFocus = { requests += 1; true },
+            abandonFocus = { abandons += 1 },
+        )
+
+        assertTrue(lease.acquire())
+        assertTrue(lease.acquire())
+        lease.release()
+        assertEquals(1, abandons)
+        lease.release()
+
+        assertEquals(1, requests)
+        assertEquals(1, abandons)
+    }
+
     @Test
     fun deniedFocusDoesNotAbandonAndCanBeRetried() {
         var requests = 0
