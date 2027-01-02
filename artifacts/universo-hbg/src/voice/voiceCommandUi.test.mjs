@@ -213,7 +213,7 @@ test("the global voice console is mounted once by Shell and survives module navi
   const shell = readFileSync(new URL("../ui/Shell.tsx", import.meta.url), "utf8");
   const core = readFileSync(new URL("../modules/universo.tsx", import.meta.url), "utf8");
   assert.ok(shell.includes('import { VoiceCommandBar } from "../voice/VoiceCommandBar";'));
-  assert.ok(shell.includes('<section className="hbg-global-core-dialog"'));
+  assert.ok(shell.includes('<section ref={coreDialogRef} tabIndex={-1} className="hbg-global-core-dialog"'));
   assert.ok(shell.includes('className="hbg-global-voice-dock"'));
   assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" compact onOpenCore='));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
