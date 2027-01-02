@@ -217,7 +217,8 @@ test("Home VIBRA and AUTO DJ use distinct product-led artwork instead of rejecte
   assert.match(landing, /hbg-home-app-art-vibra/);
   assert.match(landing, /hbg-home-app-art-autodj/);
   assert.match(landing, /hbg-dj-metal/);
-  assert.match(landing, /hbg-vibra-glow/);
+  assert.match(landing, /const artworkPrefix = `hbg-${id}`;/);
+  assert.match(landing, /stroke=\{`url\(#\$\{artworkPrefix\}-glow\)`\}/);
   assert.match(dashboard, /\.hbg-home-app-art-vibra/);
   assert.match(dashboard, /\.hbg-home-app-art-autodj/);
   assert.doesNotMatch(landing, /auto-dj-home\.webp|vibra-home\.webp/);
