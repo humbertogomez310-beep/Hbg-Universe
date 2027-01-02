@@ -63,6 +63,26 @@ class VoiceAudioFocusLeaseTest {
         assertEquals(1, abandons)
     }
 
+
+    @Test
+    fun releaseAllAbandonsOnceAndMakesOutstandingReleasesHarmless() {
+        var requests = 0
+        var abandons = 0
+        val lease = VoiceAudioFocusLease(
+            requestFocus = { requests += 1; true },
+            abandonFocus = { abandons += 1 },
+        )
+
+        assertTrue(lease.acquire())
+        assertTrue(lease.acquire())
+        lease.releaseAll()
+        lease.release()
+        lease.releaseAll()
+
+        assertEquals(1, requests)
+        assertEquals(1, abandons)
+    }
+
     @Test
     fun releasedLeaseCanBeAcquiredAgain() {
         var requests = 0
