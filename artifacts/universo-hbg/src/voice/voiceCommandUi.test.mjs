@@ -13,7 +13,7 @@ test("voice errors are identified without misclassifying successful responses", 
 
 test("web wake filter, ten-second session ducking and voice mode are wired without replacing native Android", () => {
  const source=readFileSync(new URL("./VoiceCommandBar.tsx",import.meta.url),"utf8");
- assert.match(source,/shouldAcceptBrowserVoiceResult/); assert.match(source,/voiceMode/); assert.match(source,/browserButtonCommandRef\.current = true/); assert.match(source,/10_000/); assert.match(source,/wakeSessionActiveRef/); assert.doesNotMatch(source,/releaseDuck\(\); }, 2_000/); assert.match(source,/if \(isAndroidApp && voiceSessionActive\)/); assert.match(source,/startVoiceWake/);
+ assert.match(source,/shouldAcceptBrowserVoiceResult/); assert.match(source,/voiceMode/); assert.match(source,/browserButtonCommandRef\.current = true/); assert.match(source,/10_000/); assert.match(source,/wakeSessionActiveRef/); assert.doesNotMatch(source,/releaseDuck\(\); }, 2_000/); assert.match(source,/if \(voiceSessionActive\) ensureVoiceAudioSession\(\)/); assert.match(source,/startVoiceWake/);
 });
 test("voice console is integrated, persistent, and hands-free messages need no manual dismissal", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
