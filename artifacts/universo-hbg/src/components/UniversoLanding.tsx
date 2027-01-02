@@ -8,10 +8,10 @@ function HomeAppArtwork({ id }: { id: string }) {
   if (id === "vibra" || id === "music") {
     return <span className="hbg-home-app-art hbg-home-app-art-vibra" aria-hidden="true">
       <svg viewBox="0 0 240 140" focusable="false">
-        <defs><linearGradient id="hbg-vibra-glow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e879f9"/><stop offset=".55" stopColor="#8b5cf6"/><stop offset="1" stopColor="#22d3ee"/></linearGradient><radialGradient id="hbg-vinyl-sheen"><stop stopColor="#1b1740"/><stop offset=".68" stopColor="#080d20"/><stop offset="1" stopColor="#27345c"/></radialGradient></defs>
-        <circle cx="151" cy="68" r="54" fill="url(#hbg-vinyl-sheen)" stroke="#49c8ef" strokeOpacity=".65" strokeWidth="2"/>
+        <defs><linearGradient id={`${artworkPrefix}-glow`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e879f9"/><stop offset=".55" stopColor="#8b5cf6"/><stop offset="1" stopColor="#22d3ee"/></linearGradient><radialGradient id={`${artworkPrefix}-vinyl-sheen`}><stop stopColor="#1b1740"/><stop offset=".68" stopColor="#080d20"/><stop offset="1" stopColor="#27345c"/></radialGradient></defs>
+        <circle cx="151" cy="68" r="54" fill={`url(#${artworkPrefix}-vinyl-sheen)`} stroke="#49c8ef" strokeOpacity=".65" strokeWidth="2"/>
         {Array.from({length:8},(_,i)=><circle key={i} cx="151" cy="68" r={17+i*4.4} fill="none" stroke="#8b91d8" strokeOpacity=".24" strokeWidth="1"/>)}
-        <circle cx="151" cy="68" r="8" fill="#d8b4fe"/><rect x="27" y="18" width="112" height="104" rx="13" fill="#11122f" stroke="url(#hbg-vibra-glow)" strokeWidth="2.5"/>
+        <circle cx="151" cy="68" r="8" fill="#d8b4fe"/><rect x="27" y="18" width="112" height="104" rx="13" fill="#11122f" stroke={`url(#${artworkPrefix}-glow)`} strokeWidth="2.5"/>
         <path d="M83 39v46a13 13 0 1 1-7-11V49l35-8v34a13 13 0 1 1-7-11V34Z" fill="none" stroke="url(#hbg-vibra-glow)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
         <path d="M16 112 Q44 92 68 112 T120 112 T172 112 T224 112" fill="none" stroke="#22d3ee" strokeOpacity=".7" strokeWidth="2"/>
       </svg>
