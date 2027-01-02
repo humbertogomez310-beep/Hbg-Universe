@@ -328,27 +328,6 @@ test("VIBRA motion honors visibility and reduced motion with clean circular cove
  assert.match(vibraStyles,/nav\[aria-label="Navegación principal de VIBRA"\]\{[^}]*width:100%/s);
  assert.match(vibraStyles,/border-left:0!important;border-right:0!important/);
 });
-test("Home v4 QR card and label remove the footer chip", () => {
- const landing=readFileSync(new URL("../components/UniversoLanding.tsx",import.meta.url),"utf8");
- const homeStyles=readFileSync(new URL("../styles/owner-clean-ui.css",import.meta.url),"utf8");
-  const dashboardStyles=readFileSync(new URL("../styles/hbg-home-dashboard.css",import.meta.url),"utf8");
- assert.match(landing,/id: "restaurant", title: "QR RESTAURANT"/);
-  assert.match(landing,/hbg-home-app-image/);
-  assert.match(landing,/hbg-apps/);
- assert.match(landing,/Lobo Nocturno/);
- assert.match(landing,/Explorador HBG/);
- assert.doesNotMatch(landing,/hbg-home-restaurant-link/);
-  assert.match(dashboardStyles,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(homeStyles,/hbg-home-app-restaurant/);
- assert.match(homeStyles,/min-width:44px!important;min-height:44px!important/);
-});
-test("QR Cocina tab is complete and mobile tab grid is two by two", () => {
- const qrSource=readFileSync(new URL("./qrRestaurant.tsx",import.meta.url),"utf8");
- const qrStyles=readFileSync(new URL("../styles/qr-restaurant.css",import.meta.url),"utf8");
- assert.match(qrSource,/\["kitchen","Cocina"\]/);
- assert.match(qrStyles,/@media\(max-width:720px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-});
-
 test("VIBRA EQ Pro includes the ten requested bands, vertical sliders, presets and saved effects", () => {
  for (const band of ["31Hz","62Hz","125Hz","250Hz","500Hz","1kHz","2kHz","4kHz","8kHz","16kHz"]) assert.ok(source.includes(band), "band " + band);
  for (const preset of ["Custom","Normal","Clásico","Dance","Rock","Pop","Jazz","Bass","Vocal","Flat"]) assert.ok(source.includes(preset), "preset " + preset);

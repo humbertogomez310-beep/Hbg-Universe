@@ -63,7 +63,7 @@ Public AI navigation remains restricted to `universo`, `instinto`, and `vibra`. 
 | VIBRA PRO | Audio, playback, library, playlists and DJ runtime | Owns music execution. AUTO DJ continues to reuse the VIBRA runtime. |
 | INSTINTO | Creative content and learning profile | Preserve its local project/content store; share only explicit, approved learning context. |
 | TERMINADOR | OWNER administration/development and its local memory | Keep OWNER-only operations and memory isolated; no automatic exposure to public AI tools. |
-| QR RESTAURANT | Restaurant workflow and local MVP data | No claim of server-backed or multi-device coordination until separately implemented and tested. |
+| T7 QR RESTAURANT | Frozen specification only; no active module or runtime data flow | Reopen only after base acceptance and explicit OWNER approval. |
 | Android bridge | OS permissions and native device functions | Native permission/consent checks remain execution boundaries. |
 
 Current memory stores are not interchangeable:
@@ -97,7 +97,7 @@ This is source-level handler inventory evidence. It does not prove every handler
 
 ## 8. Phase 2 implementation and verification — 2027-01-02
 
-The bounded client-orchestration work is complete and verified on the exact code SHA `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+The bounded client-orchestration implementation slice was previously verified on `aad03c5dd0009ee751af3a85609af7e93d158c42`; subsequent changes and scope reconciliation require revalidation at the current HEAD.
 
 - [x] Exact-SHA CI, typecheck, production build and static PWA build.
 - [x] Capability inventory and single-owner enforcement; all exposed actions carry contract version 1.
@@ -105,11 +105,11 @@ The bounded client-orchestration work is complete and verified on the exact code
 - [x] AI tool catalog and runtime dispatch/confirmation tests remain aligned; `music.scanLibrary` is explicitly excluded from model tool discovery.
 - [x] Voice/Terminador action translation, cancellation propagation, bounded timeout, partial-result and no-auto-retry behavior are tested.
 - [x] HBG CORE, INSTINTO, TERMINADOR, VIBRA/AUTO DJ memory ownership and allowed persistent context bridge are documented; stores are not merged.
-- [x] QR, Profile, ADN and navigation-only modules are explicitly documented as UI/navigation owners, not invented AI action handlers.
+- [x] Profile, ADN and navigation-only modules are explicitly documented as UI/navigation owners, not invented AI action handlers. T7 remains specification-only and frozen.
 - [x] Mediator role is explicit: current `/api/core/chat` and INSTINTO remote songwriter endpoints remain separate; no extra client-side routing or authority widening.
 - [x] Exact SHA Android device-capability tests and debug APK packaging.
 
-## 9. Phase 2 exit criteria — CLOSED for bounded client orchestration
+## 9. Phase 2 exit criteria — prior bounded slice; current HEAD revalidation pending
 
 - [x] Every exposed action has one declared owner, contract version and handler; internal-only action exclusions are documented.
 - [x] Tool discovery schemas and runtime validation/confirmation are covered by tests.
@@ -128,10 +128,11 @@ The bounded client-orchestration work is complete and verified on the exact code
 
 ## 10. Exact-SHA validation checkpoint — 2027-01-02
 
-- **Code SHA:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
-- **HBG Universe CI:** [run #53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929), completed/success. Application suite: 664 passed, 0 failed; typecheck, production build and PWA build succeeded.
-- **Android APK:** [run #53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864), completed/success; debug artifact ID `18433949572`; SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
-- **Vercel Preview:** READY on the same SHA: `https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app`. No Production deployment. The preview is protected from the available inspection browser; no visual screenshot is claimed.
+- **Último CI previo a la reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`, run #53236156177, 665/665; no valida el código actual.
+- **APK histórico:** run #53236155916 sobre `f13c6932`; generado antes de bloquear el disparador automático y antes de retirar T7. No es artefacto de la revisión actual.
+- **CI de reconciliación:** run #53243658485 falló en tres pruebas obsoletas que todavía exigían la tarjeta, componente y comando QR retirados. Typecheck/build fueron omitidos por el fallo temprano; deben reejecutarse tras corregir esos tests.
+- **Android:** el workflow ya no se dispara por push a esta rama; no generar APK hasta aceptación visual OWNER.
+- **Preview:** el Preview conocido pertenece a un SHA anterior y está protegido para el navegador disponible; no se afirma screenshot review ni QA runtime.
 - **PR #240:** remains Draft/open/unmerged. No Neon, Render, HBG Authority or production mutation.
 
 ## 11. Capability contracts, ownership and diagnostics — 2027-01-02
@@ -140,7 +141,7 @@ The bounded client-orchestration work is complete and verified on the exact code
 - The capability registry rejects a second module owner for an existing action and rejects silent contract-version changes. Same-owner metadata overrides remain reversible for controlled registration lifecycle.
 - `HBGCore.getActionDiagnostic(action)` is observational only. It distinguishes `unknown-action`, `capability-not-found`, `capability-disabled`, `handler-not-mounted`, `handler-without-capability` (internal handler not exposed as a public capability), and `ready`. It does not authorize execution.
 - The existing 21-action inventory remains: VIBRA owns 16 handlers (including local-only `music.scanLibrary`); INSTINTO owns 4 creative handlers; Shell owns public navigation. `music.scanLibrary` remains intentionally excluded from model tool discovery.
-- AUTO DJ reuses VIBRA's music runtime and does not register a competing action owner. QR Restaurant, Profile and ADN Digital are navigation/UI modules in this phase, not exposed AI action owners. Do not invent handlers for UI-only capabilities. TERMINADOR remains OWNER-gated and outside public AI navigation.
+- AUTO DJ reuses VIBRA's music runtime and does not register a competing action owner. Profile and ADN Digital are navigation/UI modules in this phase, not exposed AI action owners. T7 QR Restaurant remains specification-only and frozen; it is not registered as an application. Do not invent handlers for UI-only capabilities. TERMINADOR remains OWNER-gated and outside public AI navigation.
 
 ## 12. Memory and context ownership map
 
@@ -148,7 +149,7 @@ The bounded client-orchestration work is complete and verified on the exact code
 - **INSTINTO:** owns creative content and its IndexedDB persistence. The selected learning profile is the explicit persistent learning-data bridge into HBG CORE, under `hbg.learning.shared.profile.v1`; this does not merge INSTINTO's project/content database.
 - **TERMINADOR:** owns a separate local memory store (`hbg_terminador_memory_v1`) with independent validation and backup format. It is not automatically exposed to general HBG CORE or public AI tools.
 - **VIBRA/AUTO DJ:** own the music library and playback settings in their existing IndexedDB/local-storage stores. HBG CORE receives limited live context (current track, playback state, mood) for coordination; it does not own the library.
-- **QR RESTAURANT:** current MVP data remains local to the browser/device; no server-backed multi-device order flow is claimed.
+- **T7 QR RESTAURANT:** specification only; no operational module or local data flow is active in this reconstruction.
 
 ## 13. Cancellation, timeout, retry and partial-result contract
 
@@ -166,7 +167,7 @@ No additional Mediator routing is required for the current bounded client orches
 
 ## 15. Mobile usability source audit — 2027-01-02
 
-- Mobile primary buttons, module buttons, Home/Shell navigation controls, profile controls, VIBRA sub-navigation and QR controls now enforce 44px minimum touch height.
+- Mobile primary buttons, module buttons, Home/Shell navigation controls, profile controls and VIBRA sub-navigation enforce 44px minimum touch height.
 - Text inputs/selects using the shared `.hbg-input` contract enforce 44px minimum height; textareas enforce 88px.
 - Android MainActivity explicitly uses light status/navigation icons over the dark HBG system bars while retaining edge-to-edge inset handling.
 - HBG CORE dialog, OwnerGate, Home settings, Shell tools and PWA install instructions now have explicit dismissal/focus behavior and static regression checks.

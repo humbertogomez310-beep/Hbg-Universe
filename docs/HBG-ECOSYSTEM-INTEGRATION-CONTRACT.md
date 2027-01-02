@@ -69,7 +69,7 @@ The current server Mediator recognizes a bounded set of operations: `core.chat`,
 | VIBRA PRO | Audio playback, local library, music controls and DJ behavior | Keep one playback/runtime owner; AUTO DJ must reuse the approved VIBRA audio runtime. |
 | INSTINTO | Creative projects, lyrics, drafts and learning profile | Preserve its own creative workflow; expose only explicit actions. |
 | AUTO DJ | DJ experience using shared VIBRA audio/library infrastructure | Do not create a second player or independent library. |
-| QR Restaurant | Restaurant workflow and local MVP state | Do not claim multi-device operation until server persistence and client-to-restaurant delivery are implemented and tested. |
+| T7 QR Restaurant | Specification only; implementation frozen and no active module | Reopen only after base acceptance and explicit OWNER approval. |
 | TERMINADOR IA | OWNER administration and development workflows | Remains OWNER-only; use Authority proposals, grants, guards and audit. |
 | Android bridge | Native OS capabilities such as MediaStore, speech and TTS | Native permissions and platform limits remain authoritative. |
 
@@ -132,7 +132,7 @@ Before an action is considered integrated, its specification must identify:
 | Mediator coverage | Limited to three server operations; not a universal module dispatcher | Trace client call sites and define safe operation ownership before expansion. |
 | Capability/handler parity | Static catalog and mounted handlers are separate registries | Add a parity inventory; distinguish intentional private actions from accidental omissions. |
 | Memory fragmentation | Separate stores/namespaces exist | Map all readers/writers and data classifications before proposing consolidation. |
-| QR Restaurant | Local MVP; no verified multi-device backend flow | Defer implementation to Phase 3 after architecture and cost/security review. |
+| T7 QR Restaurant | Specification only; no operational MVP | Keep frozen until the base Universe is stabilized and OWNER explicitly reopens it. |
 | Terminador services | Several UI/service areas remain non-operational or intentionally blocked | Map each route to a real service and retain default-deny for unsafe execution. |
 | Rate limits | Some counters are process-local | Record multi-instance limitation; do not add paid/shared infrastructure under the $0 constraint. |
 | Runtime assurance | Static review and unit tests do not prove production/device behavior | Require disposable test DB, CI evidence, and separate physical-device acceptance. |

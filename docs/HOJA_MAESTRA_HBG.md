@@ -215,7 +215,7 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - [x] BASS uses a low-shelf filter in Web Audio. [~] Virtualizer value is local persistence only; no dedicated spatial processor currently.
 - [x] Manos libres shows existing VoiceCommandBar in the player with Escucha/Stop controls; mic activation remains an explicit action.
 - [x] Modo Radio on player toggles shuffle and repeat-all over existing playback queue. Does not create independent Auto DJ or shared library.
-- [x] Home topbar: gear placed first; avatar and “Lobo Nocturno / Explorador HBG” kept as a grouped block. QR Restaurant module card is retained from v4.
+- [x] Home topbar: gear placed first; avatar and “Lobo Nocturno / Explorador HBG” kept as a grouped block. QR Restaurant module card retained from v4 (historical note; superseded by the T7 freeze recorded in v10).
 - [~] HBG CORE v4 input/cabecera code remains 58px and [←] HBG CORE; visual capture unavailable in this execution.
 - [DESCARTADO — externo Vercel Preview Toolbar] Circle black floating item is external Preview toolbar, not HBG.
 - [ ] CI green and APK debug artifact for final v5 SHA. Runtime captures for Home, player, EQ, Core and touch E2E remain pending.

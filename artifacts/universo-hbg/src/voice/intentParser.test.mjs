@@ -21,7 +21,6 @@ test("HBG LINGUA recognizes natural navigation aliases for public applications",
     ["muéstrame Auto DJ", "autodj"],
     ["abre mi perfil", "profile"],
     ["abre ADN Digital", "dna"],
-    ["abre QR Restaurant", "restaurant"],
     ["quiero abrir el panel principal", "universo"],
     ["abre el centro de control", "universo"],
   ];
