@@ -167,20 +167,20 @@ test("HBG Core is a single global assistant mounted by Shell, not duplicated ins
  });
 
 test("Global HBG Core exposes one unified hands-free control independently of VIBRA", () => {
-   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-   const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
-   assert.match(voice, /Mantiene HBG Core atento/);
-   assert.match(voice, /MANOS LIBRES · APAGAR/);
-   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
-   assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control/);
-   assert.match(voice, /startVoiceCommandOnce/);
-   assert.match(voice, /cancelVoiceCommandOnce/);
-   assert.match(voice, /handleListenClick/);
-   assert.match(voice, /handleHandsFreeClick/);
-   assert.match(voice, /setCompactExpanded\(false\); setCommandsOpen\(false\); onOpenCore\(\)/);
-   assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
- });
-
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const vibra = readFileSync(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
+  assert.match(voice, /Mantiene HBG Core atento/);
+  assert.match(voice, /MANOS LIBRES · APAGAR/);
+  assert.match(voice, /MANOS LIBRES · ACTIVAR/);
+  assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control|handleListenClick/);
+  assert.match(voice, /handleHandsFreeClick/);
+  assert.match(voice, /browserVoice\\.start\\(\\)/);
+  assert.match(voice, /browserVoice\\.cancel\\(\\)/);
+  assert.match(voice, /startVoiceWake/);
+  assert.match(voice, /setCompactExpanded\\(\\(open\\) => !open\\)/);
+  assert.match(voice, /hbg-core-home\\.webp/);
+  assert.doesNotMatch(vibra, /Manos Libres · Voz ON\\/OFF|VoiceCommandBar/);
+});
 
 test("microphone capture attenuates music only and never starts pause/restore audio lifecycle", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
@@ -215,7 +215,7 @@ test("the global voice console is mounted once by Shell and survives module navi
   assert.ok(shell.includes('import { VoiceCommandBar } from "../voice/VoiceCommandBar";'));
   assert.ok(shell.includes('<section ref={coreDialogRef} tabIndex={-1} className="hbg-global-core-dialog"'));
   assert.ok(shell.includes('className="hbg-global-voice-dock"'));
-  assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" compact onOpenCore='));
+  assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" compact />'));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
   const dialogClassIndex = shell.indexOf('className="hbg-global-core-dialog"');
   const overlayStart = shell.lastIndexOf("<section", dialogClassIndex);
@@ -229,7 +229,7 @@ test("the global voice console is mounted once by Shell and survives module navi
 });
 
 
-test("HBG Core exposes one unified hands-free control and removes the separate one-shot Escucha button", () => {
+test("HBG Core uses one unified hands-free control and removes the separate one-shot Escucha button", () => {
   const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   const bridge = readFileSync(new URL("../modules/androidMediaStoreBridge.ts", import.meta.url), "utf8");
   const service = readFileSync(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/VoiceWakeService.kt", import.meta.url), "utf8");
@@ -237,11 +237,7 @@ test("HBG Core exposes one unified hands-free control and removes the separate o
   assert.doesNotMatch(voice, /🎙 ESCUCHA|hbg-voice-listen-control|handleListenClick/);
   assert.match(voice, /MANOS LIBRES · ACTIVAR/);
   assert.match(voice, /setVoiceMode\\("always"\\)/);
-  assert.match(bridge, /startVoiceCommandOnce\?\(\): boolean/);
-  assert.match(bridge, /cancelVoiceCommandOnce\?\(\): boolean/);
-  assert.match(service, /ACTION_COMMAND_ONCE/);
-  assert.match(service, /ACTION_CANCEL_COMMAND_ONCE/);
-  assert.match(service, /listening-command-once/);
-  assert.match(activity, /startVoiceCommandOnce\(\): Boolean/);
-  assert.match(activity, /cancelVoiceCommandOnce\(\): Boolean/);
+  assert.match(bridge, /startVoiceWake/);
+  assert.match(service, /ACTION_START/);
+  assert.match(activity, /startVoiceWake/);
 });
