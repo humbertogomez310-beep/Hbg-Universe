@@ -7,7 +7,6 @@ import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { useLogoGesture } from "./useLogoGesture";
 import { UniversoLanding } from "../components/UniversoLanding";
 import { PWAInstallButton } from "../components/PWAInstallButton";
-import { recordUniverseVisit } from "../modules/profileState";
 import { VoiceCommandBar } from "../voice/VoiceCommandBar";
 
 // Cada aplicación se descarga solo cuando el usuario la abre y se desmonta al cambiar de módulo.
@@ -227,10 +226,6 @@ export function Shell() {
 
   useEffect(() => hbgConnectivity.start(), []);
 
-  useEffect(() => {
-    try { recordUniverseVisit(); }
-    catch (error) { console.warn("[HBG] No se pudo registrar la visita al Universo:", error); }
-  }, []);
 
   useEffect(() => {
     if (!showHeaderTools) return;

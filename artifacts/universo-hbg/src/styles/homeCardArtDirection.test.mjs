@@ -26,9 +26,11 @@ test("Home module cards use restrained premium surfaces and mobile layouts", () 
   assert.match(styles, /hbg-home-app-vibra/);
 });
 
-test("HBG Core and QR Restaurant retain distinct cards at the end of the aligned grid", () => {
+test("HBG Core and ADN Digital remain reachable from Home while frozen T7 stays absent", () => {
   assert.match(landing, /id: "core", title: "HBG CORE"/);
-  assert.match(landing, /id: "restaurant", title: "QR RESTAURANT"/);
+  assert.match(landing, /hbg-home-adn-link/);
+  assert.match(landing, /onSelect\("dna"\)/);
+  assert.doesNotMatch(landing, /id: "restaurant"|QR RESTAURANT/);
   assert.match(styles, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
 
@@ -39,7 +41,9 @@ test("Home card artwork rules target the actual image wrapper and scale down res
   assert.match(styles, /\.hbg-home-app-image\{[\s\S]*?object-fit:cover/);
   assert.match(styles, /@media\(max-width:650px\)\{\.hbg-home-app-image-wrap\{height:112px/);
   assert.match(styles, /@media\(max-width:390px\)\{\.hbg-home-app-image-wrap\{height:105px/);
-  assert.doesNotMatch(landing, /hbg-home-app-art/);
+  assert.match(landing, /hbg-home-app-art-vibra/);
+  assert.match(landing, /hbg-home-app-art-autodj/);
+  assert.doesNotMatch(landing, /qr-restaurant/);
 });
 
 test("Home quick settings menu dismisses on outside pointer and Escape", () => {

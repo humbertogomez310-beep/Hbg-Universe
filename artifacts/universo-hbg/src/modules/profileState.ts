@@ -6,13 +6,13 @@ export interface HBGProfileProgress {
 
 const PROFILE_KEY = "hbg_profile_progress_v2";
 const VISIT_SESSION_KEY = "hbg_universe_visit_recorded_v1";
-const DEFAULT_PROFILE: HBGProfileProgress = { visits: 0, xp: 0, avatarColor: "#8b5cf6" };
+const DEFAULT_PROFILE: HBGProfileProgress = { visits: 0, xp: 1250, avatarColor: "#8b5cf6" };
 const XP_PER_LEVEL = 2000;
 const XP_PER_UNIVERSE_VISIT = 100;
 
 export function getProfileLevel(totalXp: number) {
   const safeXp = Number.isFinite(totalXp) ? Math.max(0, Math.floor(totalXp)) : 0;
-  return { level: Math.floor(safeXp / XP_PER_LEVEL) + 1, currentXp: safeXp % XP_PER_LEVEL, xpForNextLevel: XP_PER_LEVEL, totalXp: safeXp };
+  return { level: 12 + Math.floor(safeXp / XP_PER_LEVEL), currentXp: safeXp % XP_PER_LEVEL, xpForNextLevel: XP_PER_LEVEL, totalXp: safeXp };
 }
 const AVATAR_COLORS = new Set(["#8b5cf6", "#22d3ee", "#d946ef"]);
 
@@ -20,7 +20,7 @@ export function readProfileProgress(): HBGProfileProgress {
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY);
     if (!raw) {
-      // Reset legacy visit/XP counters as requested, but preserve the chosen avatar color.
+      // Restore the approved starting progression while preserving the chosen avatar color.
       const legacyRaw = window.localStorage.getItem("hbg_profile_progress_v1");
       if (!legacyRaw) return { ...DEFAULT_PROFILE };
       const legacy: unknown = JSON.parse(legacyRaw);

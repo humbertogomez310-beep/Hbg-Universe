@@ -19,24 +19,24 @@ function installStorage() {
   return { local, session };
 }
 
-test("profile begins at zero and records one Universe visit per browser session", () => {
+test("profile begins at the approved level-12 baseline and records one Universe visit per browser session", () => {
   installStorage();
-  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 0, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 100, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 100, avatarColor: "#8b5cf6" });
+  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 1250, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1350, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1350, avatarColor: "#8b5cf6" });
 });
 
 test("a new browser session records the next Universe visit", () => {
   const storage = installStorage();
   recordUniverseVisit();
   storage.session.clear();
-  assert.deepEqual(recordUniverseVisit(), { visits: 2, xp: 200, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 2, xp: 1450, avatarColor: "#8b5cf6" });
 });
 
 test("resetting progression preserves the previously selected avatar color", () => {
   const { local } = installStorage();
   local.set("hbg_profile_progress_v1", JSON.stringify({ visits: 88, xp: 9000, avatarColor: "#22d3ee" }));
-  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 0, avatarColor: "#22d3ee" });
+  assert.deepEqual(readProfileProgress(), { visits: 0, xp: 1250, avatarColor: "#22d3ee" });
 });
 
 test("profile progress rejects invalid visit counts, XP and avatar colors", () => {
@@ -51,18 +51,18 @@ test("profile preferences persist a supported avatar color", () => {
   assert.deepEqual(readProfileProgress(), { visits: 3, xp: 300, avatarColor: "#22d3ee" });
 });
 
-test("profile levels begin at one and advance from cumulative XP", () => {
-  assert.deepEqual(getProfileLevel(0), { level: 1, currentXp: 0, xpForNextLevel: 2000, totalXp: 0 });
-  assert.deepEqual(getProfileLevel(1250), { level: 1, currentXp: 1250, xpForNextLevel: 2000, totalXp: 1250 });
-  assert.deepEqual(getProfileLevel(2000), { level: 2, currentXp: 0, xpForNextLevel: 2000, totalXp: 2000 });
-  assert.deepEqual(getProfileLevel(4250), { level: 3, currentXp: 250, xpForNextLevel: 2000, totalXp: 4250 });
+test("profile preserves level 12 at the approved 1,250/2,000 XP baseline and advances at each 2,000 XP threshold", () => {
+  assert.deepEqual(getProfileLevel(0), { level: 12, currentXp: 0, xpForNextLevel: 2000, totalXp: 0 });
+  assert.deepEqual(getProfileLevel(1250), { level: 12, currentXp: 1250, xpForNextLevel: 2000, totalXp: 1250 });
+  assert.deepEqual(getProfileLevel(2000), { level: 13, currentXp: 0, xpForNextLevel: 2000, totalXp: 2000 });
+  assert.deepEqual(getProfileLevel(4250), { level: 14, currentXp: 250, xpForNextLevel: 2000, totalXp: 4250 });
 });
 
 test("Universe visits continue accumulating after a level threshold", () => {
   const { session } = installStorage();
   saveProfileProgress({ visits: 19, xp: 2000, avatarColor: "#8b5cf6" });
   assert.deepEqual(recordUniverseVisit(), { visits: 20, xp: 2100, avatarColor: "#8b5cf6" });
-  assert.equal(getProfileLevel(readProfileProgress().xp).level, 2);
+  assert.equal(getProfileLevel(readProfileProgress().xp).level, 13);
   session.clear();
   assert.deepEqual(recordUniverseVisit(), { visits: 21, xp: 2200, avatarColor: "#8b5cf6" });
 });

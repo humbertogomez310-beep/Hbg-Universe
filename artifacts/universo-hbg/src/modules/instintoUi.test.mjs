@@ -8,6 +8,7 @@ test("INSTINTO exposes all eight creative screens in its navigation and view con
  const ids=["inicio","bloc","letras","inteligencia","ideas","proyectos","exportar","universo"];
  for(const id of ids){assert.match(source,new RegExp('id: "'+id+'"'));assert.match(source,new RegExp('view === "'+id+'"'));}
  assert.match(source,/aria-label="Pantallas de INSTINTO"/);
+ assert.match(source,/id: "letras", label: "Creativo"/);
 });
 test("INSTINTO uses the shared global assistant instead of mounting duplicate voice controls",()=>{
   const source=readFileSync(new URL("./instinto.tsx",import.meta.url),"utf8");

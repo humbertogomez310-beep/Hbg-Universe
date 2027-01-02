@@ -758,7 +758,7 @@ export function InstintoModule() {
   const ideaOfDay = [...notes].filter((note) => !note.deleted && note.category === "ideas").sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
 
   const NAV_ITEMS: { id: ViewMode; label: string }[] = [
-    { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Letras" },
+    { id: "inicio", label: "Inicio" }, { id: "bloc", label: "Notas" }, { id: "letras", label: "Creativo" },
     { id: "inteligencia", label: "Inteligencia" },
     { id: "ideas", label: "Ideas" }, { id: "proyectos", label: "Proyectos" }, { id: "exportar", label: "Exportar" },
     { id: "universo", label: "Universo HBG" },

@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { useHBGConnectivity } from "../hooks/useHBGConnectivity";
 import { type ModuleId } from "../core/hbgCore";
 import { hbgCore } from "../core/hbgCore";
-import { getProfileLevel, readProfileProgress } from "../modules/profileState";
+import { getProfileLevel, recordUniverseVisit, readProfileProgress } from "../modules/profileState";
 
 function HomeAppArtwork({ id }: { id: string }) {
   const artworkPrefix = `hbg-${id}`;
@@ -42,7 +42,10 @@ interface UniversoLandingProps {
 
 export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) {
   const connectivity = useHBGConnectivity();
-  const [profileProgress] = useState(readProfileProgress);
+  const [profileProgress] = useState(() => {
+    try { return recordUniverseVisit(); }
+    catch { return readProfileProgress(); }
+  });
   const profileLevel = getProfileLevel(profileProgress.xp);
   const [showHomeSettings, setShowHomeSettings] = useState(false);
   const homeSettingsMenuRef = useRef<HTMLDivElement | null>(null);
@@ -158,7 +161,7 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
         </section>
 
         <section className="hbg-home-info-grid">
-          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>✧</span> ADN HBG</h2><div className="hbg-home-dna-rows"><p><i>◇</i><span><b>IDENTIDAD</b><small>Construye tu propio camino.</small></span></p><p><i>⌘</i><span><b>CREATIVIDAD</b><small>Convierte ideas en proyectos.</small></span></p><p><i>↗</i><span><b>EVOLUCIÓN</b><small>Aprende y avanza con cada paso.</small></span></p></div></article>
+          <article className="hbg-home-info-card hbg-home-adn" id="hbg-dna"><h2><span>✧</span> ADN HBG</h2><div className="hbg-home-dna-rows"><p><i>◇</i><span><b>IDENTIDAD</b><small>Construye tu propio camino.</small></span></p><p><i>⌘</i><span><b>CREATIVIDAD</b><small>Convierte ideas en proyectos.</small></span></p><p><i>↗</i><span><b>EVOLUCIÓN</b><small>Aprende y avanza con cada paso.</small></span></p></div><button type="button" className="hbg-home-adn-link" onClick={() => onSelect("dna")}>Ver ADN Digital →</button></article>
           <article className="hbg-home-info-card" id="hbg-achievements"><h2><span>✧</span> LOGROS RECIENTES</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
           <article className="hbg-home-info-card" id="hbg-news"><h2><span>◈</span> NOVEDADES</h2><p className="hbg-home-empty-state">Sin novedades aún</p></article>
           <article className="hbg-home-info-card" id="hbg-community"><h2><span>◉</span> ESTADÍSTICAS</h2><p className="hbg-home-empty-state">Sin datos aún</p></article>
