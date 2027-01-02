@@ -21,7 +21,7 @@ export interface VoiceInteractionAudioState {
 
 /** Only a confirmed wake acknowledgement or active command ducks music. Session standby never does. */
 export function shouldDuckForVoiceInteraction(state: VoiceInteractionAudioState): boolean {
-  return state.wakePending || state.processing;
+  return state.wakePending || state.processing || (state.browserWakeArmed && state.browserListening);
 }
 
 const outputs = new Map<string, AudioDuckingTarget>();
