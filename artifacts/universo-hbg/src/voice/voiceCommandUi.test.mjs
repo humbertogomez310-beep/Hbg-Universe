@@ -217,7 +217,8 @@ test("the global voice console is mounted once by Shell and survives module navi
   assert.ok(shell.includes('className="hbg-global-voice-dock"'));
   assert.ok(shell.includes('<VoiceCommandBar accentColor="#9565ff" compact onOpenCore='));
   assert.equal((shell.match(/<VoiceCommandBar /g) ?? []).length, 1);
-  const overlayStart = shell.indexOf('<section className="hbg-global-core-dialog"');
+  const dialogClassIndex = shell.indexOf('className="hbg-global-core-dialog"');
+  const overlayStart = shell.lastIndexOf("<section", dialogClassIndex);
   const overlayEnd = shell.indexOf('</section>', overlayStart);
   assert.ok(overlayStart >= 0 && overlayEnd > overlayStart);
   assert.doesNotMatch(shell.slice(overlayStart, overlayEnd), /VoiceCommandBar/);
