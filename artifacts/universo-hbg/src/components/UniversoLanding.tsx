@@ -5,6 +5,7 @@ import { hbgCore } from "../core/hbgCore";
 import { getProfileLevel, readProfileProgress } from "../modules/profileState";
 
 function HomeAppArtwork({ id }: { id: string }) {
+  const artworkPrefix = `hbg-${id}`;
   if (id === "vibra" || id === "music") {
     return <span className="hbg-home-app-art hbg-home-app-art-vibra" aria-hidden="true">
       <svg viewBox="0 0 240 140" focusable="false">
@@ -12,7 +13,7 @@ function HomeAppArtwork({ id }: { id: string }) {
         <circle cx="151" cy="68" r="54" fill={`url(#${artworkPrefix}-vinyl-sheen)`} stroke="#49c8ef" strokeOpacity=".65" strokeWidth="2"/>
         {Array.from({length:8},(_,i)=><circle key={i} cx="151" cy="68" r={17+i*4.4} fill="none" stroke="#8b91d8" strokeOpacity=".24" strokeWidth="1"/>)}
         <circle cx="151" cy="68" r="8" fill="#d8b4fe"/><rect x="27" y="18" width="112" height="104" rx="13" fill="#11122f" stroke={`url(#${artworkPrefix}-glow)`} strokeWidth="2.5"/>
-        <path d="M83 39v46a13 13 0 1 1-7-11V49l35-8v34a13 13 0 1 1-7-11V34Z" fill="none" stroke="url(#hbg-vibra-glow)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M83 39v46a13 13 0 1 1-7-11V49l35-8v34a13 13 0 1 1-7-11V34Z" fill="none" stroke={`url(#${artworkPrefix}-glow)`} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
         <path d="M16 112 Q44 92 68 112 T120 112 T172 112 T224 112" fill="none" stroke="#22d3ee" strokeOpacity=".7" strokeWidth="2"/>
       </svg>
     </span>;
