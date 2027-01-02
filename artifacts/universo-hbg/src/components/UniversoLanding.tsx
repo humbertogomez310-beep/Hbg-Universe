@@ -149,8 +149,8 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
             <span>Experiencia</span>
             <strong>{profileLevel.currentXp.toLocaleString("es-MX")} / {profileLevel.xpForNextLevel.toLocaleString("es-MX")} XP</strong>
           </div>
-          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia acumulada del perfil" aria-valuemin={0} aria-valuemax={profileProgress.xp + (profileLevel.xpForNextLevel - profileLevel.currentXp)} aria-valuenow={profileProgress.xp}>
-            <i style={{ width: `${(profileProgress.xp / (profileProgress.xp + (profileLevel.xpForNextLevel - profileLevel.currentXp))) * 100}%` }} />
+          <div className="hbg-home-xp-track" role="progressbar" aria-label="Experiencia del nivel actual" aria-valuemin={0} aria-valuemax={profileLevel.xpForNextLevel} aria-valuenow={profileLevel.currentXp}>
+            <i style={{ width: `${(profileLevel.currentXp / profileLevel.xpForNextLevel) * 100}%` }} />
           </div>
           <button type="button" onClick={() => onSelect("profile")}>Ver mi perfil →</button>
         </section>
