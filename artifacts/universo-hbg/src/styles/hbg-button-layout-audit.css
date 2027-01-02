@@ -312,3 +312,56 @@
     min-height: calc(100dvh - max(var(--header-h), calc(40px + env(safe-area-inset-top, 0px)))) !important;
   }
 }
+
+
+/* Mobile usability audit: keep primary touch targets comfortably tappable. */
+@media (max-width: 800px) {
+  .hbg-app-experience .hbg-btn,
+  .hbg-app-experience button.hbg-badge,
+  .hbg-profile-module button,
+  .hbg-dna-module button,
+  .hbg-global-voice-dock .hbg-voice-primary-row button,
+  .hbg-qr-tabs button,
+  .hbg-qr-restaurant button,
+  .hbg-home-sidebar nav button,
+  .hbg-home-settings-menu button,
+  .hbg-topbar-back,
+  .hbg-topbar-tools-toggle,
+  .hbg-profile-customize [role="group"] button,
+  .instinto-core-voice > header button,
+  .hbg-vibra-pro .vibra-subnav-button {
+    min-height: 44px !important;
+  }
+
+  .hbg-topbar-back {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+  }
+  .hbg-topbar-tools-toggle {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+  }
+  .hbg-global-voice-dock .hbg-voice-core-open,
+  .hbg-global-voice-dock .hbg-voice-more-toggle {
+    flex-basis: 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+  }
+  .hbg-profile-customize [role="group"] {
+    flex-wrap: wrap;
+  }
+  .hbg-qr-menu-actions button {
+    min-height: 44px !important;
+  }
+  .hbg-qr-restaurant input:not([type="checkbox"]):not([type="radio"]),
+  .hbg-qr-restaurant select {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .hbg-qr-restaurant textarea {
+    min-height: 88px;
+    box-sizing: border-box;
+  }
+}

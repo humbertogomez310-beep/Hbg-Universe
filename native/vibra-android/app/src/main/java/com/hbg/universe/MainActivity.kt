@@ -35,6 +35,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -127,6 +128,10 @@ class MainActivity : Activity() {
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(2, 8, 23)
         window.navigationBarColor = android.graphics.Color.rgb(2, 8, 23)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         setContentView(webView)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
             val safeInsets = windowInsets.getInsets(
