@@ -182,10 +182,24 @@ test("Global HBG Core exposes one unified hands-free control independently of VI
   assert.doesNotMatch(vibra, /Manos Libres · Voz ON\/OFF|VoiceCommandBar/);
 });
 
-test("microphone capture attenuates music only and never starts pause/restore audio lifecycle", () => {
+test("microphone capture ducks in-app audio and requests optional Android focus without pausing playback", () => {
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
-  assert.match(source, /voiceSessionReleaseRef\.current = beginVoiceDuckingSession\(\)/);
+  assert.match(source, /voiceSessionReleaseRef\.current = \(\) => \{/);
+  assert.match(source, /beginVoiceAudioFocus\?\.\(\)/);
+  assert.match(source, /endVoiceAudioFocus\?\.\(\)/);
+  assert.match(source, /const releaseDucking = beginVoiceDuckingSession\(\)/);
   assert.doesNotMatch(source, /beginVoiceAudioSession/);
+});
+
+test("browser wake follow-up keeps the confirmed wake state armed while listening", () => {
+  const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  const start = source.indexOf("if (!browserWakeArmed || isAndroidApp || processing || browserVoice.listening)");
+  const end = source.indexOf("}, [browserWakeArmed", start);
+  assert.ok(start >= 0 && end > start, "browser follow-up effect exists");
+  const followup = source.slice(start, end);
+  assert.match(followup, /browserVoice\.start\(\)/);
+  assert.doesNotMatch(followup, /setBrowserWakeArmed\(false\)/);
+  assert.match(followup, /Keep the confirmed wake state armed/);
 });
 
 test("voice ducking restores the previous music level without invoking playback pause", () => {
