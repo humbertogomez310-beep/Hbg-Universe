@@ -209,3 +209,16 @@ test("Home, Perfil and ADN Digital display the level derived from cumulative pro
   assert.match(profile, /getProfileLevel\(progress\.xp\)/);
   assert.doesNotMatch(landing + profile, /Nivel 12/);
 });
+
+
+test("Home VIBRA and AUTO DJ use distinct product-led artwork instead of rejected generic images", async () => {
+  const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  const dashboard = await readFile(new URL("./hbg-home-dashboard.css", import.meta.url), "utf8");
+  assert.match(landing, /hbg-home-app-art-vibra/);
+  assert.match(landing, /hbg-home-app-art-autodj/);
+  assert.match(landing, /hbg-dj-metal/);
+  assert.match(landing, /hbg-vibra-glow/);
+  assert.match(dashboard, /\.hbg-home-app-art-vibra/);
+  assert.match(dashboard, /\.hbg-home-app-art-autodj/);
+  assert.doesNotMatch(landing, /auto-dj-home\.webp|vibra-home\.webp/);
+});

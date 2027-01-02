@@ -4,6 +4,34 @@ import { type ModuleId } from "../core/hbgCore";
 import { hbgCore } from "../core/hbgCore";
 import { getProfileLevel, readProfileProgress } from "../modules/profileState";
 
+function HomeAppArtwork({ id }: { id: string }) {
+  if (id === "vibra" || id === "music") {
+    return <span className="hbg-home-app-art hbg-home-app-art-vibra" aria-hidden="true">
+      <svg viewBox="0 0 240 140" focusable="false">
+        <defs><linearGradient id="hbg-vibra-glow" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e879f9"/><stop offset=".55" stopColor="#8b5cf6"/><stop offset="1" stopColor="#22d3ee"/></linearGradient><radialGradient id="hbg-vinyl-sheen"><stop stopColor="#1b1740"/><stop offset=".68" stopColor="#080d20"/><stop offset="1" stopColor="#27345c"/></radialGradient></defs>
+        <circle cx="151" cy="68" r="54" fill="url(#hbg-vinyl-sheen)" stroke="#49c8ef" strokeOpacity=".65" strokeWidth="2"/>
+        {Array.from({length:8},(_,i)=><circle key={i} cx="151" cy="68" r={17+i*4.4} fill="none" stroke="#8b91d8" strokeOpacity=".24" strokeWidth="1"/>)}
+        <circle cx="151" cy="68" r="8" fill="#d8b4fe"/><rect x="27" y="18" width="112" height="104" rx="13" fill="#11122f" stroke="url(#hbg-vibra-glow)" strokeWidth="2.5"/>
+        <path d="M83 39v46a13 13 0 1 1-7-11V49l35-8v34a13 13 0 1 1-7-11V34Z" fill="none" stroke="url(#hbg-vibra-glow)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M16 112 Q44 92 68 112 T120 112 T172 112 T224 112" fill="none" stroke="#22d3ee" strokeOpacity=".7" strokeWidth="2"/>
+      </svg>
+    </span>;
+  }
+  if (id === "autodj") {
+    return <span className="hbg-home-app-art hbg-home-app-art-autodj" aria-hidden="true">
+      <svg viewBox="0 0 240 140" focusable="false">
+        <defs><linearGradient id="hbg-dj-metal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fde68a"/><stop offset=".45" stopColor="#f59e0b"/><stop offset="1" stopColor="#fb7185"/></linearGradient></defs>
+        <path d="M20 108h200" stroke="#f59e0b" strokeOpacity=".45" strokeWidth="2"/>
+        <g transform="translate(63 68)"><circle r="47" fill="#0b1023" stroke="url(#hbg-dj-metal)" strokeWidth="3"/><circle r="36" fill="none" stroke="#8c6b4c" strokeOpacity=".65"/><circle r="24" fill="none" stroke="#8c6b4c" strokeOpacity=".55"/><circle r="7" fill="#fbbf24"/><path d="M0-42v-5" stroke="#fff1b8" strokeWidth="2"/></g>
+        <g transform="translate(177 68)"><circle r="47" fill="#0b1023" stroke="url(#hbg-dj-metal)" strokeWidth="3"/><circle r="36" fill="none" stroke="#8c6b4c" strokeOpacity=".65"/><circle r="24" fill="none" stroke="#8c6b4c" strokeOpacity=".55"/><circle r="7" fill="#fbbf24"/><path d="M0-42v-5" stroke="#fff1b8" strokeWidth="2"/></g>
+        <rect x="104" y="40" width="32" height="56" rx="7" fill="#17152a" stroke="#fbbf24" strokeWidth="1.5"/><path d="M112 51h16M112 61h16M112 71h16M112 81h16" stroke="#fde68a" strokeWidth="2" strokeLinecap="round"/><path d="M120 24V13m-7 6 7-6 7 6" fill="none" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </span>;
+  }
+  const imageName = id === "instinto" ? "instinto" : id === "core" ? "hbg-core" : "qr-restaurant";
+  return <span className="hbg-home-app-image-wrap" aria-hidden="true"><img className="hbg-home-app-image" src={`/images/hbg-apps/${imageName}-home.webp`} alt="" loading="lazy" decoding="async" /></span>;
+}
+
 const LazyInstallUnified = lazy(() => import("./InstallUnified").then((module) => ({ default: module.InstallUnified })));
 
 interface UniversoLandingProps {
@@ -125,7 +153,7 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
       </div>
 
         <section className="hbg-home-app-grid" id="hbg-apps" aria-label="Módulos principales">
-          {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><span className="hbg-home-app-image-wrap" aria-hidden="true"><img className="hbg-home-app-image" src={`/images/hbg-apps/${item.id === "instinto" ? "instinto" : item.id === "vibra" || item.id === "music" ? "vibra" : item.id === "autodj" ? "auto-dj" : item.id === "core" ? "hbg-core" : "qr-restaurant"}-home.webp`} alt="" loading="lazy" decoding="async" /></span><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
+          {appCards.map((item) => <button type="button" key={item.id} className={`hbg-home-app-card hbg-home-app-${item.id}`} onClick={item.onClick}><HomeAppArtwork id={item.id} /><span className="hbg-home-app-copy"><strong>{item.title}</strong><small>{item.description}</small></span><span className="hbg-home-app-cta">{item.action} <b>→</b></span></button>)}
           {appCards.length === 0 && <p role="status" className="hbg-home-empty-search">No encontramos módulos para «{search}».</p>}
         </section>
 

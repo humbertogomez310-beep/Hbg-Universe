@@ -282,3 +282,11 @@
 
 .hbg-global-core-launcher.is-hidden{visibility:hidden;opacity:0;pointer-events:none}
 .hbg-core-global-voice{position:relative;z-index:1;margin:0 0 10px}
+
+
+/* VIBRA PRO / AUTO DJ approved visual direction — distinct Home artwork. */
+.hbg-home-app-art-vibra{background:radial-gradient(ellipse at 42% 48%,rgba(139,92,246,.27),transparent 62%),linear-gradient(145deg,#080d21,#10102a 65%,#06121f)!important}
+.hbg-home-app-art-autodj{background:radial-gradient(ellipse at 50% 48%,rgba(245,158,11,.2),transparent 64%),linear-gradient(145deg,#1a1009,#100e1a 68%,#080d1b)!important}
+.hbg-home-app-art-vibra svg,.hbg-home-app-art-autodj svg{width:min(100%,230px);height:100%;overflow:visible;filter:drop-shadow(0 0 12px rgba(99,102,241,.28))}
+.hbg-home-app-autodj{--card-glow:#f59e0b;border-color:#76552a}
+@media(prefers-reduced-motion:reduce){.hbg-home-app-art-vibra svg,.hbg-home-app-art-autodj svg{filter:none}}
