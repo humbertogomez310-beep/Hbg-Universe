@@ -136,7 +136,9 @@ test("TTS attenuates music without pausing the global player and exposes Stop", 
   const source = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
   const manager = readFileSync(new URL("../core/audioManager.ts", import.meta.url), "utf8");
   assert.match(source, /beginVoiceDuckingSession/);
-  assert.match(source, /releaseTtsDucking\(\)/);
+  assert.match(source, /releaseTtsAudioSession\(\)/);
+  assert.match(source, /beginVoiceAudioFocus\?\.\(\)/);
+  assert.match(source, /endVoiceAudioFocus\?\.\(\)/);
   assert.match(manager, /VOICE_DUCK_FACTOR = 0\.5/);
   assert.match(manager, /beginVoiceDuckingSession/);
   assert.match(source, /⏹️ Stop/);
