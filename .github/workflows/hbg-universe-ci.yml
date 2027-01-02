@@ -163,3 +163,25 @@ jobs:
           test -f artifacts/universo-hbg/dist/public/manifest.webmanifest
           test -s artifacts/universo-hbg/dist/public/hbg-offline-assets.json
           test -f artifacts/universo-hbg/dist/public/_headers
+
+      # The native Android module has Kotlin unit tests, but the previous CI
+      # validated only the web workspace. Run those tests without packaging an APK.
+      - name: Set up Java 17 for Android native tests
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run Android native unit tests (no APK packaging)
+        run: gradle -p native/vibra-android testDebugUnitTest
