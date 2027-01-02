@@ -86,7 +86,8 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
       const next = event.key === "Home" ? 0
         : event.key === "End" ? items.length - 1
         : event.key === "ArrowDown" ? (current < 0 ? 0 : (current + 1) % items.length)
-        : (current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length);
+        : event.key === "ArrowUp" ? (current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length)
+        : (current < 0 ? 0 : current);
       items[next]?.focus();
     };
     document.addEventListener("pointerdown", handlePointerDown);

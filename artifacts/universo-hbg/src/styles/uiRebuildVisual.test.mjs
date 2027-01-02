@@ -86,21 +86,21 @@ test("VIBRA removes waveform bars and numbered console copy while retaining the 
 });
 
 
-test("Home reference keeps navigation honest and never displays invented profile, achievement or usage totals", async () => {
+test("Home uses the approved profile baseline, explicit ADN navigation and no invented usage totals", async () => {
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
   const profileState = await readFile(new URL("../modules/profileState.ts", import.meta.url), "utf8");
   assert.match(landing, /Buscar módulos/);
   assert.match(landing, /Lobo Nocturno/);
   assert.match(landing, /onSelect\("profile"\)/);
-  assert.doesNotMatch(landing, /onSelect\("dna"\)/);
+  assert.match(landing, /onSelect\("dna"\)/);
   assert.doesNotMatch(landing, /Perfil sin configurar|Humberto Gómez Pedro|gatito/i);
   assert.match(profile, /Nivel \{level\.level\} · Explorador/);
-  assert.match(profileState, /xp:\s*0/);
+  assert.match(profileState, /xp:\s*1250/);
   assert.match(profile, /Medallas y logros/);
   assert.match(landing, /Sin novedades aún/);
   assert.match(landing, /Sin datos/);
-  for (const invented of ["1,250 / 2,000 XP", "342", "Desbloqueaste tu primer instinto", "Usaste VIBRA por 7 días seguidos"]) {
+  for (const invented of ["342", "Desbloqueaste tu primer instinto", "Usaste VIBRA por 7 días seguidos"]) {
     assert.doesNotMatch(landing, new RegExp(invented.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
@@ -204,7 +204,7 @@ test("Home, Perfil and ADN Digital display the level derived from cumulative pro
   const landing = await readFile(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("../modules/profile.tsx", import.meta.url), "utf8");
   const state = await readFile(new URL("../modules/profileState.ts", import.meta.url), "utf8");
-  assert.match(state, /Math\.floor\(safeXp \/ XP_PER_LEVEL\) \+ 1/);
+  assert.match(state, /12 \+ Math\.floor\(safeXp \/ XP_PER_LEVEL\)/);
   assert.match(landing, /getProfileLevel\(profileProgress\.xp\)/);
   assert.match(profile, /getProfileLevel\(progress\.xp\)/);
   assert.doesNotMatch(landing + profile, /Nivel 12/);

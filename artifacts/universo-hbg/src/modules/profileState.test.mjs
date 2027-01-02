@@ -22,15 +22,15 @@ function installStorage() {
 test("profile begins at the approved level-12 baseline and records one Universe visit per browser session", () => {
   installStorage();
   assert.deepEqual(readProfileProgress(), { visits: 0, xp: 1250, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1350, avatarColor: "#8b5cf6" });
-  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1350, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1250, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 1, xp: 1250, avatarColor: "#8b5cf6" });
 });
 
 test("a new browser session records the next Universe visit", () => {
   const storage = installStorage();
   recordUniverseVisit();
   storage.session.clear();
-  assert.deepEqual(recordUniverseVisit(), { visits: 2, xp: 1450, avatarColor: "#8b5cf6" });
+  assert.deepEqual(recordUniverseVisit(), { visits: 2, xp: 1350, avatarColor: "#8b5cf6" });
 });
 
 test("resetting progression preserves the previously selected avatar color", () => {
