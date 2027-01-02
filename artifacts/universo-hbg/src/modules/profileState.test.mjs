@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import { getProfileLevel, readProfileProgress, recordUniverseVisit, saveProfileProgress } from "./profileState.ts";
 
@@ -73,4 +74,11 @@ test("Universe visits continue accumulating after a level threshold", () => {
   assert.equal(getProfileLevel(readProfileProgress().xp).level, 13);
   session.clear();
   assert.deepEqual(recordUniverseVisit(), { visits: 21, xp: 2200, avatarColor: "#8b5cf6" });
+});
+
+test("Home XP progress bar uses only XP earned within the current level", () => {
+  const home = readFileSync(new URL("../components/UniversoLanding.tsx", import.meta.url), "utf8");
+  assert.match(home, /aria-valuenow=\{profileLevel\.currentXp\}/);
+  assert.match(home, /profileLevel\.currentXp \/ profileLevel\.xpForNextLevel/);
+  assert.doesNotMatch(home, /aria-valuenow=\{profileProgress\.xp\}/);
 });
