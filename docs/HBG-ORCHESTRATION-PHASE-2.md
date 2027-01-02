@@ -139,7 +139,7 @@ This validates that commit's CI and Android build. It does **not** close Phase 2
 ## 12. Memory and context ownership map
 
 - **HBG CORE:** shared local key-value memory, namespaced by key prefixes (`core.*`, `assistant.*`, `hbg.learning.*`, `vibra.*`). Device sync remains disabled unless the build flag and explicit user consent are both present.
-- **INSTINTO:** owns creative content and its IndexedDB persistence. The selected learning profile is the only explicit bridge into HBG CORE, under `hbg.learning.shared.profile.v1`; this does not merge INSTINTO's project/content database.
+- **INSTINTO:** owns creative content and its IndexedDB persistence. The selected learning profile is the explicit persistent learning-data bridge into HBG CORE, under `hbg.learning.shared.profile.v1`; this does not merge INSTINTO's project/content database.
 - **TERMINADOR:** owns a separate local memory store (`hbg_terminador_memory_v1`) with independent validation and backup format. It is not automatically exposed to general HBG CORE or public AI tools.
 - **VIBRA/AUTO DJ:** own the music library and playback settings in their existing IndexedDB/local-storage stores. HBG CORE receives limited live context (current track, playback state, mood) for coordination; it does not own the library.
 - **QR RESTAURANT:** current MVP data remains local to the browser/device; no server-backed multi-device order flow is claimed.

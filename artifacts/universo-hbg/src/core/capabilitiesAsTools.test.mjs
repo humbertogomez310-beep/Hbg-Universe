@@ -7,7 +7,7 @@ function registerTemporaryCapability(overrides) {
   return hbgCore.registerCapability({
     name: overrides.name ?? `test capability ${overrides.action}`,
     action: overrides.action,
-    module: overrides.module ?? "universo",
+    module: overrides.module ?? (overrides.action.startsWith("music.") ? "vibra" : overrides.action.startsWith("instinto.") ? "instinto" : "universo"),
     contractVersion: overrides.contractVersion ?? 1,
     description: overrides.description ?? `Temporary test capability: ${overrides.action}`,
     enabled: overrides.enabled ?? true,
@@ -21,11 +21,13 @@ function registerTemporaryCapability(overrides) {
 }
 
 test("returns an array of AITool entries with non-empty names and descriptions", () => {
+  const capabilities = hbgCore.getCapabilities();
+  assert.ok(capabilities.length > 0);
+  assert.ok(capabilities.every((capability) => capability.contractVersion === 1));
   const tools = getCapabilitiesAsTools();
   assert.ok(Array.isArray(tools));
   assert.ok(tools.length > 0);
   for (const tool of tools) {
-    assert.equal(tool.contractVersion, 1);
     assert.equal(typeof tool.name, "string");
     assert.ok(tool.name.trim().length > 0);
     assert.equal(typeof tool.description, "string");
