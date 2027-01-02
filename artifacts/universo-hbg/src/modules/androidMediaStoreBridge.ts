@@ -42,6 +42,8 @@ export interface HBGAndroidBridge {
   resumeVoiceWake(): void;
   pauseVoiceWakeForAmbient?(): boolean;
   resumeVoiceWakeAfterAmbient?(): void;
+  beginVoiceAudioFocus?(): boolean;
+  endVoiceAudioFocus?(): void;
   setVoiceTaskActive?(active: boolean): void;
   speak(text: string): boolean;
   stopSpeaking(): void;
