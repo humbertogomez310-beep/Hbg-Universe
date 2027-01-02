@@ -595,7 +595,11 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
   const handleHandsFreeClick = () => {
     setPersistentError(null);
     setDismissedError(false);
-    if (isAndroidApp && androidBridge) {
+    if (isAndroidApp) {
+      if (!androidBridge) {
+        setPersistentError("No se pudo conectar con el servicio de voz de Android. Cierra y vuelve a abrir HBG Core.");
+        return;
+      }
       if (!nativeVoiceSupported) {
         setPersistentError("Manos libres no está disponible con el reconocimiento local de este dispositivo. Revisa los ajustes de voz de Android.");
         return;
@@ -743,7 +747,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
               type="button"
               className="hbg-voice-handsfree-control"
               onClick={handleHandsFreeClick}
-              disabled={isAndroidApp ? !nativeVoiceSupported : !browserVoice.supported}
+              disabled={!isAndroidApp && !browserVoice.supported}
               style={{ minHeight: 42, borderRadius: 21, padding: "0 14px", cursor: "pointer", border: `1px solid ${handsFreeEnabled ? "var(--neon-pink)" : accentColor}`, background: handsFreeEnabled ? "rgba(255,64,129,0.18)" : `${accentColor}18`, color: "var(--text-primary)", opacity: 1, fontSize: 10, fontWeight: 800, whiteSpace: "nowrap" }}
               aria-label={handsFreeEnabled ? "Desactivar Manos libres" : "Activar Manos libres"}
               aria-pressed={handsFreeEnabled && !nativeVoiceUserPaused}
