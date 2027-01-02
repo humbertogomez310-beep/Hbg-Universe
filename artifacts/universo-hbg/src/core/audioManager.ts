@@ -72,6 +72,15 @@ export function registerAudioOutput(id: string, target: AudioDuckingTarget): () 
   };
 }
 
+/**
+ * Registers an output whose media runtime outlives its React module.
+ * The registration remains active across module unmounts; a remount can
+ * replace the callback by registering the same stable ID again.
+ */
+export function registerPersistentAudioOutput(id: string, target: AudioDuckingTarget): void {
+  registerAudioOutput(id, target);
+}
+
 /** Registers optional media lifecycle hooks for browser-level capture interruptions. */
 export function registerAudioSessionLifecycle(
   id: string,

@@ -9,6 +9,7 @@ import {
   cancelAudioUpdatePreparation,
   getCurrentAudioDuckingFactor,
   registerAudioOutput,
+  registerPersistentAudioOutput,
   registerAudioSessionLifecycle,
   preventVoiceSessionPlaybackRestore,
   shouldDuckForVoiceInteraction,
@@ -43,6 +44,15 @@ test("overlapping voice sessions keep audio ducked until the final session ends"
   } finally {
     unregister();
   }
+});
+
+test("persistent audio outputs remain controllable across module unmount and remount", () => {
+  const factors = [];
+  registerPersistentAudioOutput("persistent-runtime-output", (factor) => factors.push(`first:${factor}`));
+  const release = beginVoiceDuckingSession();
+  registerPersistentAudioOutput("persistent-runtime-output", (factor) => factors.push(`remounted:${factor}`));
+  release();
+  assert.deepEqual(factors, ["first:1", "first:0.5", "remounted:0.5", "remounted:1"]);
 });
 
 test("voice ducking lowers music to half volume and restores the original level", () => {

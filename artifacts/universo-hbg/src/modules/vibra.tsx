@@ -3,7 +3,7 @@ import { UniversoScreen } from "../components/UniversoScreen";
 // VIBRA visual styles are loaded by App.tsx so lazy module CSS is present in the initial bundle.
 import { hbgCore, HBG_CORE_EVENTS, type HBGActionResult, type HBGPartyAmbientContext } from "../core/hbgCore";
 import { learnFromModuleInteraction } from "../core/learning";
-import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
+import { calculateEffectiveAudioVolume, getCurrentAudioDuckingFactor, registerPersistentAudioOutput, registerAudioSessionLifecycle, preventVoiceSessionPlaybackRestore } from "../core/audioManager";
 import {
   saveAudioBlob,
   getAudioBlob,
@@ -1616,8 +1616,11 @@ export function VibraModule({ initialView, standaloneAutoDj = false }: { initial
 
   }, []);
 
-  // Register VIBRA once. The callback reads the latest user volume through volumeRef.
-  useEffect(() => registerAudioOutput("vibra.playback", applyVibraVolume), []);
+  // The shared media runtime survives module navigation, so its ducking registration
+  // must outlive this component too. A later mount replaces the callback under the same ID.
+  useEffect(() => {
+    registerPersistentAudioOutput("vibra.playback", applyVibraVolume);
+  }, []);
 
   // Mobile speech capture can interrupt browser media focus. Remember whether VIBRA
   // was playing and restore that same media position when the complete voice session ends.
