@@ -5,7 +5,7 @@ import { getHBGCoreIdentity } from "./identity.ts";
 import { HBGMemoryStore, type HBGDeviceSyncSubscriber } from "./memory.ts";
 import { HBGRequestProcessor } from "./requestProcessor.ts";
 import { HBGCapabilityRegistry } from "./capabilities.ts";
-import { isHBGActionName } from "./types";
+import { isHBGActionName } from "./types.ts";
 import type { HBGUserMood } from "./moodEngine";
 import type {
   HBGActionContext,
