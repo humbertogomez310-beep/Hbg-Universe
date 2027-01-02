@@ -566,10 +566,10 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
     return () => window.clearTimeout(timeout);
   }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
 
-  // Keep in-app music attenuated only during an actual interaction.
-  // Always-on Android wake-word standby stays at the user's normal volume.
-  // The session spans wake acknowledgement, command capture/execution and TTS;
-  // it is released when that interaction finishes or its wake window times out.
+  // Apply the same in-app music attenuation on Android, iOS and desktop browsers.
+  // Idle always-on listening never ducks; browser capture ducks only after a
+  // confirmed wake phrase, while Android ducks on its confirmed partial command.
+  // The session is released when the interaction finishes or its wake window expires.
   const voiceSessionActive = shouldDuckForVoiceInteraction({
     wakePending,
     browserWakeArmed: browserWakeArmed || wakeSessionActive,
@@ -578,9 +578,9 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
     browserListening: browserVoice.listening,
   });
   useEffect(() => {
-    if (isAndroidApp && voiceSessionActive) ensureVoiceAudioSession();
+    if (voiceSessionActive) ensureVoiceAudioSession();
     else releaseVoiceAudioSession();
-  }, [isAndroidApp, voiceSessionActive, ensureVoiceAudioSession, releaseVoiceAudioSession]);
+  }, [voiceSessionActive, ensureVoiceAudioSession, releaseVoiceAudioSession]);
 
   useEffect(() => () => { releaseVoiceAudioSession(); closeWakeSession(); if (browserDuckTimeoutRef.current !== null) window.clearTimeout(browserDuckTimeoutRef.current); }, [releaseVoiceAudioSession, closeWakeSession]);
 
