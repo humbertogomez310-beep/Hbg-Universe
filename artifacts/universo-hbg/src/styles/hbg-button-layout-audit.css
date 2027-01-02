@@ -465,3 +465,9 @@
     max-width: min(320px, calc(100vw - 20px)) !important;
   }
 }
+
+
+/* VIBRA's bottom navigation owns the lower edge; keep the global Core launcher above it. */
+.hbg-global-voice-dock[data-active-module="vibra"] {
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+}
