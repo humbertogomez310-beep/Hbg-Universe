@@ -146,8 +146,13 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
   const speak = useCallback(
     (text: string): Promise<void> => {
       if (stopRequestedRef.current || !speechEnabled || typeof window === "undefined") return Promise.resolve();
-      const releaseTtsDucking = beginVoiceDuckingSession();
       const bridge = getAndroidBridge();
+      try { bridge?.beginVoiceAudioFocus?.(); } catch { /* TTS remains available without system focus */ }
+      const releaseTtsDucking = beginVoiceDuckingSession();
+      const releaseTtsAudioSession = () => {
+        releaseTtsDucking();
+        try { bridge?.endVoiceAudioFocus?.(); } catch { /* native focus may already be released */ }
+      };
       if (bridge) {
         let nativeStarted = false;
         let nativeSpeech: Promise<void> | null = null;
@@ -180,7 +185,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
             resolve();
           }
         });
-        if (nativeStarted && nativeSpeech) return nativeSpeech.finally(releaseTtsDucking);
+        if (nativeStarted && nativeSpeech) return nativeSpeech.finally(releaseTtsAudioSession);
         try {
           bridge.pauseVoiceWake();
         } catch {
@@ -189,7 +194,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
       }
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
         try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
-        releaseTtsDucking();
+        releaseTtsAudioSession();
         return Promise.resolve();
       }
       const browserRecognitionPaused = browserVoicePauseForTtsRef.current();
@@ -215,7 +220,7 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
           if (watchdog !== null) window.clearTimeout(watchdog);
           try { bridge?.resumeVoiceWake(); } catch { /* optional native bridge */ }
           if (browserRecognitionPaused) browserVoiceResumeAfterTtsRef.current(650);
-          releaseTtsDucking();
+          releaseTtsAudioSession();
           resolve();
         };
         utterance.onend = finish;
