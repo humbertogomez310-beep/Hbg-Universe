@@ -1,8 +1,8 @@
 # HOJA MAESTRA — UNIVERSO HBG
-**Versión:** v8 · **Fecha de revisión:** 2027-01-01 — Fase 3 T8/T9, navegación Android y volumen multimedia
+**Versión:** v9 · **Fecha de revisión:** 2027-01-02 — cierre técnico de orquestación y auditoría de usabilidad responsive/accesibilidad.
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**Commit de aplicación v6:** `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`.
-**Evidencia:** CI [#52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185) y APK debug [#52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204) completados en ese SHA. Pruebas físicas y capturas OWNER pendientes.
+**Commit de código validado:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+**Evidencia exacta:** CI [#53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929) — 664 pruebas aprobadas, 0 fallidas, typecheck, build de producción y PWA; Android [#53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864) — APK debug del mismo SHA. Preview Vercel [READY](https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app), sin despliegue a Production. Pruebas físicas y capturas OWNER pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -11,12 +11,12 @@
 - [~] Alcance de código sin pagos/trials/APIs de pago: no se activaron servicios en esta ejecución; el costo mensual efectivo requiere confirmación OWNER.
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
-- [x] Cambios B1–B3/T7–T12 consolidados en `f712aee` en `hbg/ui-rebuild-real`.
-- [x] Typecheck, suite y build locales verdes; CI remoto verde en el SHA de aplicación v6.
-- [~] CI y APK debug vinculados al mismo SHA; capturas y pruebas físicas OWNER todavía pendientes.
+- [x] Historial de B1–B3/T7–T12 preservado; el checkpoint de código actual es `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+- [x] Suite automatizada 664/664, typecheck, build de producción y build PWA verdes en el SHA actual.
+- [x] CI y APK debug vinculados al mismo SHA; capturas y pruebas físicas OWNER todavía pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. CI y APK debug del SHA de aplicación v6 pasan; un Preview anterior no sustituye las pruebas físicas pendientes.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. CI, APK y Preview READY corresponden al código actual `aad03c5`; no se desplegó Production. El Preview está protegido para el navegador de inspección, por lo que no se afirma una revisión visual runtime completa ni pruebas físicas.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -52,7 +52,7 @@
 - [ ] Buscador “Buscar en el universo HBG...”.
 - [x] Perfil Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000 y “Ver mi perfil →”; estado local documentado y progreso por actividad del perfil.
 - [x] Eliminada la tarjeta/indicador “Progreso HBG / Sin datos / El progreso aparecerá...” del perfil Home.
-- [x] Las cuatro tarjetas conservan arte SVG propio y coherente (Lobo, VIBRA, cohete y núcleo HBG); verificación estática añadida a `uiRebuildVisual.test.mjs`.
+- [~] Home usa arte dedicado por módulo. Las referencias de INSTINTO y HBG CORE están aprobadas; las imágenes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) están rechazadas y no son dirección visual aprobada. Su replanteamiento requiere decisión del OWNER.
 - [ ] AUTO DJ, QR RESTAURANT, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
 - [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
 - [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE” y el acceso QR Restaurant. Sin superposición por CSS.
@@ -67,7 +67,7 @@
 - [~] Añadir `profileState.test.mjs` al comando oficial `pnpm test` y cubrir el contrato Home/Shell/responsive.
 - [ ] Validación visual real en escritorio, tablet y teléfono; prueba física OWNER pendiente.
 
-**Estado T13-A:** cambios de código y pruebas estáticas incorporados en el checkpoint v7; CI/typecheck/build del nuevo SHA y validación visual OWNER aún pendientes.
+**Estado T13-A:** Home/Shell/responsive y sus pruebas estáticas están incorporados; CI/typecheck/build del SHA `aad03c5` aprobados. La inspección visual runtime y la validación OWNER en dispositivo siguen pendientes.
 
 ## 5. PERFIL Y ADN DIGITAL
 - [x] Perfil como módulo independiente y accesible desde Home.
@@ -107,7 +107,7 @@
 - [~] La búsqueda manual presenta opciones; una orden explícita de reproducción por estilo («pon corridos», «corridos tumbados», «pon música para bailar») busca primero en la biblioteca y, si no hay coincidencias, consulta automáticamente los catálogos configurados. Si encuentra pistas reproducibles, crea una cola continua con repetición hasta que el usuario pause.
 - [x] Reutiliza el motor y la biblioteca compartidos de VIBRA; no crea un reproductor paralelo.
 - [~] Si no hay resultados, HBG ofrece continuar con Spotify o YouTube Music mediante sus enlaces oficiales externos; no simula reproducción dentro de VIBRA ni afirma que una cuenta esté conectada.
-- [ ] Typecheck, suite, CI del SHA final y validación OWNER en Preview/dispositivo pendientes.
+- [x] Typecheck, suite y CI del SHA `aad03c5` aprobados; [ ] validación OWNER en Preview/dispositivo y revisión de disponibilidad/licencias de catálogos antes de Production.
 
 **Límites actuales:** Audius se consulta mediante su API oficial; el uso de la API y las pistas está sujeto a sus API Terms y Open Music License, que el OWNER debe revisar/aceptar antes de Production. Jamendo requiere un client_id de lectura gratuito configurado como VITE_JAMENDO_CLIENT_ID o en la preferencia local ya existente. Se admiten únicamente licencias CC BY/CC0 en Jamendo. La disponibilidad depende de la API, red y derechos de reproducción; los fallos parciales no descartan resultados de las demás fuentes.
 
@@ -158,7 +158,7 @@
 | T7 QR Restaurant | [~] MVP local | Código/tests verifican Carta/Mesas/Pedidos/Cocina y grid móvil; lectura táctil/visual física pendiente. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
 | T9 Home | [~] Validación local | Perfil/ADN y QR se enrutan desde Home; inspección física pendiente. |
-| T10 QA/APK/publicación | [~] CI/APK verdes; prueba física pendiente | Suite local 587/587, typecheck y build pasan; CI #52887440185 y APK #52887442204 corresponden a `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`; capturas OWNER pendientes. |
+| T10 QA/APK/publicación | [~] CI/APK/Preview verdes; prueba física pendiente | Suite automatizada 664/664, typecheck, build producción/PWA; CI #53223026929, Android #53223026864, SHA `aad03c5`; Preview READY; capturas y prueba Samsung Galaxy A05s OWNER pendientes. |
 | T11 Legal | [~] Borrador ampliado | Privacidad, términos, almacenamiento, micrófono, licencias, credenciales e incidentes documentados; faltan responsable/contacto, inventario final y revisión jurídica. |
 | T12 Negocio | [~] Propuesta no activada | Modelo, escenarios de precios no aprobados, límite de gasto $0, distribución, soporte, beta, alianzas y crecimiento documentados; validación OWNER pendiente. |
 
@@ -190,8 +190,9 @@
 | F-023 | HBG Smart Music Discovery: búsqueda local + catálogos gratuitos, resultados desambiguados y reproducción por orden explícita | [~] Código y pruebas añadidos; CI y validación OWNER pendientes |
 
 ## 14. EVIDENCIA Y CIERRE
-- [x] SHA de aplicación `f712aee1a1c441c9f90f2b41d92c5e3ebad12749` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185.
-- [x] APK debug descargable del mismo SHA: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204.
+- [x] SHA de código `aad03c5dd0009ee751af3a85609af7e93d158c42` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929.
+- [x] APK debug del mismo SHA: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864; artefacto `18433949572`, SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
+- [x] Vercel Preview READY del mismo SHA: https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app; no Production.
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
 - [x] Actualizar esta hoja v6 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
@@ -256,7 +257,20 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - **Prueba física:** pendiente. La compilación y los tests automatizados no certifican el comportamiento en Samsung Galaxy A05s ni en otros dispositivos.
 
 ### Límites y continuidad
-- La Fase 2 permanece **en curso** en `docs/HBG-ORCHESTRATION-PHASE-2.md`: el CI verde no sustituye los criterios pendientes de contratos, cancelación, timeout, reintentos y límites de memoria/orquestación.
+- La Fase 2 de orquestación cliente queda cerrada en el checkpoint v9 conforme a `docs/HBG-ORCHESTRATION-PHASE-2.md`; las pruebas físicas T8/T9 y la auditoría visual runtime permanecen como aceptación OWNER separada.
 - Fase 3 continúa con pruebas E2E de voz/memoria, validación física de Back/volumen, navegación táctil y auditoría responsive de Home y módulos.
 - PR #240 permanece Draft y sin fusionar. No se ha desplegado ni publicado producción.
 - No se modificaron HBG Authority, roles/guards, credenciales, Neon compartido ni Render.
+
+
+## 18. CHECKPOINT TÉCNICO Y AUDITORÍA DE USABILIDAD — 2027-01-02
+
+**SHA de código:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+
+- CI HBG Universe #53223026929: 664 pruebas de aplicación aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados.
+- Android APK #53223026864: build y empaquetado debug aprobados; artefacto ID `18433949572`; SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
+- Vercel Preview del mismo SHA: READY, `https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app`. No es Production. La protección del Preview impide inspección automatizada por el navegador disponible; no se afirma captura ni QA visual runtime.
+- Ajustes incorporados: objetivos táctiles mínimos de 44px para controles y campos de texto móviles; barra de estado y navegación Android con iconos claros sobre fondo oscuro; diálogos HBG CORE y OwnerGate con gestión de foco/teclado; menús Home/Shell y popover PWA con cierre por toque externo/Escape; pruebas para los contratos reales de arte de Home.
+- Home conserva imágenes dedicadas por módulo. INSTINTO y HBG CORE tienen referencia visual aprobada. Los artes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) son referencias rechazadas; no deben declararse finales ni reutilizarse como dirección visual. Su sustitución queda pendiente de decisión expresa del OWNER.
+- La inspección de código y pruebas estáticas no certifica renderizado real en todos los tamaños. Las capturas visuales, la comprobación de safe areas/barras del sistema y la prueba física en Samsung Galaxy A05s siguen reservadas al OWNER al final.
+- PR #240 permanece Draft, abierta y sin fusionar. No se desplegó Production ni se modificó Neon, Render o HBG Authority.

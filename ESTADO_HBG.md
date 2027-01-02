@@ -817,3 +817,20 @@ Funciones implementadas:
 - Se conserva el XP local existente; no se reinicia el progreso.
 - Validación automatizada pendiente para el SHA de este checkpoint; QA visual física sigue pendiente.
 - Gobernanza: rama hbg/ui-rebuild-real, PR #240 Draft, sin merge ni Production.
+
+
+## Checkpoint de continuidad — 2027-01-02 — Universo HBG
+
+- **Repositorio:** `humbertogomez310-beep/Hbg-Universe`.
+- **Rama:** `hbg/ui-rebuild-real`.
+- **PR #240:** abierta, Draft, sin merge; no Production.
+- **SHA de código validado:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+- **CI #53223026929:** completed/success; 664 pruebas de aplicación aprobadas, 0 fallidas; typecheck, build producción y PWA aprobados.
+- **Android #53223026864:** completed/success; APK debug generado como artefacto ID `18433949572`; SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
+- **Vercel Preview:** READY para el mismo SHA: `https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app`. No es Production. El navegador de inspección no puede acceder al Preview protegido; no se declara QA visual runtime.
+- **Cambios técnicos:** contratos/versionado de capacidades y diagnósticos de handlers; propiedad única de acciones; tests de cancelación, timeout, reintento y límites de memoria/contexto; 44px mínimos para controles/campos móviles; iconos claros en barras Android; gestión de foco/Escape/cierre externo para HBG CORE, OwnerGate, Home, Shell y PWA.
+- **Fase 2 de orquestación cliente:** cerrada para el alcance bounded/local-first. No se afirma exactly-once, sincronización multi-dispositivo ni validación física.
+- **Auditoría visual:** revisión estática de código y accesibilidad realizada; revisión visual runtime pantalla por pantalla pendiente porque el Preview está protegido al navegador disponible. El OWNER puede abrir el Preview.
+- **Dirección visual:** referencias INSTINTO y HBG CORE aprobadas. Los artes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) corresponden a referencias rechazadas; requieren nueva dirección aprobada por OWNER antes de considerarse definitivos.
+- **Prueba física final:** Samsung Galaxy A05s, safe areas, navegación Android, PTT/STT/TTS y continuidad de audio pendientes del OWNER.
+- **Gobernanza:** no se fusionó PR #240, no se publicó Production, no se modificó Neon, Render ni HBG Authority.

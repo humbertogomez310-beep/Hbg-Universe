@@ -45,11 +45,25 @@
 - [ ] PTT de HBG CORE (>3 s), fallback STT y ducking TTS sin pausa de música.
 - [ ] Perfil/ADN: identidad Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000, logros y preferencia de avatar local.
 
-## Evidencia por SHA
+## Evidencia por SHA — 2027-01-02
 
-- CI: [x] verde · [run #52887440185](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887440185)
-- APK debug: [x] generado desde el mismo commit · [run #52887442204](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/52887442204)
-- Artefacto: `Universo-HBG-debug.apk` · SHA-256 `56401bf609482b2f9cbaccfcd804042db38cfc1ebac70d4ff7da006766ab6b4f`
-- SHA de aplicación probado: `f712aee1a1c441c9f90f2b41d92c5e3ebad12749`
-- Dispositivo/versión Android y fecha: **pendiente OWNER**
-- Capturas reales Home, VIBRA, Auto DJ, QR, INSTINTO, Perfil, ADN y HBG CORE: **pendientes OWNER**
+- **SHA de código probado:** `aad03c5dd0009ee751af3a85609af7e93d158c42`
+- **CI:** [x] verde · [run #53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929) — 664 pruebas aprobadas, 0 fallidas; typecheck, build producción y PWA aprobados.
+- **Android APK debug:** [x] generado desde el mismo SHA · [run #53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864)
+- **Artefacto:** ID `18433949572` · SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`
+- **Vercel Preview:** [x] READY en el mismo SHA · [abrir Preview](https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app). No es Production. La inspección automatizada no pudo acceder al Preview protegido; no se declaran capturas runtime.
+- **Prueba física:** **pendiente OWNER** en Samsung Galaxy A05s.
+- **Capturas reales Home, VIBRA, AUTO DJ, QR, INSTINTO, Perfil, ADN y HBG CORE:** **pendientes OWNER**.
+
+## Auditoría estática de usabilidad incorporada
+
+- Controles primarios y campos de texto móviles con altura mínima de 44px; áreas de texto con mínimo 88px.
+- Android: iconos claros en las barras de estado y navegación sobre fondo oscuro; WebView conserva gestión de insets.
+- HBG CORE y OwnerGate: foco de teclado contenido, Escape, y cierre del overlay por pointer/tap externo.
+- Menús Home/Shell y popover PWA: cierre por toque externo/Escape; menú Home con navegación por flechas.
+- Estos checks automatizados no sustituyen capturas visuales, prueba táctil ni validación física.
+
+## Aprobaciones visuales pendientes
+
+- INSTINTO y HBG CORE: referencias visuales aprobadas por OWNER.
+- VIBRA y AUTO DJ: las imágenes actuales del Home (ecualizador y audífonos) corresponden a referencias rechazadas; no se consideran dirección visual aprobada. No sustituirlas por otra propuesta definitiva sin decisión del OWNER.

@@ -95,38 +95,44 @@ The capability catalog intentionally exposes 20 of those actions: the 15 non-sca
 
 This is source-level handler inventory evidence. It does not prove every handler succeeds on a physical device or under every permission/provider state.
 
-## 8. Remaining Phase 2 work
+## 8. Phase 2 implementation and verification — 2027-01-02
 
-- Verify CI for the exact latest branch HEAD after the current changes.
-- Audit every capability against the owning module's registered handler and the AI tool's parameter/confirmation policy.
-- Add a stable capability contract/version and diagnostics for handler-not-mounted versus capability-not-found, without turning metadata into authorization.
-- Review action idempotency, cancellation, timeout and retry behavior across voice, workflows and Terminador.
-- Map HBG CORE, INSTINTO and TERMINADOR memory readers/writers and define safe, explicit context-sharing APIs. Do not merge storage.
-- Decide whether any additional Mediator integration is actually needed; retain current separate endpoints until compatibility and permissions are proven.
-- Document module-specific action ownership for QR, Profile, ADN and other currently navigation-only modules. Do not invent handlers or capabilities for UI-only functionality.
-- Run full regression tests and inspect the exact resulting CI/Android build evidence before Phase 2 closeout.
+The bounded client-orchestration work is complete and verified on the exact code SHA `aad03c5dd0009ee751af3a85609af7e93d158c42`.
 
-## 9. Phase 2 exit criteria
+- [x] Exact-SHA CI, typecheck, production build and static PWA build.
+- [x] Capability inventory and single-owner enforcement; all exposed actions carry contract version 1.
+- [x] Observational diagnostics distinguish unknown action, missing capability, disabled capability, unmounted handler, internal handler without public capability, and ready. Diagnostics do not authorize execution.
+- [x] AI tool catalog and runtime dispatch/confirmation tests remain aligned; `music.scanLibrary` is explicitly excluded from model tool discovery.
+- [x] Voice/Terminador action translation, cancellation propagation, bounded timeout, partial-result and no-auto-retry behavior are tested.
+- [x] HBG CORE, INSTINTO, TERMINADOR, VIBRA/AUTO DJ memory ownership and allowed persistent context bridge are documented; stores are not merged.
+- [x] QR, Profile, ADN and navigation-only modules are explicitly documented as UI/navigation owners, not invented AI action handlers.
+- [x] Mediator role is explicit: current `/api/core/chat` and INSTINTO remote songwriter endpoints remain separate; no extra client-side routing or authority widening.
+- [x] Exact SHA Android device-capability tests and debug APK packaging.
 
-Phase 2 can close only when:
-- Every exposed action has a single declared owner, a stable payload/result contract, and a verified execution handler or an explicit documented exclusion.
-- AI tool discovery schemas and runtime validation/confirmation rules are consistent.
-- Voice and Terminador share translation logic without widening Terminador's authority.
-- Events, context and memory have explicit data ownership and privacy boundaries.
-- The Mediator's role is clear and no client path silently bypasses a required server authorization boundary.
-- Cancellation, timeout, retry and partial-result behavior are tested for cross-engine flows.
-- CI, typecheck, builds and regressions pass on the exact final SHA.
-- No production deployment, PR merge, shared infrastructure mutation, or OWNER-only security change occurs without authorization.
+## 9. Phase 2 exit criteria — CLOSED for bounded client orchestration
 
+- [x] Every exposed action has one declared owner, contract version and handler; internal-only action exclusions are documented.
+- [x] Tool discovery schemas and runtime validation/confirmation are covered by tests.
+- [x] Voice and Terminador share translation/cancellation logic without widening Terminador authority.
+- [x] Events, context and memory ownership/privacy boundaries are documented; no storage merge or implicit sync.
+- [x] Mediator boundaries are explicit; server authorization endpoints remain separate.
+- [x] Cancellation, timeout, no-automatic-retry and partial-result behavior are tested.
+- [x] CI, typecheck, production/PWA builds and Android packaging pass on the exact code SHA.
+- [x] No production deployment, PR merge, shared infrastructure mutation or OWNER-only security change occurred.
 
-## 10. Exact-SHA validation checkpoint — 2027-01-01
+**Explicit non-guarantees and separate acceptance gates:**
+- The Terminador `idempotencyKey` is not durable deduplication. Automatic retries remain disabled; a manual retry requires inspection of current domain state. Exactly-once execution is not claimed.
+- Device sync remains disabled unless its build flag and explicit user consent are both present. No real multi-device synchronization was performed.
+- Physical STT/TTS, PTT timing, audio continuity, Android Back, system-bar insets and device-specific touch checks remain OWNER acceptance on the Samsung Galaxy A05s; they are not represented as CI-proven.
+- The visual runtime audit is separate from Phase 2. Preview READY does not equal screenshot review.
 
-The bounded Phase 2 implementation at `3d5a5fa04999e14770d0845aedf07acc2bbdae1d` passed:
-- HBG Universe CI run [53216187248](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53216187248): 647 application tests passed, 0 failed; typecheck, production build, and static PWA build succeeded.
-- Android run [53216187041](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53216187041): Android device-capability tests and debug APK packaging succeeded.
+## 10. Exact-SHA validation checkpoint — 2027-01-02
 
-This validates that commit's CI and Android build. It does **not** close Phase 2: the exit criteria in section 9 remain open for capability/handler parity, cancellation/timeout/retry contracts, namespaced memory boundaries, and cross-engine behavior. Do not mark Phase 2 complete until those items are verified. Physical-device testing is also still outstanding.
-
+- **Code SHA:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
+- **HBG Universe CI:** [run #53223026929](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929), completed/success. Application suite: 664 passed, 0 failed; typecheck, production build and PWA build succeeded.
+- **Android APK:** [run #53223026864](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864), completed/success; debug artifact ID `18433949572`; SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
+- **Vercel Preview:** READY on the same SHA: `https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app`. No Production deployment. The preview is protected from the available inspection browser; no visual screenshot is claimed.
+- **PR #240:** remains Draft/open/unmerged. No Neon, Render, HBG Authority or production mutation.
 
 ## 11. Capability contracts, ownership and diagnostics — 2027-01-02
 
@@ -151,8 +157,18 @@ This validates that commit's CI and Android build. It does **not** close Phase 2
 - Cross-engine workflows remain sequential and bounded to 16 steps. They preserve completed step results when a later step fails or is cancelled. Side effects from completed steps are not rolled back.
 - Automatic retries are deliberately disabled for workflow side effects. A caller must inspect the partial result and current domain state before deciding whether a manual retry is safe; this avoids duplicate playlists, favorites, content creation or playback actions.
 - TERMINADOR forwards cancellation to VIBRA action handlers and marks subsequent plan tasks cancelled. An unconfirmed cancellation remains a failure, not a successful cancellation.
-- The action idempotency review remains open: TERMINADOR plans carry an `idempotencyKey`, but this client-side key is not a durable deduplication guarantee. Do not claim exactly-once execution.
+- Action idempotency review is complete with an explicit non-guarantee: TERMINADOR plans carry an `idempotencyKey`, but this client-side key is not durable deduplication. Automatic retries remain disabled; exactly-once execution is not claimed.
 
 ## 14. Mediator integration decision for this phase
 
 No additional Mediator routing is required for the current bounded client orchestration phase. `/api/core/chat` and INSTINTO remote songwriter remain separate server endpoints with their existing permission/provider boundaries. Revisit only with a separate compatibility and authorization design; do not route them through the client dispatcher or widen server authority.
+
+
+## 15. Mobile usability source audit — 2027-01-02
+
+- Mobile primary buttons, module buttons, Home/Shell navigation controls, profile controls, VIBRA sub-navigation and QR controls now enforce 44px minimum touch height.
+- Text inputs/selects using the shared `.hbg-input` contract enforce 44px minimum height; textareas enforce 88px.
+- Android MainActivity explicitly uses light status/navigation icons over the dark HBG system bars while retaining edge-to-edge inset handling.
+- HBG CORE dialog, OwnerGate, Home settings, Shell tools and PWA install instructions now have explicit dismissal/focus behavior and static regression checks.
+- Home artwork tests now assert the actual `.hbg-home-app-image-wrap` / `.hbg-home-app-image` classes used by the rendered component, rather than a stale unused art selector.
+- This is source-level/automated verification. It does not replace visual screenshot review or physical OWNER acceptance.
