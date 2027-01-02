@@ -219,7 +219,7 @@ class MainActivity : Activity() {
         voiceCommandOnceActive = false
         voiceCommandTaskActive = false
         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
-        endVoiceAudioFocus()
+        voiceAudioFocusLease.releaseAll()
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
