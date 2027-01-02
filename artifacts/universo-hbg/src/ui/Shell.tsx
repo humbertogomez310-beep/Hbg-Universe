@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useState, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from "react";
 import { hbgCore, type ModuleId } from "../core/hbgCore";
 import { ownerSession, useOwnerSession } from "../core/ownerSession";
 import { hbgConnectivity, type HBGConnectivityStatus } from "../core/connectivity";
@@ -166,6 +166,10 @@ export function Shell() {
   const [showMenu, setShowMenu] = useState(true);
   const [showHeaderTools, setShowHeaderTools] = useState(false);
   const [showCoreAssistant, setShowCoreAssistant] = useState(false);
+  const coreDialogRef = useRef<HTMLElement | null>(null);
+  const coreReturnFocusRef = useRef<HTMLElement | null>(null);
+  const showOwnerGateRef = useRef(false);
+  showOwnerGateRef.current = showOwnerGate;
 
   const isMobile = useIsMobile();
   const { isOwner, checking } = useOwnerSession();
@@ -230,6 +234,51 @@ export function Shell() {
     try { recordUniverseVisit(); }
     catch (error) { console.warn("[HBG] No se pudo registrar la visita al Universo:", error); }
   }, []);
+
+  useEffect(() => {
+    if (!showCoreAssistant) return;
+    const dialog = coreDialogRef.current;
+    coreReturnFocusRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    dialog?.focus();
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowCoreAssistant(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((element) => !element.hasAttribute("hidden") && element.getAttribute("aria-hidden") !== "true");
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement) || document.activeElement === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleDialogKeyDown);
+      if (!showOwnerGateRef.current) coreReturnFocusRef.current?.focus();
+      coreReturnFocusRef.current = null;
+    };
+  }, [showCoreAssistant]);
 
   useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowCoreAssistant(true)), []);
 
@@ -436,8 +485,8 @@ export function Shell() {
         <VoiceCommandBar accentColor="#9565ff" compact onOpenCore={() => setShowCoreAssistant(true)} />
       </div>
 
-      <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onMouseDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) setShowCoreAssistant(false); }}>
-        <section className="hbg-global-core-dialog" role="dialog" aria-modal={showCoreAssistant} aria-label="Asistente transversal HBG Core">
+      <div className={showCoreAssistant ? "hbg-global-core-overlay is-open" : "hbg-global-core-overlay"} aria-hidden={!showCoreAssistant} onPointerDown={(event) => { if (showCoreAssistant && event.target === event.currentTarget) { coreReturnFocusRef.current = null; setShowCoreAssistant(false); } }}>
+        <section ref={coreDialogRef} tabIndex={-1} className="hbg-global-core-dialog" role="dialog" aria-modal={showCoreAssistant} aria-label="Asistente transversal HBG Core">
           <Suspense fallback={<div className="hbg-card" role="status">CARGANDO HBG CORE…</div>}>
             <LazyHBGCoreModule onBack={() => setShowCoreAssistant(false)} />
           </Suspense>

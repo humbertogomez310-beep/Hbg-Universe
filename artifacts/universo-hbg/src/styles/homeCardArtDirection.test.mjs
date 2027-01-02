@@ -33,10 +33,18 @@ test("HBG Core and QR Restaurant retain distinct cards at the end of the aligned
 });
 
 
-test("Owner visual overrides restore full-size card artwork and visible copy on mobile", () => {
+test("Home card artwork rules target the actual image wrapper and scale down responsively", () => {
   assert.match(overrides, /hbg-home-dashboard \.hbg-home-app-card[\s\S]*?min-height:258px/);
-  assert.match(overrides, /hbg-home-dashboard \.hbg-home-app-vibra \.hbg-home-app-art[\s\S]*?height:145px/);
-  assert.match(overrides, /hbg-home-dashboard \.hbg-home-app-copy small \{\s*display:block!important/);
-  assert.match(overrides, /@media\(max-width:420px\)/);
-  assert.match(overrides, /max-height:96px!important/);
+  assert.match(styles, /\.hbg-home-app-image-wrap\{[\s\S]*?height:172px/);
+  assert.match(styles, /\.hbg-home-app-image\{[\s\S]*?object-fit:cover/);
+  assert.match(styles, /@media\(max-width:650px\)\{\.hbg-home-app-image-wrap\{height:112px/);
+  assert.match(styles, /@media\(max-width:390px\)\{\.hbg-home-app-image-wrap\{height:105px/);
+  assert.doesNotMatch(landing, /hbg-home-app-art/);
+});
+
+test("Home quick settings menu dismisses on outside pointer and Escape", () => {
+  assert.match(landing, /homeSettingsMenuRef = useRef/);
+  assert.match(landing, /document\.addEventListener\("pointerdown"/);
+  assert.match(landing, /event\.key === "Escape"/);
+  assert.match(landing, /aria-haspopup="menu"/);
 });

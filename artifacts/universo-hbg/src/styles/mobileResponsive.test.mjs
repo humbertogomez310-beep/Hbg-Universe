@@ -131,3 +131,13 @@ test("Android edge-to-edge system bars use light icons on the dark HBG bars", ()
   assert.match(androidActivity, /isAppearanceLightStatusBars = false/);
   assert.match(androidActivity, /isAppearanceLightNavigationBars = false/);
 });
+
+
+test("HBG CORE dialog traps keyboard focus, closes on Escape and closes on touch outside", () => {
+  assert.match(shell, /coreDialogRef = useRef/);
+  assert.match(shell, /role="dialog"[^>]*tabIndex=\{-1\}/);
+  assert.match(shell, /event\.key === "Escape"/);
+  assert.match(shell, /event\.key !== "Tab"/);
+  assert.match(shell, /dialog\.querySelectorAll<HTMLElement>/);
+  assert.match(shell, /onPointerDown=\{/);
+});
