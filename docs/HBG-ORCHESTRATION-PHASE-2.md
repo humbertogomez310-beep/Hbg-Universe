@@ -53,7 +53,7 @@ The `music.favorite` tool already exposed its optional `id` and `mode` parameter
 
 The device-local `music.scanLibrary` action remains outside the AI capability catalog. It is not exposed to a model simply because it exists in the typed action vocabulary or the VIBRA handler registry.
 
-Public AI navigation remains restricted to `universo`, `instinto`, and `vibra`. Terminador remains behind the Shell's OWNER session gate and is not an AI navigation target.
+Public AI model-tool navigation remains restricted to `universo`, `instinto`, and `vibra`; deterministic local voice navigation may route to other public modules, while TERMINADOR remains OWNER-only. Terminador remains behind the Shell's OWNER session gate and is not an AI navigation target.
 
 ## 5. Application ownership and memory boundaries
 
@@ -97,7 +97,7 @@ This is source-level handler inventory evidence. It does not prove every handler
 
 ## 8. Phase 2 implementation and verification — 2027-01-02
 
-The bounded client-orchestration implementation slice was previously verified on `aad03c5dd0009ee751af3a85609af7e93d158c42`; subsequent changes and scope reconciliation require revalidation at the current HEAD.
+The bounded client-orchestration implementation slice is validated on exact HEAD `4c56c1e70f315bbac3675db132b1631768e60cd3`; Android packaging and physical validation remain behind the OWNER visual gate.
 
 - [x] Exact-SHA CI, typecheck, production build and static PWA build.
 - [x] Capability inventory and single-owner enforcement; all exposed actions carry contract version 1.
@@ -109,7 +109,7 @@ The bounded client-orchestration implementation slice was previously verified on
 - [x] Mediator role is explicit: current `/api/core/chat` and INSTINTO remote songwriter endpoints remain separate; no extra client-side routing or authority widening.
 - [x] Exact SHA Android device-capability tests and debug APK packaging.
 
-## 9. Phase 2 exit criteria — prior bounded slice; current HEAD revalidation pending
+## 9. Phase 2 exit criteria — client slice validated; Android/device verification pending
 
 - [x] Every exposed action has one declared owner, contract version and handler; internal-only action exclusions are documented.
 - [x] Tool discovery schemas and runtime validation/confirmation are covered by tests.
@@ -117,7 +117,8 @@ The bounded client-orchestration implementation slice was previously verified on
 - [x] Events, context and memory ownership/privacy boundaries are documented; no storage merge or implicit sync.
 - [x] Mediator boundaries are explicit; server authorization endpoints remain separate.
 - [x] Cancellation, timeout, no-automatic-retry and partial-result behavior are tested.
-- [x] CI, typecheck, production/PWA builds and Android packaging pass on the exact code SHA.
+- [x] CI, typecheck, production/PWA builds pass on the exact code SHA.
+- [~] Android packaging intentionally deferred until OWNER visual acceptance; physical Samsung Galaxy A05s validation remains pending.
 - [x] No production deployment, PR merge, shared infrastructure mutation or OWNER-only security change occurred.
 
 **Explicit non-guarantees and separate acceptance gates:**
@@ -128,11 +129,11 @@ The bounded client-orchestration implementation slice was previously verified on
 
 ## 10. Exact-SHA validation checkpoint — 2027-01-02
 
-- **Último CI previo a la reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`, run #53236156177, 665/665; no valida el código actual.
-- **APK histórico:** run #53236155916 sobre `f13c6932`; generado antes de bloquear el disparador automático y antes de retirar T7. No es artefacto de la revisión actual.
-- **CI de reconciliación:** run #53243658485 falló en tres pruebas obsoletas que todavía exigían la tarjeta, componente y comando QR retirados. Typecheck/build fueron omitidos por el fallo temprano; deben reejecutarse tras corregir esos tests.
-- **Android:** el workflow ya no se dispara por push a esta rama; no generar APK hasta aceptación visual OWNER.
-- **Preview:** el Preview conocido pertenece a un SHA anterior y está protegido para el navegador disponible; no se afirma screenshot review ni QA runtime.
+- **Código validado:** `4c56c1e70f315bbac3675db132b1631768e60cd3`.
+- **HBG Universe CI:** [run #53244472580](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53244472580), completed/success. Application suite: 662 passed, 0 failed; typecheck, production build and PWA build succeeded.
+- **Android APK:** no APK built for this SHA by design. The automatic push trigger is disabled on this branch; manual packaging is deferred until OWNER visual approval.
+- **Build warning:** optional `aiLocalEngine` chunk 6,143.18 kB (2,173.56 kB gzip); it remains dynamically imported and excluded from the initial PWA precache. Non-blocking optimization candidate.
+- **Preview:** no Preview runtime validated on this SHA; the prior Preview is protected. No Production deployment or visual screenshot is claimed.
 - **PR #240:** remains Draft/open/unmerged. No Neon, Render, HBG Authority or production mutation.
 
 ## 11. Capability contracts, ownership and diagnostics — 2027-01-02

@@ -7,7 +7,7 @@
 - [ ] Home abre cada módulo desde sus tarjetas o Sidebar; Volver y Android Back no dejan pantallas superpuestas.
 - [ ] Solo el módulo activo permanece montado; VIBRA se desmonta visualmente y el audio global continúa.
 - [ ] Home, módulos y navegación tienen scroll vertical útil en móvil y escritorio.
-- [ ] Perfil abre como módulo; ADN Digital abre desde Home y Perfil.
+- [x] Perfil abre como módulo; ADN Digital abre desde Home y Perfil mediante el acceso directo y Sidebar.
 - [ ] UNIVERSO MUSICAL abre VIBRA con Biblioteca/Fuentes activa.
 - [ ] Auto DJ abre como módulo independiente y comparte la biblioteca local de VIBRA.
 
@@ -38,19 +38,20 @@
 
 ## INSTINTO, HBG CORE y voz
 
-- [ ] INSTINTO: Inicio, Notas, Creativo, Inteligencia, Ideas, Proyectos, Exportar y Universo HBG.
+- [x] INSTINTO: Inicio, Notas, Creativo, Inteligencia, Ideas, Proyectos, Exportar y Universo HBG; sección Creativo visible en navegación.
 - [ ] HBG CORE: abrir/cerrar, enviar texto, escuchar, detener respuesta y conservar navegación.
 - [ ] PTT de HBG CORE (>3 s), fallback STT y ducking TTS sin pausa de música.
 - [ ] Perfil/ADN: identidad Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000, logros y preferencia de avatar local.
 
 ## Evidencia por SHA — 2027-01-02
 
-- **Último SHA con CI aprobado antes de esta reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`.
-- **CI previo:** [run #53236156177](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236156177) — 665 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados. No valida los cambios de alcance actuales.
-- **Android:** [run #53236155916](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236155916) generó un APK antes de retirar el disparador automático y antes de esta reconciliación; no es APK de la revisión actual y no constituye aceptación.
-- **Vercel Preview:** [x] READY en el mismo SHA · [abrir Preview](https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app). No es Production. La inspección automatizada no pudo acceder al Preview protegido; no se declaran capturas runtime.
+- **SHA de código probado:** `4c56c1e70f315bbac3675db132b1631768e60cd3`
+- **CI:** [x] verde · [run #53244472580](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53244472580) — 662 pruebas aprobadas, 0 fallidas; typecheck, build producción y PWA aprobados.
+- **Android APK debug:** [ ] diferido deliberadamente. El workflow ya no se dispara automáticamente por push a `hbg/ui-rebuild-real`; no empaquetar hasta aceptación visual OWNER. El artefacto de `f13c6932` es histórico y no valida este SHA.
+- **Vercel Preview:** no hay evidencia de Preview runtime inspeccionado para este SHA. El Preview anterior está protegido; no se declaran capturas runtime.
 - **Prueba física:** **pendiente OWNER** en Samsung Galaxy A05s.
 - **Capturas reales Home, VIBRA, AUTO DJ, INSTINTO, Perfil, ADN y HBG CORE:** **pendientes OWNER**.
+- **Advertencia no bloqueante de build:** chunk opcional `aiLocalEngine` 6.143,18 kB (2.173,56 kB gzip), importación dinámica y fuera del precache inicial PWA; revisar optimización en fase posterior.
 
 ## Auditoría estática de usabilidad incorporada
 

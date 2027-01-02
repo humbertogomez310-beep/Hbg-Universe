@@ -1,8 +1,8 @@
 # HOJA MAESTRA — UNIVERSO HBG
 **Versión:** v10 · **Fecha de revisión:** 2027-01-02 — reconciliación de alcance T7 y auditoría de PR #240.
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
-**Último código con CI aprobado antes de la reconciliación:** `f13c6932e700170531fec54acaffc14690e15077`. El nuevo código debe pasar CI antes de considerarse validado.
-**Evidencia anterior:** CI [#53236156177](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236156177) — 665 pruebas aprobadas, 0 fallidas, typecheck, build de producción y PWA sobre `f13c6932`. Android [#53236155916](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53236155916) generó un APK antes de retirar el disparador automático; no valida esta reconciliación ni constituye aceptación visual. Preview y prueba física del nuevo código siguen pendientes.
+**Código validado:** `4c56c1e70f315bbac3675db132b1631768e60cd3`.
+**Evidencia exacta:** CI [#53244472580](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53244472580) — 662 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados sobre `4c56c1e7`. No se generó APK para este SHA: el disparador automático Android está retenido hasta aceptación visual OWNER. El APK de `f13c6932` es histórico y no valida el código actual. No hay Preview runtime validado para este SHA; el Preview anterior está protegido. Pruebas físicas y capturas OWNER pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -12,11 +12,11 @@
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
 - [x] Historial de B1–B3/T7–T12 preservado; la revisión actual debe cerrar con CI nuevo y evidencia vinculada al SHA final.
-- [~] Suite anterior 665/665, typecheck, build de producción y PWA verdes en `f13c6932`; CI de la reconciliación de alcance pendiente.
-- [~] El APK histórico no corresponde a la reconciliación; no generar APK nuevo hasta aceptación visual OWNER. Capturas y pruebas físicas siguen pendientes.
+- [x] Suite 662/662, typecheck, build de producción y PWA verdes en `4c56c1e7`.
+- [x] El workflow Android no se dispara automáticamente en esta rama; APK nuevo diferido hasta aceptación visual OWNER. Capturas y pruebas físicas siguen pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. El CI más reciente previo a esta reconciliación corresponde a `f13c6932`; el Preview conocido corresponde a un SHA anterior y está protegido para el navegador de inspección. No se afirma revisión visual runtime ni pruebas físicas del código actual.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. El CI, typecheck, build y PWA corresponden al HEAD `4c56c1e7`. No hay despliegue Production ni validación visual runtime/Preview del SHA actual; la prueba física OWNER sigue pendiente.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -42,6 +42,7 @@
 - [x] Módulos registrados y enroutables: Inicio, INSTINTO, VIBRA, AUTO DJ, HBG CORE, UNIVERSO MUSICAL, PERFIL y ADN DIGITAL.
 - [x] UNIVERSO MUSICAL guarda contexto y abre Biblioteca/Fuentes de VIBRA, no el reproductor sin contexto.
 - [x] T7 QR Restaurant permanece congelada como especificación; no se registra ni enruta como módulo activo.
+- [x] La suite oficial incluye `homeCardArtDirection.test.mjs`, accesibilidad ArrowUp/ArrowDown del menú Home y contrato de acceso ADN Digital.
 - [x] Cabecera compacta 48–52px: volver integrado en una sola fila en Shell y HBG CORE; eliminado el botón ancho “VOLVER A UNIVERSO HBG”. Evidencia: archivos `ui/Shell.tsx`, `modules/universo.tsx` y CSS del commit B1.
 - [ ] Scroll vertical real en Home y todos los módulos, móvil y desktop.
 
@@ -56,6 +57,7 @@
 - [ ] AUTO DJ, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
 - [x] ADN Digital, Logros, Novedades y Estadísticas usan estados vacíos breves de una línea (“Sin datos aún” / “Sin novedades aún”).
 - [x] Barra HBG CORE convertida en tarjeta estática al final del flujo Home; conserva “Habla con HBG CORE”. Sin superposición por CSS.
+- [x] Tarjeta ADN HBG incluye acceso directo “Ver ADN Digital” desde Home.
 
 **Estado v6:** Perfil y ADN Digital son destinos independientes; el acceso Home/Perfil y sus estados locales existen. La evidencia de runtime/dispositivo sigue pendiente.
 
@@ -72,7 +74,7 @@
 ## 5. PERFIL Y ADN DIGITAL
 - [x] Perfil como módulo independiente y accesible desde Home.
 - [x] Estado inicial Lobo Nocturno, Nivel 12 · Explorador, XP 1,250/2,000.
-- [x] Progreso local evolutivo por visitas, medallas/logros y preferencia configurable de avatar; sin bloquear el perfil.
+- [x] Progreso local evolutivo por visitas, medallas/logros y preferencia configurable de avatar; la primera sesión conserva el XP inicial y las sesiones posteriores suman 100 XP; umbral existente de 2.000 XP por nivel.
 - [x] ADN Digital como módulo y accesible desde Perfil; contiene Instinto dominante, Vibra principal, Creador de ideas, nivel y visualización de hélice.
 - [~] Verificar en dispositivo que las acciones, el progreso y el diseño responsive se presentan correctamente.
 
@@ -278,7 +280,12 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 ## 19. RECONCILIACIÓN DE ALCANCE — 2027-01-02
 
 - T7 permanece congelada como especificación; la implementación operativa QR detectada en PR #240 fue retirada del alcance activo.
-- Home, Sidebar, Shell, registro de módulos y comandos de voz ya no deben exponer QR Restaurant.
-- El documento T7 vuelve a ser la especificación funcional mínima, sin afirmar que exista un MVP implementado.
-- El workflow Android ya no se dispara automáticamente por push a esta rama. No generar APK hasta aceptación visual expresa del OWNER.
-- El CI del código reconciliado queda pendiente; la evidencia 665/665 de `f13c6932` es histórica y no valida esta revisión.
+- Home, Sidebar, Shell, registro de módulos y comandos de voz ya no exponen QR Restaurant.
+- Home ofrece acceso directo a ADN Digital; el menú de Home soporta ArrowUp/ArrowDown y las pruebas visuales están incluidas en la suite oficial.
+- Perfil inicia con Lobo Nocturno, Nivel 12 y 1.250/2.000 XP. La primera sesión registra la visita sin alterar el baseline; las sesiones siguientes suman 100 XP y se conserva el umbral de 2.000 XP por nivel.
+- INSTINTO expone la sección Creativo; conserva las ocho secciones requeridas.
+- CI #53244472580: 662/662, typecheck, build producción y PWA aprobados en SHA `4c56c1e7`.
+- Android APK no generado para el SHA actual; push trigger retirado y empaquetado diferido hasta aceptación visual OWNER.
+- Aviso no bloqueante: el chunk opcional de motor IA local es de 6.143,18 kB (2.173,56 kB gzip). Se mantiene como importación dinámica y fuera del precache inicial PWA; candidato de optimización posterior, no bloquea la ruta inicial.
+- Preview runtime, capturas y prueba física OWNER en Samsung Galaxy A05s siguen pendientes.
+- PR #240 permanece Draft, abierta y sin merge; la rama sigue 2 commits detrás de main y GitHub reporta mergeabilidad dirty. No rebasear ni fusionar sin decisión soberana del OWNER.

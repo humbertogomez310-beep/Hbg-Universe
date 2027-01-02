@@ -846,3 +846,21 @@ Funciones implementadas:
 - CI #53236156177 (665/665) y APK #53236155916 corresponden al SHA anterior `f13c6932e700170531fec54acaffc14690e15077`; son evidencia histórica, no validación de esta reconciliación.
 - El nuevo CI del código reconciliado queda pendiente. No se genera APK ni se declara QA visual runtime.
 - PR #240 permanece Draft, abierta y sin merge. No se toca main, Production, Neon, Render, HBG Authority ni credenciales.
+
+
+---
+
+## 2027-01-02 — Checkpoint técnico tras auditoría de alcance PR #240
+
+- **HEAD validado:** `4c56c1e70f315bbac3675db132b1631768e60cd3` en `hbg/ui-rebuild-real`; PR #240 sigue Draft, abierta y sin merge.
+- **CI #53244472580:** 662/662 pruebas aprobadas; typecheck, build producción y PWA aprobados.
+- **T7:** QR Restaurant continúa congelada como especificación. El módulo operativo, rutas, tarjeta Home, comandos de voz, estilos y pruebas añadidos prematuramente fueron retirados. La especificación permanece.
+- **Android:** se retiró el trigger automático por push de esta rama. No se generó APK para el HEAD actual; empaquetado queda tras aceptación visual OWNER.
+- **Home:** ADN Digital accesible desde Home; navegación de menú por flechas arriba/abajo cubierta en CI.
+- **Perfil:** baseline Lobo Nocturno, Nivel 12, 1.250/2.000 XP. Primera sesión registra visita sin alterar baseline; sesiones posteriores +100 XP; umbral de 2.000 XP por nivel.
+- **INSTINTO:** navegación muestra Creativo y conserva las ocho secciones previstas.
+- **VIBRA/AUTO DJ:** se conserva el runtime musical compartido y vistas diferenciadas; el motor local IA permanece opcional y dinámico.
+- **Seguridad:** no se modificaron HBG Authority, roles, permisos, guards, OwnerGate server-side, credenciales, Neon, Render ni Production.
+- **Build warning no bloqueante:** chunk opcional `aiLocalEngine` 6.143,18 kB (2.173,56 kB gzip), lazy/dynamic y fuera del precache inicial.
+- **QA visual/runtime:** Preview actual no inspeccionado; pruebas físicas y capturas OWNER en Samsung Galaxy A05s pendientes.
+- **Gobernanza Git:** rama 2 commits detrás de main; GitHub reporta mergeability dirty. La reconciliación de historia/rebase queda sin ejecutar hasta decisión expresa del OWNER.
