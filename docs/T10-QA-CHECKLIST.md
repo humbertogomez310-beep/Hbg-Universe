@@ -42,7 +42,7 @@
 - [ ] INSTINTO: Inicio, Notas, Creativo, Inteligencia, Ideas, Proyectos, Exportar y Universo HBG; código expone Creativo (validación runtime/física pendiente).
 - [ ] HBG CORE: abrir/cerrar, enviar texto, escuchar, detener respuesta y conservar navegación.
 - [ ] PTT de HBG CORE (>3 s), fallback STT y ducking TTS sin pausa de música.
-- [ ] Perfil/ADN: identidad Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000, logros y preferencia de avatar local.
+- [ ] Perfil/ADN: identidad Lobo Nocturno, Nivel 12, XP inicial 0/2,000; barra por nivel, progreso incremental, logros y preferencia de avatar local.
 
 ## Evidencia por SHA — 2027-01-02
 

@@ -75,10 +75,11 @@ export function recordUniverseVisit(): HBGProfileProgress {
   } catch {
     // If session storage is blocked, count this app boot once; callers mount this once.
   }
+  const isFirstRecordedVisit = previous.visits === 0;
   const progress = {
     ...previous,
     visits: previous.visits + 1,
-    xp: Math.min(1_000_000_000, previous.xp + XP_PER_UNIVERSE_VISIT),
+    xp: isFirstRecordedVisit ? previous.xp : Math.min(1_000_000_000, previous.xp + XP_PER_UNIVERSE_VISIT),
   };
   saveProfileProgress(progress);
   return progress;

@@ -51,7 +51,7 @@
 ## 4. HOME
 - [ ] Topbar compacta: logo HBG, “UNIVERSO HBG” y ajustes.
 - [ ] Buscador “Buscar en el universo HBG...”.
-- [x] Perfil Lobo Nocturno, Nivel 12, XP inicial 1,250/2,000 y “Ver mi perfil →”; estado local documentado y progreso por actividad del perfil.
+- [x] Perfil Lobo Nocturno, Nivel 12, XP inicial 0/2,000 y “Ver mi perfil →”; primera entrada registra la visita sin XP y cada sesión posterior suma 100 XP.
 - [x] Eliminada la tarjeta/indicador “Progreso HBG / Sin datos / El progreso aparecerá...” del perfil Home.
 - [~] Home usa arte dedicado por módulo. Las referencias de INSTINTO y HBG CORE están aprobadas; las imágenes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) están rechazadas y no son dirección visual aprobada. Su replanteamiento requiere decisión del OWNER.
 - [ ] AUTO DJ, PERFIL y ADN DIGITAL accesibles desde Home/Sidebar/menú.
@@ -73,7 +73,7 @@
 
 ## 5. PERFIL Y ADN DIGITAL
 - [x] Perfil como módulo independiente y accesible desde Home.
-- [x] Estado inicial Lobo Nocturno, Nivel 12 · Explorador, XP 1,250/2,000.
+- [x] Estado inicial Lobo Nocturno, Nivel 12 · Explorador, XP 0/2,000; la barra refleja solo el progreso del nivel actual.
 - [x] Progreso local evolutivo por visitas, medallas/logros y preferencia configurable de avatar; la primera sesión conserva el XP inicial y las sesiones posteriores suman 100 XP; umbral existente de 2.000 XP por nivel.
 - [x] ADN Digital como módulo y accesible desde Perfil; contiene Instinto dominante, Vibra principal, Creador de ideas, nivel y visualización de hélice.
 - [~] Verificar en dispositivo que las acciones, el progreso y el diseño responsive se presentan correctamente.
@@ -285,7 +285,7 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - T7 permanece congelada como especificación; la implementación operativa QR detectada en PR #240 fue retirada del alcance activo.
 - Home, Sidebar, Shell, registro de módulos y comandos de voz ya no exponen QR Restaurant.
 - Home ofrece acceso directo a ADN Digital; el menú de Home soporta ArrowUp/ArrowDown y las pruebas visuales están incluidas en la suite oficial.
-- Perfil inicia con Lobo Nocturno, Nivel 12 y 1.250/2.000 XP. La primera sesión registra la visita sin alterar el baseline; las sesiones siguientes suman 100 XP y se conserva el umbral de 2.000 XP por nivel.
+- Perfil inicia con Lobo Nocturno, Nivel 12 y 0/2.000 XP. La primera sesión registra la visita sin sumar XP; cada sesión posterior suma 100 XP. La barra usa el XP del nivel actual y vuelve a cero al subir de nivel. La migración borra el XP anterior y conserva visitas y avatar.
 - INSTINTO expone la sección Creativo; conserva las ocho secciones requeridas.
 - CI #53244472580: 662/662, typecheck, build producción y PWA aprobados en SHA `4c56c1e7`.
 - Android APK no generado para el SHA actual; push trigger retirado y empaquetado diferido hasta aceptación visual OWNER.

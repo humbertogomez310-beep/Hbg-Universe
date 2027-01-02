@@ -857,7 +857,7 @@ Funciones implementadas:
 - **T7:** QR Restaurant continúa congelada como especificación. El módulo operativo, rutas, tarjeta Home, comandos de voz, estilos y pruebas añadidos prematuramente fueron retirados. La especificación permanece.
 - **Android:** se retiró el trigger automático por push de esta rama. No se generó APK para el HEAD actual; empaquetado queda tras aceptación visual OWNER.
 - **Home:** ADN Digital accesible desde Home; navegación de menú por flechas arriba/abajo cubierta en CI.
-- **Perfil:** baseline Lobo Nocturno, Nivel 12, 1.250/2.000 XP. Primera sesión registra visita sin alterar baseline; sesiones posteriores +100 XP; umbral de 2.000 XP por nivel.
+- **Perfil:** baseline Lobo Nocturno, Nivel 12, 0/2.000 XP. Primera sesión registra visita sin XP; sesiones posteriores +100 XP; barra basada en XP del nivel actual; umbral de 2.000 XP por nivel.
 - **INSTINTO:** navegación muestra Creativo y conserva las ocho secciones previstas.
 - **VIBRA/AUTO DJ:** se conserva el runtime musical compartido y vistas diferenciadas; el motor local IA permanece opcional y dinámico.
 - **Seguridad:** no se modificaron HBG Authority, roles, permisos, guards, OwnerGate server-side, credenciales, Neon, Render ni Production.
