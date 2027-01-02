@@ -165,6 +165,8 @@ export function Shell() {
   const [showOwnerGate, setShowOwnerGate] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
   const [showHeaderTools, setShowHeaderTools] = useState(false);
+  const headerToolsRef = useRef<HTMLDivElement | null>(null);
+  const headerToolsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [showCoreAssistant, setShowCoreAssistant] = useState(false);
   const coreDialogRef = useRef<HTMLElement | null>(null);
   const coreReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -190,6 +192,7 @@ export function Shell() {
   useEffect(() => {
     const handleHistoryBack = (event: PopStateEvent) => {
       setShowCoreAssistant(false);
+      setShowHeaderTools(false);
       setShowOwnerGate(false);
       const state = event.state as { hbgShell?: unknown; module?: unknown } | null;
       const validModules: ModuleId[] = ["universo", "instinto", "vibra", "autodj", "profile", "dna", "restaurant", "terminador"];
@@ -236,6 +239,30 @@ export function Shell() {
   }, []);
 
   useEffect(() => {
+    if (!showHeaderTools) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!headerToolsRef.current?.contains(target) && !headerToolsTriggerRef.current?.contains(target)) {
+        setShowHeaderTools(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowHeaderTools(false);
+        headerToolsTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showHeaderTools]);
+
+  useEffect(() => {
     if (!showCoreAssistant) return;
     const dialog = coreDialogRef.current;
     coreReturnFocusRef.current = document.activeElement instanceof HTMLElement
@@ -280,7 +307,10 @@ export function Shell() {
     };
   }, [showCoreAssistant]);
 
-  useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => setShowCoreAssistant(true)), []);
+  useEffect(() => hbgCore.subscribeEvent("hbg.ui.core.open", () => {
+    setShowHeaderTools(false);
+    setShowCoreAssistant(true);
+  }), []);
 
   useEffect(() => {
     hbgCore.setContext("assistant.activeModule", activeModule);
@@ -293,6 +323,7 @@ export function Shell() {
       // A successful module navigation must reveal the destination instead of
       // leaving the global HBG CORE dialog covering the selected screen.
       setShowCoreAssistant(false);
+      setShowHeaderTools(false);
       // On mobile, dismiss the landing/menu overlay so the selected app is shown.
       setShowMenu(false);
     });
@@ -321,11 +352,13 @@ export function Shell() {
         return { success: false, error: "El módulo solicitado no existe." };
       }
       if (module === "terminador" && (!isOwner || checking)) {
+        setShowHeaderTools(false);
         setShowCoreAssistant(false);
         setShowOwnerGate(true);
         return { success: false, error: "TERMINADOR requiere una sesión OWNER confirmada." };
       }
       hbgCore.setModule(module);
+      setShowHeaderTools(false);
       setShowCoreAssistant(false);
       setShowMenu(false);
       return { success: true, data: { module } };
@@ -346,6 +379,7 @@ export function Shell() {
   }, [activeModule, checking, isOwner]);
 
   const selectModule = (module: ModuleId) => {
+    setShowHeaderTools(false);
     if (module === "terminador" && (!isOwner || checking)) {
       setShowOwnerGate(true);
       return;
@@ -419,8 +453,8 @@ export function Shell() {
           </span>
 
 
-          <button type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)} aria-label="Menú de sistema" title="Menú de sistema">{showHeaderTools ? "×" : "⚙"}</button>
-          <div id="hbg-header-tools" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
+          <button ref={headerToolsTriggerRef} type="button" className="hbg-topbar-tools-toggle" aria-expanded={showHeaderTools} aria-controls="hbg-header-tools" onClick={() => setShowHeaderTools((open) => !open)} aria-label="Menú de sistema" title="Menú de sistema">{showHeaderTools ? "×" : "⚙"}</button>
+          <div ref={headerToolsRef} id="hbg-header-tools" role="group" aria-label="Herramientas del sistema" className={`hbg-topbar-status${showHeaderTools ? " is-open" : ""}`}>
             <PWAInstallButton />
             <Suspense fallback={null}>
               <LazyPWAUpdateButton />

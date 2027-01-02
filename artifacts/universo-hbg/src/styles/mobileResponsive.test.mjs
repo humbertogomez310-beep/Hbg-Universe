@@ -9,6 +9,7 @@ const shell = await readFile(new URL("../ui/Shell.tsx", import.meta.url), "utf8"
 const voice = await readFile(new URL("../voice/VoiceCommandBar.tsx", import.meta.url), "utf8");
 const vibra = await readFile(new URL("../modules/vibra.tsx", import.meta.url), "utf8");
 const ownerGate = await readFile(new URL("../ui/OwnerGate.tsx", import.meta.url), "utf8");
+const pwaInstall = await readFile(new URL("../components/PWAInstallButton.tsx", import.meta.url), "utf8");
 const androidActivity = await readFile(new URL("../../../../native/vibra-android/app/src/main/java/com/hbg/universe/MainActivity.kt", import.meta.url), "utf8");
 const installUnified = await readFile(new URL("../components/InstallUnified.tsx", import.meta.url), "utf8");
 
@@ -140,4 +141,27 @@ test("HBG CORE dialog traps keyboard focus, closes on Escape and closes on touch
   assert.match(shell, /event\.key !== "Tab"/);
   assert.match(shell, /dialog\.querySelectorAll<HTMLElement>/);
   assert.match(shell, /onPointerDown=\{/);
+});
+
+
+test("system tools panel closes on outside pointer and Escape", () => {
+  assert.match(shell, /headerToolsRef = useRef/);
+  assert.match(shell, /document\.addEventListener\("pointerdown"/);
+  assert.match(shell, /event\.key === "Escape"/);
+  assert.match(shell, /aria-controls="hbg-header-tools"/);
+  assert.match(shell, /id="hbg-header-tools" role="group"/);
+});
+
+test("OwnerGate confines keyboard focus and supports safe dismissal", () => {
+  assert.match(ownerGate, /dialogRef = useRef/);
+  assert.match(ownerGate, /aria-modal="true"/);
+  assert.match(ownerGate, /event\.key === "Escape"/);
+  assert.match(ownerGate, /event\.key !== "Tab"/);
+  assert.match(ownerGate, /onPointerDown=\{/);
+});
+
+test("PWA installation instructions dismiss when tapping outside", () => {
+  assert.match(pwaInstall, /instructionsRef = useRef/);
+  assert.match(pwaInstall, /document\.addEventListener\("pointerdown"/);
+  assert.match(pwaInstall, /aria-controls="hbg-pwa-install-instructions"/);
 });

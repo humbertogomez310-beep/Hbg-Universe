@@ -40,12 +40,23 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
         setShowHomeSettings(false);
       }
     };
+    homeSettingsMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         setShowHomeSettings(false);
         homeSettingsTriggerRef.current?.focus();
+        return;
       }
+      const items = Array.from(homeSettingsMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? []);
+      if (!items.length || !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0
+        : event.key === "End" ? items.length - 1
+        : event.key === "ArrowDown" ? (current < 0 ? 0 : (current + 1) % items.length)
+        : (current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length);
+      items[next]?.focus();
     };
     document.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown);
@@ -82,9 +93,9 @@ export function UniversoLanding({ onSelect, onCoreOpen }: UniversoLandingProps) 
       <header className="hbg-home-topbar">
         <div className="hbg-clean-brand" aria-label="Universo HBG"><strong>UNIVERSO HBG</strong></div>
         <label className="hbg-home-search"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar módulos..." aria-label="Buscar en Universo HBG"/></label>
-        <div className="hbg-home-top-actions"><button ref={homeSettingsTriggerRef} type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-haspopup="menu" aria-expanded={showHomeSettings} title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><div className="hbg-home-user"><span className="hbg-home-avatar" aria-hidden="true" /><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span></div></div>
+        <div className="hbg-home-top-actions"><button ref={homeSettingsTriggerRef} type="button" className="hbg-home-settings-trigger" aria-label="Ajustes de Universo HBG" aria-haspopup="menu" aria-expanded={showHomeSettings} aria-controls="hbg-home-settings-menu" title="Ajustes" onClick={() => setShowHomeSettings((open) => !open)}>⚙</button><div className="hbg-home-user"><span className="hbg-home-avatar" aria-hidden="true" /><span><strong>Lobo Nocturno</strong><small>Explorador HBG</small></span></div></div>
       </header>
-      {showHomeSettings && <div ref={homeSettingsMenuRef} className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
+      {showHomeSettings && <div ref={homeSettingsMenuRef} id="hbg-home-settings-menu" className="hbg-home-settings-menu" role="menu" aria-label="Ajustes rápidos de Universo HBG">
         <button type="button" role="menuitem" onClick={() => { setShowUnifiedInstall(true); setShowHomeSettings(false); }}>Instalar aplicación</button>
         <button type="button" role="menuitem" onClick={() => { onSelect("profile"); setShowHomeSettings(false); }}>Ver perfil</button>
       </div>}

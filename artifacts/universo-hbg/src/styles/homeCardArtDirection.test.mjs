@@ -48,3 +48,10 @@ test("Home quick settings menu dismisses on outside pointer and Escape", () => {
   assert.match(landing, /event\.key === "Escape"/);
   assert.match(landing, /aria-haspopup="menu"/);
 });
+
+
+test("Home settings menu supports arrow-key navigation and exposes its controlled menu", () => {
+  assert.match(landing, /event\.key === "ArrowDown"/);
+  assert.match(landing, /event\.key === "ArrowUp"/);
+  assert.match(landing, /aria-controls="hbg-home-settings-menu"/);
+});

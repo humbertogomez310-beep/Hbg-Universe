@@ -13,11 +13,56 @@ export function OwnerGate({ onClose, onSuccess }: OwnerGateProps) {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const mounted = useRef(true);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const submittingRef = useRef(submitting);
+  const restoreFocusRef = useRef(true);
+  onCloseRef.current = onClose;
+  submittingRef.current = submitting;
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog?.querySelector<HTMLInputElement>("#owner-gate-input")?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !submittingRef.current) {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((element) => element.getClientRects().length > 0);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement) || document.activeElement === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (restoreFocusRef.current && previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, []);
 
@@ -40,9 +85,17 @@ export function OwnerGate({ onClose, onSuccess }: OwnerGateProps) {
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Verificación"
+      aria-label="Verificación del propietario"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget && !submittingRef.current) {
+          restoreFocusRef.current = false;
+          onCloseRef.current();
+        }
+      }}
       style={{
         position: "fixed",
         inset: 0,

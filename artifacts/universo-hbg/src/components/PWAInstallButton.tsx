@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -50,6 +50,8 @@ export function PWAInstallButton() {
   const [installed, setInstalled] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const installTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const instructionsRef = useRef<HTMLDivElement | null>(null);
   const ios = isIOS();
 
   useEffect(() => {
@@ -83,6 +85,19 @@ export function PWAInstallButton() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showInstructions) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!instructionsRef.current?.contains(target) && !installTriggerRef.current?.contains(target)) {
+        setShowInstructions(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [showInstructions]);
+
   const handleInstall = async () => {
     if (installed || installing) return;
 
@@ -115,12 +130,15 @@ export function PWAInstallButton() {
   return (
     <div style={{ position: "relative" }}>
       <button
+        ref={installTriggerRef}
         type="button"
         className="hbg-btn hbg-btn-ghost hbg-topbar-btn"
         onClick={() => void handleInstall()}
         disabled={installed || installing}
         aria-label={installed ? "UNIVERSO HBG ya está instalado" : "Instalar UNIVERSO HBG"}
         aria-expanded={showInstructions}
+        aria-haspopup="dialog"
+        aria-controls="hbg-pwa-install-instructions"
         title={installed ? "Aplicación instalada" : "Instalar aplicación"}
         style={{ padding: "4px 8px", fontSize: 9, opacity: installed ? 0.75 : 1 }}
       >
@@ -129,6 +147,8 @@ export function PWAInstallButton() {
 
       {showInstructions && !installed && (
         <div
+          ref={instructionsRef}
+          id="hbg-pwa-install-instructions"
           role="dialog"
           aria-label="Instrucciones para instalar UNIVERSO HBG"
           style={{
