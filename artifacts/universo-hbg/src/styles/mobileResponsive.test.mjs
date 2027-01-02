@@ -165,3 +165,9 @@ test("PWA installation instructions dismiss when tapping outside", () => {
   assert.match(pwaInstall, /document\.addEventListener\("pointerdown"/);
   assert.match(pwaInstall, /aria-controls="hbg-pwa-install-instructions"/);
 });
+
+
+test("mobile text inputs and textareas meet accessible minimum control heights", () => {
+  assert.match(auditCss, /\.hbg-app-experience \.hbg-input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)[\s\S]*?min-height: 44px !important/);
+  assert.match(auditCss, /\.hbg-app-experience textarea\.hbg-input,[\s\S]*?min-height: 88px !important/);
+});

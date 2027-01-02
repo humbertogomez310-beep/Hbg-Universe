@@ -365,3 +365,16 @@
     box-sizing: border-box;
   }
 }
+
+
+/* Form controls share the same mobile touch-height standard as buttons. */
+@media (max-width: 800px) {
+  .hbg-app-experience .hbg-input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 44px !important;
+    box-sizing: border-box;
+  }
+  .hbg-app-experience textarea.hbg-input,
+  .hbg-app-experience .hbg-textarea {
+    min-height: 88px !important;
+  }
+}
