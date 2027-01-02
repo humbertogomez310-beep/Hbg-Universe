@@ -36,4 +36,17 @@ internal class VoiceAudioFocusLease(
             // Focus cleanup must never interrupt voice or media lifecycle cleanup.
         }
     }
+
+    /** Force-clears every outstanding lease when the owning Activity is destroyed. */
+    @Synchronized
+    fun releaseAll() {
+        references = 0
+        if (!acquired) return
+        acquired = false
+        try {
+            abandonFocus()
+        } catch (_: Exception) {
+            // Activity teardown must continue even if the platform rejects cleanup.
+        }
+    }
 }
