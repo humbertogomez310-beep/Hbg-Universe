@@ -28,7 +28,7 @@
 - [ ] Evitar botones gigantes apilados; usar grids compactos, chips y controles agrupados.
 - [ ] Corregir todo texto cortado: “Reprodu ctor”, “Bibliote ca”, “Selecciona mús...”, “RECOMEN DACIONE S”, “ENFOCA DO”.
 
-**Inspección de código disponible (no equivale a QA visual):** Home usa arte vectorial propio de lobo y ADN; en los componentes Home/VIBRA inspeccionados no se encontró la cadena “Humberto Gómez Pedro”, avatar de gato ni referencia de captura como fondo. `owner-clean-ui.css` desactiva capas decorativas concretas y protege algunos títulos/tabs contra cortes. La ausencia global de overlays, garabatos o recortes no está certificada sin inspección runtime y capturas reales. Mantener todos los puntos pendientes hasta evidencia.
+**Inspección de código disponible (no equivale a QA visual):** Home usa arte dedicado por módulo y las tarjetas renderizan mediante `.hbg-home-app-image-wrap` / `.hbg-home-app-image`. Las referencias de INSTINTO y HBG CORE están aprobadas; las imágenes actuales de VIBRA (ecualizador) y AUTO DJ (audífonos) están rechazadas y no son dirección visual aprobada. `owner-clean-ui.css` desactiva capas decorativas concretas y protege algunos títulos/tabs contra cortes. La ausencia global de overlays, garabatos o recortes no está certificada sin inspección runtime y capturas reales. Mantener todos los puntos pendientes hasta evidencia.
 
 ## 2. TOKENS VISUALES OBLIGATORIOS
 - [ ] Fondo base `#050816` / `#070B1A`, degradados radiales azul/morado.
@@ -187,7 +187,7 @@
 | F-020 | Player VIBRA estándar fullscreen sin marco/líneas laterales, portada circular limpia | [~] Tests locales; confirmación visual OWNER pendiente |
 | F-021 | Acciones icon-only accesibles del player VIBRA | [~] Labels y tests estáticos; E2E accesible pendiente |
 | F-022 | Motion suave, controlado por reproducción y prefers-reduced-motion | [~] CSS; FPS runtime no medido |
-| F-023 | HBG Smart Music Discovery: búsqueda local + catálogos gratuitos, resultados desambiguados y reproducción por orden explícita | [~] Código y pruebas añadidos; CI y validación OWNER pendientes |
+| F-023 | HBG Smart Music Discovery: búsqueda local + catálogos gratuitos, resultados desambiguados y reproducción por orden explícita | [~] Código, pruebas y CI aprobados; proveedor externo/runtime y validación OWNER pendientes |
 
 ## 14. EVIDENCIA Y CIERRE
 - [x] SHA de código `aad03c5dd0009ee751af3a85609af7e93d158c42` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929.
@@ -195,9 +195,9 @@
 - [x] Vercel Preview READY del mismo SHA: https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app; no Production.
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres, HBG CORE/voz/Stop/input y QR Restaurant.
 - [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
-- [x] Actualizar esta hoja v6 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
-- [x] `pnpm run typecheck`, `pnpm test` y `pnpm run build` pasan localmente en el checkout v6.
-- [~] Capturas runtime Home/VIBRA/Core/QR no disponibles desde este entorno; QA visual OWNER pendiente.
+- [x] Actualizar esta hoja v9 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
+- [x] CI #53223026929 sobre SHA `aad03c5`: 664/664 pruebas, typecheck, build producción y PWA aprobados.
+- [~] Preview READY, pero protegido para el navegador de inspección disponible; no se afirman capturas runtime. QA visual OWNER pendiente.
 - [x] PR #240 permanece Draft y sin fusionar.
 - [x] Esperar la frase literal: `APRUEBO UI Y CIERRE: [SHA]`.
 
@@ -208,11 +208,11 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Versión actual v7; verificar SHA, CI y APK antes del cierre.
+- Versión actual v9; SHA, CI y APK exactos registrados en sección 18.
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
 
 ## 16. HISTORIAL DE CONTRATOS ANTERIORES
-Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (incluido Auto DJ como tab), decisiones de módulos congelados y estados de cierre fueron supersedidos por esta fuente v6 y no son instrucciones vigentes.
+Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (incluido Auto DJ como tab), decisiones de módulos congelados y estados de cierre fueron supersedidos por esta fuente v9 y no son instrucciones vigentes.
 - [x] BASS uses a low-shelf filter in Web Audio. [~] Virtualizer value is local persistence only; no dedicated spatial processor currently.
 - [x] Manos libres shows existing VoiceCommandBar in the player with Escucha/Stop controls; mic activation remains an explicit action.
 - [x] Modo Radio on player toggles shuffle and repeat-all over existing playback queue. Does not create independent Auto DJ or shared library.
@@ -223,12 +223,12 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - B2/B3/B4/B5 remain frozen [ ]; do not execute them in this contract.
 - PR #240 stays Draft and unmerged. Await literal OWNER approval: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Versión actual: v5.**
+**Versión actual: v9.**
 
 
 ## 17. FASE 3 — T8/T9 · CHECKPOINT 2027-01-01
 
-**Estado:** Fase 3 iniciada. Primer bloque T8/T9 implementado en la rama autorizada; no equivale al cierre de la fase.
+**Estado histórico:** Este checkpoint queda supersedido por la actualización de fase y evidencia en la sección 18. No utilizar su estado de “fase iniciada” como estado actual.
 
 ### T8 — Voz, memoria y experiencia unificada
 - [x] Consola global de voz permanece montada desde Shell, no depende del módulo activo.
