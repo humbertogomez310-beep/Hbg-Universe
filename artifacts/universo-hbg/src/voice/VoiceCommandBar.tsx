@@ -571,8 +571,9 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
   useEffect(() => {
     if (!browserWakeArmed || isAndroidApp || processing || browserVoice.listening) return;
     const timeout = window.setTimeout(() => {
+      // Keep the confirmed wake state armed while the follow-up capture listens.
+      // The final command (or explicit session close) clears it after processing.
       browserVoice.start();
-      setBrowserWakeArmed(false);
     }, WAKE_FOLLOWUP_DELAY_MS);
     return () => window.clearTimeout(timeout);
   }, [browserWakeArmed, isAndroidApp, processing, browserVoice.listening, browserVoice.start, ensureVoiceAudioSession]);
