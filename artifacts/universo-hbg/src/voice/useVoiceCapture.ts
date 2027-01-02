@@ -88,7 +88,11 @@ const RESTART_DELAY_MS = 400;
 const CAPTURE_WATCHDOG_MS = 60_000;
 const MAX_RESTART_ATTEMPTS = 5;
 
-export function useVoiceCapture(onResult: (text: string) => void, lang = getDeviceSpeechLocale()): UseVoiceCaptureResult {
+export function useVoiceCapture(
+  onResult: (text: string) => void,
+  lang = getDeviceSpeechLocale(),
+  onInterimResult?: (text: string) => void,
+): UseVoiceCaptureResult {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -98,6 +102,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
   const [activeLocale, setActiveLocale] = useState(activeLocaleRef.current);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onResultRef = useRef(onResult);
+  const onInterimRef = useRef(onInterimResult);
   const captureTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ttsResumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,6 +111,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
   const sessionActiveRef = useRef(false);
   const restartAttemptsRef = useRef(0);
   onResultRef.current = onResult;
+  onInterimRef.current = onInterimResult;
 
   const clearCaptureTimeout = useCallback(() => {
     if (captureTimeoutRef.current !== null) {
@@ -136,7 +142,7 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
     if (!recognitionRef.current) {
       const recognition = new Ctor();
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.lang = activeLocaleRef.current;
       const scheduleRestart = () => {
         if (!sessionActiveRef.current || restartTimeoutRef.current !== null) return;
@@ -165,7 +171,12 @@ export function useVoiceCapture(onResult: (text: string) => void, lang = getDevi
         for (let index = first; index < event.results.length; index += 1) {
           const result = event.results[index]?.[0];
           const transcript = result?.transcript?.trim() ?? "";
-          if (transcript && result?.isFinal !== false) onResultRef.current(transcript);
+          if (!transcript) continue;
+          if (result?.isFinal === false) {
+            onInterimRef.current?.(transcript);
+            continue;
+          }
+          onResultRef.current(transcript);
         }
       };
       recognition.onerror = (event) => {

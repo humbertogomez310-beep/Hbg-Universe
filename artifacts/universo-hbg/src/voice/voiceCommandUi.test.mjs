@@ -258,3 +258,14 @@ test("Android ducks music for a combined wake phrase and command before final re
   assert.match(voice, /setWakePending\(true\)/);
   assert.match(voice, /beginVoiceDuckingSession/);
 });
+
+
+test("browser wake phrase ducks music from interim recognition before the final command transcript", () => {
+  const capture = readFileSync(new URL("./useVoiceCapture.ts", import.meta.url), "utf8");
+  const voice = readFileSync(new URL("./VoiceCommandBar.tsx", import.meta.url), "utf8");
+  assert.match(capture, /recognition\.interimResults = true/);
+  assert.match(capture, /onInterimRef\.current\?\.\(transcript\)/);
+  assert.match(voice, /inspectUtterance\(text\)\.wakePhrasePresent/);
+  assert.match(voice, /useVoiceCapture\(handleResult, undefined, handleBrowserInterimResult\)/);
+  assert.match(voice, /browserListening: browserVoice\.listening/);
+});

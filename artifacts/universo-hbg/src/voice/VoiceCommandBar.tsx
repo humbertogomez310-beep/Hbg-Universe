@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useVoiceCapture } from "./useVoiceCapture";
 import { detectVoiceAvailability } from "./voiceCompatibility";
 import { getDeviceSpeechLocale, selectSpeechSynthesisVoice } from "./speechLocale";
-import { interpretUtterance } from "./lingua";
+import { inspectUtterance, interpretUtterance } from "./lingua";
 import { readVoiceMode, type VoiceMode, shouldAcceptBrowserVoiceResult } from "./voiceMode";
 import { executeVoiceAction } from "./actionExecutor";
 import { beginVoiceDuckingSession, shouldDuckForVoiceInteraction } from "../core/audioManager";
@@ -426,7 +426,12 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
   const androidBridge = getAndroidBridge();
   const isAndroidApp = Boolean(androidBridge);
   const nativeVoiceSupported = androidBridge?.isVoiceWakeAvailable() ?? false;
-  const browserVoice = useVoiceCapture(handleResult);
+  const handleBrowserInterimResult = useCallback((text: string) => {
+    // Attenuate music as soon as Web Speech confirms the wake prefix,
+    // rather than waiting for the final transcript after the whole command.
+    if (inspectUtterance(text).wakePhrasePresent) setBrowserWakeArmed(true);
+  }, []);
+  const browserVoice = useVoiceCapture(handleResult, undefined, handleBrowserInterimResult);
   browserCancelRef.current = browserVoice.cancel;
   browserVoicePauseForTtsRef.current = browserVoice.pauseForTTS;
   browserVoiceResumeAfterTtsRef.current = browserVoice.resumeAfterTTS;
