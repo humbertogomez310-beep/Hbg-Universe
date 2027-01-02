@@ -2,7 +2,7 @@
 **Versión:** v10 · **Fecha de revisión:** 2027-01-02 — reconciliación de alcance T7 y auditoría de PR #240.
 **Rama activa:** `hbg/ui-rebuild-real` · **PR #240:** DRAFT, abierto, sin fusionar.  
 **Código validado:** `4c56c1e70f315bbac3675db132b1631768e60cd3`.
-**Evidencia exacta:** CI [#53244472580](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53244472580) — 662 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados sobre `4c56c1e7`. No se generó APK para este SHA: el disparador automático Android está retenido hasta aceptación visual OWNER. El APK de `f13c6932` es histórico y no valida el código actual. No hay Preview runtime validado para este SHA; el Preview anterior está protegido. Pruebas físicas y capturas OWNER pendientes.
+**Evidencia exacta:** CI [#53244472580](https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53244472580) — 662 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados sobre `4c56c1e7`. No se generó APK para este SHA: el disparador automático Android está retenido hasta aceptación visual OWNER. El APK de `f13c6932` es histórico y no valida el código actual. Vercel Preview READY para el código SHA `4c56c1e7`: https://hbg-universe-g7yk0j7cg-humbertogomez310-2898.vercel.app. Está protegido por Vercel; no se generó enlace público temporal ni se afirma inspección visual automatizada. Pruebas físicas y capturas OWNER pendientes.
 
 > Esta hoja es la fuente única de verdad del alcance UI/funcional. Sustituye las listas de trabajo anteriores. El historial de `ESTADO_HBG.md` es evidencia histórica, no autoriza a marcar requisitos como terminados.
 
@@ -16,7 +16,7 @@
 - [x] El workflow Android no se dispara automáticamente en esta rama; APK nuevo diferido hasta aceptación visual OWNER. Capturas y pruebas físicas siguen pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
 
-**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. El CI, typecheck, build y PWA corresponden al HEAD `4c56c1e7`. No hay despliegue Production ni validación visual runtime/Preview del SHA actual; la prueba física OWNER sigue pendiente.
+**Evidencia al checkpoint:** PR #240 sigue Draft y no fusionado. El CI, typecheck, build y PWA corresponden al HEAD `4c56c1e7`. No hay despliegue Production. El Preview del SHA actual está READY pero protegido; la inspección visual runtime y la prueba física OWNER siguen pendientes.
 
 ## 1. PROHIBICIONES VISUALES
 - [ ] No usar captura de referencia como pantalla, fondo ni elemento `img`.
@@ -287,5 +287,5 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - CI #53244472580: 662/662, typecheck, build producción y PWA aprobados en SHA `4c56c1e7`.
 - Android APK no generado para el SHA actual; push trigger retirado y empaquetado diferido hasta aceptación visual OWNER.
 - Aviso no bloqueante: el chunk opcional de motor IA local es de 6.143,18 kB (2.173,56 kB gzip). Se mantiene como importación dinámica y fuera del precache inicial PWA; candidato de optimización posterior, no bloquea la ruta inicial.
-- Preview runtime, capturas y prueba física OWNER en Samsung Galaxy A05s siguen pendientes.
+- Preview READY y accesible con autenticación Vercel: https://hbg-universe-g7yk0j7cg-humbertogomez310-2898.vercel.app. Capturas visuales y prueba física OWNER en Samsung Galaxy A05s siguen pendientes.
 - PR #240 permanece Draft, abierta y sin merge; la rama sigue 2 commits detrás de main y GitHub reporta mergeabilidad dirty. No rebasear ni fusionar sin decisión soberana del OWNER.
