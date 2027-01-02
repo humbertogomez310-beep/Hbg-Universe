@@ -550,7 +550,13 @@ export function VoiceCommandBar({ accentColor, compact = false }: { accentColor:
   // SpeechRecognition starts and the browser can take microphone/audio focus.
   const ensureVoiceAudioSession = useCallback(() => {
     if (!voiceSessionReleaseRef.current) {
-      voiceSessionReleaseRef.current = beginVoiceDuckingSession();
+      const nativeBridge = getAndroidBridge();
+      try { nativeBridge?.beginVoiceAudioFocus?.(); } catch { /* in-app ducking remains available */ }
+      const releaseDucking = beginVoiceDuckingSession();
+      voiceSessionReleaseRef.current = () => {
+        releaseDucking();
+        try { nativeBridge?.endVoiceAudioFocus?.(); } catch { /* native focus may already be released */ }
+      };
     }
   }, []);
   const releaseVoiceAudioSession = useCallback(() => {
