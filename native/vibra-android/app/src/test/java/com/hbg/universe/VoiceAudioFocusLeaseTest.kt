@@ -56,6 +56,8 @@ class VoiceAudioFocusLeaseTest {
         assertFalse(lease.acquire())
         assertTrue(lease.acquire())
         lease.release()
+        assertEquals(0, abandons)
+        lease.release()
 
         assertEquals(2, requests)
         assertEquals(1, abandons)
