@@ -11,7 +11,7 @@
 - [~] Alcance de código sin pagos/trials/APIs de pago: no se activaron servicios en esta ejecución; el costo mensual efectivo requiere confirmación OWNER.
 - [x] No tocar Neon compartido, Render ni Producción en esta iteración.
 - [x] No tocar PR #194/#210 ni eliminar ramas.
-- [x] Historial de B1–B3/T7–T12 preservado; la revisión actual debe cerrar con CI nuevo y evidencia vinculada al SHA final.
+- [x] Historial de B1–B3/T7–T12 preservado; código validado en `4c56c1e7` y evidencia actualizada en este checkpoint.
 - [x] Suite 662/662, typecheck, build de producción y PWA verdes en `4c56c1e7`.
 - [x] El workflow Android no se dispara automáticamente en esta rama; APK nuevo diferido hasta aceptación visual OWNER. Capturas y pruebas físicas siguen pendientes.
 - [x] No fusionar PR #240 sin la frase literal del OWNER: `APRUEBO UI Y CIERRE: [SHA]`.
@@ -69,7 +69,7 @@
 - [~] Añadir `profileState.test.mjs` al comando oficial `pnpm test` y cubrir el contrato Home/Shell/responsive.
 - [ ] Validación visual real en escritorio, tablet y teléfono; prueba física OWNER pendiente.
 
-**Estado T13-A:** Home/Shell/responsive y sus pruebas estáticas están incorporados; CI/typecheck/build del SHA `aad03c5` aprobados. La inspección visual runtime y la validación OWNER en dispositivo siguen pendientes.
+**Estado T13-A:** Home/Shell/responsive y sus pruebas estáticas están incorporados; CI/typecheck/build del SHA `4c56c1e7` aprobados. La inspección visual runtime y la validación OWNER en dispositivo siguen pendientes.
 
 ## 5. PERFIL Y ADN DIGITAL
 - [x] Perfil como módulo independiente y accesible desde Home.
@@ -109,7 +109,7 @@
 - [~] La búsqueda manual presenta opciones; una orden explícita de reproducción por estilo («pon corridos», «corridos tumbados», «pon música para bailar») busca primero en la biblioteca y, si no hay coincidencias, consulta automáticamente los catálogos configurados. Si encuentra pistas reproducibles, crea una cola continua con repetición hasta que el usuario pause.
 - [x] Reutiliza el motor y la biblioteca compartidos de VIBRA; no crea un reproductor paralelo.
 - [~] Si no hay resultados, HBG ofrece continuar con Spotify o YouTube Music mediante sus enlaces oficiales externos; no simula reproducción dentro de VIBRA ni afirma que una cuenta esté conectada.
-- [x] Typecheck, suite y CI del SHA `aad03c5` aprobados; [ ] validación OWNER en Preview/dispositivo y revisión de disponibilidad/licencias de catálogos antes de Production.
+- [x] Typecheck, suite y CI del SHA `4c56c1e7` aprobados; [ ] validación OWNER en Preview/dispositivo y revisión de disponibilidad/licencias de catálogos antes de Production.
 
 **Límites actuales:** Audius se consulta mediante su API oficial; el uso de la API y las pistas está sujeto a sus API Terms y Open Music License, que el OWNER debe revisar/aceptar antes de Production. Jamendo requiere un client_id de lectura gratuito configurado como VITE_JAMENDO_CLIENT_ID o en la preferencia local ya existente. Se admiten únicamente licencias CC BY/CC0 en Jamendo. La disponibilidad depende de la API, red y derechos de reproducción; los fallos parciales no descartan resultados de las demás fuentes.
 
@@ -159,7 +159,7 @@
 | T7 QR Restaurant | CONGELADA | Solo especificación; implementación operativa reservada para una fase posterior autorizada por OWNER. |
 | T8 Voz/memoria | [~] Parcial | PTT/ducking; pruebas en dispositivo pendientes. |
 | T9 Home | [~] Validación local | Perfil/ADN se enrutan desde Home; inspección física pendiente. |
-| T10 QA/APK/publicación | [~] CI/APK/Preview verdes; prueba física pendiente | Suite automatizada 664/664, typecheck, build producción/PWA; CI #53223026929, Android #53223026864, SHA `aad03c5`; Preview READY; capturas y prueba Samsung Galaxy A05s OWNER pendientes. |
+| T10 QA/APK/publicación | [~] CI/PWA/Preview READY; APK y prueba física pendientes | Suite automatizada 662/662, typecheck, build producción/PWA; CI #53244472580, código SHA `4c56c1e7`; Preview READY protegido; APK diferido hasta aceptación visual y capturas/prueba Samsung Galaxy A05s OWNER pendientes. |
 | T11 Legal | [~] Borrador ampliado | Privacidad, términos, almacenamiento, micrófono, licencias, credenciales e incidentes documentados; faltan responsable/contacto, inventario final y revisión jurídica. |
 | T12 Negocio | [~] Propuesta no activada | Modelo, escenarios de precios no aprobados, límite de gasto $0, distribución, soporte, beta, alianzas y crecimiento documentados; validación OWNER pendiente. |
 
@@ -191,15 +191,16 @@
 | F-023 | HBG Smart Music Discovery: búsqueda local + catálogos gratuitos, resultados desambiguados y reproducción por orden explícita | [~] Código, pruebas y CI aprobados; proveedor externo/runtime y validación OWNER pendientes |
 
 ## 14. EVIDENCIA Y CIERRE
-- [x] SHA de código `aad03c5dd0009ee751af3a85609af7e93d158c42` con CI verde: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026929.
-- [x] APK debug del mismo SHA: https://github.com/humbertogomez310-beep/Hbg-Universe/actions/runs/53223026864; artefacto `18433949572`, SHA-256 `e710f96a668cee1ed7ca7d715628adc9387dc9496d618d6d80c4469437f2357b`.
-- [x] Vercel Preview READY del mismo SHA: https://hbg-universe-qbrbs9t8p-humbertogomez310-2898.vercel.app; no Production.
+
+- [x] Código funcional validado: `4c56c1e70f315bbac3675db132b1631768e60cd3`.
+- [x] CI #53244472580 sobre ese SHA: 662/662 pruebas aprobadas, 0 fallidas; typecheck, build de producción y PWA aprobados.
+- [x] CI de documentación #53244982778 sobre HEAD documental `0f45e0dc391846aa4c5459a2277122f8c62770e3`: completado con éxito; no modificó código de aplicación.
+- [x] Vercel Preview READY para el código SHA `4c56c1e7`: https://hbg-universe-g7yk0j7cg-humbertogomez310-2898.vercel.app. Acceso protegido; no se creó enlace público temporal ni se afirma inspección visual automatizada.
+- [ ] APK debug del código actual: diferido hasta aceptación visual expresa del OWNER. El APK de `f13c6932` es histórico y no valida el código actual.
 - [ ] Capturas reales: Home arriba/abajo, Perfil, ADN Digital, INSTINTO, VIBRA reproductor, Biblioteca/fuentes, Auto DJ/Modo Radio/manos libres y HBG CORE/voz/Stop/input.
-- [ ] Confirmación visual en runtime: sin círculo negro, overlays bloqueantes, módulos encimados, textos cortados ni duplicados.
-- [x] Actualizar esta hoja v9 y `docs/T10-QA-CHECKLIST.md` con SHA/CI/APK.
-- [x] CI #53223026929 sobre SHA `aad03c5`: 664/664 pruebas, typecheck, build producción y PWA aprobados.
-- [~] Preview READY, pero protegido para el navegador de inspección disponible; no se afirman capturas runtime. QA visual OWNER pendiente.
-- [x] PR #240 permanece Draft y sin fusionar.
+- [ ] Confirmación visual en runtime: sin overlays bloqueantes, módulos encimados, textos cortados ni duplicados; prueba física en Samsung Galaxy A05s.
+- [x] Actualizar esta hoja v10 y `docs/T10-QA-CHECKLIST.md` con evidencia actual.
+- [x] PR #240 permanece Draft y sin fusionar; no Production.
 - [x] Esperar la frase literal: `APRUEBO UI Y CIERRE: [SHA]`.
 
 **No se solicita aprobación ni se fusiona mientras falte cualquier evidencia obligatoria.**
@@ -209,7 +210,7 @@
 - Usar [~] para código parcial o validación pendiente; no confundirlo con terminado.
 - Añadir mejoras nuevas como F-0xx.
 - Marcar [DESCARTADO] solo con motivo explícito.
-- Versión actual v9; SHA, CI y APK exactos registrados en sección 18.
+- Versión actual v10; SHA/CI y Preview actuales registrados en sección 19. APK del código actual pendiente de aceptación visual OWNER.
 - Ejecutar en orden las secciones pendientes; un commit/push consolidado por fase.
 
 ## 16. HISTORIAL DE CONTRATOS ANTERIORES
@@ -229,7 +230,7 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 
 ## 17. FASE 3 — T8/T9 · CHECKPOINT 2027-01-01
 
-**Estado histórico:** Este checkpoint queda supersedido por la actualización de fase y evidencia en la sección 18. No utilizar su estado de “fase iniciada” como estado actual.
+**Estado histórico:** Este checkpoint queda supersedido por la reconciliación y evidencia actual de la sección 19. No utilizar su estado de “fase iniciada” como estado actual.
 
 ### T8 — Voz, memoria y experiencia unificada
 - [x] Consola global de voz permanece montada desde Shell, no depende del módulo activo.
@@ -264,7 +265,9 @@ Los contratos v4/v5 se conservan en el historial Git. Sus nombres de pestaña (i
 - No se modificaron HBG Authority, roles/guards, credenciales, Neon compartido ni Render.
 
 
-## 18. CHECKPOINT TÉCNICO Y AUDITORÍA DE USABILIDAD — 2027-01-02
+## 18. CHECKPOINT TÉCNICO ANTERIOR — HISTÓRICO (SUPERSEDIDO POR SECCIÓN 19) — 2027-01-02
+
+**Nota:** toda la evidencia de este bloque corresponde al SHA antiguo `aad03c5`; no usarla para certificar el código actual.
 
 **SHA de código:** `aad03c5dd0009ee751af3a85609af7e93d158c42`.
 
