@@ -1,6 +1,8 @@
 package com.hbg.universe
 
 import android.Manifest
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -15,6 +17,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.provider.MediaStore
@@ -58,6 +62,47 @@ class MainActivity : Activity() {
     private val microphonePermissionRequest = 4102
     private val ambientMicrophonePermissionRequest = 4103
     private var pendingAmbientPermissionRequest: PermissionRequest? = null
+
+    // Voice interaction asks other apps to duck, never to pause. Universo's own
+    // playback is attenuated separately by the shared audio manager.
+    private val voiceAudioFocusManager by lazy {
+        getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    private val voiceAudioFocusRequest by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build(),
+            )
+            .setOnAudioFocusChangeListener({ change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                    change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                ) {
+                    Log.d("HBGVoiceAudioFocus", "transient_voice_focus_lost")
+                }
+            }, Handler(Looper.getMainLooper()))
+            .setAcceptsDelayedFocusGain(false)
+            .build()
+    }
+    private val voiceAudioFocusLease by lazy {
+        VoiceAudioFocusLease(
+            requestFocus = {
+                val granted = voiceAudioFocusManager.requestAudioFocus(voiceAudioFocusRequest) ==
+                    AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                if (!granted) Log.d("HBGVoiceAudioFocus", "transient_voice_focus_denied")
+                granted
+            },
+            abandonFocus = {
+                voiceAudioFocusManager.abandonAudioFocusRequest(voiceAudioFocusRequest)
+            },
+        )
+    }
+
+    private fun beginVoiceAudioFocus(): Boolean = voiceAudioFocusLease.acquire()
+
+    private fun endVoiceAudioFocus() = voiceAudioFocusLease.release()
 
     private val voiceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -174,6 +219,7 @@ class MainActivity : Activity() {
         voiceCommandOnceActive = false
         voiceCommandTaskActive = false
         synchronized(voiceWakePauseReasons) { voiceWakePauseReasons.clear() }
+        endVoiceAudioFocus()
         setVoicePlaybackEnabled(false)
         stopService(Intent(this, VoiceWakeService::class.java))
         if (::webView.isInitialized) webView.destroy()
@@ -697,6 +743,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun resumeVoiceWake() = resumeVoiceWakeAfterSpeech()
         @JavascriptInterface fun pauseVoiceWakeForAmbient(): Boolean = this@MainActivity.pauseVoiceWakeForAmbient()
         @JavascriptInterface fun resumeVoiceWakeAfterAmbient() = this@MainActivity.resumeVoiceWakeAfterAmbient()
+        @JavascriptInterface fun beginVoiceAudioFocus(): Boolean = this@MainActivity.beginVoiceAudioFocus()
+        @JavascriptInterface fun endVoiceAudioFocus() = this@MainActivity.endVoiceAudioFocus()
         @JavascriptInterface fun setVoiceTaskActive(active: Boolean) {
             voiceCommandTaskActive = active
             if (voiceWakeRequested) {
